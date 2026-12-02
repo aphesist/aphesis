@@ -61,3 +61,88 @@ Recent items found: Thinking with Moss /tree (Are.na, 11 Nov 2026) and Trevor Va
 ### Gaps
 - X/Twitter content is not indexed by the search tools available here. The lost site could not be traced through X.
 - No Awwwards or godly feature dates for Nov 2026 tree-navigation sites could be found.
+
+## Widened scope (coordinator update): high-craft, experimental whole-person sites with garden, tree, plant or growth metaphors, ranked by craft
+
+### Takeaway
+The best-made personal sites built on nature metaphors are mostly "digital gardens" from the indie web, not Awwwards-style WebGL sites. They use growth as the structure of the content: seedling, budding and evergreen notes, "tending", "understory". Maggie Appleton, Henry Desroches and Brooklyn Zelenka's Understory are the strongest. Other exceptional experimental personal sites use a house or rooms metaphor instead: Spencer Chang, Laurel Schwulst, ian.mccowan.space and sweetfish.site. Every URL below returned HTTP 200 on 2026-12-02. Ranking is my judgement of craft and how thought-through the concept is, based on fetched page text and structure, not on viewing the sites in a browser.
+
+### Cited Findings
+Ranked list. "Whole-person" means the site combines several of: about, notes or blog, work, photos, contact.
+
+**A. Nature, garden or growth metaphor**
+1. **Maggie Appleton, "The Garden of Maggie Appleton"**: https://maggieappleton.com/garden
+   - Metaphor: "A growing collection of essays, notes, talks, podcasts, and half-baked explorations, gathered and tended over time." Content is filtered by **growth stage (Seedling / Budding / Evergreen)** and by type (Essays, Notes, Patterns, Talks, Podcasts, Now, Smidgeons).
+   - Whole-person: about, writing, illustrations and talks.
+   - Recognition: widely cited as a design-led garden. One review praises its "beautiful typography and fun icon elements" ([Craft Closet](https://margaretalba.substack.com/p/4-inspiring-digital-gardens-for-creatives)). She also maintains the "digital-gardeners" list ([IndieWeb](https://indieweb.org/digital_garden)).
+   - Source: [site](https://maggieappleton.com/garden)
+2. **Henry Desroches, "Henry From Online"**: https://henry.codes/
+   - Personal site and portfolio of a Denver-based creative web developer, version "ss25". It has a "Garden" with Articles ("polished, complete guides"), Notes ("the tending of seeds and saplings of ideas"), Micro ("temporal, fleeting whims") and Case Studies.
+   - A letter from the editor calls it "my first attempt at growing a digital garden … for seedlings of ideas to be tended and stand tall in the fields."
+   - It shows live weather, coordinates and time. Whole-person: notes, work, about and contact.
+   - Source: [site](https://henry.codes/)
+3. **Brooklyn (Brooke) Zelenka, "Understory"**: https://notes.brooklynzelenka.com/
+   - "I'm Brooke, a composer-turned-programmer living in beautiful, rainy Vancouver. This is my digital garden — notes in various stages of completeness."
+   - The forest-floor name "Understory" carries the metaphor, there is an "Explorer" panel, and the page source uses moss, seed and root vocabulary. It was added to Are.na "Personal Websites" on 2026-11-06.
+   - Sources: [site](https://notes.brooklynzelenka.com/); [Are.na](https://www.are.na/channel/personal-websites-ntjf_5l6gx8)
+4. **Mitchell Whitelaw**: https://mtchl.net/
+   - Artist and researcher. The site is organised as Projects / Writing / Bio, and the work is about biodiversity, e.g. "Anthophiles", which uses machine learning to link bees with the plants they visit (Oct 2026).
+   - The nature theme lives in the work, not the nav. Added to Are.na "Personal Websites" on 2026-10-16.
+   - Sources: [site](https://mtchl.net/); [Are.na](https://www.are.na/channel/personal-websites-ntjf_5l6gx8)
+5. **Chris Glass**: https://chrisglass.com/
+   - "Welcome to this garden I tend, with a photo journal, collected links & whatnot." It has Journal, Links, About, Random, a Now page and projects. A strong whole-person match (photos, notes, about) and long-running.
+   - Added to an Are.na personal-websites channel on 2026-11-30.
+   - Sources: [site](https://chrisglass.com/); [Are.na](https://www.are.na/channel/personal-websites-94frpdv13o8)
+6. **kevin.garden**: https://kevin.garden/
+   - "A site sown from files and directories." A minimalist file-tree of photo folders (e.g. "2024_greenery/ (60 items)").
+   - Conceptually close to **tree navigation**: literal directory branches you open. Low-key craft. Added to Are.na on 2026-03-19 and 2026-04-03. The owner's surname was not found.
+   - Sources: [site](https://kevin.garden/); [Are.na](https://www.are.na/channel/personal-websites-ntjf_5l6gx8)
+7. **shen.land**: https://shen.land/
+   - Personal "land" site. Its gratitude list "will continue to grow with each day", and its source uses canvas.
+   - Added to Are.na "portfolio/studio/personal websites" on 2026-11-22. Nav behaviour is not confirmed.
+   - Sources: [site](https://shen.land/); [Are.na](https://www.are.na/channel/portfolio-studio-personal-websites)
+8. **Galaxy Garden (Helen Chong)**: https://blog.helenchong.omg.lol/en/
+   - A personal blog with Posts and About and a bilingual EN/中文 toggle. "Garden" is in the name only. Ordinary craft.
+   - Source: [site](https://blog.helenchong.omg.lol/en/)
+
+**B. Other exceptional experimental personal sites (non-nature)**
+1. **Spencer Chang**: https://spencerchang.me/
+   - "Welcome to my internet home… this is a living space actively shaped by visitors. Change the lights, wave hi, and leave a note. Pretend you're visiting a friend's home."
+   - Sections: welcome, describe, collaborate, create, write, collections. A highly thought-through, social, whole-person site.
+   - Source: [site](https://spencerchang.me/)
+2. **Laurel Schwulst**: https://laurelschwulst.com/
+   - Artist and designer. Sections: writing / websites / worlds / teaching / talks / publications / everything / today. She is the author of the essay "My website is a shifting house…" on personal websites. A celebrated indie-web reference.
+   - Source: [site](https://laurelschwulst.com/)
+3. **Lynn Fisher**: https://lynnandtonic.com/
+   - Web designer, CSS developer and artist from Phoenix. Sections: About / Work / Thoughts / Archive, now on "v. XIX". She is known for redesigning the site each year.
+   - Source: [site](https://lynnandtonic.com/)
+4. **ian.mccowan.space, "small clever rooms"**: https://ian.mccowan.space/
+   - Rooms metaphor: vestibule; living room (weblog); studio (music); study (essays); workshop (code); outside (other personal websites).
+   - Added to Are.na on 2026-11-11.
+   - Sources: [site](https://ian.mccowan.space/); [Are.na](https://www.are.na/channel/personal-websites-94frpdv13o8)
+5. **sweetfish.site (ayu's webhouse)**: https://sweetfish.site/
+   - A house with many rooms (Living room, Library, Cinema, Jukebox, Kitchen, Studio, Zines, Art, Photography, Attic, Backyard, "Screenshot garden", Neighborhood Map) and switchable themes (Classic, Grid, Parchment, Unstyled).
+   - Extremely whole-person. Added to Are.na on **2026-12-02**.
+   - Sources: [site](https://sweetfish.site/); [Are.na](https://www.are.na/channel/personal-websites-94frpdv13o8)
+6. **Tim Holman**: https://tholman.com/
+   - "Engineer, maker and toymaker." Toys, optical and musical experiments, and The Useless Web. It has email and social contact.
+   - Added to Are.na on 2026-10-21.
+   - Sources: [site](https://tholman.com/); [Are.na](https://www.are.na/channel/personal-sites-tujxdxmfi7a)
+7. **David Aerne (meodai)**: https://meodai.color.pizza/
+   - Computational designer and software artist in Zürich ("I have a weakness for going down rabbit holes"). It has contact and socials.
+   - Added to Are.na on 2026-10-29.
+   - Sources: [site](https://meodai.color.pizza/); [Are.na](https://www.are.na/channel/personal-sites-qyyvy9pcsji)
+
+**C. Weak or rough (included only as fallback)**
+- **Portfolio Tree** (Electro-Dig) is a rough GitHub demo, though it is the closest literal tree nav (see above).
+- **fiii.world** (Fiona Carty, Cargo site) is a numbered list of affiliations with no confirmed nav concept: https://fiii.world/
+
+### Inferences
+- For "really well made and thought-through", the indie-web gardens (Maggie Appleton, Henry Desroches, Understory) are the strongest nature-metaphor references. They build the metaphor into how the content is organised (growth stages, tending), not only the visuals. For aφesis this suggests a branch metaphor works best when it maps to real content states.
+- The house and rooms sites (Spencer Chang, sweetfish, ian.mccowan.space) show the same depth of concept with a different metaphor, and they are the best whole-person models (about, notes, photos and contact all present).
+- No Awwwards or godly SOTD personal site built on a garden or tree metaphor was found. The Awwwards "garden" hits were agencies (Immersive Garden, Garden Eight) or a farm business (Agrumea Farm, SOTD 5 Nov 2026), per [search results](https://www.awwwards.com/websites/sites_of_the_day/).
+
+### Gaps
+- I did not view any site in a browser. Visual craft, animation and whether the navigation branches are inferred from text and source.
+- 494 recent (Jun 2025–Dec 2026) links were collected from 10 Are.na personal-site channels, but only about 20 were checked one by one. The rest are unscreened.
+- Awwwards, godly and SiteInspire could not be keyword-searched for garden-themed personal sites.
