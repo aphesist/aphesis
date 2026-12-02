@@ -99,3 +99,70 @@ GitHub is the productive source. All five strong candidates above were found thr
 ### Gaps
 - OpenProcessing and the three.js forum showcase were not searched within the tool budget.
 - CodePen pens were not opened individually, so their contents rest on search snippets.
+
+## Widened scope: which high-craft personal sites are built around tree, garden or growth metaphors, and which other experimental whole-person sites stand out?
+
+(Added after the brief was widened twice. First: whole-person personal sites with several of contact, about, notes/blog, work and photos, not just portfolios. Second: priority to carefully made sites with tree, garden, plant or growth metaphors, ranked by craft. Rough GitHub demos rank low. Every URL below returned HTTP 200 on 2026-12-02 by curl unless noted. Descriptions come from fetched pages or page source.)
+
+### Takeaway
+The best-crafted nature-metaphor personal sites are "digital gardens" from well-known indie-web figures. **Maggie Appleton** (illustrated garden with Seedling / Budding / Evergreen growth stages) and **Jacky Zhao** (a "hypertext garden" with a procedural L-system tree and a dappled-light shader, Aug 2026) lead. **Henry Desroches** (henry.codes, a garden of "seeds and saplings") follows. All are whole-person sites (about, notes, work, links), but their navigation is ordinary menus, not a drawn tree. No Awwwards/godly-calibre personal site with a literal growing-tree menu was found. The GitHub tree demos in the first section are cruder than these.
+
+### Cited Findings
+
+**Ranked: nature, garden and growth metaphor personal sites (craft first)**
+
+1. **Maggie Appleton: maggieappleton.com** (designer, anthropologist, illustrator)
+   - The homepage meta reads "Maggie Appleton's digital garden of visual essays, notes, and patterns about programming, design, anthropology, and software." Homepage markup is full of growth vocabulary (budding x26, evergreen x16, seedling x7, "leaf" x38). — [maggieappleton.com](https://maggieappleton.com/)
+   - The /garden page reads "A collection of essays, notes, talks, podcasts, and half-baked explorations I'm always tending to". It has filters for growth stage (Seedling, Budding, Evergreen), topic and type. Content types are Essays, Notes (many illustrated), Patterns, Smidgeons, Talks, Podcasts, Now updates, and Library/Antilibrary. The site also has About, Now and Colophon pages, and contact is via social links. — [maggieappleton.com/garden](https://maggieappleton.com/garden)
+   - She also wrote the standard history of the digital-garden idea. — [garden-history](https://maggieappleton.com/garden-history)
+   - Why it ranks first: it is a whole-person site with hand-drawn illustration as its identity, and the growth metaphor is built into the content model (each note has a maturity stage).
+
+2. **Jacky Zhao: jzhao.xyz**
+   - "Welcome! I'm Jacky. This is my little hypertext garden on the Internet — make yourself at home!" The about copy invites visitors into "the many winding paths throughout this garden". The homepage lists recent notes dated Oct 2026 and "See 754 more". — [jzhao.xyz](https://jzhao.xyz/)
+   - "Dappled light" (post dated 2 Aug 2026) describes the site's new procedural canopy. A probabilistic **L-system** tree follows da Vinci's area-conservation rule and golden-angle (~137.5°) phyllotaxis. It is rendered through fragment shaders (Perlin noise, Bayer dithering, pixelated low-res canvas, warm golden fringe), with wind that reacts to the cursor and depth parallax. It replaced his earlier open-sourced "sunlit" effect. — [jzhao.xyz/posts/dappled-light](https://jzhao.xyz/posts/dappled-light)
+   - Why it ranks high: the most technically considered generative tree on any personal site found. It is atmosphere rather than navigation, but the garden metaphor runs through the whole site. It is a recent (2026) redesign.
+
+3. **Henry Desroches: henry.codes** ("Henry From Online", creative web developer, Denver)
+   - The meta reads "The personal site & portfolio of creative web developer Henry (from Online)". The nav is Home / Garden / Articles ("Polished, complete guides and essays") / Notes ("The tending of seeds and saplings of ideas") / Micro / Temporal. The header shows a live readout of current music, temperature, GPS coordinates and local time. The text reads: "this version of my website represents my first attempt at growing a digital garden — a place for rough drafts… for seedlings of ideas to be tended and stand tall". Version label: "ver. ss25". — [henry.codes](https://henry.codes/) (page source)
+
+4. **Cassie Evans: cassie.codes** (creative developer, SVG and animation specialist)
+   - The homepage source has a full-viewport fixed `.flowers` layer driven by a **three.js** scene (`import * as THREE from 'https://esm.sh/three@0.170.0'`) that uses images from `cassie.codes/flowers…`. It is a generative flower background. — [cassie.codes](https://cassie.codes/) (page source)
+   - Caveat: the flower behaviour was not seen rendered, and the site's sections were not inventoried.
+
+5. **Andy Matuschak: notes.andymatuschak.org** ("evergreen notes")
+   - Title "About these notes". The markup uses "evergreen" and "grow" vocabulary. Notes are densely linked and grow over time. It is a working-notes garden rather than a full personal site. — [notes.andymatuschak.org](https://notes.andymatuschak.org/) (a web search summary of digital-garden sources also named it alongside Gwern.net and Maggie Appleton as standard garden examples; no single page was attributed)
+
+6. **Tom Critchlow: tomcritchlow.com**
+   - Writes "about strategy, independent work, digital gardens, weird internet careers, small-b blogging". It has posts such as "Building a digital garden", "Planting new varietals in my digital garden" and "Of Digital Streams, Campfires and Gardens". The concept is strong but the visual craft is modest. — [tomcritchlow.com](https://tomcritchlow.com/)
+
+7. **Gwern Branwen: gwern.net**
+   - "Personal website of Gwern Branwen (writer, self-experimenter, and programmer)". A large essay garden known for meticulous typography and popup link previews. The markup mentions "garden" and "grow". — [gwern.net](https://gwern.net/)
+
+8. **Anthony Fu: antfu.me**
+   - "Faint generative branches frame the text" (a procedural branch-growth canvas background). It is decorative, and the site is a developer's whole-person site (projects, posts, talks). — [Colorlib](https://colorlib.com/wp/developer-portfolios/), [antfu.me](https://antfu.me/)
+
+9. **Spencer Chang: spencer.place** (spencerchang.me redirects there)
+   - "spencer is an artist, engineer, and toymaker… creat[ing] technology that cultivate[s] interdependence". It presents as an "internet home". The nav is welcome 🚪 / describe 🟠 / collaborate 🌻 / create 💽 / write 🖨️. Visitors can "Change the lights, wave hi, and leave a note", and there is a friends webring and a "WIP FOREVER" label. — [spencer.place](https://spencer.place/)
+   - The raw HTML has many "garden" and "plant" tokens (41 and 11), but the fetched rendered text showed no garden imagery, so the garden element is **unconfirmed**. It is a strong experimental and social site either way.
+
+**Other exceptional experimental whole-person sites (not nature-themed)**
+- **Lynn Fisher: lynnandtonic.com**. "web designer, CSS developer, and artist from Phoenix, Arizona". Widely cited as a creative-CSS personal site. — [lynnandtonic.com](https://lynnandtonic.com/); [search roundup](https://colorlib.com/wp/personal-websites/)
+- **Laurel Schwulst: laurelschwulst.com**. An image-led index of writing, websites, "worlds", teaching, talks and publications. It includes the essay "My website is a shifting house" and "Multidimensional Citation" (an essay on "learning trees"). — [laurelschwulst.com](https://laurelschwulst.com/)
+- **Craig Mod: craigmod.com**. "author and photographer… long walks across Japan, pizza toast, books, photography". A whole-person site with writing and photos. — [craigmod.com](https://craigmod.com/)
+- **Robin Sloan: robinsloan.com**. A novelist's home page (Moonbound, Sourdough, Mr. Penumbra). — [robinsloan.com](https://www.robinsloan.com/)
+- **Nicky Case: ncase.me**. "i make shtuff for curious & playful peeps". — [ncase.me](https://ncase.me/)
+- **Kicks Condor: kickscondor.com**. "Leeching and linking in the hypertext kingdom", maximalist hypertext. — [kickscondor.com](https://www.kickscondor.com/)
+- **Devine Lu Linvega: wiki.xxiivv.com** ("XXIIVV — In Transit"). A personal wiki. — [wiki.xxiivv.com](https://wiki.xxiivv.com/)
+- **Bruno Simon: bruno-simon.com**. A three.js world you drive a car through. Portfolio-leaning. — [bruno-simon.com](https://bruno-simon.com/); [roundup](https://www.figma.com/resource-library/portfolio-website-examples/)
+- **Prekesh Chavda: prekesh.design**. "An interactive 3D gallery of selected work." Portfolio-leaning. — [prekesh.design](https://www.prekesh.design/)
+- **Melon: melonking.net** ("Melon's ephemeral home on the World Wild Web!") and **sadgrl.online**. Neocities-style indie-web homes. — [melonking.net](https://melonking.net/), [sadgrl.online](https://sadgrl.online/)
+- Also verified live: wattenberger.com (Amelia Wattenberger), rauno.me (Rauno Freiberg), frankchimero.com, thesephist.com (Linus Lee), jasonyuan.design, inconvergent.net (Anders Hoff, generative art), tylerxhobbs.com, mattdesl.com. Only the HTTP 200 and title were checked for these.
+
+### Inferences
+- In the high-craft tier, the garden metaphor lives in the **content model** (maturity stages, "seeds and saplings", winding linked paths) and in **atmosphere** (Zhao's L-system canopy, Evans's three.js flowers, Fu's generative branches), not in a drawn tree menu. A site that combined Appleton-level illustration or Zhao-level generative craft with a branching menu would be unusual. No such site was found.
+- For the lost Nov 2026 site: jzhao.xyz was redesigned with a procedural tree in Aug 2026 and was posting through Oct 2026. It is the highest-craft recent tree site found, though its navigation is not branch-based.
+
+### Gaps
+- No Awwwards, godly or Codrops-awarded *personal* site with a garden or tree theme was confirmed. Awwwards search surfaced only agencies (Immersive Garden, Garden Eight) and brand sites (Weleda "The Open Garden"). — [Awwwards Immersive Garden](https://www.awwwards.com/immersivegarden/), [Weleda SOTD](https://www.awwwards.com/sites/weleda-the-open-garden)
+- Codrops 2026 roundups are still unread (HTML returned 403, and a request for the RSS feed was denied in this environment).
+- Most sites were checked by HTTP status, title, meta and page source, not rendered visually. Visual craft judgments draw on reputation, which the ranking signals, rather than on screenshots.
