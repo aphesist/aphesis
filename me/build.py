@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build me.aphes.ist: the garden, one self-contained page.
 
-  python3 me/build.py                          # writes dist/ (index.html, seed.svg, public/*), with sample notes and songs
+  python3 me/build.py                          # writes dist/ (index.html, seed.svg, public/*, _worker.js, _routes.json),
+                                               # with sample notes and songs
   python3 me/build.py --out DIR                # somewhere else
   python3 me/build.py --fragment FILE          # also the page without doctype/html/head/body, for a preview host
   python3 me/build.py --content-api URL        # the content service (or APHESIS_CONTENT_API): read here, at build, and
@@ -15,6 +16,10 @@ service has, the prints the page was built with (garden/imagines, shown while th
 (garden/desk.js), the favicon (garden/seed.svg, a dandelion seed drawn with the garden's pen) and the two faces (read
 with `git show` from the design system; nothing of it is copied into this branch). Without a content service the notes and the songs are samples, the desk has nothing to open, and the
 page makes no request at all. Without script, a plain page of the same words is there instead.
+
+Beside it, dist/_worker.js (garden/worker.js, Pages' advanced mode, on `/` only): it writes the link preview the desk
+set (garden.preview.title, garden.preview.description) into the page as it is served, so a shared link shows it without
+a rebuild.
 """
 import argparse
 import base64
@@ -120,6 +125,10 @@ def merge_texts(c, texts):
             for r in c['tools']['rows']:
                 if r.get('key') == m.group(1):
                     r['text'] = v
+        elif k == 'garden.preview.title':
+            c['title'] = v                                          # the link preview, as the build bakes it in
+        elif k == 'garden.preview.description':
+            c['og_description'] = v
         elif k.startswith('garden.'):
             # the garden's own words (its dandelions' names, its rooms' lines, its ways back), as DATA.words
             c.setdefault('words', {})[k[len('garden.'):]] = v
@@ -284,6 +293,35 @@ def build(args):
     return page, seed_svg, f'{ref} {sha[:7]}', len(notes), len(songs), len(photos)
 
 
+def headers_for(path, text):
+    """the headers public/_headers gives one path: its `/*` block, then its own"""
+    out, rules = {}, []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        if not line[0].isspace():
+            rules.append((line.strip(), {}))
+        elif rules and ':' in line:
+            k, v = line.strip().split(':', 1)
+            rules[-1][1][k.strip()] = v.strip()
+    for pattern, hs in rules:
+        if pattern == '/*' or pattern == path:
+            out.update(hs)
+    return out
+
+
+def worker(api):
+    """dist/_worker.js: the link preview written live over `/` (garden/worker.js), with the content service's address
+    and the headers public/_headers gives `/`"""
+    js = open(os.path.join(GARDEN, 'worker.js'), encoding='utf-8').read()
+    hs = headers_for('/', open(os.path.join(HERE, 'public', '_headers'), encoding='utf-8').read())
+    for key, value in (('/*__CONTENTAPI__*/', json.dumps(api)), ('/*__HEADERS__*/', json.dumps(hs, indent=2))):
+        if js.count(key) != 1:
+            sys.exit(f'build: {key} appears {js.count(key)} times in garden/worker.js')
+        js = js.replace(key, value)
+    return js
+
+
 def fragment(page):
     """the page without doctype, html, head and body: a preview host adds its own"""
     page = re.sub(r'<!doctype html>\s*<html[^>]*>\s*<head>\s*', '', page, count=1, flags=re.I)
@@ -313,6 +351,11 @@ def main():
     for n in os.listdir(pub):
         with open(os.path.join(pub, n), 'rb') as s, open(os.path.join(out, n), 'wb') as d:
             d.write(s.read())
+    # the worker runs on `/` only; every other path is a static file
+    with open(os.path.join(out, '_worker.js'), 'w', encoding='utf-8') as f:
+        f.write(worker((a.content_api or '').rstrip('/')))
+    with open(os.path.join(out, '_routes.json'), 'w', encoding='utf-8') as f:
+        json.dump({'version': 1, 'include': ['/'], 'exclude': []}, f)
     if a.fragment:
         os.makedirs(os.path.dirname(os.path.abspath(a.fragment)), exist_ok=True)
         with open(a.fragment, 'w', encoding='utf-8') as f:

@@ -248,6 +248,7 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #mu-now .tt i { display: inline-block; font-style: normal; transform-origin: 50% 90%;
   animation: gust 5.4s cubic-bezier(.45, 0, .35, 1) calc(1.4s + var(--n) * var(--st, .13s)) infinite; }
 #music.paused #mu-now .tt i { animation: none; }
+@keyframes drift { 0%, 18% { transform: none; } 50%, 68% { transform: translateX(var(--dx, 0px)); } 100% { transform: none; } }
 @keyframes gust {
   0%, 36%, 100% { transform: none; opacity: 1; filter: none; }
   10% { transform: translate(.7px, -3px) rotate(9deg); opacity: .72; filter: blur(.4px); }
@@ -270,7 +271,7 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #mu-list button:hover .t, #mu-list button:focus-visible .t, #mu-list .on .t { background-size: 100% 1px; }
 #mu-list .by { font-size: 11px; letter-spacing: .03em; }
 #mu-note { font-size: 11px; margin: 0 4px 8px; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { #mu-list li, #music.open #mu-list li, #music.shut #mu-list li { transform: none; filter: none; } #mu-now .tt i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #mu-list li, #music.open #mu-list li, #music.shut #mu-list li { transform: none; filter: none; } #mu-now .tt i, #mu-now .ln .in { animation: none !important; } }
 
 /* the ear: the sound of the garden, on or off */
 #ear { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; padding: 8px; }
@@ -433,6 +434,23 @@ html.seed, html.seed *, html.seed ::-webkit-calendar-picker-indicator { cursor: 
   .room .when { font-size: calc(var(--fs) * 2.4); }
   #room-notes { --fs: 14px; top: calc(9vh + env(safe-area-inset-top, 0px)); bottom: auto; max-height: 24vh; }
   #back span { display: none; }
+  /* a song on a phone: its title on the line, beside the marks, and who it is by above it, smaller and lighter, as the
+     list has them; each a narrow window that keeps clear of the way back, and one too long for it drifts through it
+     between two soft edges (a pause holds it where it is) */
+  #music.chosen #mu-bar, #music.chosen #mu-toggle { align-items: flex-end; }
+  #music.chosen #mu-play svg, #music.chosen #mu-toggle svg { margin-bottom: 2px; }
+  #music.chosen #mu-now { max-width: none; overflow: visible; padding: 0; margin: 0; background: none; -webkit-mask-image: none; mask-image: none; }
+  #music.chosen #mu-now .tt { display: flex; flex-direction: column-reverse; align-items: flex-end; }
+  #music.chosen .ln { --lw: min(30ch, calc(100vw - 190px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    display: block; max-width: var(--lw); overflow: hidden; white-space: nowrap; padding-top: 5px; margin-top: -5px; }
+  #music.chosen .ln .in { display: inline-block; }
+  #music.chosen .ln.title { padding-bottom: 4px; background: linear-gradient(currentColor, currentColor) 0 100% / var(--p, 0%) 1px no-repeat; transition: background-size .5s var(--step); }
+  #music.chosen .ln.by { font-size: 11px; letter-spacing: .03em; opacity: .72; margin-bottom: 3px; }
+  #music.chosen .sep { display: none; }
+  #music.chosen .ln.drifts { max-width: calc(var(--lw) - .9em); padding-left: .9em; padding-right: .9em; margin-left: -.9em; background-origin: content-box;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 .9em, #000 calc(100% - .9em), transparent); mask-image: linear-gradient(to right, transparent, #000 .9em, #000 calc(100% - .9em), transparent); }
+  #music.chosen .ln.drifts .in { animation: drift var(--dd, 20s) cubic-bezier(.45, 0, .55, 1) 2.4s infinite; }
+  #music.paused .ln.drifts .in { animation-play-state: paused; }
   .prints { --c: var(--c2); --k: 1.1; padding: 1em 1em .7em; }
   .prints figure { --i: var(--i2); }
 }
@@ -465,7 +483,7 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
   <ol id="mu-list"></ol>
   <div id="mu-bar">
     <button id="mu-play" type="button" aria-label="play" data-kind="play"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="play"></svg></button>
-    <button id="mu-toggle" type="button" aria-label="songs" aria-expanded="false" aria-controls="mu-list"><span id="mu-now"><span class="tt"><i style="--n:0">s</i><i style="--n:1">o</i><i style="--n:2">n</i><i style="--n:3">g</i><i style="--n:4">s</i></span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="seed"></svg></button>
+    <button id="mu-toggle" type="button" aria-label="songs" aria-expanded="false" aria-controls="mu-list"><span id="mu-now" data-said="songs&#10;"><span class="tt"><span class="ln title"><span class="in"><i style="--n:0">s</i><i style="--n:1">o</i><i style="--n:2">n</i><i style="--n:3">g</i><i style="--n:4">s</i></span></span></span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="seed"></svg></button>
   </div>
 </div>
 <div id="cue" class="idle" aria-hidden="true"><div class="m"><i class="halo"></i><i class="core"></i><i class="sp"></i><i class="sp"></i></div></div>
@@ -3446,19 +3464,30 @@ function muMark(kind) {
   muPlay.classList.add('swap');
   setTimeout(() => { muPlay.querySelector('svg').innerHTML = `<path d="${ICON.icons[kind]}"/>`; muPlay.classList.remove('swap'); }, 150);
 }
-// the words on the line: *songs*, or the title of the one chosen; a new one comes up out of the air. Each letter is
-// one the wind can lift (the spaces stay between them), and a long title's wave passes as quickly as a short one's
-function muSay(text) {
-  if (muNow.textContent === text) return;
+// the words on the line: *songs*, or the title of the one chosen and who it is by; a new one comes up out of the air.
+// Each letter is one the wind can lift (the spaces stay between them), and a long title's wave passes as quickly as a
+// short one's. The title and who it is by are a line each (one line on a wide screen, two on a phone: see the style)
+function muSay(text, by = '') {
+  const said = text + '\n' + by;
+  if (muNow.dataset.said === said) return;
+  muNow.dataset.said = said;
   const t = document.createElement('span'); t.className = 'tt';
   let n = 0;
-  for (const c of text) {
-    if (/\s/.test(c)) { t.append(c); continue; }
-    const i = document.createElement('i'); i.textContent = c; i.style.setProperty('--n', n++); t.append(i);
-  }
+  const line = (cls, words, sep) => {
+    const ln = document.createElement('span'), inner = document.createElement('span');
+    ln.className = 'ln ' + cls; inner.className = 'in';
+    if (sep) { const x = document.createElement('span'); x.className = 'sep'; x.textContent = sep; ln.append(x); }
+    for (const c of words) {
+      if (/\s/.test(c)) { inner.append(c); continue; }
+      const i = document.createElement('i'); i.textContent = c; i.style.setProperty('--n', n++); inner.append(i);
+    }
+    ln.append(inner); t.append(ln);
+  };
+  line('title', text);
+  if (by) line('by', by, ' — ');
   t.style.setProperty('--st', Math.min(0.13, 1.6 / Math.max(1, n)).toFixed(3) + 's');
   muNow.replaceChildren(t); muFit();
-  muToggle.setAttribute('aria-label', text);
+  muToggle.setAttribute('aria-label', by ? `${text} — ${by}` : text);
 }
 music.setAttribute('aria-label', WORDS.songs); muSay(WORDS.songs);       // the word the desk set, if it set one
 function playing_(on) {
@@ -3488,7 +3517,7 @@ function play(i) {
   } else voiceStart(s, 0);
   SOUND.duck(0.15, 1500);
   playing = i;
-  muSay(s.title + (s.artist || s.by ? ' — ' + (s.artist || s.by) : '')); music.style.setProperty('--p', '0%');
+  muSay(s.title, s.artist || s.by || ''); music.style.setProperty('--p', '0%');
   for (const b of muList.querySelectorAll('button')) b.classList.toggle('on', +b.dataset.i === i);
   playing_(true);
 }
@@ -3510,8 +3539,28 @@ function resume() {
   playing_(true);
 }
 // a title longer than its line fades out at its end
-function muFit() { music.classList.remove('long'); requestAnimationFrame(() => music.classList.toggle('long', muNow.scrollWidth > muNow.clientWidth + 1)); }
+// a line too long for its place: on a wide screen it fades out at its end; on a phone each of its two lines is a narrow
+// window, and one too long for it drifts slowly through it and back, resting at each end (at about 14 px a second)
+const PHONE = matchMedia('(max-width: 700px)');
+function muFit() {
+  music.classList.remove('long');
+  const lines = [...muNow.querySelectorAll('.ln')];
+  for (const ln of lines) { ln.classList.remove('drifts'); ln.style.removeProperty('--dx'); ln.style.removeProperty('--dd'); }
+  requestAnimationFrame(() => {
+    if (!PHONE.matches || !music.classList.contains('chosen')) { music.classList.toggle('long', muNow.scrollWidth > muNow.clientWidth + 1); return; }
+    for (const ln of lines) {
+      const inner = ln.lastElementChild;
+      if (inner.offsetWidth <= ln.clientWidth + 1) continue;
+      ln.classList.add('drifts');
+      const cs = getComputedStyle(ln), room = ln.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const dx = inner.offsetWidth - room;
+      ln.style.setProperty('--dx', (-dx).toFixed(1) + 'px');
+      ln.style.setProperty('--dd', clamp(dx / 14 / 0.32, 12, 48).toFixed(1) + 's');   // a third of the way there, a third back
+    }
+  });
+}
 addEventListener('resize', () => { if (playing >= 0) muFit(); });
+PHONE.addEventListener('change', () => { if (playing >= 0) muFit(); });
 function listOpen(on) {
   if (on === music.classList.contains('open')) return;
   clearTimeout(listT);

@@ -15,6 +15,7 @@ stipple). Proper nouns keep their capitals.
 | `content/me.json` | every word on the page, as data: the name, the lines and paragraphs, the works, the awards, education, tools, languages, what i am looking for and the contact |
 | `garden/garden.html` | the page: the painting (WebGL2, with a canvas fallback), the rooms, the notes, the songs, the sound, the pointer, and the plain page for no script |
 | `garden/desk.js` | the gate and the desk, put into the page at build |
+| `garden/worker.js` | the Pages worker, written to `dist/_worker.js`: the link preview the desk set, written into `/` as it is served |
 | `garden/seed.svg` | the favicon: a dandelion seed drawn with the garden's pen, deep green, and white where the browser is dark |
 | `garden/imagines/` | the prints the page is built with, shown while the content service has no photos (`imagines.json` lists them with their words; a page names them `print-1`…); `develop.py` is the desk's grade outside the browser, for these |
 | `garden/mail/` | `clavis.html`, the draft the gate's email was made from, and the dandelion it shows (the content service sends it, see `backend/README.md`) |
@@ -156,7 +157,10 @@ browsers that paint their bars with that. None of this applies anywhere but an i
   are lowercase, as everything on the site. The line is never still while nothing is paused: every few seconds a
   breath of wind goes through *songs*, or the title playing, letter by letter, and each letter lifts and leans from
   its foot, lightens, sways back and settles, as the grass does; a long title's wave passes as quickly as a short
-  one's. Paused, the title holds still, and so does all of it for reduced motion.
+  one's. Paused, the title holds still, and so does all of it for reduced motion. On a phone a song is two short
+  lines: its title on the line, beside the marks, and who it is by above it, smaller and lighter, as the list has them;
+  each is a narrow window that keeps clear of the way back, and one too long for it drifts slowly through it and back
+  between two soft edges, resting at each end (a pause holds it where it is).
 
 ## Sound
 
@@ -172,8 +176,9 @@ service has at build, and reads it again as it opens, so what the desk saves sho
 
 - `GET /v1/sections`: the pages' published sections, by page and position (a page with none is the page as built);
 - `GET /v1/texts`: `me.name`, for the pages as built the `me.*` keys that replace the matching words (`me.meta`,
-  `me.lede`, `me.bio`, ...), and the garden's own words, the `garden.*` keys (baked in as `words`): the dandelions'
-  names, which are their rooms' titles too but the first's (`garden.about`, `garden.notes`, `garden.work`,
+  `me.lede`, `me.bio`, ...), and the garden's own words, the `garden.*` keys: its link preview (`garden.preview.title`,
+  `garden.preview.description`, baked in as the page's title and og: description, and written live by the worker
+  below), and, baked in as `words`, the dandelions' names, which are their rooms' titles too but the first's (`garden.about`, `garden.notes`, `garden.work`,
   `garden.reach`), the notes room's line and its line with nothing written (`garden.notes.line`,
   `garden.notes.empty`), the ways back (`garden.back`, `garden.back.note`), a note's ways to the next
   (`garden.newer`, `garden.older`) and *songs* (`garden.songs`). One set back in the desk is the garden's own again
@@ -205,7 +210,8 @@ and no script here sees it; every write carries the session's CSRF token. Its pl
 - **carmina**: up to five songs, searched in the phonotheca's index (read through the service, `GET /v1/admin/music`)
   and kept in order.
 - **verba**: the garden's own words (the `garden.*` texts above), each with what it is, to change and save, or set
-  back to the garden's own; saved, the garden behind the desk renames its dandelions and writes its rooms again.
+  back to the garden's own; saved, the garden behind the desk renames its dandelions and writes its rooms again, and
+  a link shared from then on shows the new preview.
 
 A photo chosen in a photo section is developed in the browser into a print of the garden (cut to 4:5, its tones laid
 onto the garden's, a little of its own hue kept, glow, mist, grain), 400 by 500, about 25 KB, and kept with its words
@@ -218,7 +224,7 @@ A link in any field of words: select the words, press *link them* and give the a
 ## Build
 
 ```bash
-python3 me/build.py                          # dist/: index.html, seed.svg, _headers, robots.txt (sample notes and songs)
+python3 me/build.py                          # dist/: index.html, seed.svg, _headers, robots.txt, _worker.js, _routes.json (samples)
 python3 me/build.py --out DIR                # somewhere else
 python3 me/build.py --content-api URL        # the content service (or APHESIS_CONTENT_API)
 python3 me/build.py --fragment FILE          # also the page without doctype/html/head/body, for a preview host
@@ -230,6 +236,17 @@ python3 me/build.py --ref design-system      # the design system from another re
 at build. The faces are read with `git show` from `origin/design-system` (else `design-system`); nothing of it is
 copied into this branch. Without a content service the notes and songs are samples, the desk has nothing to open,
 and the page makes no request at all. Without script the page is a plain one with the same words.
+
+**The link preview.** Crawlers (discord, imessage, whatsapp, slack, x) read the served HTML and run no script, so the
+preview the desk sets has to be in the page as it leaves Cloudflare. `dist/_worker.js` (from `garden/worker.js`, Pages'
+advanced mode) runs on `/` only (`dist/_routes.json`; every other path is a static file with `public/_headers`): it asks
+the content service for the texts the owner set, keeps the answer a minute, and writes `garden.preview.title` over the
+`og:title` and the `<title>`, and `garden.preview.description` over the `og:description`, with HTMLRewriter. A key not
+set, or a service that is down or slow (1.5 s): the page goes out as built, which already carries the words the service
+had then. It sets the headers `public/_headers` gives `/` itself, and the page's ETag changes with the words. The same
+way as aphes.ist's own (`site/src/worker.js` on `site`). A site that has already shown a link keeps its own copy of the
+preview for a while (discord, whatsapp), so a changed preview shows there on a link not shared before, or once it lets
+its copy go.
 
 To add a print to `garden/imagines` by hand (the desk does this by itself for the photos it adds), develop it first
 (this needs Pillow and numpy):

@@ -8,7 +8,7 @@
 //   chosen, so that only the print is ever stored;
 // - folia: the notes;
 // - carmina: the songs, chosen from the phonotheca;
-// - verba: the garden's own words (its dandelions' names, its rooms' lines, its ways back, *songs*).
+// - verba: the garden's own words (its link preview, its dandelions' names, its rooms' lines, its ways back, *songs*).
 // Words anywhere take links: [the words](the address).
 // Whatever is saved is read again by the garden behind the desk, so the rooms show it once the camera pulls back.
 const DK = { csrf: '', place: 'folia', index: null, busy: false };
@@ -539,14 +539,15 @@ async function folia() {
 }
 
 /* ---------- verba: the garden's own words ---------- */
-// The words the garden carries besides its pages: the dandelions' names (each its room's title too, but the first's,
-// whose title is the name), the notes room's lines, the ways back, a note's ways to the next, and *songs*. Each is a
-// text of the content service's garden screen: saved, the garden shows it at once; set back, it is the garden's own.
+// The words the garden carries besides its pages: its link preview (what a shared link shows: the Pages worker writes
+// it into the page as it is served), the dandelions' names (each its room's title too, but the first's, whose title is
+// the name), the notes room's lines, the ways back, a note's ways to the next, and *songs*. Each is a text of the
+// content service's garden screen: saved, the garden shows it at once; set back, it is the garden's own.
 async function verba() {
   const r = await dcall('GET', '/v1/admin/texts');
   if (r.status !== 200) return failed(r, "couldn't read the words");
   const ws = (r.data.texts || []).filter((x) => x.screen === 'garden');
-  gplace.innerHTML = `<h3>verba <span>the garden's own words: the dandelions' names, the rooms' lines, the ways back</span></h3>
+  gplace.innerHTML = `<h3>verba <span>the garden's own words: its link preview, the dandelions' names, the rooms' lines, the ways back</span></h3>
     ${ws.map((w, i) => `<div class="dfield" data-id="${esc(w.key)}" data-v="${w.version}"><label for="dk-w${i}">${esc(w.label)}</label>
       <input id="dk-w${i}" maxlength="400" value="${esc(w.value)}" spellcheck="false" autocapitalize="none" enterkeyhint="done">
       ${w.overridden ? `<p class="dhint">the garden's own: ${esc(w.default)}</p>` : ''}
