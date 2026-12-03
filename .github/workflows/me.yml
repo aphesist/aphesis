@@ -1,6 +1,8 @@
-# Builds me.aphes.ist (me/: one self-contained page on the design system's runtime) and publishes it to Cloudflare
-# Pages on every push to `me` that touches it (and by hand). me/build.py reads the runtime, tokens, fonts and φ from
-# design-system and stops while a [[placeholder]] is left in the page, so an unfinished page never goes out.
+# Builds me.aphes.ist (me/: the garden, one self-contained page) and publishes it to Cloudflare Pages on every push to
+# `me` that touches it (and by hand). me/build.py reads the fonts and the φ from design-system, bakes in what the
+# content service has (the words, the notes, the songs, the photos), and stops while a [[placeholder]] is left in the
+# page, so an unfinished page never goes out. The page reads the service again as it opens, so what the desk saves
+# shows without a rebuild.
 #
 # Secrets: CLOUDFLARE_API_TOKEN (Account · Cloudflare Pages · Edit), CLOUDFLARE_ACCOUNT_ID: the same as the site's.
 # The custom domain me.aphes.ist is attached once, by hand, in the Pages dashboard (see me/README.md).
@@ -33,7 +35,7 @@ jobs:
         with:
           ref: me
 
-      - name: Fetch the design system (the runtime, the fonts, the tokens and the φ)
+      - name: Fetch the design system (the fonts and the φ)
         run: git fetch --depth=1 origin design-system:refs/remotes/origin/design-system
 
       - uses: actions/setup-node@v5
@@ -43,9 +45,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Install the build's image tools (the preview masks)
-        run: pip install pillow numpy
 
       - name: Build the page
         run: python3 me/build.py --require-filled --content-api https://content-api.aphes.ist --out dist

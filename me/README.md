@@ -1,106 +1,145 @@
 # me.aphes.ist
 
-A recruiter-friendly personal page in the aphes.ist style: one narrow column on the fog, the φ drawing itself in, the
-name pulled into focus letter by letter, a typed line, and the work as stipple pictures. Lowercase house style; proper
-nouns keep their capitals. The words are the approved ones from the earlier static page.
+The garden: a meadow seen from low in the grass, painted rather than modelled, with four dandelions that are the page's
+four parts. It is one self-contained page (`garden/garden.html`), with a hidden desk (`garden/desk.js`) from which the
+owner writes the notes, picks the songs, adds the photos and edits the words.
+
+me.aphes.ist is an exception to the design system: green, light and paint instead of the neutral scale and stipple. The
+two faces, the φ and the lowercase stay, and the icons keep the system's way of drawing (brush strokes and square
+stipple). Proper nouns keep their capitals.
 
 ## What is here
 
 | path | what |
 | --- | --- |
-| `content/me.json` | every word on the page, as data: name, meta line, lede, bio, works (name, href, repo, icon, tag, line), awards, education, tools, languages, looking, this page, contact |
-| `src/template.html`, `src/me.css`, `src/me.js` | the page's shell, its css and its script (plain JavaScript on the design system's `window.Aphesis`) |
-| `previews/` | one density map per work (`<id>.png`, 560x350 grayscale, white = dense) of its linked page, made by `tools/capture_previews.mjs` |
-| `tools/capture_previews.mjs` | dev tool: opens each work's link with Playwright at 1280x800, waits for load + 2 s (8 s for aphes.ist), and writes the map (inverted for a light ground, auto levels 1st to 99.5th percentile, gentle contrast curve, mild unsharp). A site that fails falls back to its GitHub repo page. Run: `node me/tools/capture_previews.mjs [id ...]` |
+| `content/me.json` | every word on the page, as data: the name, the lines and paragraphs, the works, the awards, education, tools, languages, what i am looking for and the contact |
+| `garden/garden.html` | the page: the painting (WebGL2, with a canvas fallback), the rooms, the notes, the songs, the sound, the pointer, and the plain page for no script |
+| `garden/desk.js` | the gate and the desk, put into the page at build |
+| `garden/imagines/` | the prints the page is built with, shown while the content service has no photos (`imagines.json` lists them with their words); `develop.py` is the desk's grade outside the browser, for these |
+| `garden/mail/` | `clavis.html`, the draft the gate's email was made from, and the dandelion it shows (the content service sends it, see `backend/README.md`) |
 | `public/` | `_headers` (security headers and the CSP) and `robots.txt`, copied as they are |
-| `build.py` | renders the page and writes `dist/` |
+| `build.py` | builds the page and writes `dist/` |
+
+## The parts
+
+| dandelion | gloss | holds |
+| --- | --- | --- |
+| about | nomen | name, line, lede, bio, photos, education, awards, tools, languages |
+| notes | folia | short notes, one seed of the notes dandelion each |
+| work | opera | the works, with their links |
+| work with me | scribe | what i'm looking for, email, github |
+
+The glosses stay in the address (`#nomen`, `#notes`, `#opera`, `#scribe`, a note at `#notes/2026-12-03`) and in the
+code; the page shows only the plain names.
+
+## States and the moves between them
+
+The garden paints a new picture only while a move runs. Between moves it holds the last picture and lets it breathe.
+
+- **Home.** A low camera in the grass, tilted a little, looking up past large blades into an empty, misty meadow. The
+  four dandelions stand among the grass, partly hidden but easy to make out, their names above them in one ink.
+- **Hover.** Pointing at a dandelion or its name parts the grass in front of it a little (a third of the way it goes
+  when it opens), and the head lets go of a few seeds of light, each brightening as it rises and fading as it drifts
+  off; when the pointer leaves, no new seed sets off but those in the air finish their flight. The name's underline
+  draws in from its first letter and goes on to the last as it leaves.
+- **Opening (3.75 s).** One move with no cut: the camera drops into the grass, banks and pushes through, the focus is
+  pulled onto the head, a gust takes about a third of its seeds, and everything slows into a held frame.
+- **Room.** The head on one third, its seeds in the air, the words coming out of the air on the other side, a
+  paragraph at a time, word by word; they go on the wind as the room closes. A tall room scrolls, and its words fade
+  and go out of focus at its edges instead of being cut. The about room has its photos as taped prints in loose rows,
+  each brought forward and into focus when pointed at (or tapped).
+- **The notes.** Every note is a seed of the notes dandelion. The wind takes them one by one as the camera arrives,
+  the oldest first, and they hang across the frame with their dates, the newest nearest the head. Clicking one drifts
+  the camera to it and writes the note beside it; *newer* and *older* (or the arrow keys) move along them.
+- **Closing (2.7 s).** The seeds drift back onto the head, and the camera pulls back out of the grass.
+- **The desk.** Hold the φ (it grows heavier as you hold it) or draw a circle around a dandelion. The camera sinks to
+  the ground and you lie in the grass looking up; the gate's two lines are written on the sky. The desk is not in the
+  address.
+
+Back is the button, Escape or a click on the field, or the browser's back. `?motion=reduce` cuts instead of moving,
+`?fps=` changes the held frame rate (12 by default), `?still` turns off the idle and `?gl1` forces the canvas.
+Phones get their own arrangement of the same meadow, the four one behind another.
+
+## The marks
+
+- **The pointer** is one seed of a dandelion, drawn with the icons' pen, wherever there is a mouse or a pen. Its point
+  is where the pointer is and its hairs trail behind; it leans as it is carried and swings back when it stops, and it
+  takes the ink of the words. It has a pose for each of the system's cursors, and the system's never shows (the desk
+  scrolls with no bar and its textareas grow with their words, with no handle):
+  - *resting*: leaning, its hairs trailing;
+  - *something to click* (and the field where a click does something): its hairs open and it lifts a little;
+  - *something to type in*: it stands up, its foot down and its hairs folded, a caret centred on the pointer;
+  - *switched off*: it fades back;
+  - *waiting* (the desk on the service, a photo developing): its hairs open into a ring that turns over its point.
+- **The reading mark** is a mote of light that floats beside what can be clicked, and only that (a dandelion's name, a
+  note's date, a link, a button, *back to the field*), while it is pointed at or has the focus: a little after the
+  last letter, about as high as the middle of the small letters, sized to the words. It breathes, and now and then a
+  speck lifts off it on the wind. It rises in and sinks away; from one thing to the next it leaves the first and
+  rises beside the next.
+- **The ink.** No shadow and no darkened patch behind the words. The page reads the picture under them: the ink is
+  white over the meadow and the deep green of the grass only over the mist; under the words the painting goes softly
+  out of focus (the veil).
+
+## Sound
+
+Made the way aphes.ist's is (`Aphesis.Sound`), with the garden's own voice: wind in gusts, a faint high chord, a voice
+far off and glass bells, nothing below about 110 Hz. One fixed graph, a voice for each state crossfaded, on where the
+browser allows it or at the first gesture; mute is kept (`aphesis.sound`), it sleeps when the tab is hidden, and it
+ducks under the songs. The ear at the bottom left silences it.
+
+## Content
+
+With a content service (`--content-api`, the deploy's is `https://content-api.aphes.ist`) the page bakes in what the
+service has at build, and reads it again as it opens, so what the desk saves shows without a rebuild:
+
+- `GET /v1/texts`: the `me.*` keys replace the matching words (`me.name`, `me.meta`, `me.lede`, `me.bio`, ...);
+- `GET /v1/works`: a work's `line` and `status` (its tag), matched by id;
+- `GET /v1/awards`: the published awards replace the list;
+- `GET /v1/notes`: the published notes, newest first; each is a seed;
+- `GET /v1/songs`: the published songs, in their order; each `src` plays from `https://music.aphes.ist/<src>`;
+- `GET /v1/photos`: the published photos, in their order; while there are none, the prints in `garden/imagines`.
+
+Anything that does not answer keeps what the page was built with. The service answers `https://me.aphes.ist` fully (the
+desk) and `https://aphesist-me.pages.dev` for its public reads only.
+
+## The desk
+
+The same gate as aphes.ist's, against the same content service: the password, then the three words the service mails
+to the owner. Asked for from me.aphes.ist, the mail comes in the garden's colours, with a dandelion painted by the
+garden. The session is a cookie of content-api.aphes.ist, the same site as this page, so it travels with the requests
+and no script here sees it; every write carries the session's CSRF token. Its places:
+
+- **folia**: write a note (its day and its words), let it go or keep it as a draft; edit, take back or remove one.
+- **carmina**: up to five songs, searched in the phonotheca's index (read through the service, `GET /v1/admin/music`)
+  and kept in order.
+- **imagines**: choose a photo and the desk develops it in the browser into a print of the garden (cut to 4:5, its
+  tones laid onto the garden's, a little of its own hue kept, glow, mist, grain), 400 by 500, about 25 KB. Only the
+  print is uploaded and stored; the photo's own colours never leave the device. Each print has its words (its alt).
+- **nomen**: the page's words.
+- **opera**: each work's line and status.
 
 ## Build
 
 ```bash
-python3 me/build.py                         # dist/index.html, dist/phi.svg, dist/_headers, dist/robots.txt
-python3 me/build.py --out DIR               # somewhere else
-python3 me/build.py --fragment FILE         # also write the page without doctype/html/head/body, for a preview host
-python3 me/build.py --content-api URL       # refresh the text from the content service (or APHESIS_CONTENT_API)
-python3 me/build.py --require-filled        # fail on any [[placeholder]] left in content/me.json (the deploy does this)
-python3 me/build.py --ref design-system     # the design system from another ref
+python3 me/build.py                          # dist/: index.html, phi.svg, _headers, robots.txt (sample notes and songs)
+python3 me/build.py --out DIR                # somewhere else
+python3 me/build.py --content-api URL        # the content service (or APHESIS_CONTENT_API)
+python3 me/build.py --fragment FILE          # also the page without doctype/html/head/body, for a preview host
+python3 me/build.py --require-filled         # stop while a [[placeholder]] is left in content/me.json (the deploy does)
+python3 me/build.py --ref design-system      # the design system from another ref
 ```
 
-`index.html` is fully self-contained: the tokens (generated from the design system's `tokens.json`), `bundle.css`,
-`bundle.js`, Aphesis Script and Special Elite, the link previews and the φ's frames are inlined, the favicon is a data
-URI, and the text is rendered into the template at build time. The page is therefore complete, readable and
-indexable without JavaScript. With no content API the page makes no network request at all (the fragment, too, has no
-external request). The design system is read with `git show` from `origin/design-system` (else `design-system`);
-nothing of it is copied into this branch. The φ's frames come from `tools/readme/engine_frames.json`.
+`index.html` holds everything: the two faces, the φ, the words, the desk, the prints and the content as it was at
+build. The faces and the φ are read with `git show` from `origin/design-system` (else `design-system`); nothing of it
+is copied into this branch. Without a content service the notes and songs are samples, the desk has nothing to open,
+and the page makes no request at all. Without script the page is a plain one with the same words.
 
-The build patches one line of `bundle.js`: `var REDUCED = false;` becomes a check of `prefers-reduced-motion`, and the
-build fails if the line is not found exactly once. The system's rule is that the site always animates; this page is the
-lab-kit-style exception, so the runtime (fog, simulacrum, Typist, seal boil, tooltip) follows the reader's setting here
-only.
+To add a print to `garden/imagines` by hand (the desk does this by itself for the photos it adds), develop it first
+(this needs Pillow and numpy):
 
-The build needs Pillow and numpy: each preview map becomes a 1-bit mask of 2px square cells (thresholded against a fixed
-blue-noise-like field, a ceiling near .9, some lost points) for the static stipple, and a posterized 420px map for the
-live one.
-
-## Header and footer
-
-Both follow the anamnesis landing page (aphesist/anamnesis, branch `site`). The header is one thin fixed line: the φ
-(to aphes.ist, with the seal's boil; the hero's φ lands on it), the name, the nav (work, awards, contact, with the letter
-lift) and the eye, which switches the theme with the wave from where it stands. A light, softly blurred veil of the
-ground lies under it only once the page has scrolled, and a second veil lets the bottom edge recede; both step aside
-while the eye's wave runs. On a phone the name gives way to the nav. The footer is a dotted rule of cells, then
-gloss-labelled rows of links (`scribe`: email and github; `opera`: each work's site) and `made by aphesist · part of
-aφesis`.
-
-## Work
-
-Each work shows its project icon (`Aphesis.icon`, stirred by hovering the row and gathered while it is live; aphes.ist
-is the φ, heild its HE drawn as stipple from heild's design system `favicon-he.svg`), its text, and its link's preview
-beside it (below it on phones): a static stipple mask in `--ink`, themable and free of JavaScript. One
-`Aphesis.Simulacrum` (legible, over the fog) moves into the row under the pointer or focus and coalesces that page's map
-while the static one fades; on touch screens the row whose preview crosses the middle of the screen goes live. With
-reduced motion there is the static stipple only, and no canvas.
-
-## Motion
-
-- **Entrance** (once per load, about five seconds, content already in the DOM): the fog fades in; everything but the
-  hero is held soft (opacity .35, blur 10px); the φ draws itself at the hero position from the engine's frames at 1.6x,
-  then boils; "nomen" and the name arrive letter by letter (focus pull); the meta line is typed by `Aphesis.Typist`;
-  the lede and bio stream in word by word. When the intro ends the page un-blurs and the φ travels (minimum jerk, 1.6s)
-  to the top-left seal, which takes over. The "skip · show all" button, or any wheel, touch, key, scroll or pointer
-  event, ends it at once. If the page opens scrolled or with a hash, there is no intro.
-- **Reveals**: each section glides in once as it enters the viewport (blur 10 to 0, rise 14 to 0, items 70ms apart);
-  its icon gathers (`aph-gather`). Hidden states exist only under `html.mo`, and a 6s timeout in the head lifts them if
-  the script never starts.
-- **Fog**: one `Aphesis.Fog`, started after first paint, density .62, light .4, clear 1; the text blocks in view are its
-  zones (at most 12, refreshed on scroll). Reaching the contact section lets some fog back in (clear .6).
-- **Work**: see above; the canvas is made when the section is within a viewport of the screen and stopped when no row is live.
-- **Theme**: the eye (bottom-left) uses `Aphesis.themeShift`; the choice is kept in `localStorage` (`aphesis.me.theme`)
-  and applied before first paint.
-- Everything is paused while `document.hidden`; only transform, opacity and filter animate.
-
-### Reduced motion
-
-With `prefers-reduced-motion: reduce` there is no intro (the φ is in the corner), no blur or rise reveals, no typing,
-the fog is static, the picture appears without coalescing, the eye switches the theme at once, links draw their
-underline at once and there is no smooth scrolling.
-
-## Content refresh
-
-The owner edits the page in the desk's `me · nomen` place (section/gate); built with a content API, the page reads those
-edits at every load, in parallel, 2.5 s at most each, and keeps its own words for anything that does not answer:
-
-- `GET {api}/v1/texts`: the `me.*` keys replace the matching text: `me.name`, `me.meta`, `me.lede`, `me.bio`,
-  `me.looking`, `me.page`, `me.contact`, `me.education.1` and `.2` (each `title · note`, split at the first ` · `),
-  `me.tools.code`, `.ai`, `.web`, `.infra`, `.design`, `me.languages`, `me.email`, `me.github`.
-- `GET {api}/v1/works`: a work's `line` and `status` (the tag beside its name) replace ours, matched by id. Its picture
-  is not used: the page's pictures are the previews of each work's page, made at build. A work that is not in the
-  content service (autopoiesis, for now) keeps what `content/me.json` says.
-- `GET {api}/v1/awards`: the published awards replace the list.
-
-Text the intro has not reached yet is replaced before it plays; text already shown is swapped silently. The content
-service answers this origin for its public reads only (`READ_ORIGINS`), and the CSP in `public/_headers` allows
-`https://content-api.aphes.ist` for `connect-src` and `img-src`, and `data:` fonts because the faces are embedded.
+```bash
+python3 me/garden/imagines/develop.py photo.jpg me/garden/imagines/5.jpg --crop 0.1,0.2,0.8
+```
 
 ## Deploy
 
@@ -111,12 +150,9 @@ project the first time, and the page answers at `https://aphesist-me.pages.dev`.
 approval in Actions.
 
 The domain is attached once, by hand: Cloudflare dashboard → Workers & Pages → `aphesist-me` → Custom domains → Set up a
-custom domain → `me.aphes.ist` → Activate. A DNS record alone is not enough here (unlike the GitHub Pages sites, which
-take theirs from a `CNAME` file): Pages serves and certifies only the hostnames added to the project. The `aphes.ist`
-zone is on Cloudflare, so that step also creates the proxied CNAME `me` → `aphesist-me.pages.dev`.
+custom domain → `me.aphes.ist` → Activate. Pages serves and certifies only the hostnames added to the project; the
+`aphes.ist` zone is on Cloudflare, so that step also creates the proxied CNAME `me` → `aphesist-me.pages.dev`.
 
-## Accessibility
-
-Landmarks (`header`, `nav`, `main`, sections labelled by their headings, `footer`), one `h1`, the system's focus
-outline, a real `button` for skip, role tokens only for colour. The typed line and the split name are `aria-hidden`
-with a visually hidden copy.
+The CSP in `public/_headers` allows the content service for `connect-src` and `img-src` (the photos), the phonotheca
+for `media-src` (the songs, played by an audio element, which needs no CORS), `data:` and `blob:` images (the prints,
+and a photo while it develops) and `data:` fonts, since the faces are embedded.
