@@ -2,13 +2,8 @@
 """Build the garden prototype for me.aphes.ist into one self-contained page.
 
 Reads the page's words from `me` (me/content/me.json) and the two faces from `design-system`, with `git show`, and
-the photos listed in imagines/imagines.json, and writes prototypes/garden/garden.html. Nothing from those branches is
-copied into the repository.
-
-A photo can be put in imagines/ as it is, in any size, and listed there: the page develops it in the garden's colours
-when it loads. Here it is only turned upright, brought down to at most 1600 px and written again without any of its
-metadata (where it was taken, the camera), when Pillow is installed; without Pillow it goes in as it is. A print that
-was developed before (imagines/develop.py) says `"developed": true` and goes in as it is.
+the prints listed in imagines/imagines.json (developed, see imagines/develop.py), and writes
+prototypes/garden/garden.html. Nothing from those branches is copied into the repository.
 
     python3 prototypes/garden/build.py [--out FILE] [--me REF] [--ds REF]
 """
@@ -30,25 +25,6 @@ def show(ref, path):
     raise SystemExit(f'cannot read {path} from {ref}')
 
 
-def photo(path, developed):
-    """A photo as a data URI: upright, at most 1600 px and without metadata, unless it is a developed print."""
-    with open(path, 'rb') as f:
-        raw = f.read()
-    kind = {'.png': 'png', '.webp': 'webp', '.gif': 'gif'}.get(os.path.splitext(path)[1].lower(), 'jpeg')
-    if not developed:
-        try:
-            import io
-            from PIL import Image, ImageOps
-            im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert('RGB')
-            im.thumbnail((1600, 1600), Image.LANCZOS)
-            out = io.BytesIO()
-            im.save(out, 'JPEG', quality=88, optimize=True)
-            raw, kind = out.getvalue(), 'jpeg'
-        except ImportError:
-            print(f'{path}: Pillow is not installed, so it goes in as it is (with its metadata)')
-    return f'data:image/{kind};base64,' + base64.b64encode(raw).decode()
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(HERE, 'garden.html'))
@@ -64,7 +40,8 @@ def main():
     with open(os.path.join(HERE, 'imagines', 'imagines.json'), encoding='utf-8') as f:
         imagines = json.load(f)
     for p in imagines:
-        p['src'] = photo(os.path.join(HERE, 'imagines', p.pop('file')), p.get('developed'))
+        with open(os.path.join(HERE, 'imagines', p.pop('file')), 'rb') as f:
+            p['src'] = 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode()
 
     with open(os.path.join(HERE, 'src', 'garden.html'), encoding='utf-8') as f:
         page = f.read()

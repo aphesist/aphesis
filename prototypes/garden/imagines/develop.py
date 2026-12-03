@@ -7,9 +7,9 @@ the shadows, the meadow's sage in the middle, the mist on top) with a little of 
 the green of the grass; the bright parts glowing; a breath of mist over all of it, the corners falling into the deep,
 and grain. The print is written without any of the photo's metadata. The originals are not kept here.
 
-The page does the same in the browser (develop() in src/garden.html) for any photo listed that is not developed yet;
-this is for a print developed beforehand, so that only the print is ever served. Mark it `"developed": true` in
-imagines.json. The two must stay the same grade: a change to one is a change to the other.
+On the site the desk does the same in the browser when a photo is uploaded (develop() in section/gate's
+`gate/src/develop.js`), so only the print is ever stored or served. The two are the same grade: a change to one is a
+change to the other.
 
     python3 prototypes/garden/imagines/develop.py SOURCE OUT.jpg [--crop LEFT,TOP,WIDTH] [--seed N]
 

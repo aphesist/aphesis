@@ -21,6 +21,7 @@ body { font-family: "Special Elite", ui-monospace, monospace; color: var(--white
 canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 a:hover { background-size: 100% 2px; }
+a { transition: background-size .45s cubic-bezier(.4, 0, .2, 1); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 :focus-visible { outline: 1px dashed currentColor; outline-offset: 4px; }
 svg.i { width: 1.3em; height: 1.3em; fill: currentColor; vertical-align: -0.3em; flex: none; }
@@ -33,11 +34,11 @@ svg.i { width: 1.3em; height: 1.3em; fill: currentColor; vertical-align: -0.3em;
 .ink.dk, .door.dk, .leaf.dk, #cue.dk { color: var(--deep); }
 .room .w { color: var(--white); }
 .room .w.dk { color: var(--deep); }
-.room a { color: var(--white); transition: var(--inkt); } .room a.dk { color: var(--deep); }
+.room a { color: var(--white); transition: background-size .45s cubic-bezier(.4, 0, .2, 1), var(--inkt); } .room a.dk { color: var(--deep); }
 
 #phi {
-  position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(22px + env(safe-area-inset-right, 0px)); z-index: 4;
-  font: 400 38px/1 "Aphesis Script", serif; background: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(22px + env(safe-area-inset-right, 0px)); z-index: 4;
+  font: 400 clamp(44px, 1.4vw + 27px, 54px)/1 "Aphesis Script", serif; background: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   transition: font-weight .3s var(--step), var(--inkt);
 }
 #phi.hold { font-weight: 900; transition: font-weight 1.4s steps(8, end), var(--inkt); }
@@ -48,8 +49,10 @@ svg.i { width: 1.3em; height: 1.3em; fill: currentColor; vertical-align: -0.3em;
   transform: translate(-50%, -100%); transition: opacity .5s var(--step), var(--inkt);
   font-size: 15px; letter-spacing: .03em; color: var(--white);
 }
-.door .nm, .leaf .nm { display: inline-block; }
-.door:hover .nm, .door.hover .nm, .door:focus-visible .nm, .leaf:hover .nm, .leaf:focus-visible .nm { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+/* a name's underline draws in from its first letter when it is pointed at, and goes on toward its last when it is left */
+.door .nm, .leaf .nm { display: inline-block; background: linear-gradient(currentColor, currentColor) 100% 100% / 0 1px no-repeat;
+  transition: background-size .6s cubic-bezier(.4, 0, .2, 1); }
+.door:hover .nm, .door.hover .nm, .door:focus-visible .nm, .leaf:hover .nm, .leaf:focus-visible .nm { background-position: 0 100%; background-size: 100% 1px; }
 body.away .door { opacity: 0; pointer-events: none; }
 /* a note's seed: its date beside it, while the notes are open and held still */
 .leaf { font: italic 300 clamp(19px, 0.5vw + 13px, 25px)/1 "Aphesis Script", serif; letter-spacing: .01em; opacity: 0; pointer-events: none;
@@ -94,11 +97,12 @@ body.leaves .leaf { opacity: 1; pointer-events: auto; transition: opacity 1.2s e
 .room .sec { display: flex; align-items: baseline; gap: .5em; margin: 1.5em 0 .6em; font: italic 300 1.55em/1 "Aphesis Script", serif; }
 .room .sec::after { content: ""; flex: 1; max-width: 6em; height: 1px; background: currentColor; opacity: .55; transform: translateY(-.25em); }
 .room .item { margin: 0 0 .9em; }
-.room .tag { font-size: .7em; margin-left: .8em; letter-spacing: .06em; white-space: nowrap; }
+.room .tag { font-size: .7em; margin-left: .8em; letter-spacing: .06em; white-space: nowrap; transition: margin .6s cubic-bezier(.2, .7, .2, 1), var(--inkt); }
+.room .work .t:hover + .tag, .room .work .t:focus-visible + .tag { margin-left: 3.2em; }   /* the reading mark's room */
 .room .ln { display: block; font-size: .92em; line-height: 1.6; margin-top: .15em; }
 .room .work { margin: 0 0 1.35em; }
 .room .work .t { font: 400 1.85em/1.15 "Aphesis Script", serif; letter-spacing: .005em; background-position: 0 92%; }
-.room .work .go { display: flex; gap: 1.4em; font-size: .78em; letter-spacing: .05em; margin-top: .45em; }
+.room .work .go { display: flex; gap: 2.1em; font-size: .78em; letter-spacing: .05em; margin-top: .45em; }
 .room .row { display: grid; grid-template-columns: 4.6em 1fr; gap: 1em; margin-bottom: .5em; line-height: 1.55; }
 .room .row b { font: italic 300 1.25em/1.3 "Aphesis Script", serif; }
 .room .when { margin: 0; font: italic 300 calc(var(--fs) * 3.2)/1 "Aphesis Script", serif; }
@@ -108,16 +112,14 @@ body.leaves .leaf { opacity: 1; pointer-events: auto; transition: opacity 1.2s e
    inside the row: each print is wider than its column by --k and leans toward the middle by its place in the row, the
    first flush with the left edge, the last with the right, so that nothing passes the room's edges and it never
    scrolls sideways (the room's padding leaves room for the tilt and for the print that comes forward). --c4/--c2 (the
-   prints in a row) and --i4/--i2 (each print's place in it) are set where they are made. They are developed in the
-   garden's colours when the page loads (develop()), and each is held a little out of focus, as if seen through the same
-   mist, until it is pointed at: then it straightens, comes forward and into focus */
+   prints in a row) and --i4/--i2 (each print's place in it) are set where they are made. They come developed in the
+   garden's colours (the desk develops each when it is uploaded), and each is held a little out of focus, as if seen
+   through the same mist, until it is pointed at: then it straightens, comes forward and into focus */
 .prints { --c: var(--c4); --k: 1.26; display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); row-gap: 1.3em; margin: .9em 0 1.7em; padding: 1em .75em .7em; }
 .prints figure { --i: var(--i4); position: relative; width: calc(100% * var(--k)); margin: 0 0 0 calc(100% * (1 - var(--k)) * var(--i) / max(1, var(--c) - 1)); aspect-ratio: 4 / 5; border: .36em solid rgba(251, 252, 246, .84); background: #3c5a34;
   transform: rotate(var(--r)) translateY(var(--y)); transition: transform 1.1s cubic-bezier(.2, .7, .2, 1); }
 .prints figure::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -.9em; width: 3em; height: 1.1em; transform: translateX(-50%) rotate(-3deg); background: rgba(240, 244, 228, .55); }
-.prints img { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(.8px); transition: filter 1.4s cubic-bezier(.2, .7, .2, 1), opacity 1.6s ease; }
-.prints .wait img { opacity: 0; }
-.prints.drop { outline: 1px dashed currentColor; outline-offset: -.3em; }
+.prints img { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(.8px); transition: filter 1.4s cubic-bezier(.2, .7, .2, 1); }
 .prints figure:nth-child(4n+1) { --r: -3deg; --y: 0em; z-index: 1; }
 .prints figure:nth-child(4n+2) { --r: 2.2deg; --y: .5em; z-index: 3; }
 .prints figure:nth-child(4n+3) { --r: -1.3deg; --y: -.25em; z-index: 2; }
@@ -160,9 +162,14 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #ear svg { width: 22px; height: 22px; display: block; fill: currentColor; }
 
 /* the reading mark: a small dandelion that waits at the end of the line being read, or beside the name pointed at */
-#cue { position: fixed; left: 0; top: 0; width: 22px; height: 28px; z-index: 5; pointer-events: none; visibility: hidden; color: var(--white); transition: color 1.2s ease; }
-#cue.on { visibility: visible; }
-#cue svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+#cue { position: fixed; left: 0; top: 0; width: 22px; height: 28px; z-index: 5; pointer-events: none; visibility: hidden; color: var(--white); transform-origin: 0 100%; transition: color 1.2s ease; }
+/* the mark rises a little into place and comes into focus as it appears, and sinks and blurs away as it goes (it keeps
+   its place and goes on moving while it does) */
+#cue { transition: color 1.2s ease, visibility 0s linear .55s; }
+#cue.on { visibility: visible; transition: color 1.2s ease, visibility 0s; }
+#cue svg { display: block; width: 100%; height: 100%; fill: currentColor; transform-origin: 45% 100%; opacity: 0; filter: blur(1.5px); transform: translateY(3px) scale(.86);
+  transition: opacity .45s ease, filter .5s ease, transform .55s cubic-bezier(.4, 0, .2, 1); }
+#cue.on svg { opacity: 1; filter: blur(0); transform: none; transition: opacity .5s ease .05s, filter .6s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
 
 /* the desk: its own place in the garden, down in the grass looking up; the gate's lines are written in the sky */
 #gate { position: fixed; left: 50%; top: 40vh; transform: translate(-50%, -50%); z-index: 6; width: min(380px, 84vw); text-align: center;
@@ -234,10 +241,9 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
 (() => {
 'use strict';
 const DATA = /*__DATA__*/;
-const IMAGINES = /*__IMAGINES__*/;
-// a print: one already developed shows at once; any other waits, empty, for develop() (below), so that the photo is
-// never seen in its own colours
-const print_ = (p, i) => `<figure${p.developed ? '' : ' class="wait"'} style="--i4:${i % 4};--i2:${i % 2}"><img${p.developed ? ` src="${p.src}"` : ''} alt="${esc(p.alt || '')}" decoding="async"></figure>`;                                      // the photos, with their words (developed below)
+const IMAGINES = /*__IMAGINES__*/;                                      // the photos, developed, with their words
+// a print, as the desk developed it when it was uploaded (the same grade as imagines/develop.py)
+const print_ = (p, i) => `<figure style="--i4:${i % 4};--i2:${i % 2}"><img src="${esc(p.src)}" alt="${esc(p.alt || '')}" decoding="async"></figure>`;
 const Q = new URLSearchParams(location.search);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const FPS = clamp(+Q.get('fps') || 12, 4, 60);                         // the garden moves on held frames
@@ -1685,7 +1691,7 @@ function print(frame) {
   gl.uniform2f(U.uWeave, weave ? (hash(frame, 3) - 0.5) * weave / W : 0, weave ? (hash(frame, 7) - 0.5) * weave / H : 0);
   gl.uniform1f(U.uTime, IDLE ? clockNow() % 1000 : 0); gl.uniform1f(U.uIdle, IDLE ? idleAmp : 0); gl.uniform1f(U.uHz, HZ);
   const hv = hovD && hovD.sr && mode === 'home' ? hovD : null;
-  gl.uniform4f(U.uHov, hv ? hv.sx / W : 0, hv ? 1 - hv.sy / H : 0, hv ? hv.sr / H : 0.01, hv && IDLE ? hv.part : 0);
+  gl.uniform4f(U.uHov, hv ? hv.sx / W : 0, hv ? 1 - hv.sy / H : 0, hv ? hv.sr / H : 0.01, hv && IDLE ? 0.75 * clamp(hv.pl / HOVER_PART, 0, 1) : 0);
   gl.uniform1f(U.uHovS, hv ? hv.side : 1);
   gl.uniform3f(U.uShade, SHADE.x, SHADE.y, SHADE.k);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -2024,7 +2030,7 @@ for (const L of LEAVES) {
   b.style.setProperty('--d', (0.15 + L.i * 0.09).toFixed(2) + 's');
   b.addEventListener('click', () => openLeaf(L));
   const on = () => { setLeafHover(L); cueAt(b.querySelector('.nm')); SOUND.event('hover', 'leaf'); };
-  const off = () => { if (hovL === L) setLeafHover(null); if (cueEl && b.contains(cueEl)) cueOff(); };
+  const off = () => { if (hovL === L) setLeafHover(null); if (cueWant && b.contains(cueWant)) cueOff(); };
   b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') on(); });
   b.addEventListener('pointerleave', off);
   b.addEventListener('focus', on);
@@ -2092,6 +2098,11 @@ function hitLeaf(x, y) {
 }
 const back = document.getElementById('back'), backLabel = back.querySelector('span');
 back.addEventListener('click', () => shut());
+{
+  const label = back.querySelector('span');                              // the mark beside "back to the field" (not on a phone, where it is only the arrow)
+  back.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch' && label.offsetWidth) cueAt(label); });
+  back.addEventListener('pointerleave', () => { if (cueWant === label) cueOff(); });
+}
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && active) shut();
   if (leaf && mode === 'room' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) openLeaf(LEAVES[leaf.i + (e.key === 'ArrowLeft' ? -1 : 1)]);
@@ -2111,14 +2122,16 @@ view.addEventListener('click', (e) => {
   if (mode === 'room' || mode === 'opening') { shut(); return; }
   const d = hit(e.clientX * PR, e.clientY * PR); if (d) open(d);
 });
-// pointing at a dandelion (its head or its name): the grass gives way to it, a few seeds let go, the reading mark
-// waits beside its name
+// pointing at a dandelion (its head or its name): the grass in front of it leans aside a little (only a little: a
+// breath through the grass, not a path cut in it; the camera's move parts it the rest of the way), a few seeds let go,
+// the reading mark waits beside its name
+const HOVER_PART = 0.34;
 function setHover(d) {
   if (mode !== 'home') d = null;
   if (d === hovD) return;
   if (!partsMoving()) lastF = Math.floor(clockNow() * FPS) - 1;
   hovD = d;
-  for (const o of DANDS) { o.pt = o === d || o === active ? 1 : 0; o.door.classList.toggle('hover', o === d); }
+  for (const o of DANDS) { o.pt = o === active ? 1 : o === d ? HOVER_PART : 0; o.door.classList.toggle('hover', o === d); }
   if (d) { cueAt(d.door.querySelector('.nm')); SOUND.event('hover', d.id); } else cueOff();
   kick();
 }
@@ -2389,193 +2402,61 @@ function inkAll() {
 
 /* ---------- the reading mark ---------- */
 const cue = document.getElementById('cue'), cuePath = cue.querySelector('path');
-let cueEl = null, cueTimer = 0, cueK = 0;
+let cueEl = null, cueWant = null, cueTimer = 0, cueK = 0;          // cueEl: where it stands; cueWant: where it is going
+let cueSwap = 0, cueStop = 0, cueLast = null, cueOffAt = -1e9;
 function cueAt(el) {
-  if (cueEl === el && cue.classList.contains('on')) return;
-  cueEl = el; cueFollow(); cueInk();
-  cue.classList.add('on');
+  if (cueWant === el) return;
+  cueWant = el;
+  clearTimeout(cueSwap); clearTimeout(cueStop);
   if (!cueTimer) cueTimer = setInterval(() => { cueK = (cueK + 1) % 12; cuePath.setAttribute('d', ICON.cue(cueK)); }, 125);
+  const show = () => { cueEl = el; cueFollow(); cueInk(); void cue.offsetWidth; cue.classList.add('on'); };
+  // from one thing to the next, it goes from the first and comes up beside the next, rather than jumping across
+  // (also when the pointer left one and came to the next in the same moment, as from one name straight to another)
+  const since = performance.now() - cueOffAt;
+  if (cue.classList.contains('on') && cueEl && cueEl !== el) { cue.classList.remove('on'); cueEl = null; cueSwap = setTimeout(show, 260); }
+  else if (since < 260 && cueLast && cueLast !== el) cueSwap = setTimeout(show, 260 - since);
+  else show();
 }
+// the mark stands beside what it points at, at the end of its last line, its stem's foot on the line's baseline and a
+// little after the last letter, sized to the words (a small link gets a small mark); out of a room's view it hides
 function cueFollow() {
   if (!cueEl) return;
-  if (cueEl.classList.contains('nm')) {                                  // beside a dandelion's name, or a note's date
-    const r = cueEl.getBoundingClientRect();
-    cue.style.visibility = '';
-    cue.style.transform = `translate(${(r.right + 7).toFixed(1)}px, ${(r.top + r.height / 2 - 18).toFixed(1)}px)`;
-    return;
-  }
-  let last;
-  const box = cueEl.querySelector('.prints') || (cueEl.classList.contains('prints') ? cueEl : null);
-  if (box) {                                                              // photos: beside the last print, outside it
-    const rs = [...box.children].map((c) => c.getBoundingClientRect());
-    last = { right: Math.max(...rs.map((r) => r.right)) + 4, bottom: Math.max(...rs.map((r) => r.bottom)) + 2 };
-    if (last.right + 34 > innerWidth) { last.right -= 34; last.bottom += 32; }   // no room beside them: just under the last
-  } else {
-    const range = document.createRange(); range.selectNodeContents(cueEl);
-    const rects = [...range.getClientRects()].filter((r) => r.width > 0);
-    last = rects[rects.length - 1] || cueEl.getBoundingClientRect();
-  }
-  const room = cueEl.parentElement.getBoundingClientRect();
-  const vis = last.bottom > room.top + 4 && last.bottom - 20 < room.bottom - 4;
+  const range = document.createRange(); range.selectNodeContents(cueEl);
+  const rects = [...range.getClientRects()].filter((r) => r.width > 0.5);
+  const r = rects[rects.length - 1] || cueEl.getBoundingClientRect();
+  const fs = parseFloat(getComputedStyle(cueEl).fontSize) || 16, k = clamp(fs / 17, 0.72, 1.15);
+  const base = r.top + r.height * 0.78;                                   // the baseline, near enough for one line
+  const room = cueEl.closest('.room');
+  let vis = r.width > 0;
+  if (room) { const b = room.getBoundingClientRect(); vis = vis && r.top >= b.top + 2 && r.bottom <= b.bottom - 2; }
   cue.style.visibility = vis ? '' : 'hidden';
-  cue.style.transform = `translate(${(last.right + 7).toFixed(1)}px, ${(last.bottom - 26).toFixed(1)}px)`;
+  // the drawing's foot is at (10, 27) of its 22 x 28 box, which scales from its bottom left corner
+  cue.style.transform = `translate(${(r.right + fs * 0.4 - 10 * k).toFixed(1)}px, ${(base + 1 - 28 + k).toFixed(1)}px) scale(${k.toFixed(3)})`;
 }
 function cueInk() {
   if (!cueEl) return;
-  const ws = cueEl._w, last = ws && ws.length ? ws[ws.length - 1] : null;
-  cue.classList.toggle('dk', !!(last ? last.classList.contains('dk') : cueEl.closest('.dk')));
+  const w = [...cueEl.querySelectorAll('.w')].pop();
+  cue.classList.toggle('dk', w ? w.classList.contains('dk') : !!cueEl.closest('.dk'));
 }
-function cueOff() { cue.classList.remove('on'); cueEl = null; clearInterval(cueTimer); cueTimer = 0; }
+function cueOff() {
+  clearTimeout(cueSwap);
+  if (cue.classList.contains('on')) { cueLast = cueEl; cueOffAt = performance.now(); }
+  cue.classList.remove('on'); cueEl = null; cueWant = null;
+  clearTimeout(cueStop); cueStop = setTimeout(() => { if (!cue.classList.contains('on')) { clearInterval(cueTimer); cueTimer = 0; } }, 700);
+}
 cuePath.setAttribute('d', ICON.cue(0));
-rooms.addEventListener('pointerover', (e) => {
-  if (e.pointerType === 'touch') return;
-  const el = e.target.closest('.room.on > *'); if (el && mode === 'room') cueAt(el);
-});
+// in a room it marks only what can be clicked (a link, a button), while it is pointed at or has the focus
+const CLICKABLE = '.room.on a, .room.on button';
+const cueIn = (el) => { if (el && mode === 'room') cueAt(el); };
+const cueLeave = (el, to) => { if (cueWant === el && !(to && el.contains(to)) && !(to && to.closest && to.closest(CLICKABLE))) cueOff(); };
+rooms.addEventListener('pointerover', (e) => { if (e.pointerType !== 'touch') cueIn(e.target.closest(CLICKABLE)); });
+rooms.addEventListener('pointerout', (e) => { const el = e.target.closest(CLICKABLE); if (el) cueLeave(el, e.relatedTarget); });
+rooms.addEventListener('focusin', (e) => cueIn(e.target.closest(CLICKABLE)));
+rooms.addEventListener('focusout', (e) => { const el = e.target.closest(CLICKABLE); if (el) cueLeave(el, e.relatedTarget); });
 rooms.addEventListener('click', (e) => {
-  const el = e.target.closest('.room.on > *'); if (el && mode === 'room') cueAt(el);
   // a print tapped (a phone cannot point) comes forward and into focus, and goes back when tapped again
   const f = e.target.closest('.prints figure');
   if (f) { const was = f.classList.contains('near'); for (const x of f.parentElement.children) x.classList.remove('near'); f.classList.toggle('near', !was); }
-});
-
-/* ---------- the photos, developed ---------- */
-// A photo in its own colours does not belong in the meadow, so each is developed the way the meadow is painted, here in
-// the page, as soon as it loads: whatever photo is put in, it comes out a print of the garden. It is cut to a 4:5 print
-// (the largest there is, across the middle and a little above it, where faces are, unless the photo says where with
-// `crop`: left, top and width as fractions of it), and then: the light spread a little, as through mist on a lens; the
-// tones laid onto the garden's own (the deep of the grass in the shadows, the meadow's sage in the middle, the mist on
-// top) over the photo's own range, with a little of its hues kept, so that skin is not the green of the grass; what is
-// bright glowing; a breath of mist over all of it; the corners falling into the deep; and grain. It is the same grade
-// as imagines/develop.py (which develops a print before it is published, so that only the print is ever served; such a
-// print says `developed` and is left as it is). A photo can also be dropped onto the prints to see it developed: that
-// one stays in this page and is kept nowhere.
-const DEV = {
-  w: 400, h: 500, soft: 0.66, keep: 0.2, mist: 0.12, vignette: 0.28, grain: 0.018,
-  deep: [38, 60, 40], haze: [231, 235, 226], glow: [0.93, 0.96, 0.86],
-  stops: [[0, 38, 60, 40], [0.35, 82, 112, 74], [0.66, 150, 174, 130], [0.88, 214, 223, 200], [1, 236, 239, 230]],  // luminance → colour
-};
-// a box blur three times over each way, which is close to a gaussian (the edges held, as if the picture went on)
-function boxBlur(a, w, h, r) {
-  const t = new Float32Array(a.length), n = 2 * r + 1;
-  for (let pass = 0; pass < 3; pass++) {
-    for (let y = 0; y < h; y++) {
-      const o = y * w; let s = 0;
-      for (let k = -r - 1; k < r; k++) s += a[o + clamp(k, 0, w - 1)];
-      for (let x = 0; x < w; x++) { s += a[o + Math.min(x + r, w - 1)] - a[o + Math.max(x - r - 1, 0)]; t[o + x] = s / n; }
-    }
-    for (let x = 0; x < w; x++) {
-      let s = 0;
-      for (let k = -r - 1; k < r; k++) s += t[clamp(k, 0, h - 1) * w + x];
-      for (let y = 0; y < h; y++) { s += t[Math.min(y + r, h - 1) * w + x] - t[Math.max(y - r - 1, 0) * w + x]; a[y * w + x] = s / n; }
-    }
-  }
-  return a;
-}
-// the grade, on the RGBA pixels of a print, in place
-function developPixels(px, w, h, seed) {
-  const n = w * h, C = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
-  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) C[c][i] = px[4 * i + c] / 255;
-  for (const a of C) {                                                    // the light spread, as through mist
-    const b = boxBlur(Float32Array.from(a), w, h, Math.max(1, Math.floor(w / 80)));
-    for (let i = 0; i < n; i++) a[i] = a[i] * (1 - DEV.soft) + b[i] * DEV.soft;
-  }
-  const L0 = new Float32Array(n), hist = new Uint32Array(1024);
-  for (let i = 0; i < n; i++) { const l = 0.299 * C[0][i] + 0.587 * C[1][i] + 0.114 * C[2][i]; L0[i] = l; hist[Math.min(1023, (l * 1023) | 0)]++; }
-  const pct = (q) => { let c = 0; for (let b = 0; b < 1024; b++) { c += hist[b]; if (c >= q * n) return b / 1023; } return 1; };
-  const lo = pct(0.02), span = Math.max(pct(0.985) - lo, 0.2);           // a gentle curve over the photo's own range
-  const lut = new Float32Array(3 * 1025);
-  for (let k = 0; k <= 1024; k++) {
-    const v = k / 1024; let j = 1; while (j < DEV.stops.length - 1 && DEV.stops[j][0] < v) j++;
-    const A = DEV.stops[j - 1], B = DEV.stops[j], f = clamp((v - A[0]) / (B[0] - A[0]), 0, 1);
-    for (let c = 0; c < 3; c++) lut[3 * k + c] = (A[c + 1] + (B[c + 1] - A[c + 1]) * f) / 255;
-  }
-  const L = new Float32Array(n), g = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let l = clamp((L0[i] - lo) / span, 0, 1); l = l * l * (3 - 2 * l) * 0.3 + l * 0.7; L[i] = l; g[i] = clamp((l - 0.7) / 0.3, 0, 1); }
-  boxBlur(g, w, h, Math.max(2, Math.floor(w / 40)));                      // what is bright glows
-  let st = seed >>> 0 || 1;                                               // grain, the same each time for a print
-  const rnd = () => { st = (st + 0x6d2b79f5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-    const k = Math.round(L[i] * 1024) * 3, dx = x / w - 0.5, dy = y / h - 0.5;
-    const vg = Math.min(1, (dx * dx + dy * dy * 0.8) * 1.3) * DEV.vignette;
-    const gr = Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.2832 * rnd()) * DEV.grain;
-    for (let c = 0; c < 3; c++) {
-      let v = lut[k + c] + (C[c][i] - L0[i]) * DEV.keep;                  // a little of its hues
-      v = 1 - (1 - v) * (1 - g[i] * DEV.glow[c] * 0.35);
-      v = v * (1 - DEV.mist) + (DEV.haze[c] / 255) * DEV.mist;            // a breath of mist
-      v = v * (1 - vg) + (DEV.deep[c] / 255) * vg;                        // the corners fall into the deep
-      px[4 * i + c] = clamp(v + gr, 0, 1) * 255 + 0.5;
-    }
-  }
-}
-// the grade runs in a worker of its own where the page may make one (made from the two functions above), so that the
-// garden never waits for it; where it may not, here, between frames
-let devW = null;
-const devJobs = new Map();
-try {
-  devW = new Worker(URL.createObjectURL(new Blob([`const clamp = ${clamp}, DEV = ${JSON.stringify(DEV)};\n${boxBlur}\n${developPixels}\n` +
-    'onmessage = (e) => { const { id, px, w, h, seed } = e.data; developPixels(px, w, h, seed); postMessage({ id, px }, [px.buffer]); };'], { type: 'text/javascript' })));
-  devW.onmessage = (e) => { const j = devJobs.get(e.data.id); devJobs.delete(e.data.id); if (j) j.res(e.data.px); };
-  devW.onerror = (e) => { e.preventDefault(); devW = null; for (const j of devJobs.values()) { developPixels(j.copy, j.w, j.h, j.seed); j.res(j.copy); } devJobs.clear(); };
-} catch { devW = null; }
-let devN = 0;
-function grade(px, w, h, seed) {
-  if (!devW) { developPixels(px, w, h, seed); return Promise.resolve(px); }
-  const id = ++devN;
-  return new Promise((res) => { devJobs.set(id, { res, copy: px.slice(), w, h, seed }); devW.postMessage({ id, px, w, h, seed }, [px.buffer]); });
-}
-// a photo (any URL the page may read) to a print: a URL of the developed print
-async function develop(src, crop, seed) {
-  const im = new Image(); im.src = src; await im.decode();
-  const W = im.naturalWidth, H = im.naturalHeight, k = DEV.h / DEV.w;
-  let x0, y0, cw;
-  if (crop) [x0, y0, cw] = [crop[0] * W, crop[1] * H, crop[2] * W];
-  else if (H / W < k) { cw = H / k; x0 = (W - cw) / 2; y0 = 0; }
-  else { cw = W; x0 = 0; y0 = (H - W * k) * 0.3; }
-  // brought down by halves, so that a large photo does not alias
-  let c = document.createElement('canvas'), cx, sw = cw, sh = cw * k, from = im, fx = x0, fy = y0;
-  while (sw > DEV.w * 2) {
-    const h = document.createElement('canvas'); h.width = Math.round(sw / 2); h.height = Math.round(sh / 2);
-    h.getContext('2d').drawImage(from, fx, fy, sw, sh, 0, 0, h.width, h.height);
-    from = h; fx = 0; fy = 0; sw = h.width; sh = h.height;
-  }
-  c.width = DEV.w; c.height = DEV.h; cx = c.getContext('2d', { willReadFrequently: true });
-  cx.imageSmoothingQuality = 'high'; cx.drawImage(from, fx, fy, sw, sh, 0, 0, DEV.w, DEV.h);
-  const px = await grade(cx.getImageData(0, 0, DEV.w, DEV.h).data, DEV.w, DEV.h, seed);
-  cx.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), DEV.w, DEV.h), 0, 0);
-  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
-  return blob ? URL.createObjectURL(blob) : c.toDataURL('image/jpeg', 0.9);
-}
-// the prints that wait, one at a time when the page has a moment, so that nothing it is doing is held up
-function developAll() {
-  const figs = [...document.querySelectorAll('.prints figure.wait')];
-  const next = () => {
-    const f = figs.shift(); if (!f) return;
-    const i = [...f.parentElement.children].indexOf(f), p = f._p || IMAGINES[i];
-    develop(p.src, p.crop, i + 1).then((url) => { f.querySelector('img').src = url; }, () => {}).finally(() => {
-      f.classList.remove('wait');
-      (window.requestIdleCallback || ((fn) => setTimeout(fn, 60)))(next, { timeout: 1500 });
-    });
-  };
-  (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(next, { timeout: 2500 });
-}
-developAll();
-// a photo dropped onto the prints joins them, developed (in this page only)
-rooms.addEventListener('dragover', (e) => {
-  const pr = e.target.closest('.room.on .prints'); if (!pr || ![...e.dataTransfer.types].includes('Files')) return;
-  e.preventDefault(); pr.classList.add('drop');
-});
-rooms.addEventListener('dragleave', (e) => { const pr = e.target.closest('.prints'); if (pr && !pr.contains(e.relatedTarget)) pr.classList.remove('drop'); });
-rooms.addEventListener('drop', (e) => {
-  const pr = e.target.closest('.room.on .prints'); if (!pr) return;
-  e.preventDefault(); pr.classList.remove('drop');
-  for (const file of e.dataTransfer.files) {
-    if (!file.type.startsWith('image/')) continue;
-    const i = pr.children.length;
-    pr.insertAdjacentHTML('beforeend', print_({ alt: '' }, i));
-    pr.lastElementChild._p = { src: URL.createObjectURL(file) };
-    pr.style.setProperty('--c4', Math.min(4, i + 1)); pr.style.setProperty('--c2', Math.min(2, i + 1));
-  }
-  developAll();
 });
 
 /* ---------- the sound: wind over the meadow, and the ether ---------- */
@@ -3033,7 +2914,7 @@ SOUND.start({ fade: 6000 });
 }
 window.__garden = {
   cam, DANDS, TUFTS, open: (id) => open(DANDS.find((x) => x.id === id) || DANDS[0]), shut,
-  at: (t) => { manual = t; if (!tr && !partsMoving()) dirty = true; kick(); }, prof: () => { const o = { ...PROF }; for (const k in PROF) PROF[k] = 0; return o; }, get mode() { return mode; }, get ms() { return lastMs; }, gate: () => open(DESK), sound: () => SOUND, hover: (id) => setHover(DANDS.find((x) => x.id === id) || null), leaf: (i) => (i == null ? closeLeaf() : openLeaf(LEAVES[i])), LEAVES, veil: () => VC, develop, developPixels, mist: (r) => mistUnder(r), ink: () => inkAll(),
+  at: (t) => { manual = t; if (!tr && !partsMoving()) dirty = true; kick(); }, prof: () => { const o = { ...PROF }; for (const k in PROF) PROF[k] = 0; return o; }, get mode() { return mode; }, get ms() { return lastMs; }, gate: () => open(DESK), sound: () => SOUND, hover: (id) => setHover(DANDS.find((x) => x.id === id) || null), leaf: (i) => (i == null ? closeLeaf() : openLeaf(LEAVES[i])), LEAVES, veil: () => VC, mist: (r) => mistUnder(r), ink: () => inkAll(),
 };
 })();
 </script>

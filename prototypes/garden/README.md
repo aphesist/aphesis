@@ -28,9 +28,11 @@ lets it breathe (see *Idle*).
   misty meadow: a pale crest and a veiled sun, and nothing else on the horizon. The four dandelions are dandelion
   height, so they stand among the grass the way they would in a real field: partly hidden but still easy to make out.
   Their names float above them in white, one ink for the row.
-- **Hover.** Pointing at a dandelion or its name parts the grass. The blades between the camera and the head lean
-  aside and settle lower, the head lets go of a few seeds, and the small animated dandelion appears beside the name.
-  When the pointer leaves, the grass closes again. Once a dandelion is opened its grass stays parted for as long as
+- **Hover.** Pointing at a dandelion or its name moves the grass in front of it a little: the blades between the
+  camera and the head lean aside, only a third of the way they go when it opens (a breath through the grass, not a
+  path cut in it), and the head lets go of a few seeds. The name's underline draws in from its first letter, and the
+  small animated dandelion rises into place beside it and comes into focus. When the pointer leaves, the grass
+  closes again, the underline goes on toward the last letter, and the mark sinks and blurs away. Once a dandelion is opened its grass stays parted for as long as
   its room is open, and closes as the camera pulls back. It runs on held frames like everything else; each one is painted
   again on the GPU in a few milliseconds (see *Grass that makes way*).
 - **Opening (3.75 s).** One move with no cut. The camera drops into the grass, banks into the turn and pushes through,
@@ -149,8 +151,8 @@ The sound uses the same design as aphes.ist's own (`Aphesis.Sound` on `design-sy
     It is a defocus only: nothing is darkened. It eases in and out with the words. (Without WebGL there is no veil;
     the ink still answers the picture.)
 - **The photos.** A photo in its own colours does not belong in the meadow, so each one is developed the way the
-  meadow is painted, in the page, as it loads. Whatever photo is listed comes out a print of the garden; there is
-  nothing to do by hand:
+  meadow is painted, by the desk, in the browser, as it is uploaded. Whatever photo is chosen comes out a print of the
+  garden; there is nothing to do by hand, and only the print is ever stored or served:
   - it is cut to a 4:5 print: the largest there is, across the middle and a little above it, where faces are, unless
     the photo says where with `crop` (left, top and width, as fractions of it);
   - its light is spread a little, as through mist on a lens;
@@ -160,16 +162,15 @@ The sound uses the same design as aphes.ist's own (`Aphesis.Sound` on `design-sy
   - the bright parts glow, a breath of mist lies over all of it, and the corners fall into the deep;
   - grain is added.
 
-  It takes about 60 ms a print, in a worker made from the page's own code, so the garden never waits for it (where
-  the page may not make one, a Content-Security-Policy without `worker-src blob:`, it runs between frames instead).
-  A print waits empty until it is developed, so the photo is never seen in its own colours. `imagines/develop.py` is
-  the same grade outside the page: a print developed with it says `"developed": true` and is shown as it is. The four
-  here are, so that only the prints are served (400 by 500, about 25 KB each); a photo listed as it is goes into the
-  page as it is, and anyone reading the page's source can see it in its own colours. To try a photo, drop it onto
-  the prints: it joins them, developed, in that page only, and is kept nowhere.
-- **The reading mark.** A small animated dandelion (brush stem, stipple head, seeds lifting off and growing back) waits
-  at the end of the paragraph being read, as in a visual novel: on hover on a computer, on tap on a phone. Beside the
-  about room's photos it waits outside the last print. The same mark appears beside a dandelion's name on hover.
+  It takes about 60 ms a print (400 by 500, about 25 KB). `imagines/develop.py` is the same grade outside the browser,
+  for the prints kept here.
+- **The reading mark.** A small animated dandelion (brush stem, stipple head, seeds lifting off and growing back)
+  marks what can be clicked, and only that: a dandelion's name, a note's date, a link, a button, *back to the field*,
+  while it is pointed at or has the focus. It stands just after the last letter with its stem on the baseline, sized
+  to the words (a small link gets a small mark), and a work's tag steps aside to make room for it. It rises in and
+  sinks away; from one thing to the next it fades from the first and rises beside the next.
+- **The φ.** In the top corner, a little larger than the words (44 to 54 px with the screen); it leads to aphes.ist,
+  and held, it opens the desk.
 - **The songs.** A small player at the foot (*carmina*). The prototype plays five quiet sample tones; the real page plays
   four or five tracks picked in the desk from the phonotheca.
 - **Speed.** Several things keep it fast:
@@ -185,16 +186,8 @@ python3 prototypes/garden/build.py        # writes prototypes/garden/garden.html
 ```
 
 It reads the words from `me` and the faces from `design-system` with `git show`; nothing of those branches is copied
-here. The photos come from `imagines/`, listed with their words in `imagines.json`. To add one, put the photo there
-as it is, in any size, and list it:
-
-```json
-{"file": "5.jpg", "alt": "what is in it", "crop": [0.1, 0.2, 0.8]}
-```
-
-`crop` is optional. The page develops it. The build only turns it upright, brings it down to at most 1600 px and
-writes it again without its metadata (where it was taken, the camera), when Pillow is installed. To serve only the
-print instead, develop it first and mark it `"developed": true` (this needs Pillow and numpy):
+here. The prints come from `imagines/`, listed with their words in `imagines.json`. To add one here by hand, develop
+it first (this needs Pillow and numpy):
 
 ```bash
 python3 prototypes/garden/imagines/develop.py photo.jpg prototypes/garden/imagines/5.jpg --crop 0.1,0.2,0.8
