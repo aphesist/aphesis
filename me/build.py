@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build me.aphes.ist: the garden, one self-contained page.
 
-  python3 me/build.py                          # writes dist/ (index.html, phi.svg, public/*), with sample notes and songs
+  python3 me/build.py                          # writes dist/ (index.html, seed.svg, public/*), with sample notes and songs
   python3 me/build.py --out DIR                # somewhere else
   python3 me/build.py --fragment FILE          # also the page without doctype/html/head/body, for a preview host
   python3 me/build.py --content-api URL        # the content service (or APHESIS_CONTENT_API): read here, at build, and
@@ -12,8 +12,8 @@
 The page is garden/garden.html with everything put in: the page's words (content/me.json, then what the content
 service has set: the texts, each work's line and status, the awards), the notes, the songs and the photos the content
 service has, the prints the page was built with (garden/imagines, shown while the service has no photos), the desk
-(garden/desk.js), the two faces and the φ (read with `git show` from the design system; nothing of it is copied into
-this branch). Without a content service the notes and the songs are samples, the desk has nothing to open, and the
+(garden/desk.js), the favicon (garden/seed.svg, a dandelion seed drawn with the garden's pen) and the two faces (read
+with `git show` from the design system; nothing of it is copied into this branch). Without a content service the notes and the songs are samples, the desk has nothing to open, and the
 page makes no request at all. Without script, a plain page of the same words is there instead.
 """
 import argparse
@@ -204,7 +204,8 @@ def build(args):
             p['src'] = 'data:image/jpeg;base64,' + b64(f.read())
 
     config = {'api': api, 'music': MUSIC, 'samples': not api, 'notes': notes, 'songs': songs, 'photos': photos, 'prints': prints}
-    phi_svg = ds('assets/Logos/phi.svg')
+    with open(os.path.join(GARDEN, 'seed.svg'), 'rb') as f:
+        seed_svg = f.read()
     page = open(os.path.join(GARDEN, 'garden.html'), encoding='utf-8').read()
     desk = open(os.path.join(GARDEN, 'desk.js'), encoding='utf-8').read()
     for key, value in (('/*__SCRIPT__*/', b64(ds('fonts/AphesisScript-VF.woff2'))),
@@ -213,7 +214,7 @@ def build(args):
                        ('/*__CONFIG__*/', jsjson(config)),
                        ('/*__DESK__*/', desk),
                        ('<!--__PLAIN__-->', plain(c)),
-                       ('__FAVICON__', 'data:image/svg+xml;base64,' + b64(phi_svg)),
+                       ('__FAVICON__', 'data:image/svg+xml;base64,' + b64(seed_svg)),
                        ('__DESCRIPTION__', attr(c['description'])),
                        ('__OGDESC__', attr(c['og_description'])),
                        ('__TITLE__', esc(c['title']))):
@@ -221,7 +222,7 @@ def build(args):
         if n != (2 if key == '__TITLE__' else 1):
             sys.exit(f'build: {key} appears {n} times in garden/garden.html')
         page = page.replace(key, value)
-    return page, phi_svg, f'{ref} {sha[:7]}', len(notes), len(songs), len(photos)
+    return page, seed_svg, f'{ref} {sha[:7]}', len(notes), len(songs), len(photos)
 
 
 def fragment(page):
@@ -242,13 +243,13 @@ def main():
     ap.add_argument('--require-filled', action='store_true', help='fail while a [[placeholder]] is left in the content')
     a = ap.parse_args()
 
-    page, phi_svg, src, nn, ns, npx = build(a)
+    page, seed_svg, src, nn, ns, npx = build(a)
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(page)
-    with open(os.path.join(out, 'phi.svg'), 'wb') as f:
-        f.write(phi_svg)
+    with open(os.path.join(out, 'seed.svg'), 'wb') as f:
+        f.write(seed_svg)
     pub = os.path.join(HERE, 'public')
     for n in os.listdir(pub):
         with open(os.path.join(pub, n), 'rb') as s, open(os.path.join(out, n), 'wb') as d:

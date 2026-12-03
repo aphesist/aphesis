@@ -1,5 +1,5 @@
 # Builds me.aphes.ist (me/: the garden, one self-contained page) and publishes it to Cloudflare Pages on every push to
-# `me` that touches it (and by hand). me/build.py reads the fonts and the φ from design-system, bakes in what the
+# `me` that touches it (and by hand). me/build.py reads the fonts from design-system, bakes in what the
 # content service has (the words, the notes, the songs, the photos), and stops while a [[placeholder]] is left in the
 # page, so an unfinished page never goes out. The page reads the service again as it opens, so what the desk saves
 # shows without a rebuild.
@@ -35,7 +35,7 @@ jobs:
         with:
           ref: me
 
-      - name: Fetch the design system (the fonts and the φ)
+      - name: Fetch the design system (the fonts)
         run: git fetch --depth=1 origin design-system:refs/remotes/origin/design-system
 
       - uses: actions/setup-node@v5

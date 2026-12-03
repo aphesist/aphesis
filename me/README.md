@@ -15,6 +15,7 @@ stipple). Proper nouns keep their capitals.
 | `content/me.json` | every word on the page, as data: the name, the lines and paragraphs, the works, the awards, education, tools, languages, what i am looking for and the contact |
 | `garden/garden.html` | the page: the painting (WebGL2, with a canvas fallback), the rooms, the notes, the songs, the sound, the pointer, and the plain page for no script |
 | `garden/desk.js` | the gate and the desk, put into the page at build |
+| `garden/seed.svg` | the favicon: a dandelion seed drawn with the garden's pen, deep green, and white where the browser is dark |
 | `garden/imagines/` | the prints the page is built with, shown while the content service has no photos (`imagines.json` lists them with their words); `develop.py` is the desk's grade outside the browser, for these |
 | `garden/mail/` | `clavis.html`, the draft the gate's email was made from, and the dandelion it shows (the content service sends it, see `backend/README.md`) |
 | `public/` | `_headers` (security headers and the CSP) and `robots.txt`, copied as they are |
@@ -121,7 +122,7 @@ and no script here sees it; every write carries the session's CSRF token. Its pl
 ## Build
 
 ```bash
-python3 me/build.py                          # dist/: index.html, phi.svg, _headers, robots.txt (sample notes and songs)
+python3 me/build.py                          # dist/: index.html, seed.svg, _headers, robots.txt (sample notes and songs)
 python3 me/build.py --out DIR                # somewhere else
 python3 me/build.py --content-api URL        # the content service (or APHESIS_CONTENT_API)
 python3 me/build.py --fragment FILE          # also the page without doctype/html/head/body, for a preview host
@@ -129,9 +130,9 @@ python3 me/build.py --require-filled         # stop while a [[placeholder]] is l
 python3 me/build.py --ref design-system      # the design system from another ref
 ```
 
-`index.html` holds everything: the two faces, the φ, the words, the desk, the prints and the content as it was at
-build. The faces and the φ are read with `git show` from `origin/design-system` (else `design-system`); nothing of it
-is copied into this branch. Without a content service the notes and songs are samples, the desk has nothing to open,
+`index.html` holds everything: the two faces, the favicon, the words, the desk, the prints and the content as it was
+at build. The faces are read with `git show` from `origin/design-system` (else `design-system`); nothing of it is
+copied into this branch. Without a content service the notes and songs are samples, the desk has nothing to open,
 and the page makes no request at all. Without script the page is a plain one with the same words.
 
 To add a print to `garden/imagines` by hand (the desk does this by itself for the photos it adds), develop it first

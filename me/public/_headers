@@ -8,6 +8,6 @@
 /
   Cache-Control: public, max-age=0, must-revalidate
 
-# the φ changes only with a rebuild; an hour, as on aphes.ist
-/phi.svg
+# the favicon changes only with a rebuild; an hour, as on aphes.ist
+/seed.svg
   Cache-Control: public, max-age=3600
