@@ -12,7 +12,7 @@ stipple).
 | dandelion | gloss | holds |
 | --- | --- | --- |
 | about | nomen | name, line, lede, bio, photos (empty slots for now), education, awards, tools, languages |
-| notes | folia | short messages (sample text for now; they would be written from the desk) |
+| notes | folia | short messages, one small dandelion each (sample text for now; they would be written from the desk) |
 | work | opera | the works, with their links |
 | work with me | scribe | what i'm looking for, email, github |
 
@@ -29,15 +29,25 @@ lets it breathe (see *Idle*).
   height, so they stand among the grass the way they would in a real field: partly hidden but still easy to make out.
   Their names float above them in white.
 - **Hover.** Pointing at a dandelion or its name parts the grass. The blades between the camera and the head lean
-  aside and settle lower, the head sways and lets go of a few seeds, and the small animated dandelion appears beside
-  the name. When the pointer leaves, the grass closes again. It runs on held frames like everything else.
+  aside and settle lower, the head lets go of a few seeds, and the small animated dandelion appears beside the name.
+  When the pointer leaves, the grass closes again. It runs on held frames like everything else, and costs almost
+  nothing (see *Grass that makes way*).
 - **Opening (3.75 s).** One move with no cut. The camera drops into the grass, banks into the turn and pushes through,
   blades sweeping past the lens, while the focus is pulled from the field onto the head. As it arrives a gust runs through
   the grass and takes about a third of the seeds, from the windward side. The camera rises a little and turns with
   them, and everything slows into a held frame. The light swells as the seeds cross it.
 - **Room.** The held frame looks down a little onto the head, so the meadow sits behind it rather than the white sky:
   the head on one third, its seeds hanging in the air, the grass still bent. The words are written in white on the
-  other side, paragraph by paragraph.
+  other side, paragraph by paragraph, in the middle of the frame's height. The type grows with the screen (body text
+  from 15 to 21 px, titles about three and a half times that). Each title has a short brush stroke under it. The about
+  room has section names, and its photos are taped prints. Each work has its name in the script face, its state, its
+  line, and links to visit it and to its source.
+- **The notes.** Like the updates branch on natochi.cv, where every post is a twig of its own. The notes dandelion
+  opens onto a line of small dandelions going back into the meadow, one for each note: the newest nearest, older ones
+  smaller and deeper in the mist, each with its date above it. There are as many as there are notes. Clicking one (or
+  its date) is a short move of its own (2.8 s): the camera goes to that dandelion, a light gust takes some of its seeds
+  toward the words, and the note is written beside it. *Newer* and *older* (or the arrow keys) move from one note's
+  dandelion to the next, and back returns to the line of notes. A note has its own address (`#notes/2026-12-03`).
 - **Closing (2.7 s).** The wind lets go, the seeds drift back onto the head, and the camera pulls back and rises out of
   the grass to the home frame.
 - **The desk.** A state of its own, reached the same way. Hold the φ (it grows heavier as you hold it) or draw a circle
@@ -46,8 +56,8 @@ lets it breathe (see *Idle*).
   then a sketch of the desk. Nothing is sent anywhere. The way back is the same as from a room. The desk is not in the
   address.
 
-Back is the button, Escape, a click on the field, or the browser's back. A part also lives in the address
-(`#nomen`, `#notes`, `#opera`, `#scribe`). `?motion=reduce` cuts instead of moving, `?fps=` changes the held frame rate
+Back is the button, Escape or a click on the field (from a note it goes back to the notes), or the browser's back
+(straight to the field). A part also lives in the address (`#nomen`, `#notes`, `#opera`, `#scribe`). `?motion=reduce` cuts instead of moving, `?fps=` changes the held frame rate
 (12 by default) and `?still` turns off the idle.
 
 Phones get their own arrangement of the same meadow (the four one behind another, the words at the foot of the
@@ -93,10 +103,13 @@ The sound uses the same design as aphes.ist's own (`Aphesis.Sound` on `design-sy
   Far heads are painted into the grass layer, so the blades in front of them cover them as they would.
 - **Grass that makes way.** Each tuft knows how far it stands from the line between the camera and each dandelion. When
   a dandelion is pointed at or opened, the tufts in that corridor and in a ring around the head lean away from it and
-  sink, and the near ones lean most.
+  sink, and the near ones lean most. The notes' small dandelions have the same corridors, from where the notes hold.
+  At home the grass is not painted again for a hover. While nothing else happens, the home frame is painted once more
+  for each dandelion with its grass parted, and kept on the GPU. A hover then only mixes the two frames on the GPU,
+  where they differ. There the standing blades are pushed out from the dandelion and the parted ones come in from it,
+  so the grass is seen to move aside rather than fade.
 - **Idle.** While a frame is held, only the WebGL print pass runs again, at the same low frame rate. The painted
-  picture is not redrawn. That pass:
-  - sways the grass a little;
+  picture is not redrawn, and nothing in it is bent or rippled. That pass:
   - drifts the mist;
   - floats a few motes;
   - lets the light breathe;
@@ -138,7 +151,8 @@ These are changes on production branches, to be made only once they are agreed:
 - **`backend` (content service).**
   - Add `https://me.aphes.ist` to `ALLOWED_ORIGINS`, so the gate and the desk work there. The session cookie is already
     shared, since it is the same site.
-  - A `notes` kind for *folia*: date, text, published; a migration plus a `Kind3` variant, as `awards` was added.
+  - A `notes` kind for *folia*: date, text, published; a migration plus a `Kind3` variant, as `awards` was added. Each
+    published note becomes one small dandelion in the notes, so the page needs nothing else to grow with them.
   - `me.songs`: the chosen track ids from the phonotheca, as a text.
   - Photo uploads for *imagines*: a larger limit than the density maps, under their own prefix.
   - The email: when the key is asked for from me.aphes.ist, send `mail/clavis.html`'s look (same words, same

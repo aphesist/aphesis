@@ -38,45 +38,63 @@ svg.i { width: 1.3em; height: 1.3em; fill: currentColor; vertical-align: -0.3em;
 }
 #phi.hold { font-weight: 900; transition: font-weight 1.4s steps(8, end); }
 
-/* the doors: one per dandelion, its name above its head, always white */
-.door {
+/* the doors: one per dandelion, its name above its head, always white; the leaves are the same for the notes */
+.door, .leaf {
   position: fixed; left: 0; top: 0; z-index: 2; padding: 6px 10px; text-align: center; white-space: nowrap;
   transform: translate(-50%, -100%); transition: opacity .5s var(--step);
   font-size: 15px; letter-spacing: .03em; color: var(--white);
   text-shadow: 0 0 12px rgba(10, 28, 9, .62), 0 0 4px rgba(10, 28, 9, .4), 0 1px 1px rgba(10, 28, 9, .3);
 }
-.door .nm { display: inline-block; }
-.door:hover .nm, .door.hover .nm, .door:focus-visible .nm { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+.door .nm, .leaf .nm { display: inline-block; }
+.door:hover .nm, .door.hover .nm, .door:focus-visible .nm, .leaf:hover .nm, .leaf:focus-visible .nm { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 body.away .door { opacity: 0; pointer-events: none; }
+.leaf { font: italic 300 clamp(19px, 0.5vw + 13px, 25px)/1 "Aphesis Script", serif; letter-spacing: .01em; opacity: 0; pointer-events: none; }
+body.leaves .leaf { opacity: 1; pointer-events: auto; }
 
-/* the rooms: what a dandelion holds, written low in the grass beside it. They are not fixed or transformed, so each
-   block can print in difference against the painting itself. */
+/* the rooms: what a dandelion holds, written on the open side of the held frame. The type grows with the screen; the
+   column sits in the middle of the frame's height and scrolls when it is longer. They are not fixed or transformed, so
+   each block can print in difference against the painting itself. */
 .room {
-  position: absolute; bottom: calc(12vh + env(safe-area-inset-bottom, 0px)); width: min(42ch, 40vw); max-height: 50vh;
-  overflow: auto; visibility: hidden; scrollbar-width: none; overscroll-behavior: contain; padding: 4px 12px 4px 0;
+  --fs: clamp(15px, 0.5vw + 9.6px, 21px);
+  position: absolute; top: calc(11vh + env(safe-area-inset-top, 0px)); bottom: calc(12vh + env(safe-area-inset-bottom, 0px));
+  width: clamp(300px, 31vw, 600px); display: flex; flex-direction: column;
+  overflow: auto; visibility: hidden; scrollbar-width: none; overscroll-behavior: contain; padding: 4px 16px 4px 0;
+  font-size: var(--fs); line-height: 1.66;
 }
+.room::before, .room::after { content: ""; flex: 1 0 0; }                /* the words in the middle, while they fit */
+#room-notes::before { flex: 0 0 0; }                                   /* the notes' own dandelions stand below the words */
 .room::-webkit-scrollbar { display: none; }
-.room.right { right: 7vw; }
-.room.left { left: 7vw; }
+.room.right { right: 8vw; }
+.room.left { left: 8vw; }
 .room.on { visibility: visible; }
-.room > * { opacity: 0; transition: opacity .3s var(--step); }
+.room > * { opacity: 0; transition: opacity .3s var(--step); flex: none; }
 .room.on > * { opacity: 1; transition: opacity 1s var(--step) calc(var(--i, 0) * 120ms); }
 .room.on.settled > * { transition: none; }
-.room h2 { margin: 0 0 6px; font: 400 44px/1.05 "Aphesis Script", serif; letter-spacing: .01em; }
-.room .gloss { font: italic 300 19px/1 "Aphesis Script", serif; margin: 22px 0 8px; }
-.room p { font-size: 15px; line-height: 1.62; margin: 0 0 14px; }
-.room .meta { font-size: 13px; letter-spacing: .02em; margin-bottom: 18px; }
-.room .item { font-size: 15px; line-height: 1.55; margin: 0 0 14px; }
-.room .item .tag { font-size: 12px; margin-left: 8px; letter-spacing: .03em; }
-.room .item .name { font-size: 16px; }
-.room .item .date { display: block; font: italic 300 16px/1.2 "Aphesis Script", serif; margin-bottom: 2px; }
-.room .row { display: flex; gap: 14px; font-size: 14px; line-height: 1.55; margin-bottom: 6px; }
-.room .row b { font-weight: 400; min-width: 7ch; font: italic 300 16px/1.45 "Aphesis Script", serif; }
-.room .sample { font-size: 12px; margin: 0 0 18px; }
-.prints { display: flex; gap: 12px; margin: 8px 0 20px; }
-.prints span { flex: 1; aspect-ratio: 4 / 5; display: grid; place-items: end start; padding: 6px; font-size: 11px; border: 1px solid currentColor; }
+.room h2 { margin: 0; font: 400 calc(var(--fs) * 3.5)/1 "Aphesis Script", serif; letter-spacing: .005em; }
+.room .rule { display: block; width: calc(var(--fs) * 6.5); height: calc(var(--fs) * .5); margin: calc(var(--fs) * .35) 0 calc(var(--fs) * 1.15); }
+.room .rule svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.room .meta { font-size: .84em; letter-spacing: .04em; line-height: 1.55; margin: 0 0 1.5em; }
+.room p { margin: 0 0 1em; }
+.room .lede { font-size: 1.1em; line-height: 1.6; }
+.room .sec { display: flex; align-items: baseline; gap: .5em; margin: 1.5em 0 .6em; font: italic 300 1.55em/1 "Aphesis Script", serif; }
+.room .sec::after { content: ""; flex: 1; max-width: 6em; height: 1px; background: currentColor; opacity: .55; transform: translateY(-.25em); }
+.room .item { margin: 0 0 .9em; }
+.room .tag { font-size: .7em; margin-left: .8em; letter-spacing: .06em; white-space: nowrap; }
+.room .ln { display: block; font-size: .92em; line-height: 1.6; margin-top: .15em; }
+.room .work { margin: 0 0 1.35em; }
+.room .work .t { font: 400 1.85em/1.15 "Aphesis Script", serif; letter-spacing: .005em; background-position: 0 92%; }
+.room .work .go { display: flex; gap: 1.4em; font-size: .78em; letter-spacing: .05em; margin-top: .45em; }
+.room .row { display: grid; grid-template-columns: 4.6em 1fr; gap: 1em; margin-bottom: .5em; line-height: 1.55; }
+.room .row b { font: italic 300 1.25em/1.3 "Aphesis Script", serif; }
+.room .when { margin: 0; font: italic 300 calc(var(--fs) * 3.2)/1 "Aphesis Script", serif; }
+.room .nav { display: flex; gap: 2em; margin-top: 1.4em; font-size: .86em; letter-spacing: .04em; }
+.room .nav button { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+.prints { display: flex; gap: 1.1em; margin: .6em 0 1.4em; }
+.prints span { position: relative; flex: 1; aspect-ratio: 4 / 5; display: grid; place-items: end start; padding: .5em; font-size: .62em; letter-spacing: .05em;
+  border: .45em solid rgba(251, 252, 246, .82); background: rgba(14, 34, 12, .2); box-shadow: 0 .4em 1.2em rgba(10, 28, 9, .25); }
+.prints span::before { content: ""; position: absolute; left: 50%; top: -.95em; width: 3.4em; height: 1.2em; transform: translateX(-50%) rotate(-3deg); background: rgba(240, 244, 228, .55); }
 .prints span:nth-child(1) { transform: rotate(-2.5deg); }
-.prints span:nth-child(2) { transform: rotate(1.5deg) translateY(6px); }
+.prints span:nth-child(2) { transform: rotate(1.8deg) translateY(.4em); }
 .prints span:nth-child(3) { transform: rotate(-1deg); }
 
 #back {
@@ -130,8 +148,10 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #gdesk p { font-size: 12px; line-height: 1.5; margin: 14px 0 0; }
 
 @media (max-width: 700px) {
-  .room, .room.left, .room.right { left: 6vw; right: 6vw; width: auto; bottom: calc(10vh + env(safe-area-inset-bottom, 0px)); max-height: 46vh; }
-  .room h2 { font-size: 34px; }
+  .room, .room.left, .room.right { --fs: 15.5px; left: 6vw; right: 6vw; width: auto; top: auto; bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); max-height: 50vh; }
+  .room h2 { font-size: calc(var(--fs) * 2.6); }
+  .room .when { font-size: calc(var(--fs) * 2.4); }
+  #room-notes::before { flex: 1 0 0; }
   #mu-now { max-width: 18ch; }
   #back span { display: none; }
 }
@@ -147,6 +167,7 @@ html.plain .room > * { opacity: 1; }
 <canvas id="view" aria-hidden="true"></canvas>
 <a id="phi" class="ink" href="https://aphes.ist/" aria-label="aphes.ist">φ</a>
 <nav id="doors" aria-label="the garden"></nav>
+<nav id="leaves" aria-label="notes"></nav>
 <main id="rooms"></main>
 <button id="ear" class="ink" type="button" aria-label="sound on/off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path></path></svg></button>
 <button id="back" class="ink" type="button" aria-label="back to the field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="back"></svg><span>back to the field</span></button>
@@ -186,20 +207,23 @@ let IDLE = !Q.has('still') && !CUT;                                     // ?stil
 /* ---------- words ---------- */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const link = (href, text) => `<a href="${esc(href)}"${href.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener"'}>${esc(text)}</a>`;
+// a short brush stroke under a room's title, and a section's name
+const rule = () => `<span class="rule" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none"><path d="${ICON.icons.line}"/></svg></span>`;
+const sec = (t) => `<h3 class="sec">${esc(t)}</h3>`;
 const ROOMS = {
   nomen: {
     name: 'about', gloss: 'nomen',
     html: () => [
-      `<h2>${esc(DATA.name)}</h2>`,
+      `<h2>${esc(DATA.name)}</h2>`, rule(),
       `<p class="meta">${esc(DATA.meta)}</p>`,
-      `<p>${esc(DATA.lede)}</p>`,
+      `<p class="lede">${esc(DATA.lede)}</p>`,
       `<p>${esc(DATA.bio)}</p>`,
       `<div class="prints" aria-hidden="true"><span>photo</span><span>photo</span><span>photo</span></div>`,
-      `<div class="gloss">${esc(DATA.education.gloss)}</div>`,
-      ...DATA.education.items.map((e) => `<div class="item">${esc(e.title)}<span class="tag">${esc(e.note || '')}</span></div>`),
-      `<div class="gloss">${esc(DATA.awards.gloss)}</div>`,
-      ...DATA.awards.items.map((e) => `<div class="item"><span class="name">${esc(e.title)}</span>${e.note ? `<span class="tag">${esc(e.note)}</span>` : ''}<br>${esc(e.line)}</div>`),
-      `<div class="gloss">${esc(DATA.tools.gloss)}</div>`,
+      sec(DATA.education.heading),
+      ...DATA.education.items.map((e) => `<div class="item"><span class="t">${esc(e.title)}</span>${e.note ? `<span class="tag">${esc(e.note)}</span>` : ''}</div>`),
+      sec(DATA.awards.heading),
+      ...DATA.awards.items.map((e) => `<div class="item"><span class="t">${esc(e.title)}</span>${e.note ? `<span class="tag">${esc(e.note)}</span>` : ''}<span class="ln">${esc(e.line)}</span></div>`),
+      sec(DATA.tools.heading),
       ...DATA.tools.rows.map((r) => `<div class="row"><b>${esc(r.label)}</b><span>${esc(r.text)}</span></div>`),
       `<div class="row"><b>${esc(DATA.tools.languages.label)}</b><span>${esc(DATA.tools.languages.text)}</span></div>`,
     ],
@@ -207,31 +231,37 @@ const ROOMS = {
   notes: {
     name: 'notes', gloss: 'folia',
     html: () => [
-      `<h2>notes</h2>`,
-      `<p class="sample">sample notes: short messages will be written here from the desk.</p>`,
-      `<div class="item"><span class="date">dec 3</span>a sample note, a line or two long, the way a postcard is.</div>`,
-      `<div class="item"><span class="date">nov 27</span>another sample: what i'm reading, a photo, something that went well.</div>`,
-      `<div class="item"><span class="date">nov 12</span>and an older one, further down the stem.</div>`,
+      `<h2>notes</h2>`, rule(),
+      `<p class="meta">one to a dandelion, the newest nearest. (samples for now: they are written from the desk.)</p>`,
     ],
   },
   opera: {
     name: DATA.works.heading, gloss: DATA.works.gloss,
     html: () => [
-      `<h2>${esc(DATA.works.heading)}</h2>`,
-      ...DATA.works.items.map((w) => `<div class="item"><span class="name">${link(w.href, w.name)}</span>${w.tag ? `<span class="tag">${esc(w.tag)}</span>` : ''}<br>${esc(w.line)}</div>`),
+      `<h2>${esc(DATA.works.heading)}</h2>`, rule(),
+      ...DATA.works.items.map((w) => `<div class="work"><a class="t" href="${esc(w.href)}" target="_blank" rel="noopener">${esc(w.name)}</a>${w.tag ? `<span class="tag">${esc(w.tag)}</span>` : ''}<span class="ln">${esc(w.line)}</span><span class="go">${link(w.href, 'visit ↗')}${w.repo && w.repo !== w.href ? link(w.repo, 'source') : ''}</span></div>`),
     ],
   },
   scribe: {
     name: 'work with me', gloss: DATA.contact.gloss,
     html: () => [
-      `<h2>work with me</h2>`,
-      `<p>${esc(DATA.looking.text)}</p>`,
+      `<h2>work with me</h2>`, rule(),
+      `<p class="lede">${esc(DATA.looking.text)}</p>`,
       `<p>${esc(DATA.contact.lede)}</p>`,
       `<div class="row"><b>email</b><span>${link('mailto:' + DATA.contact.email, DATA.contact.email)}</span></div>`,
       `<div class="row"><b>github</b><span>${link(DATA.contact.github, DATA.contact.github.replace('https://', ''))}</span></div>`,
     ],
   },
 };
+// the notes, newest first: in the real page they come from the content service, written from the desk. Each is a
+// small dandelion of its own beside the notes dandelion, so there are as many as there are notes.
+const NOTES = [
+  { id: '2026-12-03', date: 'dec 3', text: 'a sample note, a line or two long, the way a postcard is.' },
+  { id: '2026-11-27', date: 'nov 27', text: 'another sample: what i\'m reading, a photo, something that went well.\n\nit can run to a second paragraph when there is more to say.' },
+  { id: '2026-11-12', date: 'nov 12', text: 'and an older one, further back in the grass.' },
+  { id: '2026-10-30', date: 'oct 30', text: 'older still: the further a note is, the smaller its dandelion and the deeper in the mist.' },
+  { id: '2026-10-08', date: 'oct 8', text: 'the first one.' },
+];
 // the songs: in the real page, four or five tracks chosen in the desk from the phonotheca (music.aphes.ist)
 const SONGS = [
   { title: 'sample i', by: 'chosen in the desk', notes: [220, 277.2, 329.6, 415.3] },
@@ -369,9 +399,12 @@ const AIR = [];                                                          // loos
   const R = rng(31);
   for (let i = 0; i < 26; i++) AIR.push({ x: (R() - 0.5) * 4, y: 0.25 + R() * 0.8, z: 0.5 + R() * 4.5, ph: R() * 6.28, rot: (R() - 0.5) * 1.2 });
 }
+// the notes' dandelions: small ones, one for each note
+const LEAVES = NOTES.map((n, i) => ({ id: n.id, i, note: n, x: 0, y: 0, z: 1, h: 0.2, r: 0.016, side: -1, g: 0, wx: 1, wz: 0, leaf: true }));
+const HEADS = DANDS.concat(LEAVES);
 /* each dandelion's seeds: a direction on the head, and the way it goes when the gust takes it */
-for (const d of DANDS) {
-  const r = rng(d.id.charCodeAt(0) * 131 + d.id.length * 7), n = 140, rot = r() * 6.28;
+for (const d of HEADS) {
+  const r = rng(d.leaf ? 977 + d.i * 41 : d.id.charCodeAt(0) * 131 + d.id.length * 7), n = d.leaf ? 90 : 140, rot = r() * 6.28;
   d.seeds = [];
   for (let i = 0; i < n; i++) {
     const yy = 1 - (2 * (i + 0.5)) / n, rad = Math.sqrt(1 - yy * yy), th = i * 2.39996 + r() * 0.3 + rot;
@@ -450,6 +483,19 @@ function buildField(name) {
   for (const d of DANDS) {
     const [x, z, h, r, side] = LAY.dands[d.id]; Object.assign(d, { x, z, h, r, side, y: ground(x, z), g: 0 });
     if (d.room) { d.room.classList.toggle('right', side > 0); d.room.classList.toggle('left', side < 0); }
+    if (d.id === 'notes' && typeof leafRoom !== 'undefined') { leafRoom.classList.toggle('right', side > 0); leafRoom.classList.toggle('left', side < 0); }
+  }
+  // the notes' dandelions: in a line going back from beside the notes dandelion into the meadow, on the side where its
+  // words are, so that from where its shot holds they are seen one behind another, the newest nearest
+  {
+    const N = DANDS.find((d) => d.id === 'notes'), c = poses(N).hold, nar = name === 'narrow';
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
+    for (const L of LEAVES) {
+      const i = L.i, f = (nar ? 0.46 : 0.42) + i * 0.14 + i * i * 0.022;
+      const l = N.side * f * (nar ? 0.03 + 0.1 * Math.pow(0.6, i) * (i % 2 ? 1 : -0.6) : 0.07 + 0.43 * Math.pow(0.68, i));
+      const x = c.x + fx * f + rx * l, z = c.z + fz * f + rz * l;
+      Object.assign(L, { x, z, y: ground(x, z), h: 0.19 + 0.02 * ((i * 7) % 3), r: 0.0165 + 0.0015 * ((i * 5) % 3), side: N.side, g: 0 });
+    }
   }
   const R = rng(11);
   TUFTS.length = 0; CLOCKS.length = 0;
@@ -487,14 +533,19 @@ function buildField(name) {
   }
   for (let i = 0; i < 110; i++) {                                        // the other dandelions: a meadow full of them, in the grass
     const z = 1 / mix(1 / 1.6, 1 / 30, R()), x = h0.x + (R() - 0.5) * 2 * (0.9 * z + 0.6);
-    if (DANDS.some((d) => Math.hypot(d.x - x, d.z - z) < 0.6)) continue;
+    if (HEADS.some((d) => Math.hypot(d.x - x, d.z - z) < (d.leaf ? 0.25 : 0.6))) continue;
     CLOCKS.push({ x, z, y: ground(x, z), h: 0.12 + R() * 0.12, r: 0.01 + R() * 0.006 });
   }
   /* the wind's direction for each dandelion: toward its words, a little away from the camera */
-  for (const d of DANDS) {
-    const { px, pz, ux, uz } = poses(d);
-    let wx = px * d.side * 0.9 + ux * 0.4, wz = pz * d.side * 0.9 + uz * 0.4; const l = Math.hypot(wx, wz); wx /= l; wz /= l;
-    d.wx = wx; d.wz = wz;
+  const NOTED = DANDS.find((d) => d.id === 'notes');
+  for (const d of HEADS) {
+    if (d.leaf) { d.wx = NOTED.wx; d.wz = NOTED.wz; }
+    else {
+      const { px, pz, ux, uz } = poses(d);
+      let wx = px * d.side * 0.9 + ux * 0.4, wz = pz * d.side * 0.9 + uz * 0.4; const l = Math.hypot(wx, wz); wx /= l; wz /= l;
+      d.wx = wx; d.wz = wz;
+    }
+    const wx = d.wx, wz = d.wz;
     // the gust takes the seeds on the windward half, the highest first; the rest stay
     for (const s of d.seeds) s.rel = 2;
     const score = d.seeds.map((s, i) => ({ i, v: s.dx * wx + s.dz * wz + s.dy * 0.35 + (rng(i * 7 + 3)() - 0.5) * 0.7 }));
@@ -518,6 +569,25 @@ function buildField(name) {
       u.pk = f; u.pd = i;
       if (fr > fc && dr > 1e-4) { u.pdx = (u.x - d.x) / dr; u.pdz = (u.z - d.z) / dr; }
       else { const sg = off >= 0 ? 1 : -1; u.pdx = uz * sg; u.pdz = -ux * sg; }
+    }
+  }
+  // in the notes, the grass between the shot and each of its dandelions, and about each, gives way to them too
+  {
+    const c = poses(NOTED).hold;
+    for (const u of TUFTS) {
+      u.lk = 0;
+      for (const L of LEAVES) {
+        const ax = L.x - c.x, az = L.z - c.z, Ld = Math.hypot(ax, az), ux = ax / Ld, uz = az / Ld;
+        const rx = u.x - c.x, rz = u.z - c.z, k = (rx * ux + rz * uz) / Ld, off = rx * uz - rz * ux;
+        const w = mix(0.025, 0.06, clamp(k, 0, 1));
+        const fc = k > 0.08 && k < 1.02 ? smooth(w * 2.4, w, Math.abs(off)) * smooth(0.08, 0.4, k) : 0;
+        const dr = Math.hypot(u.x - L.x, u.z - L.z), fr = smooth(0.15, 0.045, dr);
+        const f = Math.max(fc, fr);
+        if (f <= u.lk) continue;
+        u.lk = f;
+        if (fr > fc && dr > 1e-4) { u.ldx = (u.x - L.x) / dr; u.ldz = (u.z - L.z) / dr; }
+        else { const sg = off >= 0 ? 1 : -1; u.ldx = uz * sg; u.ldz = -ux * sg; }
+      }
     }
   }
   // near the camera the grass stays under the eye: it fills the foot of the picture without walling off the field
@@ -564,7 +634,7 @@ function gustLean(x, z) {
 }
 function headAt(d) {
   const lean = 0.017 * (smooth(0.1, 0.32, d.g) - 0.38 * smooth(0.45, 1, d.g)) + 0.003 * Math.sin(tau * 1.3 + d.x * 3);
-  return { x: d.x + d.wx * lean, y: d.y + d.h - Math.abs(lean) * 0.25 + 0.012 * d.part, z: d.z + d.wz * lean };
+  return { x: d.x + d.wx * lean, y: d.y + d.h - Math.abs(lean) * 0.25 + 0.012 * (PART ? 0 : d.rise || 0), z: d.z + d.wz * lean };
 }
 // where a seed is: 0 on the head; once the gust takes it, along its way
 const travel = (d, s) => clamp((d.g - s.rel) / 0.78, 0, 1);
@@ -792,7 +862,10 @@ function softOn(dst, tc, blur, draw) {
   dst.drawImage(tc.canvas, 0, 0, w, h, 0, 0, w * k, h * k);
 }
 
-let tau = TAU.home, exposure = 1, weave = 0, deskK = 0, HZ = 0.5;
+let tau = TAU.home, exposure = 1, weave = 0, deskK = 0, HZ = 0.5, LV = 0;   // LV: how open the notes are (their grass)
+// what the grass gives way to: null while moving (each dandelion's own amount); at home, BARE (nothing) or one dandelion
+const BARE = {}; let PART = null;
+const partOf = (d) => (PART ? (PART === d ? 1 : 0) : d.part);
 const PROF = {}; let pt = 0;
 const FLUSH = Q.has('flush');
 const mark = (k) => { if (FLUSH) { ctx.getImageData(0, 0, 1, 1); dctx.getImageData(0, 0, 1, 1); } const n = performance.now(); PROF[k] = (PROF[k] || 0) + n - pt; pt = n; };
@@ -800,7 +873,7 @@ function render() {
   pt = performance.now();
   basis(cam);
   G = null;
-  for (const d of DANDS) if (d.g > 0.001 && (!G || d.g > G.g)) G = d;
+  for (const d of HEADS) if (d.g > 0.001 && (!G || d.g > G.g)) G = d;
   ctx.setTransform(1, 0, 0, 1, 0, 0); dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.clearRect(0, 0, W, H);
   sky(); mark('sky');
   { const hz = horizonLine(); HZ = 1 - hz.y / H; }
@@ -812,9 +885,11 @@ function render() {
     // desk's as the camera sinks to it; grass that gives way to a dandelion leans aside and bows a little
     u.hh = u.lens ? mix(Math.min(0.13, u.hgt), u.hgt, smooth(0.4, 0.1, Math.hypot(u.lx - cam.x, u.lz - cam.z)))
       : u.desk ? mix(Math.min(0.1, u.hgt), u.hgt, deskK) : u.hgt;
-    u.pa = u.pd >= 0 ? DANDS[u.pd].part * u.pk : 0;
+    u.pa = u.pd >= 0 ? partOf(DANDS[u.pd]) * u.pk : 0;
     u.sl = 0;
-    if (u.pa) { u.sl = clamp((u.pdx * B.rx + u.pdz * B.rz) * 1.6, -1, 1); u.hh *= 1 - u.pa * (0.3 + 0.25 * (1 - Math.abs(u.sl))); }
+    if (u.pa) u.sl = clamp((u.pdx * B.rx + u.pdz * B.rz) * 1.6, -1, 1);
+    if (LV > 0 && u.lk && u.lk * LV > u.pa) { u.pa = u.lk * LV; u.sl = clamp((u.ldx * B.rx + u.ldz * B.rz) * 1.6, -1, 1); }
+    if (u.pa) u.hh *= 1 - u.pa * (0.3 + 0.25 * (1 - Math.abs(u.sl)));
     if (deskK > 0 && u.dk > 0 && !u.desk) {                              // bowing away from the camera down at the desk
       const k = deskK * u.dk, sl = clamp((u.ddx * B.rx + u.ddz * B.rz) * 1.6, -1, 1);
       u.sl = u.pa ? u.sl : sl; u.pa = Math.max(u.pa, k); u.hh *= 1 - k * 0.55;
@@ -838,7 +913,7 @@ function render() {
   }
   const mistI = bins.indexOf(bin(34));
   for (const t of LAND) bin(t).far.push({ z: t, land: true });
-  for (const d of DANDS) {
+  for (const d of HEADS) {
     d.hc = headAt(d);
     if (project(d.hc.x, d.hc.y, d.hc.z)) { d.sx = P.x; d.sy = P.y; d.sr = d.r * P.s; d.sz = P.z; bin(P.z).dands.push(d); } else d.sr = 0;
   }
@@ -876,7 +951,7 @@ function render() {
   dctx.setTransform(1, 0, 0, 1, 0, 0);
   const at = { x: 0, y: 0, z: 0 };
   const marks = [];
-  for (const d of DANDS) {
+  for (const d of HEADS) {
     if (d.g <= 0) continue;
     for (const s of d.seeds) {
       const e = travel(d, s);
@@ -902,7 +977,8 @@ function render() {
 /* ---------- the paint pass (WebGL): brush patches, the details, light, the film ---------- */
 // two passes, both on the GPU: the painting and its details are first averaged into a small light buffer (for the
 // glow, the rays, and for reading how light the picture is behind the words), then printed full size
-let gl = null, U = {}, UG = {}, progM = null, progG = null, texS = null, texD = null, texG = null, fbo = null;
+let gl = null, U = {}, UG = {}, UX = {}, progM = null, progG = null, progX = null, texS = null, texD = null, texG = null, fbo = null;
+let texSB = null, texDB = null, fboS = null, fboD = null, mkTex = null;
 const FS_HEAD = `precision mediump float;
 varying vec2 v;
 float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -916,6 +992,28 @@ void main(){
     vec4 d = texture2D(uD, v+o); a += mix(texture2D(uS, v+o).rgb, d.rgb, d.a);
   }
   gl_FragColor = vec4(a/16., 1.);
+}`;
+// the grass giving way to a dandelion, on the GPU: the frame painted with all the grass standing (uA) and the frame
+// painted with it parted around one dandelion (uP; uQ for a second one closing again), mixed only where the two differ.
+// There the blades sweep aside as they change instead of fading: the standing ones are pushed out from the dandelion,
+// the parted ones come in from it.
+const FS_MIX = FS_HEAD + `uniform sampler2D uA, uP, uQ; uniform vec4 uKP, uKQ; uniform float uAsp;
+vec2 push(vec4 K){
+  float dx = (v.x - K.x) * uAsp, below = clamp((K.y - v.y) / max(K.y, 0.05), 0., 1.);
+  float fall = exp(-dx * dx / (0.015 + 0.1 * below));
+  return vec2(dx / (abs(dx) + 0.012) * (0.004 + 0.04 * below) * fall / uAsp, 0.);
+}
+vec4 part(sampler2D P, vec4 K, vec4 b0){
+  vec2 d = push(K);
+  float m = smoothstep(0.03, 0.12, length(texture2D(P, v) - b0) + length(texture2D(P, v + d * 0.5) - texture2D(uA, v + d * 0.5)));
+  vec4 b = texture2D(uA, v - d * K.z), p = texture2D(P, v + d * (1. - K.z));
+  return mix(b0, mix(b, p, smoothstep(0.2, 0.8, K.z)), m);
+}
+void main(){
+  vec4 b0 = texture2D(uA, v), c = b0;
+  if (uKP.z > 0.) c += part(uP, uKP, b0) - b0;
+  if (uKQ.z > 0.) c += part(uQ, uKQ, b0) - b0;
+  gl_FragColor = clamp(c, 0., 1.);
 }`;
 const FS_MAIN = FS_HEAD + `
 // a soft graduated filter over the part of the frame where a room's words are: the foot on a phone (x = 0), the side
@@ -931,15 +1029,6 @@ uniform float uSeed, uK, uExp, uRays, uTime, uIdle, uHz;
 uniform vec4 uHov; uniform float uHovS; uniform vec3 uShade;
 void main(){
   vec2 p = v + uWeave;
-  // between painted frames the picture still breathes: the grass sways a little, most toward the foot of the picture
-  // where it is nearest, in gusts that travel across; the sky does not move
-  float below = clamp((uHz - v.y) / max(uHz, 0.05), 0., 1.);
-  float gust = n2(vec2(v.x * 2.2 - uTime * 0.28, uTime * 0.05 + 3.1));
-  float wav = sin(uTime * 1.25 + v.x * 7. - v.y * 13.) * 0.35 + sin(uTime * 0.77 + v.x * 3.1 + v.y * 6.) * 0.25;
-  p.x += (wav + gust - 0.5) * uIdle * below * below * (0.5 + 1.5 * gust) * uTex.x * 4.;
-  // the dandelion pointed at sways on its stem
-  vec2 hd = (v - uHov.xy) * vec2(uRes.x / uRes.y, 1.);
-  p.x += sin(uTime * 1.7) * uHov.w * exp(-dot(hd, hd) / (uHov.z * uHov.z * 6.)) * uTex.x * 2.2;
   // brush patches: a smooth Kuwahara (four quadrants, weighted by how even each is)
   vec3 m0=vec3(0.), m1=vec3(0.), m2=vec3(0.), m3=vec3(0.), q0=vec3(0.), q1=vec3(0.), q2=vec3(0.), q3=vec3(0.);
   vec2 w = (vec2(n2(p*uRes*0.02), n2(p*uRes*0.02+7.3))-0.5)*uTex*1.5;
@@ -1021,15 +1110,17 @@ function initGL() {
   };
   progG = program(FS_LIGHT, ['uS', 'uD', 'uTex'], UG);
   progM = program(FS_MAIN, ['uS', 'uD', 'uB', 'uTex', 'uRes', 'uSeed', 'uK', 'uExp', 'uRays', 'uSun', 'uWeave', 'uTime', 'uIdle', 'uHz', 'uHov', 'uHovS', 'uShade'], U);
+  progX = program(FS_MIX, ['uA', 'uP', 'uQ', 'uKP', 'uKQ', 'uAsp'], UX);
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  const tex = mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-  texS = tex(); texD = tex(); texG = tex();
-  fbo = gl.createFramebuffer();
+  texS = tex(); texD = tex(); texG = tex(); texSB = tex(); texDB = tex();
+  fbo = gl.createFramebuffer(); fboS = gl.createFramebuffer(); fboD = gl.createFramebuffer();
   gl.useProgram(progG); gl.uniform1i(UG.uS, 0); gl.uniform1i(UG.uD, 1);
+  gl.useProgram(progX); gl.uniform1i(UX.uA, 3); gl.uniform1i(UX.uP, 4); gl.uniform1i(UX.uQ, 5);
   gl.useProgram(progM); gl.uniform1i(U.uS, 0); gl.uniform1i(U.uD, 1); gl.uniform1i(U.uB, 2);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   return true;
@@ -1040,18 +1131,77 @@ function sizeGL() {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texG, 0);
+  for (const [t, fb] of [[texSB, fboS], [texDB, fboD]]) {
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  for (const e of PC.values()) e.ok = false;                              // the parted frames were painted at the old size
 }
 // a painted frame: its two layers go up to the GPU, the light buffer is made from them, and it is printed
 function present(frame) {
   if (!gl) return;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, paint);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texD); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, det);
+  compose(frame);
+}
+// 0: at home, the grass parted around the dandelion pointed at, mixed in from its own frame (nothing is painted again)
+const PC = new Map();                                                     // dandelion → its parted frame, on the GPU
+let baseBare = false;                                                     // the frame on the GPU is home with all the grass standing
+function compose(frame) {
+  let s = texS, dd = texD;
+  const live = baseBare && mode === 'home' && !tr
+    ? DANDS.filter((d) => d.part > 0.002 && PC.has(d) && PC.get(d).ok).sort((a, b) => b.part - a.part).slice(0, 2) : [];
+  if (live.length) {
+    gl.useProgram(progX); gl.viewport(0, 0, W, H); gl.uniform1f(UX.uAsp, W / H);
+    const K = (u, d) => gl.uniform4f(u, d ? d.sx / W : 0, d ? 1 - d.sy / H : 0, d ? d.part : 0, d ? d.sr / H : 0);
+    K(UX.uKP, live[0]); K(UX.uKQ, live[1]);
+    for (const [src, key, fb] of [[texS, 's', fboS], [texD, 'd', fboD]]) {
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, src);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, PC.get(live[0])[key]);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, live[1] ? PC.get(live[1])[key] : src);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    s = texSB; dd = texDB;
+  }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dd);
   // 1: the light buffer
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, GW, GH);
   gl.useProgram(progG); gl.uniform2f(UG.uTex, 1 / W, 1 / H);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   print(frame);
+}
+// paint the home frame once more with the grass parted around d, and keep it on the GPU. The canvases are left holding
+// it, but the frame on screen is the one already uploaded, and what the painting moved (the heads' places) is put back
+function buildPart(d) {
+  if (!gl || !baseBare || mode !== 'home' || tr) return false;
+  let e = PC.get(d);
+  if (!e) { e = { s: mkTex(), d: mkTex(), ok: false }; PC.set(d, e); }
+  const keep = DANDS.map((o) => [o.sx, o.sy, o.sr, o.sz, o.hc]), hz = HZ;
+  PART = d; render(); PART = null;
+  DANDS.forEach((o, i) => { [o.sx, o.sy, o.sr, o.sz, o.hc] = keep[i]; }); HZ = hz;
+  gl.activeTexture(gl.TEXTURE6);
+  gl.bindTexture(gl.TEXTURE_2D, e.s); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, paint);
+  gl.bindTexture(gl.TEXTURE_2D, e.d); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, det);
+  e.ok = true;
+  return true;
+}
+// on a computer with a mouse, the four parted frames are painted ahead, one at a time, while nothing else happens
+const AHEAD = matchMedia('(hover: hover) and (pointer: fine)').matches;
+let aheadT = 0;
+function buildAhead() {
+  clearTimeout(aheadT);
+  if (!gl || !AHEAD) return;
+  aheadT = setTimeout(function step() {
+    if (mode !== 'home' || tr || !baseBare || document.hidden) return;
+    if (DANDS.some((o) => o.pl !== o.pt)) { aheadT = setTimeout(step, 300); return; }
+    const d = DANDS.find((o) => !(PC.has(o) && PC.get(o).ok));
+    if (!d) return;
+    buildPart(d);
+    if (DANDS.some((o) => o.part > 0)) compose(lastF);
+    aheadT = setTimeout(step, 220);
+  }, 900);
 }
 // 2: the print. Between painted frames only this runs again, so the still picture keeps breathing for the cost of one pass
 let idleAmp = 1, hovD = null;
@@ -1104,19 +1254,31 @@ let mode = 'home', active = null, tr = null;
 const clockNow = () => (manual != null ? manual : performance.now() / 1000);
 let manual = null;
 const DESK = { id: 'desk', room: null, door: null };                     // set once the page around it exists
+const NOTED = DANDS.find((d) => d.id === 'notes');
+let leaf = null, pendingLeaf = null;                                     // the note being read; one asked for by the address
+// the shot of one note's dandelion: close to it, a little above, turned so that it stands on one third and its words
+// go on the other, as in the rooms
+function leafPose(L) {
+  const c = poses(NOTED).hold, hy = L.y + L.h, s = NOTED.side, nar = layoutName === 'narrow';
+  let ux = L.x - c.x, uz = L.z - c.z; const ul = Math.hypot(ux, uz); ux /= ul; uz /= ul;
+  const px = uz, pz = -ux, dist = nar ? 0.36 : 0.33;
+  const pos = { x: L.x - ux * dist - px * s * 0.03, y: hy + 0.075, z: L.z - uz * dist - pz * s * 0.03 };
+  const look = nar ? { x: L.x + px * s * 0.03, y: hy - 0.15, z: L.z + pz * s * 0.03 } : { x: L.x + px * s * 0.18 + ux * 0.1, y: hy - 0.09, z: L.z + pz * s * 0.18 + uz * 0.1 };
+  return aim(pos, look, -0.025 * s, { x: L.x, y: hy, z: L.z });
+}
 function open(d, instant) {
   if (active === d && mode !== 'closing') return;
   if (QL !== sizedQL) resize();
   const t = clockNow();
-  leaveRoom();
+  leaveRoom(); leaf = null;
   active = d; mode = 'opening';
   document.body.classList.add('away');
   if (d === DESK) {
-    tr = { kind: 'desk', d, t0: t, dur: 3.3, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), tau0: tau, k0: deskK, s0: SHADE.k, to: deskPose(), shown: false };
+    tr = { kind: 'desk', d, t0: t, dur: 3.3, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), r0: DANDS.map((x) => x.rise || 0), lg0: LEAVES.map((x) => x.g), lv0: LV, tau0: tau, k0: deskK, s0: SHADE.k, to: deskPose(), shown: false };
     SOUND.event('desk'); SOUND.scene('desk');
   } else {
     const { arrive, hold } = poses(d);
-    tr = { kind: 'open', d, t0: t, dur: 3.75, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), tau0: tau, k0: deskK, s0: SHADE.k, arrive, hold, shown: false };
+    tr = { kind: 'open', d, t0: t, dur: 3.75, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), r0: DANDS.map((x) => x.rise || 0), lg0: LEAVES.map((x) => x.g), lv0: LV, tau0: tau, k0: deskK, s0: SHADE.k, arrive, hold, shown: false };
     if (location.hash !== '#' + d.id) location.hash = d.id;
     SOUND.event('open', d.id); SOUND.scene(d.id);
   }
@@ -1125,24 +1287,56 @@ function open(d, instant) {
 }
 function leaveRoom() {
   for (const x of DANDS) x.room.classList.remove('on', 'settled');
+  leafRoom.classList.remove('on', 'settled');
   if (gate.classList.contains('on')) gateReset();
   gate.classList.remove('on');
   cueOff();
 }
-function shut() {
+// back: from a note to the notes, from a room to the field (all: straight to the field, as the browser's back does)
+function shut(all) {
   if (!active) return;
+  if (!all && active === NOTED && (leaf || (tr && tr.kind === 'leaf'))) { closeLeaf(); return; }
   if (QL !== sizedQL) resize();
   const d = active, t = clockNow();
   mode = 'closing';
-  leaveRoom();
-  tr = { kind: 'close', d, t0: t, dur: d === DESK ? 3 : 2.7, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), tau0: tau, k0: deskK, s0: SHADE.k, to: homePose() };
+  leaveRoom(); leaf = null; pendingLeaf = null;
+  tr = { kind: 'close', d, t0: t, dur: d === DESK ? 3 : 2.7, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), r0: DANDS.map((x) => x.rise || 0), lg0: LEAVES.map((x) => x.g), lv0: LV, tau0: tau, k0: deskK, s0: SHADE.k, to: homePose() };
   if (CUT) tr.t0 = t - tr.dur;
   active = null;
   for (const x of DANDS) x.pt = 0;
   if (location.hash) { try { history.pushState(null, '', location.pathname + location.search); } catch { location.hash = ''; } }
   d.door.focus({ preventScroll: true });
   SOUND.event('close'); SOUND.scene('home');
+  syncLeaves();
   kick();
+}
+// into one note: the camera goes from the notes (or from another note) to its dandelion, and a gust takes some of its
+// seeds toward the words; then the note is written
+function openLeaf(L, instant) {
+  if (active !== NOTED || !L) return;
+  if (!(mode === 'room' || (tr && (tr.kind === 'leaf' || tr.kind === 'unleaf')))) return;
+  if (leaf === L && mode === 'room') return;
+  const t = clockNow(), prev = leaf && leaf !== L ? leaf : null;
+  NOTED.room.classList.remove('on', 'settled'); leafRoom.classList.remove('on', 'settled'); cueOff();
+  leaf = L; mode = 'opening';
+  tr = { kind: 'leaf', d: NOTED, L, prev, t0: t, dur: prev ? 2.5 : 2.8, from: { ...cam }, to: leafPose(L), g0: L.g, pg0: prev ? prev.g : 0, shown: false };
+  try { history.replaceState(null, '', '#notes/' + L.id); } catch { /* a sandboxed page */ }
+  SOUND.event('leaf');
+  if (instant || CUT) tr.t0 = t - tr.dur;
+  syncLeaves(); kick();
+}
+// and back out of it to the notes
+function closeLeaf() {
+  const L = leaf || (tr && tr.L);
+  if (!L) return;
+  const t = clockNow();
+  leafRoom.classList.remove('on', 'settled'); cueOff();
+  leaf = null; mode = 'closing';
+  tr = { kind: 'unleaf', d: NOTED, L, t0: t, dur: 2.3, from: { ...cam }, to: poses(NOTED).hold, g0: L.g, shown: false };
+  try { history.replaceState(null, '', '#notes'); } catch { /* a sandboxed page */ }
+  SOUND.event('unleaf');
+  if (CUT) tr.t0 = t - tr.dur;
+  syncLeaves(); kick();
 }
 function evalTr(t) {
   const T = Math.max(0, t - tr.t0);
@@ -1154,12 +1348,30 @@ function evalTr(t) {
       x.g = x === d ? Math.max(eg, tr.g0[i]) : tr.g0[i] * (1 - smooth(0, 1.2, T));
       // the grass gives way to it first, and lets the others be
       x.pl = x === d ? Math.max(tr.p0[i], smooth(0, 0.8, T)) : tr.p0[i] * (1 - smooth(0, 0.8, T)); x.part = smooth(0, 1, x.pl);
+      x.rise = x === d ? smooth(0, 0.8, T) : 0;
     });
+    LEAVES.forEach((x, i) => { x.g = tr.lg0[i] * (1 - smooth(0, 1.2, T)); });
+    LV = d === NOTED ? Math.max(tr.lv0, smooth(1.4, 3.4, T)) : tr.lv0 * (1 - smooth(0, 1, T));
     deskK = tr.k0 * (1 - smooth(0, 1.6, T));
     tau = mix(tr.tau0, TAU.room, smooth(0, 3.75, T));
     exposure = 1 + 0.07 * smooth(2.2, 2.8, T) * (1 - smooth(2.9, 3.75, T)) + 0.025 * smooth(2.4, 3.75, T);
     SHADE.x = layoutName === 'narrow' ? 0 : d.side; SHADE.y = layoutName === 'narrow' ? 0.6 : 0.62; SHADE.k = Math.max(tr.s0, smooth(2.2, 3.5, T));
     if (!tr.shown && T >= 2.85) { tr.shown = true; d.room.classList.add('on'); setTimeout(() => d.room.classList.add('settled'), 2600); }
+  } else if (tr.kind === 'leaf' || tr.kind === 'unleaf') {
+    // a short move inside the notes: it dips a little and banks, the focus pulled onto the next dandelion
+    const into = tr.kind === 'leaf', e = jerk(clamp(T / (tr.dur - 0.25), 0, 1));
+    for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'roll']) cam[k] = mix(tr.from[k], tr.to[k], e);
+    cam.y -= Math.sin(Math.PI * e) * 0.02;
+    cam.roll += Math.sin(Math.PI * e) * 0.02 * (into ? 1 : -1) * NOTED.side;
+    cam.zf = 1 / mix(1 / tr.from.zf, 1 / tr.to.zf, smooth(0.2, 1, e));
+    if (into) {
+      tr.L.g = Math.max(tr.g0, easeOut(clamp((T - 1.2) / 1.5, 0, 1)));
+      if (tr.prev) tr.prev.g = tr.pg0 * (1 - smooth(0, 1.4, T));
+      if (!tr.shown && T >= tr.dur - 0.55) { tr.shown = true; fillLeaf(tr.L); leafRoom.classList.add('on'); setTimeout(() => leafRoom.classList.add('settled'), 2200); }
+    } else {
+      tr.L.g = tr.g0 * (1 - smooth(0, 1.6, T));
+      if (!tr.shown && T >= tr.dur - 0.5) { tr.shown = true; NOTED.room.classList.add('on'); setTimeout(() => NOTED.room.classList.add('settled'), 2200); }
+    }
   } else if (tr.kind === 'desk') {
     // down into the grass: the camera sinks and tilts up past the blades, which rise around it, into the white sky
     const e = jerk(clamp(T / 3.0, 0, 1)), f = tr.from, D = tr.to;
@@ -1167,7 +1379,8 @@ function evalTr(t) {
     cam.y = mix(f.y, D.y, smooth(0, 0.75, e));                            // it sinks first,
     cam.pitch = mix(f.pitch, D.pitch, smooth(0.2, 1, e));                  // then looks up
     cam.zf = 1 / mix(1 / f.zf, 1 / D.zf, smooth(0.35, 1, e));
-    DANDS.forEach((x, i) => { x.g = tr.g0[i] * (1 - smooth(0, 1.5, T)); x.pl = tr.p0[i] * (1 - smooth(0, 1, T)); x.part = smooth(0, 1, x.pl); });
+    DANDS.forEach((x, i) => { x.g = tr.g0[i] * (1 - smooth(0, 1.5, T)); x.pl = tr.p0[i] * (1 - smooth(0, 1, T)); x.part = smooth(0, 1, x.pl); x.rise = tr.r0[i] * (1 - smooth(0, 1, T)); });
+    LEAVES.forEach((x, i) => { x.g = tr.lg0[i] * (1 - smooth(0, 1.2, T)); }); LV = tr.lv0 * (1 - smooth(0, 1, T));
     deskK = mix(tr.k0, 1, smooth(0.2, 2.6, T));
     SHADE.k = tr.s0 * (1 - smooth(0, 1, T));
     tau = mix(tr.tau0, TAU.room, smooth(0, 3.3, T));
@@ -1179,7 +1392,8 @@ function evalTr(t) {
     if (desk) { cam.pitch = mix(tr.from.pitch, tr.to.pitch, smooth(0, 0.7, ea)); cam.y = mix(tr.from.y, tr.to.y, smooth(0.3, 1, ea)); }
     else cam.y += Math.sin(Math.PI * ea) * 0.03;                          // it rises out of the grass as it pulls back
     cam.zf = 1 / mix(1 / tr.from.zf, 1 / tr.to.zf, smooth(0, 0.75, ea));
-    DANDS.forEach((x, i) => { x.g = tr.g0[i] * (1 - eg); x.pl = tr.p0[i] * (1 - smooth(1.0, tr.dur, T)); x.part = smooth(0, 1, x.pl); });
+    DANDS.forEach((x, i) => { x.g = tr.g0[i] * (1 - eg); x.pl = tr.p0[i] * (1 - smooth(1.0, tr.dur, T)); x.part = smooth(0, 1, x.pl); x.rise = tr.r0[i] * (1 - smooth(1.0, tr.dur, T)); });
+    LEAVES.forEach((x, i) => { x.g = tr.lg0[i] * (1 - eg); }); LV = tr.lv0 * (1 - smooth(0.2, 1.8, T));
     deskK = tr.k0 * (1 - smooth(0.2, tr.dur * 0.8, T));
     SHADE.k = tr.s0 * (1 - smooth(0, 1.2, T));
     tau = mix(tr.tau0, TAU.home, ea);
@@ -1191,12 +1405,18 @@ function evalTr(t) {
 /* ---------- the frame loop: it paints only while something moves; between, the still picture is only reprinted ---------- */
 let raf = 0, lastF = -1, lastP = -1, dirty = true, frames = [], lastMs = 0, idleT = 0, idleSlow = 0;
 function kick() { if (!raf) raf = requestAnimationFrame(tick); }
-function draw(f, still) {
+function draw(f, still, home) {
   const t0 = performance.now();
-  render(); pt = performance.now(); present(f); mark('present');
+  PART = home && gl ? BARE : null;
+  render(); PART = null; baseBare = !!(home && gl);
+  pt = performance.now(); present(f); mark('present');
   lastMs = performance.now() - t0;
   afterFrame(still);
+  if (baseBare) buildAhead();
 }
+// whether the grass can give way on the GPU alone: the frame is home with the grass standing, and every dandelion that
+// is giving way or closing again has its parted frame
+const partsOnGPU = () => gl && baseBare && DANDS.every((d) => (!d.pt && !d.pl) || (PC.has(d) && PC.get(d).ok));
 // the grass giving way to the dandelion pointed at, and closing again: a small move of its own, on held frames
 function stepParts(dt) {
   let moving = false;
@@ -1219,25 +1439,29 @@ function tick() {
       const tq = Math.max(tr.t0, f / FPS), done = tq >= tr.t0 + tr.dur;
       evalTr(done ? tr.t0 + tr.dur : tq);
       weave = done ? 0 : 0.7; idleAmp = done ? 1 : 0.25;
-      draw(f, done || (tr.kind !== 'close' && tr.shown && !tr.read && (tr.read = true)));
+      draw(f, done || (tr.kind !== 'close' && tr.shown && !tr.read && (tr.read = true)), tr.kind === 'close' && done);
       if (tr.kind === 'open' && !done) frames.push(lastMs);
       if (done) {
         mode = tr.kind === 'close' ? 'home' : 'room';
         if (tr.kind === 'desk') mode = 'desk';
         if (mode === 'home') document.body.classList.remove('away');
-        tr = null; tune();
+        const was = tr; tr = null; tune(); syncLeaves();
+        if (was.kind === 'open' && was.d === NOTED && pendingLeaf) { const L = LEAVES.find((x) => x.id === pendingLeaf); pendingLeaf = null; if (L) openLeaf(L); }
         idleAmp = mode === 'home' ? 1 : mode === 'desk' ? 0.6 : 0.35;
       }
     }
   } else if (mode === 'home' && DANDS.some((d) => d.pl !== d.pt)) {
     if (f !== lastF || dirty) {
       const dt = lastF < 0 || dirty ? 1 / FPS : clamp((f - lastF) / FPS, 0, 0.25);
-      lastF = f; dirty = false;
+      lastF = f;
       const moving = stepParts(dt);
-      weave = 0; draw(f, !moving);
+      weave = 0;
+      if (!partsOnGPU()) { dirty = false; draw(f, !moving, false); }
+      else if (dirty) { dirty = false; draw(f, true, true); }
+      else compose(f);
     }
     idleT = 0;
-  } else if (dirty) { dirty = false; weave = 0; lastF = f; draw(f, true); }
+  } else if (dirty) { dirty = false; weave = 0; lastF = f; draw(f, true, mode === 'home'); }
   else if (IDLE && gl && f !== lastP) {
     print(f);
     // a machine that cannot reprint the still picture in time (no GPU) lets it hold still instead
@@ -1277,17 +1501,86 @@ for (const d of DANDS) {
   rooms.appendChild(s); d.room = s;
   s.addEventListener('scroll', () => { inkSoon(); cueFollow(); }, { passive: true });
 }
-const back = document.getElementById('back');
+// the notes' dandelions: a date above each, and the room a note is written in
+const leavesNav = document.getElementById('leaves');
+const leafRoom = document.createElement('section');
+leafRoom.className = 'room'; leafRoom.id = 'room-leaf'; leafRoom.setAttribute('aria-live', 'polite');
+rooms.appendChild(leafRoom);
+leafRoom.addEventListener('scroll', () => { inkSoon(); cueFollow(); }, { passive: true });
+leafRoom.addEventListener('click', (e) => { const b = e.target.closest('[data-leaf]'); if (b) openLeaf(LEAVES[+b.dataset.leaf]); });
+for (const L of LEAVES) {
+  const b = document.createElement('button');
+  b.className = 'leaf'; b.type = 'button'; b.innerHTML = `<span class="nm">${esc(L.note.date)}</span>`;
+  b.setAttribute('aria-label', 'note, ' + L.note.date);
+  b.addEventListener('click', () => openLeaf(L));
+  const on = () => { cueAt(b.querySelector('.nm')); SOUND.event('hover', 'leaf'); };
+  b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') on(); });
+  b.addEventListener('pointerleave', () => { if (cueEl && b.contains(cueEl)) cueOff(); });
+  b.addEventListener('focus', on);
+  b.addEventListener('blur', () => { if (cueEl && b.contains(cueEl)) cueOff(); });
+  leavesNav.appendChild(b); L.door = b;
+}
+function fillLeaf(L) {
+  const newer = LEAVES[L.i - 1], older = LEAVES[L.i + 1];
+  leafRoom.innerHTML = [
+    `<p class="when">${esc(L.note.date)}</p>`, rule(),
+    ...L.note.text.split('\n\n').map((t) => `<p class="lede">${esc(t)}</p>`),
+    newer || older ? `<p class="nav">${newer ? `<button type="button" data-leaf="${newer.i}">← newer</button>` : ''}${older ? `<button type="button" data-leaf="${older.i}">older →</button>` : ''}</p>` : '',
+  ].join('');
+  [...leafRoom.children].forEach((el, i) => { el.classList.add('ink'); el.style.setProperty('--i', Math.min(i, 9)); });
+  leafRoom.setAttribute('aria-label', 'note, ' + L.note.date);
+  document.getElementById('say').textContent = 'note, ' + L.note.date;
+}
+// the dates show while the notes are open and held still
+function syncLeaves() {
+  const show = active === NOTED && mode === 'room' && !leaf && !tr;
+  document.body.classList.toggle('leaves', show);
+  const t = leaf || (tr && tr.kind === 'leaf') ? 'back to the notes' : 'back to the field';
+  if (backLabel.textContent !== t) { backLabel.textContent = t; back.setAttribute('aria-label', t); }
+  if (show) placeLeaves();
+}
+function placeLeaves() {
+  const on = [];
+  for (const L of LEAVES) {
+    const ok = L.sr && L.sy > 0 && L.sy < H && L.sx > 0 && L.sx < W;
+    L.door.style.visibility = ok ? '' : 'hidden';
+    if (!ok) continue;
+    on.push({ L, w: L.door.offsetWidth, h: L.door.offsetHeight, x: L.sx / PR, y: (L.sy - L.sr * 1.6) / PR - 4 });
+  }
+  for (let i = 0; i < on.length; i++)
+    for (let j = 0; j < i; j++) {
+      const a = on[j], b = on[i];
+      if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2) b.y = a.y - a.h;
+    }
+  for (const o of on) o.L.door.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px) translate(-50%, -100%)`;
+}
+function hitLeaf(x, y) {
+  let best = null, bd = 1e9;
+  for (const L of LEAVES) {
+    if (!L.sr) continue;
+    const r = Math.max(L.sr * 2.2, 26 * PR), dd = Math.hypot(x - L.sx, y - L.sy);
+    if (dd < r && dd < bd) { best = L; bd = dd; }
+  }
+  return best;
+}
+const back = document.getElementById('back'), backLabel = back.querySelector('span');
 back.addEventListener('click', () => shut());
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) shut(); });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && active) shut();
+  if (leaf && mode === 'room' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) openLeaf(LEAVES[leaf.i + (e.key === 'ArrowLeft' ? -1 : 1)]);
+});
 const route = () => {
-  const d = DANDS.find((x) => '#' + x.id === location.hash);
-  if (d) { if (d !== active) open(d); } else if (active && active !== DESK) shut();
+  const [id, sub] = location.hash.slice(1).split('/'), d = DANDS.find((x) => x.id === id);
+  if (d) {
+    if (d !== active) { open(d); if (d === NOTED && sub) pendingLeaf = sub; }
+    else if (d === NOTED) { const L = LEAVES.find((x) => x.id === sub); if (L) openLeaf(L); else if (leaf) closeLeaf(); }
+  } else if (active && active !== DESK) shut(true);
 };
 addEventListener('popstate', route);
 addEventListener('hashchange', route);
 view.addEventListener('click', (e) => {
   if (active === DESK) return;
+  if (active === NOTED && mode === 'room' && !leaf) { const L = hitLeaf(e.clientX * PR, e.clientY * PR); if (L) { openLeaf(L); return; } }
   if (mode === 'room' || mode === 'opening') { shut(); return; }
   const d = hit(e.clientX * PR, e.clientY * PR); if (d) open(d);
 });
@@ -1298,6 +1591,7 @@ function setHover(d) {
   if (d === hovD) return;
   const was = DANDS.some((x) => x.pl !== x.pt);
   hovD = d;
+  if (d && !(PC.has(d) && PC.get(d).ok)) buildPart(d);
   for (const o of DANDS) { o.pt = o === d ? 1 : 0; o.door.classList.toggle('hover', o === d); }
   if (!was) lastF = Math.floor(clockNow() * FPS) - 1;
   if (d) { cueAt(d.door.querySelector('.nm')); SOUND.event('hover', d.id); } else cueOff();
@@ -1358,7 +1652,7 @@ function inkEl(el) {
 function inkAll() {
   inkPending = false;
   inkEl(phi); inkEl(back); inkEl(music);
-  if (active && active !== DESK) for (const el of active.room.children) inkEl(el);
+  if (active && active !== DESK) for (const el of (leaf ? leafRoom : active.room).children) inkEl(el);
   if (gate.classList.contains('on')) for (const el of gate.querySelectorAll('form:not([hidden]), #gdesk:not([hidden]) > *')) inkEl(el);
   inkEl(ear);
   if (cue.classList.contains('on') && cueEl) cue.classList.toggle('dif', cueEl.classList.contains('dif'));
@@ -1368,6 +1662,7 @@ const inkSoon = () => { if (!inkPending) { inkPending = true; requestAnimationFr
 // after a frame: the labels follow their heads; the words read the picture only once it holds still
 function afterFrame(still) {
   if (mode === 'home' || mode === 'closing') { placeDoors(); if (hovD && cueEl) cueFollow(); }
+  if (document.body.classList.contains('leaves')) { placeLeaves(); if (cueEl) cueFollow(); }
   if (still) { try { readLight(); } catch { gpx = null; } inkAll(); }
 }
 
@@ -1590,7 +1885,7 @@ const SOUND = (() => {
     while (n.gust < h) { const at = Math.max(n.gust, t + 0.02); this.gust(at, v.gust[1] * (0.5 + 0.7 * R()), 1.4 + R() * 1.4, 2.8 + R() * 2); n.gust = at + v.gust[0] * (0.5 + R()); }
   };
   // the moments
-  const HOVER = { nomen: B5, notes: Gs5, opera: Cs6, scribe: E5 * 2 };
+  const HOVER = { nomen: B5, notes: Gs5, opera: Cs6, scribe: E5 * 2, leaf: Fs6 };
   Engine.prototype.event = function (kind, arg, t) {
     t = t === undefined ? this.c.currentTime : t;
     const v = this.voice || VOICES.home;
@@ -1611,6 +1906,13 @@ const SOUND = (() => {
     } else if (kind === 'desk') {
       this.swish(t, 1.8, 0.06, 2400, 900);
       this.singNote(Gs4, 0.06, t + 1.6, 2, 2, 6); this.next.sing = t + 11;
+    } else if (kind === 'leaf') {
+      // a smaller version of the opening: the grass, a light gust, three notes of glass as the seeds go
+      this.swish(t, 0.9, 0.04, 1700, 3600);
+      this.L.gust.go(1.8, 0.9, t + 1.0); this.L.gust.then(1, 2.4, t + 2.0); this.next.gust = t + 7;
+      [Cs6, Gs5, E6].forEach((f, i) => this.bell(f, 0.04 * (1 - i * 0.15), t + 1.5 + i * 0.24 + R() * 0.05, 3.2));
+    } else if (kind === 'unleaf') {
+      this.swish(t + 0.1, 1.0, 0.03, 3000, 1700); this.bell(v.chord[1][0] * 2, 0.028, t + 0.3, 3);
     } else if (kind === 'key') this.bell(pick2([Cs6, E6, Fs6, Gs5 * 2]), 0.012, t, 0.5);
     else if (kind === 'chime') { this.bell(E6, 0.035, t, 3); this.bell(B5, 0.03, t + 0.18, 3.5); }
   };
@@ -1829,8 +2131,12 @@ function resize() {
   tmp.width = W; tmp.height = H;
   GW = Math.max(8, Math.round(W / 10)); GH = Math.max(8, Math.round(H / 10)); sizeGL();
   F = Math.min(H * 0.9, W * 1.25);
-  if (!tr) Object.assign(cam, active ? poses(active).hold : homePose());
-  else if (tr.kind === 'open') { const p = poses(tr.d); tr.arrive = p.arrive; tr.hold = p.hold; } else tr.to = homePose();
+  if (!tr) Object.assign(cam, active === DESK ? deskPose() : leaf ? leafPose(leaf) : active ? poses(active).hold : homePose());
+  else if (tr.kind === 'open') { const p = poses(tr.d); tr.arrive = p.arrive; tr.hold = p.hold; }
+  else if (tr.kind === 'leaf') tr.to = leafPose(tr.L);
+  else if (tr.kind === 'unleaf') tr.to = poses(NOTED).hold;
+  else if (tr.kind === 'desk') tr.to = deskPose();
+  else tr.to = homePose();
   dirty = true; kick();
 }
 
@@ -1841,11 +2147,13 @@ let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 120); });
 resize();
 SOUND.start({ fade: 6000 });
-const first = DANDS.find((x) => '#' + x.id === location.hash);
-if (first) open(first, true);
+{
+  const [id, sub] = location.hash.slice(1).split('/'), first = DANDS.find((x) => x.id === id);
+  if (first) { if (first === NOTED && sub) pendingLeaf = sub; open(first, true); }
+}
 window.__garden = {
   cam, DANDS, TUFTS, open: (id) => open(DANDS.find((x) => x.id === id) || DANDS[0]), shut,
-  at: (t) => { manual = t; dirty = true; kick(); }, prof: () => { const o = { ...PROF }; for (const k in PROF) PROF[k] = 0; return o; }, get mode() { return mode; }, get ms() { return lastMs; }, gate: () => open(DESK), sound: () => SOUND, hover: (id) => setHover(DANDS.find((x) => x.id === id) || null),
+  at: (t) => { manual = t; if (!tr && !DANDS.some((d) => d.pl !== d.pt)) dirty = true; kick(); }, prof: () => { const o = { ...PROF }; for (const k in PROF) PROF[k] = 0; return o; }, get mode() { return mode; }, get ms() { return lastMs; }, gate: () => open(DESK), sound: () => SOUND, hover: (id) => setHover(DANDS.find((x) => x.id === id) || null), leaf: (i) => (i == null ? closeLeaf() : openLeaf(LEAVES[i])), LEAVES, parts: () => DANDS.map((d) => d.id + ':' + !!(PC.has(d) && PC.get(d).ok)).join(' '),
 };
 })();
 </script>
