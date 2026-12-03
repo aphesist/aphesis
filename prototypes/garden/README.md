@@ -3,6 +3,10 @@
 A prototype of the redesigned me.aphes.ist: a meadow seen from low in the grass, painted rather than modelled, with
 four dandelions that are the page's four parts.
 
+**The garden is now the page.** It lives on the `me` branch (`me/garden/`, described in `me/README.md`), with the desk,
+the content service, the songs from the phonotheca, the seed for a pointer and a mote for the reading mark. This copy
+is kept as the prototype was.
+
 me.aphes.ist is an exception to the design system: green, light and paint instead of the neutral scale and stipple. The
 two faces, the φ and the lowercase stay, and the icons keep the system's way of drawing (brush strokes and square
 stipple).
@@ -198,9 +202,11 @@ python3 prototypes/garden/imagines/develop.py photo.jpg prototypes/garden/imagin
 `mail/clavis.html` is a draft of the gate's email in the garden's colours, with a dandelion painted by the garden
 (`mail/dandelion.png`).
 
-## Next: what needs the other branches
+## What it needed from the other branches
 
-These are changes on production branches, to be made only once they are agreed:
+These were the changes on production branches. They are made: the content service's are in `backend/README.md`, the
+page's in `me/README.md`. The music bucket's CORS did not need to change, since the songs play in an audio element and
+the index is read through the content service.
 
 - **`backend` (content service).**
   - Add `https://me.aphes.ist` to `ALLOWED_ORIGINS`, so the gate and the desk work there. The session cookie is already
