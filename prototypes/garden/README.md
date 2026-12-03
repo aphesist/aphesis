@@ -34,8 +34,9 @@ The words come from `me/content/me.json` on the `me` branch.
   delicate.
 - **Held frames.** The garden is drawn 12 times a second (`?fps=` changes it), and the room's text appears on steps
   too.
-- **Without motion.** With reduced motion the camera cuts, the seeds are simply gone, and the field is still. Without
-  WebGL the painting is shown without the paint pass; without script the rooms are a plain page.
+- **Always moving.** Like aphes.ist, the garden animates even where the system asks for reduced motion; `?motion=reduce`
+  stills it (the camera cuts, the seeds are simply gone). Without WebGL the painting is shown without the paint pass;
+  without script the rooms are a plain page.
 
 ## Build
 

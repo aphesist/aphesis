@@ -89,9 +89,6 @@ body.away #hint { opacity: 0; }
   .room .scroll { max-height: calc(54vh - 6vh); }
   .room h2 { font-size: 32px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .room, .room.on, .door, #back { transition: none; }
-}
 /* without the garden (no script or no canvas) the rooms are simply the page */
 html.plain canvas, html.plain #fine, html.plain .door, html.plain #back, html.plain #hint { display: none; }
 html.plain, html.plain body { overflow: auto; background: #eef0ea; }
@@ -114,7 +111,7 @@ html.plain .room .scroll { max-height: none; mask-image: none; }
 const DATA = /*__DATA__*/;
 const Q = new URLSearchParams(location.search);
 const FPS = Math.max(4, Math.min(60, +Q.get('fps') || 12));          // the garden moves on held frames
-const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RM = Q.get('motion') === 'reduce';                              // the garden always moves; ?motion=reduce stills it
 
 /* ---------- words ---------- */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
