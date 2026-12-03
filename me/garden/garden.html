@@ -105,8 +105,9 @@ body.leaves .leaf { opacity: 1; pointer-events: auto; transition: opacity 1.2s e
 .room .sec { display: flex; align-items: baseline; gap: .5em; margin: 1.5em 0 .6em; font: italic 300 1.55em/1 "Aphesis Script", serif; }
 .room .sec::after { content: ""; flex: 1; max-width: 6em; height: 1px; background: currentColor; opacity: .55; transform: translateY(-.25em); }
 .room .item { margin: 0 0 .9em; }
+.room .item .go { display: flex; gap: 2.1em; font-size: .78em; letter-spacing: .05em; margin-top: .3em; }
 .room .tag { font-size: .7em; margin-left: .8em; letter-spacing: .06em; white-space: nowrap; transition: margin .6s cubic-bezier(.2, .7, .2, 1), var(--inkt); }
-.room .work .t:hover + .tag, .room .work .t:focus-visible + .tag { margin-left: 2em; }   /* the reading mark's room */
+.room :is(.work, .item) a.t:hover + .tag, .room :is(.work, .item) a.t:focus-visible + .tag { margin-left: 2em; }   /* the reading mark's room */
 .room .ln { display: block; font-size: .92em; line-height: 1.6; margin-top: .15em; }
 .room .work { margin: 0 0 1.35em; }
 .room .work .t { font: 400 1.85em/1.15 "Aphesis Script", serif; letter-spacing: .005em; background-position: 0 92%; }
@@ -256,6 +257,7 @@ html.seed, html.seed *, html.seed ::-webkit-calendar-picker-indicator { cursor: 
 #gdesk input::placeholder, #gdesk textarea::placeholder { color: inherit; opacity: .45; }
 #gdesk input[type=date] { width: auto; color-scheme: light; }
 #gdesk input:disabled { opacity: .6; }
+#gdesk input, #gdesk textarea { text-align: left; }
 #gdesk .dacts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 9px 0 0; }
 #gdesk .dfield { margin: 0 0 20px; }
 #gdesk label { display: block; font: italic 400 17px/1.3 "Aphesis Script", serif; margin: 0 0 2px; }
@@ -280,6 +282,21 @@ html.seed, html.seed *, html.seed ::-webkit-calendar-picker-indicator { cursor: 
 #gdesk .dnew[hidden] { display: none; }
 #gdesk .dnew .dacts { grid-column: 2; }
 #gdesk .dempty { font-size: 13px; line-height: 1.5; }
+#gdesk .dadd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 20px 0 0; font-size: 13px; }
+#gdesk .dadd b, #gdesk .dsub { font: italic 400 17px/1.3 "Aphesis Script", serif; }
+#gdesk .dsub { display: block; margin: 18px 0 4px; }
+#gdesk .dlook { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 6px; }
+#gdesk .dlook button { opacity: .55; }
+#gdesk .dlook button.on { opacity: 1; background-position: 0 100%; background-size: 100% 1px; }
+#gdesk .ditems { list-style: none; margin: 6px 0 0; padding: 0; }
+#gdesk .ditems > li { padding: 10px 0 8px 12px; border-left: 1px solid color-mix(in srgb, currentColor 28%, transparent); margin: 0 0 10px; }
+#gdesk .ditems > li.dprint { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 12px; }
+#gdesk .ditems > li.dprint img { width: 64px; aspect-ratio: 4 / 5; object-fit: cover; display: block; grid-row: span 2; }
+#gdesk .dhint { margin: 10px 0 0; font-size: 12px; line-height: 1.5; opacity: .8; }
+#gdesk .dhint button { font-size: 12px; }
+#gdesk .dask { display: flex; gap: 12px; align-items: baseline; margin: 6px 0 0; }
+#gdesk .dask[hidden] { display: none; }
+#gdesk .dask input { flex: 1; }
 #gsay { min-height: 1.4em; margin: 16px 0 0; font-size: 12px; line-height: 1.4; }
 #gsay.bad { font-style: italic; }
 
@@ -327,7 +344,7 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
   <form id="g1" autocomplete="on" novalidate><input id="gkey" name="password" type="password" autocomplete="current-password" enterkeyhint="go" spellcheck="false" autocapitalize="none" aria-label="φ"><span class="base" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none" data-icon="line"></svg></span></form>
   <form id="g2" autocomplete="off" novalidate hidden><input id="gwords" name="words" type="text" autocomplete="one-time-code" enterkeyhint="go" spellcheck="false" autocorrect="off" autocapitalize="none" aria-label="φ"><span class="base" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none" data-icon="line"></svg></span></form>
   <div id="gdesk" hidden>
-    <nav class="places" aria-label="the desk"><button type="button" data-p="folia">folia</button><button type="button" data-p="carmina">carmina</button><button type="button" data-p="imagines">imagines</button><button type="button" data-p="nomen">nomen</button><button type="button" data-p="opera">opera</button><button type="button" class="leave">leave the desk</button></nav>
+    <nav class="places" aria-label="the desk"><button type="button" data-p="nomen">nomen</button><button type="button" data-p="folia">folia</button><button type="button" data-p="opera">opera</button><button type="button" data-p="scribe">scribe</button><button type="button" data-p="carmina">carmina</button><button type="button" class="leave">leave the desk</button></nav>
     <div id="gplace"></div>
     <p id="gsay" role="status" aria-live="polite"></p>
   </div>
@@ -342,8 +359,13 @@ const DATA = /*__DATA__*/;
 // build: the notes, the songs, the photos, and the prints the page was built with (shown while there are no photos)
 const CFG = /*__CONFIG__*/;
 const API = CFG.api, MUSIC = CFG.music;
-// the photos, developed, with their words
+// the photos, developed, with their words: those the desk added, or while there are none the prints the page was built
+// with; and every one by its address, for the pages' photo sections
 let IMAGINES = CFG.photos.length ? CFG.photos : CFG.prints;
+let PHOTOS = new Map([...CFG.prints, ...CFG.photos].map((p) => [p.id, p]));
+// the pages, each an ordered list of sections written from the desk (words, a list, rows, photos); a page with none
+// in the content service is the page's own, made from content/me.json and the words saved before there were sections
+let SECTIONS = CFG.sections;
 // a print, as the desk developed it when it was uploaded (the same grade as imagines/develop.py)
 const print_ = (p, i) => `<figure style="--i4:${i % 4};--i2:${i % 2}"><img src="${esc(p.src)}" alt="${esc(p.alt || '')}" decoding="async"></figure>`;
 const Q = new URLSearchParams(location.search);
@@ -355,26 +377,68 @@ let IDLE = !Q.has('still') && !CUT;                                     // ?stil
 /* ---------- words ---------- */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const link = (href, text) => `<a href="${esc(href)}"${href.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener"'}>${esc(text)}</a>`;
+// a link written into the words: [the words](the address), the address an https:// one, an email or a bare domain
+// (github.com/aphesist); and an https:// address left bare is a link to itself
+const addressOf = (u) => (/^(https?:\/\/|mailto:)\S+$/i.test(u) ? u : /^[^@\s/]+@[^@\s/]+\.[a-z]{2,}$/i.test(u) ? 'mailto:' + u
+  : /^([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(u) ? 'https://' + u : null);
+const rich = (s) => esc(s).replace(/\[([^\]\n]+)\][({]\s*([^\s)}]+)\s*[)}]|\bhttps?:\/\/[^\s<]*[^\s<.,;:!?)\]]/g, (m, t, u) => {
+  const a = t ? addressOf(u.replace(/&amp;/g, '&')) : m.replace(/&amp;/g, '&');
+  if (!a) return m;
+  return `<a href="${esc(a)}"${a.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener"'}>${t || m.replace(/^https?:\/\//, '')}</a>`;
+}).replace(/\n/g, '<br>');
+// the page's own sections, from content/me.json as it is now (with the words the service has)
+const PAGE_OWN = {
+  nomen: () => [
+    { id: 'about-meta', kind: 'words', heading: '', body: { look: 'meta', text: DATA.meta } },
+    { id: 'about-lede', kind: 'words', heading: '', body: { look: 'lede', text: DATA.lede } },
+    { id: 'about-bio', kind: 'words', heading: '', body: { look: 'plain', text: DATA.bio } },
+    { id: 'about-photos', kind: 'photos', heading: '', body: { photos: IMAGINES.map((p) => p.id) } },
+    { id: 'about-education', kind: 'list', heading: DATA.education.heading, body: { look: 'items', items: DATA.education.items.map((e) => ({ title: e.title, note: e.note || '', line: '', href: '', source: '' })) } },
+    { id: 'about-awards', kind: 'list', heading: DATA.awards.heading, body: { look: 'items', items: DATA.awards.items.map((e) => ({ title: e.title, note: e.note || '', line: e.line || '', href: '', source: '' })) } },
+    { id: 'about-tools', kind: 'rows', heading: DATA.tools.heading, body: { rows: [...DATA.tools.rows, DATA.tools.languages].map((r) => ({ label: r.label, text: r.text })) } },
+  ],
+  opera: () => [
+    { id: 'work-works', kind: 'list', heading: '', body: { look: 'works', items: DATA.works.items.map((w) => ({ title: w.name, note: w.tag || '', line: w.line || '', href: w.href || '', source: w.repo || '' })) } },
+  ],
+  scribe: () => [
+    { id: 'reach-looking', kind: 'words', heading: '', body: { look: 'lede', text: DATA.looking.text } },
+    { id: 'reach-contact', kind: 'words', heading: '', body: { look: 'plain', text: DATA.contact.lede } },
+    { id: 'reach-ways', kind: 'rows', heading: '', body: { rows: [{ label: 'email', text: `[${DATA.contact.email}](mailto:${DATA.contact.email})` },
+      { label: 'github', text: `[${DATA.contact.github.replace(/^https?:\/\//, '')}](${DATA.contact.github})` }] } },
+  ],
+};
+const sectionsOf = (pg) => { const own = SECTIONS.filter((x) => x.page === pg); return own.length ? own : PAGE_OWN[pg](); };
+// a section, as the blocks of its room
+function blocks(x) {
+  const b = x.body || {}, head = x.heading ? [sec(x.heading)] : [];
+  const title = (it) => (it.href ? `<a class="t" href="${esc(it.href)}" target="_blank" rel="noopener">${esc(it.title)}</a>` : `<span class="t">${esc(it.title)}</span>`);
+  const go = (it, visit) => (it.href && visit) || (it.source && it.source !== it.href) ? `<span class="go">${it.href && visit ? link(it.href, 'visit ↗') : ''}${it.source && it.source !== it.href ? link(it.source, 'source') : ''}</span>` : '';
+  switch (x.kind) {
+    case 'words': {
+      const cls = b.look === 'meta' ? ' class="meta"' : b.look === 'lede' ? ' class="lede"' : '';
+      return [...head, ...String(b.text || '').split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean).map((t) => `<p${cls}>${rich(t)}</p>`)];
+    }
+    case 'list':
+      return [...head, ...(b.items || []).map((it) => b.look === 'works'
+        ? `<div class="work">${title(it)}${it.note ? `<span class="tag">${esc(it.note)}</span>` : ''}<span class="ln">${rich(it.line || '')}</span>${go(it, true)}</div>`
+        : `<div class="item">${title(it)}${it.note ? `<span class="tag">${esc(it.note)}</span>` : ''}${it.line ? `<span class="ln">${rich(it.line)}</span>` : ''}${go(it, false)}</div>`)];
+    case 'rows':
+      return [...head, ...(b.rows || []).map((r) => `<div class="row"><b>${esc(r.label)}</b><span>${rich(r.text || '')}</span></div>`)];
+    case 'photos': {
+      const ps = (b.photos || []).map((id) => PHOTOS.get(id)).filter(Boolean);
+      return ps.length ? [...head, `<div class="prints" style="--c4:${Math.min(4, ps.length)};--c2:${Math.min(2, ps.length)}">${ps.map((p, i) => print_(p, i)).join('')}</div>`] : [];
+    }
+  }
+  return [];
+}
+const pageBlocks = (pg) => sectionsOf(pg).flatMap(blocks);
 // a short brush stroke under a room's title, and a section's name
 const rule = () => `<span class="rule" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none"><path d="${ICON.icons.line}"/></svg></span>`;
 const sec = (t) => `<h3 class="sec">${esc(t)}</h3>`;
 const ROOMS = {
   nomen: {
     name: 'about', gloss: 'nomen',
-    html: () => [
-      `<h2>${esc(DATA.name)}</h2>`, rule(),
-      `<p class="meta">${esc(DATA.meta)}</p>`,
-      `<p class="lede">${esc(DATA.lede)}</p>`,
-      `<p>${esc(DATA.bio)}</p>`,
-      IMAGINES.length ? `<div class="prints" style="--c4:${Math.min(4, IMAGINES.length)};--c2:${Math.min(2, IMAGINES.length)}">${IMAGINES.map((p, i) => print_(p, i)).join('')}</div>` : '',
-      sec(DATA.education.heading),
-      ...DATA.education.items.map((e) => `<div class="item"><span class="t">${esc(e.title)}</span>${e.note ? `<span class="tag">${esc(e.note)}</span>` : ''}</div>`),
-      sec(DATA.awards.heading),
-      ...DATA.awards.items.map((e) => `<div class="item"><span class="t">${esc(e.title)}</span>${e.note ? `<span class="tag">${esc(e.note)}</span>` : ''}<span class="ln">${esc(e.line)}</span></div>`),
-      sec(DATA.tools.heading),
-      ...DATA.tools.rows.map((r) => `<div class="row"><b>${esc(r.label)}</b><span>${esc(r.text)}</span></div>`),
-      `<div class="row"><b>${esc(DATA.tools.languages.label)}</b><span>${esc(DATA.tools.languages.text)}</span></div>`,
-    ],
+    html: () => [`<h2>${esc(DATA.name)}</h2>`, rule(), ...pageBlocks('nomen')],
   },
   notes: {
     name: 'notes', gloss: 'folia',
@@ -385,20 +449,11 @@ const ROOMS = {
   },
   opera: {
     name: DATA.works.heading, gloss: DATA.works.gloss,
-    html: () => [
-      `<h2>${esc(DATA.works.heading)}</h2>`, rule(),
-      ...DATA.works.items.map((w) => `<div class="work"><a class="t" href="${esc(w.href)}" target="_blank" rel="noopener">${esc(w.name)}</a>${w.tag ? `<span class="tag">${esc(w.tag)}</span>` : ''}<span class="ln">${esc(w.line)}</span><span class="go">${link(w.href, 'visit ↗')}${w.repo && w.repo !== w.href ? link(w.repo, 'source') : ''}</span></div>`),
-    ],
+    html: () => [`<h2>${esc(DATA.works.heading)}</h2>`, rule(), ...pageBlocks('opera')],
   },
   scribe: {
     name: 'work with me', gloss: DATA.contact.gloss,
-    html: () => [
-      `<h2>work with me</h2>`, rule(),
-      `<p class="lede">${esc(DATA.looking.text)}</p>`,
-      `<p>${esc(DATA.contact.lede)}</p>`,
-      `<div class="row"><b>email</b><span>${link('mailto:' + DATA.contact.email, DATA.contact.email)}</span></div>`,
-      `<div class="row"><b>github</b><span>${link(DATA.contact.github, DATA.contact.github.replace('https://', ''))}</span></div>`,
-    ],
+    html: () => [`<h2>work with me</h2>`, rule(), ...pageBlocks('scribe')],
   },
 };
 // the notes, newest first, from the content service (written from the desk). Each is one of the seeds the notes
@@ -2150,7 +2205,7 @@ function fillLeaf(L) {
   s.className = 'room right leafroom'; s.setAttribute('aria-live', 'polite'); s.setAttribute('aria-label', 'note, ' + L.note.date);
   s.innerHTML = [
     `<p class="when">${esc(L.note.date)}</p>`, rule(),
-    ...L.note.text.split('\n\n').map((t) => `<p class="lede">${esc(t)}</p>`),
+    ...L.note.text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean).map((t) => `<p class="lede">${rich(t)}</p>`),
     newer || older ? `<p class="nav">${newer ? `<button type="button" data-leaf="${newer.i}">← newer</button>` : ''}${older ? `<button type="button" data-leaf="${older.i}">older →</button>` : ''}</p>` : '',
   ].join('');
   splitWords(s);
@@ -3014,15 +3069,21 @@ function rewriteRooms() {
 }
 async function refresh(fresh) {
   if (!API) return;
-  const [t, w, a, n, p, s] = await Promise.all(['/v1/texts', '/v1/works', '/v1/awards', '/v1/notes', '/v1/photos', '/v1/songs'].map((x) => getJSON(x, fresh)));
+  const [t, w, a, n, p, s, sc] = await Promise.all(['/v1/texts', '/v1/works', '/v1/awards', '/v1/notes', '/v1/photos', '/v1/songs', '/v1/sections'].map((x) => getJSON(x, fresh)));
   if (t) applyTexts(t.texts);
+  if (sc && Array.isArray(sc.sections)) SECTIONS = sc.sections;
+  // the page's own, while a page has no sections: each work's line and status from aphes.ist's works
   if (w && Array.isArray(w.works)) for (const x of w.works) {
     const it = DATA.works.items.find((y) => y.id === x.id); if (!it) continue;
     if (typeof x.line === 'string' && x.line) it.line = x.line;
     if (typeof x.status === 'string') it.tag = x.status;
   }
   if (a && Array.isArray(a.awards) && a.awards.length) DATA.awards.items = a.awards.map((x) => ({ title: x.title, note: x.note, line: x.line }));
-  if (p && Array.isArray(p.photos)) IMAGINES = p.photos.length ? p.photos.map((x) => ({ src: x.picture.url, alt: x.alt })) : CFG.prints;
+  if (p && Array.isArray(p.photos)) {
+    const got = p.photos.map((x) => ({ id: x.id, src: x.picture.url, alt: x.alt }));
+    IMAGINES = got.length ? got : CFG.prints;
+    PHOTOS = new Map([...CFG.prints, ...got].map((x) => [x.id, x]));
+  }
   if (s && Array.isArray(s.songs) && !CFG.samples) {
     const was = SONGS[playing];
     SONGS = s.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist, src: x.src }));

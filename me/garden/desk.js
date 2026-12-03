@@ -3,11 +3,12 @@
 // the same site as this page, so it travels with credentials and no script here ever sees it; every write carries
 // the session's CSRF token, which lives only here. The password goes first, then the three words the service mails to
 // the owner, in the garden's colours. Behind it are the garden's places:
-// - nomen: the page's words;
-// - opera: each work's line and status;
+// - nomen, opera, scribe: the about page, the work page and the page about working with me, each made of sections
+//   (words, lists, rows, photos) to add, change, order, take back or remove; the photos are developed here as they are
+//   chosen, so that only the print is ever stored;
 // - folia: the notes;
-// - carmina: the songs, chosen from the phonotheca;
-// - imagines: the photos, developed here as they are chosen, so that only the print is ever stored.
+// - carmina: the songs, chosen from the phonotheca.
+// Words anywhere take links: [the words](the address).
 // Whatever is saved is read again by the garden behind the desk, so the rooms show it once the camera pulls back.
 const DK = { csrf: '', place: 'folia', index: null, busy: false };
 const gplace = document.getElementById('gplace'), gsay = document.getElementById('gsay');
@@ -93,7 +94,7 @@ gdesk.querySelector('.places').addEventListener('click', async (e) => {
   }
   place(b.dataset.p);
 });
-const PLACES = { nomen, opera, folia, carmina, imagines };
+const PLACES = { nomen, folia, opera, scribe, carmina };
 async function place(p) {
   DK.place = p;
   for (const b of gdesk.querySelectorAll('.places [data-p]')) b.classList.toggle('on', b.dataset.p === p);
@@ -119,55 +120,334 @@ const act = (a, t, more = '') => `<button type="button" data-act="${a}"${more}>$
 // one handler per place, by the data-act of the button pressed and the data-id of its row
 function onAct(fn) {
   gplace.onclick = (e) => {
-    const b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+    const b = e.target.closest('button[data-act]'); if (!b || b.disabled || LINK_ACTS.has(b.dataset.act)) return;
     const row = b.closest('[data-id]');
     fn(b.dataset.act, row ? row.dataset.id : null, b, row);
   };
 }
 
-/* ---------- nomen: the page's words ---------- */
-async function nomen() {
-  const r = await dcall('GET', '/v1/admin/texts');
-  if (r.status !== 200) return failed(r, "couldn't read the words");
-  const list = r.data.texts.filter((t) => t.screen === 'me');
-  const long = (t) => t.value.length > 80 || /\.(lede|bio|looking|page|contact)$/.test(t.key);
-  gplace.innerHTML = `<h3>nomen <span>the page's words</span></h3>` + list.map((t) => `<div class="dfield" data-id="${esc(t.key)}" data-v="${t.version}">
-    <label for="dk-${esc(t.key)}">${esc(t.label)}</label>
-    ${long(t) ? `<textarea id="dk-${esc(t.key)}" rows="3" maxlength="400">${esc(t.value)}</textarea>` : `<input id="dk-${esc(t.key)}" maxlength="400" value="${esc(t.value)}">`}
-    <span class="dacts">${act('save', 'save', ' hidden')}</span></div>`).join('');
-  gplace.oninput = (e) => { const f = e.target.closest('.dfield'); if (f) f.querySelector('[data-act=save]').hidden = false; };
-  gplace.onkeydown = (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.isComposing) { e.preventDefault(); e.target.closest('.dfield').querySelector('[data-act=save]').click(); } };
-  onAct(async (a, key, b, row) => {
-    const v = row.querySelector('input, textarea').value.trim();
-    const x = await dcall('PUT', `/v1/admin/texts/${encodeURIComponent(key)}`, { value: v, version: +row.dataset.v });
-    if (x.status === 409) return dsay('it was changed elsewhere: open nomen again to see it', true);
-    if (x.status !== 200) return failed(x, 'it did not save');
-    row.dataset.v = x.data.text ? x.data.text.version : +row.dataset.v + 1; b.hidden = true; saved();
+/* ---------- links: [the words](the address), written by hand or with "link them" ---------- */
+// Words anywhere on the page take links (a section's words, a list's line, a row, a note). Select the words in the field,
+// press "link them" and give the address; or write it by hand. The address may be https://…, a bare domain
+// (github.com/aphesist) or an email.
+const LINK_ACTS = new Set(['link', 'linkgo', 'linknot']);
+const linkHint = () => `<p class="dhint">a link: select the words, then ${act('link', 'link them')}; or write [the words](the address).</p>
+  <div class="dask" hidden><input class="dlinkto" maxlength="500" spellcheck="false" placeholder="the address: https://…, github.com/…, or an email" aria-label="the link's address">${act('linkgo', 'link')}${act('linknot', 'not now')}</div>`;
+let LK = null;                                                          // the field and the words the link is for
+gplace.addEventListener('focusout', (e) => { if (e.target.matches('.rich')) LK = { el: e.target, a: e.target.selectionStart, b: e.target.selectionEnd }; });
+function linkIt(b) {
+  const form = b.closest('form') || gplace, ask = form.querySelector('.dask'), to = ask && ask.querySelector('input');
+  if (!ask) return;
+  if (b.dataset.act === 'linknot') { ask.hidden = true; return; }
+  if (b.dataset.act === 'link') {
+    if (!LK || !LK.el.isConnected || !form.contains(LK.el)) { const el = form.querySelector('.rich'); LK = el && { el, a: el.value.length, b: el.value.length }; }
+    if (!LK) return;
+    ask.hidden = false; to.value = ''; to.focus({ preventScroll: true }); deskFit(); return;
+  }
+  const u = to.value.trim();
+  if (!addressOf(u)) return dsay('that is not an address: https://…, a domain, or an email', true);
+  const el = LK.el, v = el.value, words = v.slice(LK.a, LK.b).trim() || u.replace(/^(https?:\/\/|mailto:)/i, '');
+  const put = `[${words}](${u})`, at = LK.a + put.length;
+  el.value = v.slice(0, LK.a) + put + v.slice(LK.b);
+  ask.hidden = true; dsay('');
+  el.focus({ preventScroll: true }); el.setSelectionRange(at, at); LK = { el, a: at, b: at };
+  el.dispatchEvent(new Event('input', { bubbles: true })); deskFit();
+}
+gplace.addEventListener('click', (e) => { const b = e.target.closest('button[data-act]'); if (b && LINK_ACTS.has(b.dataset.act)) linkIt(b); });
+gplace.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('.dlinkto') && !e.isComposing) { e.preventDefault(); e.target.parentElement.querySelector('[data-act=linkgo]').click(); }
+  if (e.key === 'Escape' && e.target.matches('.dlinkto')) { e.stopPropagation(); e.target.parentElement.hidden = true; }
+});
+
+/* ---------- the pages: nomen, opera, scribe, each made of sections ---------- */
+// Each page is an ordered list of sections, which the desk writes whole:
+// - words: paragraphs (a blank line between them), plain, large or small;
+// - a list: works, studies, awards or anything else, each with a name, a note beside it, a line, an address and a
+//   source, with plain names or the large names of the works (with "visit" and "source");
+// - rows: a label and its words, as the tools are;
+// - photos: prints, developed here as they come in (see below), as many sections of them as the page wants.
+// Add one, change it, move it, take it back or remove it. A page with no sections in the content service shows its
+// own (content/me.json, with the words saved before there were sections); the desk shows those, and the first time one
+// of them is opened or the page is changed they are all carried over, in their order and published, the page's prints
+// uploaded as photos, so that nothing goes missing.
+const PAGE_SUB = { nomen: 'the about page, section by section', opera: 'the work page, section by section', scribe: 'the page about working with me, section by section' };
+const KINDS = { words: 'words', list: 'a list', rows: 'rows', photos: 'photos' };
+const LOOKS = { words: [['plain', 'plain'], ['lede', 'large'], ['meta', 'small']], list: [['items', 'plain names'], ['works', 'large names, with visit and source']] };
+const BLANK = { words: () => ({ look: 'plain', text: '' }), list: () => ({ look: 'items', items: [] }), rows: () => ({ rows: [] }), photos: () => ({ photos: [] }) };
+const byPlace = (a, b) => (a.position - b.position) || (a.id < b.id ? -1 : 1);
+// an address from a name: lowercase letters, digits and hyphens, and -2, -3… when it is taken
+function slugOf(name, taken, one) {
+  const base = String(name).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || one;
+  let id = base;
+  for (let k = 2; taken.has(id); k++) id = `${base}-${k}`;
+  return id;
+}
+const putSection = (x, position) => dcall('PUT', `/v1/admin/sections/${encodeURIComponent(x.id)}`,
+  { id: x.id, page: x.page, kind: x.kind, heading: x.heading || '', body: x.body, position: position ?? x.position });
+// what a section holds, in a line
+function gist(x) {
+  const b = x.body || {}, h = x.heading ? x.heading + ' · ' : '';
+  if (x.kind === 'words') return h + String(b.text || '').replace(/\s+/g, ' ').slice(0, 90);
+  if (x.kind === 'list') return h + (b.items || []).map((i) => i.title).join(', ').slice(0, 90) || h + 'nothing in it yet';
+  if (x.kind === 'rows') return h + (b.rows || []).map((r) => r.label).join(', ').slice(0, 90) || h + 'nothing in it yet';
+  const n = (b.photos || []).length;
+  return h + (n ? `${n} photo${n === 1 ? '' : 's'}` : 'no photos yet');
+}
+// a print the page was built with, made a photo of the content service (the same bytes, so the same print)
+async function printUp(id, position) {
+  const p = PHOTOS.get(id);
+  if (!p || !p.src.startsWith('data:')) return null;
+  const bytes = Uint8Array.from(atob(p.src.split(',')[1]), (c) => c.charCodeAt(0));
+  return keepPrint(new Blob([bytes], { type: 'image/jpeg' }), p.alt || '', position);
+}
+// a print kept: uploaded, made a photo with its words, and shown
+async function keepPrint(blob, alt, position) {
+  const fd = new FormData(); fd.append('file', blob, 'print.jpg');
+  const up = await dcall('POST', '/v1/admin/media', fd);
+  if (up.status !== 201) return failed(up, "the print didn't go up"), null;
+  const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  const y = await dcall('PUT', `/v1/admin/photos/${id}`, { id, picture: { key: up.data.key, w: up.data.w, h: up.data.h }, alt, position });
+  if (y.status !== 201 && y.status !== 200) return failed(y, 'it did not keep'), null;
+  const z = await dcall('POST', `/v1/admin/photos/${id}/publish`);
+  if (z.status !== 200) return failed(z, 'it did not keep'), null;
+  const url = (y.data.photo && y.data.photo.picture && y.data.photo.picture.url) || URL.createObjectURL(blob);
+  PHOTOS.set(id, { id, src: url, alt });
+  return id;
+}
+async function nomen() { await pagePlace('nomen'); }
+async function opera() { await pagePlace('opera'); }
+async function scribe() { await pagePlace('scribe'); }
+async function pagePlace(pg) {
+  const r = await dcall('GET', '/v1/admin/sections');
+  if (r.status !== 200) return failed(r, "couldn't read the page");
+  const P = { pg, all: r.data.sections, list: r.data.sections.filter((x) => x.page === pg).sort(byPlace), own: false };
+  if (!P.list.length) { P.own = true; P.list = PAGE_OWN[pg]().map((x, i) => ({ ...x, page: pg, position: i + 1, published: true })); }
+  let name = '';
+  if (pg === 'nomen') {
+    const t = await dcall('GET', '/v1/admin/texts'), n = t.status === 200 && t.data.texts.find((x) => x.key === 'me.name');
+    if (n) name = `<div class="dfield" data-id="me.name" data-v="${n.version}"><label for="dk-name">the name, at the top of the page</label>
+      <input id="dk-name" maxlength="120" value="${esc(n.value)}"><span class="dacts">${act('savename', 'save', ' hidden')}</span></div>`;
+  }
+  gplace.innerHTML = `<h3>${pg} <span>${PAGE_SUB[pg]}</span></h3>${name}
+    ${P.own ? `<p class="dempty">this is the page as it was built: the first change brings it here, section by section.</p>` : ''}
+    <ol class="dlist dsecs">${P.list.map((x, i) => `<li data-id="${esc(x.id)}"><b>${KINDS[x.kind]}</b><span class="dt">${esc(gist(x))}${x.published ? '' : ' <i>draft</i>'}</span>
+      <span class="dacts">${act('edit', 'edit')}${act('up', 'earlier', i ? '' : ' disabled')}${act('down', 'later', i < P.list.length - 1 ? '' : ' disabled')}${act(x.published ? 'unpublish' : 'publish', x.published ? 'take it back' : 'let it go')}${act('remove', 'remove')}</span></li>`).join('') ||
+      '<li class="dempty">nothing on this page yet.</li>'}</ol>
+    <p class="dadd"><b>add</b>${Object.entries(KINDS).map(([k, t]) => act('add', t, ` data-kind="${k}"`)).join('')}</p>`;
+  gplace.oninput = (e) => { if (e.target.id === 'dk-name') gplace.querySelector('[data-act=savename]').hidden = false; };
+  gplace.onkeydown = (e) => { if (e.key === 'Enter' && e.target.id === 'dk-name' && !e.isComposing) { e.preventDefault(); gplace.querySelector('[data-act=savename]').click(); } };
+  const done = async (t) => { await pagePlace(pg); inkDesk(); saved(t); };
+  onAct(async (a, id, b, row) => {
+    if (a === 'savename') {
+      const x = await dcall('PUT', '/v1/admin/texts/me.name', { value: row.querySelector('input').value.trim(), version: +row.dataset.v });
+      if (x.status === 409) return dsay('it was changed elsewhere: open nomen again to see it', true);
+      if (x.status !== 200) return failed(x, 'it did not save');
+      row.dataset.v = x.data.text ? x.data.text.version : +row.dataset.v + 1; b.hidden = true; return saved();
+    }
+    if (a === 'add') { if (!(await adopt(P))) return; return editSection(P, { id: '', page: pg, kind: b.dataset.kind, heading: '', body: BLANK[b.dataset.kind](), published: true }); }
+    if (!(await adopt(P))) return;
+    const i = P.list.findIndex((x) => x.id === id), x = P.list[i];
+    if (!x) return;
+    if (a === 'edit') return editSection(P, JSON.parse(JSON.stringify(x)));
+    if (a === 'up' || a === 'down') {
+      // the whole page numbered again, so that two with the same place cannot stay tied
+      const order = [...P.list], j = i + (a === 'up' ? -1 : 1);
+      [order[i], order[j]] = [order[j], order[i]];
+      for (let k = 0; k < order.length; k++) {
+        if (order[k].position === k + 1) continue;
+        const y = await putSection(order[k], k + 1); if (y.status !== 200) return failed(y, "the order didn't change");
+      }
+      return done('moved');
+    }
+    if (a === 'remove') {
+      if (!sure(b)) return;
+      const y = await dcall('DELETE', `/v1/admin/sections/${encodeURIComponent(id)}`);
+      if (y.status !== 200) return failed(y, 'nothing changed');
+      if (x.kind === 'photos') await dropPhotos(x.body.photos || [], P.all.filter((s) => s.id !== id));
+      return done('gone');
+    }
+    const y = await dcall('POST', `/v1/admin/sections/${encodeURIComponent(id)}/${a}`);
+    if (y.status !== 200) return failed(y, 'nothing changed');
+    return done(a === 'publish' ? 'it is on the page' : 'taken back');
   });
 }
-
-/* ---------- opera: each work's line and status ---------- */
-async function opera() {
-  const r = await dcall('GET', '/v1/admin/works');
-  if (r.status !== 200) return failed(r, "couldn't read the works");
-  const ws = [...r.data.works].sort((a, b) => (b.published - a.published) || (a.position - b.position));
-  gplace.innerHTML = `<h3>opera <span>a line for each work</span></h3>` + ws.map((w) => `<div class="dfield" data-id="${esc(w.id)}">
-    <label>${esc(w.name)}${w.published ? '' : ' <i>draft</i>'}</label>
-    <textarea rows="2" maxlength="300" data-f="line" aria-label="its line">${esc(w.line || '')}</textarea>
-    <input maxlength="40" data-f="status" value="${esc(w.status || '')}" placeholder="its status (none once it is done)" aria-label="its status">
-    <span class="dacts">${act('save', 'save', ' hidden')}</span></div>`).join('');
-  gplace.oninput = (e) => { const f = e.target.closest('.dfield'); if (f) f.querySelector('[data-act=save]').hidden = false; };
-  onAct(async (a, id, b, row) => {
-    // the whole work is put back: read it fresh, change the two, leave out what a save does not take
-    const got = await dcall('GET', `/v1/admin/works/${encodeURIComponent(id)}`);
-    if (got.status !== 200) return failed(got, "couldn't read the work");
-    const next = { ...got.data.work, line: row.querySelector('[data-f=line]').value.trim(), status: row.querySelector('[data-f=status]').value.trim() };
-    delete next.published; delete next.updated;
-    if (next.map) { next.map = { ...next.map }; delete next.map.url; }
-    const x = await dcall('PUT', `/v1/admin/works/${encodeURIComponent(id)}`, next);
-    if (x.status !== 200) return failed(x, 'it did not save');
-    b.hidden = true; saved();
+// the page's own carried over, in its order and published (its prints uploaded as photos), before anything changes
+async function adopt(P) {
+  if (!P.own) return true;
+  dsay('bringing the page here…');
+  for (const x of P.list) {
+    if (x.kind === 'photos') {
+      const ids = [];
+      for (const [k, id] of (x.body.photos || []).entries()) {
+        if (!id.startsWith('print-')) { ids.push(id); continue; }
+        const got = await printUp(id, k + 1); if (!got) return false;
+        ids.push(got);
+      }
+      x.body.photos = ids;
+    }
+    const y = await putSection(x);
+    if (y.status !== 200 && y.status !== 201) { failed(y, "the page didn't come over"); return false; }
+    const z = await dcall('POST', `/v1/admin/sections/${encodeURIComponent(x.id)}/publish`);
+    if (z.status !== 200) { failed(z, "the page didn't come over"); return false; }
+    P.all.push(x);
+  }
+  P.own = false; dsay(''); refresh(true);
+  return true;
+}
+// photos no section names any more, taken out of the content service (the page's own prints stay in the page)
+async function dropPhotos(ids, rest) {
+  const named = new Set(rest.filter((s) => s.kind === 'photos').flatMap((s) => s.body.photos || []));
+  for (const id of ids) if (!named.has(id) && !id.startsWith('print-')) await dcall('DELETE', `/v1/admin/photos/${encodeURIComponent(id)}`);
+}
+// one section, opened: its heading, its look, and what it holds
+async function editSection(P, x) {
+  let fresh = !x.id;
+  const b = x.body, was = fresh ? [] : [...(b.photos || [])];
+  let shots = new Map();                                                 // the photos' own records (for their words)
+  if (x.kind === 'photos') {
+    const r = await dcall('GET', '/v1/admin/photos');
+    if (r.status !== 200) return failed(r, "couldn't read the photos");
+    shots = new Map(r.data.photos.map((p) => [p.id, p]));
+  }
+  const looks = LOOKS[x.kind];
+  gplace.innerHTML = `<h3>${P.pg} <span>${fresh ? 'a new section of ' : 'a section of '}${KINDS[x.kind].replace(/^a /, '')}</span></h3>
+    <form class="dnote dsec" novalidate>
+      <input name="heading" maxlength="80" value="${esc(x.heading || '')}" placeholder="its heading, or nothing" aria-label="its heading">
+      ${looks ? `<span class="dlook" role="group" aria-label="how it looks">${looks.map(([k, t]) => `<button type="button" data-look="${k}" aria-pressed="${b.look === k}"${b.look === k ? ' class="on"' : ''}>${t}</button>`).join('')}</span>` : ''}
+      <div class="dbody"></div>
+      ${x.kind === 'photos' ? `<label class="dpick"><input type="file" accept="image/*"><span>choose a photo</span></label>
+        <div class="dnew" hidden><img alt=""><span class="dt"><input maxlength="200" placeholder="its words, for whoever cannot see it" aria-label="its words"></span>
+        <span class="dacts">${act('keepnew', 'keep it')}${act('dropnew', 'not this one')}</span></div>` : linkHint()}
+      <span class="dacts"><button type="submit" value="pub">${fresh ? 'add it' : 'save'}</button>${fresh ? '<button type="submit" value="draft">keep it as a draft</button>' : ''}${act('back', 'back to the page')}</span>
+    </form>`;
+  const f = gplace.querySelector('.dsec'), body = f.querySelector('.dbody');
+  const q = (sel, root = f) => root.querySelector(sel);
+  const ta = (f_, max, ph, v, more = '') => `<textarea data-f="${f_}" class="rich" rows="2" maxlength="${max}" placeholder="${esc(ph)}" aria-label="${esc(ph)}"${more}>${esc(v || '')}</textarea>`;
+  const inp = (f_, max, ph, v, more = '') => `<input data-f="${f_}" maxlength="${max}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(v || '')}"${more}>`;
+  const url = (f_, ph, v) => inp(f_, 500, ph, v, ' type="url" inputmode="url" spellcheck="false"');
+  const moves = (i, n) => `<span class="dacts">${act('iup', 'earlier', i ? '' : ' disabled')}${act('idown', 'later', i < n - 1 ? '' : ' disabled')}${act('idel', 'remove')}</span>`;
+  const alts = new Map((b.photos || []).map((id) => [id, (shots.get(id) || PHOTOS.get(id) || {}).alt || '']));
+  function draw() {
+    if (x.kind === 'words') body.innerHTML = `<textarea name="text" class="rich" rows="5" maxlength="6000" placeholder="the words; a blank line between paragraphs" aria-label="the words">${esc(b.text || '')}</textarea>`;
+    if (x.kind === 'list') {
+      const w = b.look === 'works';
+      body.innerHTML = `<ol class="ditems">${b.items.map((it, i, a) => `<li data-i="${i}">${inp('title', 160, w ? 'its name' : 'what (a degree, an award…)', it.title)}${inp('note', 120, w ? 'where it stands (live, in progress…), or nothing' : 'beside it (where, when), or nothing', it.note)}
+        ${ta('line', 800, 'its line, or nothing', it.line)}${url('href', w ? 'its address (https://…)' : 'an address for its name, or nothing', it.href)}${url('source', 'its source (https://…), or nothing', it.source)}${moves(i, a.length)}</li>`).join('')}</ol>${act('iadd', w ? 'add a work' : 'add one')}`;
+    }
+    if (x.kind === 'rows') body.innerHTML = `<ol class="ditems">${b.rows.map((r, i, a) => `<li data-i="${i}">${inp('label', 60, 'its label', r.label)}${ta('text', 1500, 'its words', r.text)}${moves(i, a.length)}</li>`).join('')}</ol>${act('iadd', 'add a row')}`;
+    if (x.kind === 'photos') body.innerHTML = `<ol class="ditems">${b.photos.map((id, i, a) => `<li class="dprint" data-i="${i}"><img src="${esc((PHOTOS.get(id) || {}).src || (shots.get(id) && shots.get(id).picture.url) || '')}" alt="">
+        <span class="dt">${inp('alt', 200, 'its words, for whoever cannot see it', alts.get(id))}</span>${moves(i, a.length)}</li>`).join('') || '<li class="dempty">no photos in it yet.</li>'}</ol>`;
+    deskFit();
+  }
+  // what is written, back into the section
+  function read() {
+    x.heading = q('[name=heading]').value.trim();
+    if (x.kind === 'words') b.text = q('[name=text]').value.trim();
+    const items = [...body.querySelectorAll('.ditems > li[data-i]')];
+    const val = (li, k) => { const e = q(`[data-f=${k}]`, li); return e ? e.value.trim() : ''; };
+    if (x.kind === 'list') b.items = items.map((li) => ({ title: val(li, 'title'), note: val(li, 'note'), line: val(li, 'line'), href: val(li, 'href'), source: val(li, 'source') }));
+    if (x.kind === 'rows') b.rows = items.map((li) => ({ label: val(li, 'label'), text: val(li, 'text') }));
+    if (x.kind === 'photos') items.forEach((li, i) => alts.set(b.photos[i], val(li, 'alt')));
+  }
+  const many = () => (x.kind === 'list' ? b.items : x.kind === 'rows' ? b.rows : b.photos);
+  draw();
+  let go = 'pub';
+  for (const s_ of f.querySelectorAll('button[type=submit]')) s_.addEventListener('click', () => { go = s_.value; });
+  f.addEventListener('click', (e) => {
+    const l = e.target.closest('[data-look]'); if (!l) return;
+    read(); b.look = l.dataset.look;
+    for (const o of f.querySelectorAll('[data-look]')) { o.classList.toggle('on', o === l); o.setAttribute('aria-pressed', String(o === l)); }
+    draw();
   });
+  // a section saved: what is empty dropped, the addresses made whole, and its photos' words kept with them
+  async function save(stay) {
+    read();
+    const web = (v) => { if (!v) return ''; const a = addressOf(v); return a && /^https?:/i.test(a) ? a : null; };
+    if (x.kind === 'words' && !b.text) return dsay('a section of words needs a few words', true), false;
+    if (x.kind === 'list') {
+      b.items = b.items.filter((it) => it.title || it.note || it.line || it.href || it.source);
+      for (const it of b.items) {
+        if (!it.title) return dsay('each one in the list needs its name', true), false;
+        for (const k of ['href', 'source']) { const v = web(it[k]); if (v === null) return dsay(`"${it[k]}" is not an address: https://…`, true), false; it[k] = v; }
+      }
+    }
+    if (x.kind === 'rows') {
+      b.rows = b.rows.filter((r) => r.label || r.text);
+      if (b.rows.some((r) => !r.label)) return dsay('each row needs its label', true), false;
+    }
+    if (fresh && !x.id) {
+      x.id = slugOf(x.heading || `${P.pg} ${x.kind}`, new Set(P.all.map((s_) => s_.id)), 'section');
+      x.position = P.list.reduce((m, s_) => Math.max(m, s_.position), 0) + 1;
+    }
+    const y = await putSection(x);
+    if (y.status !== 200 && y.status !== 201) return failed(y, 'it did not save'), false;
+    if (fresh && go === 'pub' && !x.publishedOnce) {
+      const z = await dcall('POST', `/v1/admin/sections/${encodeURIComponent(x.id)}/publish`);
+      if (z.status !== 200) return failed(z, 'it saved, but stayed a draft'), false;
+      x.publishedOnce = true;
+    }
+    if (!P.all.some((s_) => s_.id === x.id)) P.all.push(x);
+    if (x.kind === 'photos') {
+      for (const id of b.photos) {
+        const p = shots.get(id), alt = alts.get(id) || '';
+        if (p && p.alt !== alt) {
+          const z = await dcall('PUT', `/v1/admin/photos/${encodeURIComponent(id)}`, { id, picture: { key: p.picture.key, w: p.picture.w, h: p.picture.h }, alt, position: p.position });
+          if (z.status === 200) { p.alt = alt; const k = PHOTOS.get(id); if (k) k.alt = alt; }
+        }
+      }
+      await dropPhotos(was.filter((id) => !b.photos.includes(id)), P.all.map((s_) => (s_.id === x.id ? x : s_)));
+      was.length = 0; was.push(...b.photos);
+    }
+    if (stay) {
+      // kept with a photo: from here on it is a section like any other, saved as it is
+      if (fresh) { fresh = false; const [s1, s2] = f.querySelectorAll('button[type=submit]'); s1.textContent = 'save'; if (s2) s2.remove(); q('#gdesk h3 span', gplace).textContent = 'a section of photos'; }
+      inkDesk(); saved('kept'); return true;
+    }
+    await pagePlace(P.pg); inkDesk(); saved(fresh ? (go === 'pub' ? 'it is on the page' : 'kept as a draft') : 'saved');
+    return true;
+  }
+  f.addEventListener('submit', (e) => { e.preventDefault(); save(false); });
+  // a photo, developed the moment it is chosen; kept, it goes up and the section is saved with it
+  let print = null;
+  const pick = q('.dpick input'), nw = q('.dnew');
+  if (pick) pick.addEventListener('change', async () => {
+    const file = pick.files && pick.files[0]; pick.value = '';
+    if (!file) return;
+    dsay('developing…');
+    try { print = await develop(file, (Date.now() % 9973) + 1); } catch { return dsay("that photo couldn't be read", true); }
+    q('img', nw).src = print.url; nw.hidden = false; dsay('');
+    q('input', nw).focus({ preventScroll: true }); inkDesk(); deskFit();
+  });
+  onAct(async (a, _id, btn) => {
+    if (a === 'back') { await pagePlace(P.pg); inkDesk(); dsay(''); return; }
+    if (a === 'dropnew') { nw.hidden = true; print = null; return; }
+    if (a === 'keepnew') {
+      if (!print) return;
+      btn.disabled = true; dsay('keeping…'); read();
+      const id = await keepPrint(print.blob, q('input', nw).value.trim(), shots.size + 1);
+      btn.disabled = false;
+      if (!id) return;
+      shots.set(id, { id, alt: q('input', nw).value.trim(), position: shots.size + 1, picture: { key: '', w: 0, h: 0 } });
+      alts.set(id, q('input', nw).value.trim()); b.photos.push(id); nw.hidden = true; print = null;
+      draw(); if (await save(true)) { const r = await dcall('GET', '/v1/admin/photos'); if (r.status === 200) for (const p of r.data.photos) shots.set(p.id, p); }
+      return;
+    }
+    const li = btn.closest('[data-i]');
+    if (a === 'iadd') {
+      read();
+      if (x.kind === 'list') b.items.push({ title: '', note: '', line: '', href: '', source: '' }); else b.rows.push({ label: '', text: '' });
+      draw(); const last = body.querySelector('.ditems > li:last-child input'); if (last) last.focus({ preventScroll: false });
+      return;
+    }
+    if (!li) return;
+    read();
+    const i = +li.dataset.i, list = many();
+    if (a === 'idel') list.splice(i, 1);
+    if (a === 'iup' && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+    if (a === 'idown' && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
+    draw();
+  });
+  q('[name=heading]').focus({ preventScroll: true }); gdesk.scrollTop = 0;
 }
 
 /* ---------- folia: the notes ---------- */
@@ -178,7 +458,8 @@ async function folia() {
   gplace.innerHTML = `<h3>folia <span>one note to a seed, the newest nearest the head</span></h3>
     <form class="dnote" novalidate>
       <input type="date" name="date" value="${today()}" aria-label="its day" required>
-      <textarea name="text" rows="4" maxlength="1200" placeholder="a new note" aria-label="the note"></textarea>
+      <textarea name="text" class="rich" rows="4" maxlength="1200" placeholder="a new note" aria-label="the note"></textarea>
+      ${linkHint()}
       <span class="dacts"><button type="submit" value="pub">let it go</button><button type="submit" value="draft">keep it as a draft</button>${act('fresh', 'write a new one instead', ' hidden')}</span>
     </form>
     <ol class="dlist">${notes.map((n) => `<li data-id="${esc(n.id)}"><b>${esc(dayOf(n.date))}</b><span class="dt">${esc(n.text.split('\n')[0].slice(0, 90))}${n.published ? '' : ' <i>draft</i>'}</span>
@@ -277,7 +558,7 @@ async function carmina() {
   });
 }
 
-/* ---------- imagines: the photos, developed ---------- */
+/* ---------- the photos, developed ---------- */
 // A photo in its own colours does not belong in the meadow, so each is developed here the moment it is chosen, the way
 // the meadow is painted, and only the print is uploaded and kept. It is cut to a 4:5 print (the largest there is,
 // across the middle and a little above it, where faces are), and then:
@@ -377,56 +658,4 @@ async function developing(file, seed) {
   const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
   if (!blob) throw new Error('no print');
   return { blob, url: URL.createObjectURL(blob) };
-}
-async function imagines() {
-  const r = await dcall('GET', '/v1/admin/photos');
-  if (r.status !== 200) return failed(r, "couldn't read the photos");
-  const photos = [...r.data.photos].sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
-  gplace.innerHTML = `<h3>imagines <span>the photos beside the about text, developed as they come in</span></h3>
-    <ol class="dlist dprints">${photos.map((p, i) => `<li data-id="${esc(p.id)}"><img src="${esc(p.picture.url)}" alt="">
-      <span class="dt"><input maxlength="200" value="${esc(p.alt)}" placeholder="its words, for whoever cannot see it" aria-label="its words">${p.published ? '' : ' <i>draft</i>'}</span>
-      <span class="dacts">${act('save', 'save', ' hidden')}${act('up', 'earlier', i ? '' : ' disabled')}${act('down', 'later', i < photos.length - 1 ? '' : ' disabled')}${act(p.published ? 'unpublish' : 'publish', p.published ? 'take it back' : 'show it')}${act('remove', 'remove')}</span></li>`).join('') ||
-      '<li class="dempty">no photos yet: until there is one, the page shows the four it was built with.</li>'}</ol>
-    <label class="dpick"><input type="file" accept="image/*"><span>choose a photo</span></label>
-    <div class="dnew" hidden><img alt=""><span class="dt"><input maxlength="200" placeholder="its words, for whoever cannot see it" aria-label="its words"></span>
-      <span class="dacts">${act('keepnew', 'keep it')}${act('dropnew', 'not this one')}</span></div>`;
-  const pick = gplace.querySelector('.dpick input'), nw = gplace.querySelector('.dnew');
-  let print = null;
-  pick.addEventListener('change', async () => {
-    const file = pick.files && pick.files[0]; pick.value = '';
-    if (!file) return;
-    dsay('developing…');
-    try { print = await develop(file, (Date.now() % 9973) + 1); } catch { return dsay("that photo couldn't be read", true); }
-    nw.querySelector('img').src = print.url; nw.hidden = false; dsay('');
-    nw.querySelector('input').focus({ preventScroll: true }); inkDesk();
-  });
-  gplace.oninput = (e) => { const li = e.target.closest('.dprints li'); if (li) li.querySelector('[data-act=save]').hidden = false; };
-  const put = (p, position, alt) => dcall('PUT', `/v1/admin/photos/${encodeURIComponent(p.id)}`, { id: p.id, picture: { key: p.picture.key, w: p.picture.w, h: p.picture.h }, alt: alt ?? p.alt, position });
-  onAct(async (a, id, b, row) => {
-    if (a === 'dropnew') { nw.hidden = true; print = null; return; }
-    if (a === 'keepnew') {
-      if (!print) return;
-      b.disabled = true; dsay('keeping…');
-      const fd = new FormData(); fd.append('file', print.blob, 'print.jpg');
-      const up = await dcall('POST', '/v1/admin/media', fd);
-      if (up.status !== 201) { b.disabled = false; return failed(up, "the print didn't go up"); }
-      const p = { id: 'p' + Date.now().toString(36), picture: { key: up.data.key, w: up.data.w, h: up.data.h }, alt: '' };
-      const y = await put(p, photos.length + 1, nw.querySelector('input').value.trim());
-      if (y.status !== 201 && y.status !== 200) { b.disabled = false; return failed(y, 'it did not keep'); }
-      await dcall('POST', `/v1/admin/photos/${p.id}/publish`);
-      await imagines(); inkDesk(); return saved('kept');
-    }
-    const i = photos.findIndex((p) => p.id === id), p = photos[i];
-    if (a === 'save') { const y = await put(p, p.position, row.querySelector('input').value.trim()); if (y.status !== 200) return failed(y, 'it did not save'); b.hidden = true; return saved(); }
-    if (a === 'up' || a === 'down') {
-      const order = [...photos], j = i + (a === 'up' ? -1 : 1);
-      [order[i], order[j]] = [order[j], order[i]];
-      for (let k = 0; k < order.length; k++) if (order[k].position !== k + 1) { const y = await put(order[k], k + 1); if (y.status !== 200) { failed(y, "the order didn't change"); break; } }
-      await imagines(); inkDesk(); return saved('moved');
-    }
-    if (a === 'remove' && !sure(b)) return;
-    const x = a === 'remove' ? await dcall('DELETE', `/v1/admin/photos/${encodeURIComponent(id)}`) : await dcall('POST', `/v1/admin/photos/${encodeURIComponent(id)}/${a}`);
-    if (x.status !== 200) return failed(x, 'nothing changed');
-    await imagines(); inkDesk(); saved(a === 'remove' ? 'gone' : 'saved');
-  });
 }

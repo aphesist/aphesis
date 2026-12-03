@@ -126,6 +126,7 @@ def read_service(api, c):
     t = fetch(api, '/v1/texts')
     if t:
         merge_texts(c, t.get('texts'))
+    # the page's own, while a page has no sections: each work's line and status from aphes.ist's works
     w = fetch(api, '/v1/works')
     if w and isinstance(w.get('works'), list):
         for x in w['works']:
@@ -144,33 +145,85 @@ def read_service(api, c):
     p = fetch(api, '/v1/photos')
     notes = [{'id': x['id'], 'date': x['date'], 'text': x['text']} for x in (n or {}).get('notes', [])]
     songs = [{'id': x['id'], 'title': x['title'], 'artist': x.get('artist', ''), 'src': x['src']} for x in (s or {}).get('songs', [])]
-    photos = [{'src': x['picture']['url'], 'alt': x.get('alt', '')} for x in (p or {}).get('photos', [])]
-    return notes, songs, photos
+    photos = [{'id': x['id'], 'src': x['picture']['url'], 'alt': x.get('alt', '')} for x in (p or {}).get('photos', [])]
+    sc = fetch(api, '/v1/sections')
+    sections = [x for x in (sc or {}).get('sections', []) if isinstance(x, dict) and isinstance(x.get('body'), dict)]
+    return notes, songs, photos, sections
 
 
 # ---------- the plain page: the same words, for a reader without script ----------
-def plain(c):
+def address(u):
+    """a link's address as the page takes it: https://, mailto:, an email, or a bare domain"""
+    if re.match(r'^(https?://|mailto:)\S+$', u, re.I):
+        return u
+    if re.match(r'^[^@\s/]+@[^@\s/]+\.[a-z]{2,}$', u, re.I):
+        return 'mailto:' + u
+    if re.match(r'^([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?$', u, re.I):
+        return 'https://' + u
+    return None
+
+
+def rich(t):
+    """words with their links: [the words](the address), and an https:// address left bare"""
+    def one(m):
+        a = address(html.unescape(m.group(2))) if m.group(1) else html.unescape(m.group(0))
+        if not a:
+            return m.group(0)
+        return f'<a href="{attr(a)}">{m.group(1) or m.group(0).split("://", 1)[1]}</a>'
+    return re.sub(r'\[([^\]\n]+)\][({]\s*([^\s)}]+)\s*[)}]|\bhttps?://[^\s<]*[^\s<.,;:!?)\]]', one, esc(t)).replace('\n', '<br>')
+
+
+def plain(c, sections):
     def li(*xs):
         return '<li>' + ''.join(xs) + '</li>'
 
     def link(href, text):
         return f'<a href="{attr(href)}">{esc(text)}</a>'
 
-    out = [f'<div id="plain"><h1>{esc(c["name"])}</h1>', f'<p class="meta">{esc(c["meta"])}</p>',
-           f'<p>{esc(c["lede"])}</p>', f'<p>{esc(c["bio"])}</p>',
-           f'<h2>{esc(c["works"]["heading"])}</h2><ul>']
-    for w in c['works']['items']:
-        out.append(li(link(w['href'], w['name']), f' · {esc(w["tag"])}' if w.get('tag') else '', f'<br>{esc(w.get("line", ""))}'))
-    out.append(f'</ul><h2>{esc(c["awards"]["heading"])}</h2><ul>')
-    for a in c['awards']['items']:
-        out.append(li(esc(a['title']), f' · {esc(a["note"])}' if a.get('note') else '', f'<br>{esc(a.get("line", ""))}'))
-    out.append(f'</ul><h2>{esc(c["education"]["heading"])}</h2><ul>')
-    for e in c['education']['items']:
-        out.append(li(esc(e['title']), f' · {esc(e["note"])}' if e.get('note') else ''))
-    out.append(f'</ul><h2>work with me</h2><p>{esc(c["looking"]["text"])}</p><p>{esc(c["contact"]["lede"])}</p><ul>')
-    out.append(li(link('mailto:' + c['contact']['email'], c['contact']['email'])))
-    out.append(li(link(c['contact']['github'], c['contact']['github'].replace('https://', ''))))
-    out.append('</ul></div>')
+    def section(x):
+        b, out = x['body'], [f'<h3>{esc(x["heading"])}</h3>'] if x.get('heading') else []
+        if x['kind'] == 'words':
+            out += [f'<p>{rich(t.strip())}</p>' for t in re.split(r'\n\s*\n', b.get('text', '')) if t.strip()]
+        elif x['kind'] == 'list':
+            out.append('<ul>' + ''.join(li(link(it['href'], it['title']) if it.get('href') else esc(it['title']),
+                                           f' · {esc(it["note"])}' if it.get('note') else '',
+                                           f'<br>{rich(it["line"])}' if it.get('line') else '') for it in b.get('items', [])) + '</ul>')
+        elif x['kind'] == 'rows':
+            out.append('<ul>' + ''.join(li(esc(r['label']), ': ', rich(r.get('text', ''))) for r in b.get('rows', [])) + '</ul>')
+        return ''.join(out)
+
+    def own(page):
+        return [x for x in sections if x.get('page') == page]
+
+    out = [f'<div id="plain"><h1>{esc(c["name"])}</h1>']
+    if own('nomen'):
+        out += [section(x) for x in own('nomen')]
+    else:
+        out += [f'<p class="meta">{esc(c["meta"])}</p>', f'<p>{esc(c["lede"])}</p>', f'<p>{esc(c["bio"])}</p>']
+        out.append(f'<h2>{esc(c["awards"]["heading"])}</h2><ul>')
+        for a in c['awards']['items']:
+            out.append(li(esc(a['title']), f' · {esc(a["note"])}' if a.get('note') else '', f'<br>{esc(a.get("line", ""))}'))
+        out.append(f'</ul><h2>{esc(c["education"]["heading"])}</h2><ul>')
+        for e in c['education']['items']:
+            out.append(li(esc(e['title']), f' · {esc(e["note"])}' if e.get('note') else ''))
+        out.append('</ul>')
+    out.append(f'<h2>{esc(c["works"]["heading"])}</h2>')
+    if own('opera'):
+        out += [section(x) for x in own('opera')]
+    else:
+        out.append('<ul>')
+        for w in c['works']['items']:
+            out.append(li(link(w['href'], w['name']) if w.get('href') else esc(w['name']), f' · {esc(w["tag"])}' if w.get('tag') else '', f'<br>{esc(w.get("line", ""))}'))
+        out.append('</ul>')
+    out.append('<h2>work with me</h2>')
+    if own('scribe'):
+        out += [section(x) for x in own('scribe')]
+    else:
+        out.append(f'<p>{esc(c["looking"]["text"])}</p><p>{esc(c["contact"]["lede"])}</p><ul>')
+        out.append(li(link('mailto:' + c['contact']['email'], c['contact']['email'])))
+        out.append(li(link(c['contact']['github'], c['contact']['github'].replace('https://', ''))))
+        out.append('</ul>')
+    out.append('</div>')
     return ''.join(out)
 
 
@@ -193,17 +246,18 @@ def build(args):
     if api and not re.match(r'^https?://[^\s"\'<>]+$', api):
         sys.exit('--content-api is an http(s) URL')
     if api:
-        notes, songs, photos = read_service(api, c)
+        notes, songs, photos, sections = read_service(api, c)
     else:
-        notes, songs, photos = SAMPLE_NOTES, SAMPLE_SONGS, []
+        notes, songs, photos, sections = SAMPLE_NOTES, SAMPLE_SONGS, [], []
 
     with open(os.path.join(GARDEN, 'imagines', 'imagines.json'), encoding='utf-8') as f:
         prints = json.load(f)
-    for p in prints:
+    for n, p in enumerate(prints, 1):
+        p['id'] = f'print-{n}'                                      # a photo section names a print by this
         with open(os.path.join(GARDEN, 'imagines', p.pop('file')), 'rb') as f:
             p['src'] = 'data:image/jpeg;base64,' + b64(f.read())
 
-    config = {'api': api, 'music': MUSIC, 'samples': not api, 'notes': notes, 'songs': songs, 'photos': photos, 'prints': prints}
+    config = {'api': api, 'music': MUSIC, 'samples': not api, 'notes': notes, 'songs': songs, 'photos': photos, 'prints': prints, 'sections': sections}
     with open(os.path.join(GARDEN, 'seed.svg'), 'rb') as f:
         seed_svg = f.read()
     page = open(os.path.join(GARDEN, 'garden.html'), encoding='utf-8').read()
@@ -213,7 +267,7 @@ def build(args):
                        ('/*__DATA__*/', jsjson(c)),
                        ('/*__CONFIG__*/', jsjson(config)),
                        ('/*__DESK__*/', desk),
-                       ('<!--__PLAIN__-->', plain(c)),
+                       ('<!--__PLAIN__-->', plain(c, sections)),
                        ('__FAVICON__', 'data:image/svg+xml;base64,' + b64(seed_svg)),
                        ('__DESCRIPTION__', attr(c['description'])),
                        ('__OGDESC__', attr(c['og_description'])),

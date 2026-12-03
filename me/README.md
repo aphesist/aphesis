@@ -16,7 +16,7 @@ stipple). Proper nouns keep their capitals.
 | `garden/garden.html` | the page: the painting (WebGL2, with a canvas fallback), the rooms, the notes, the songs, the sound, the pointer, and the plain page for no script |
 | `garden/desk.js` | the gate and the desk, put into the page at build |
 | `garden/seed.svg` | the favicon: a dandelion seed drawn with the garden's pen, deep green, and white where the browser is dark |
-| `garden/imagines/` | the prints the page is built with, shown while the content service has no photos (`imagines.json` lists them with their words); `develop.py` is the desk's grade outside the browser, for these |
+| `garden/imagines/` | the prints the page is built with, shown while the content service has no photos (`imagines.json` lists them with their words; a page names them `print-1`…); `develop.py` is the desk's grade outside the browser, for these |
 | `garden/mail/` | `clavis.html`, the draft the gate's email was made from, and the dandelion it shows (the content service sends it, see `backend/README.md`) |
 | `public/` | `_headers` (security headers and the CSP) and `robots.txt`, copied as they are |
 | `build.py` | builds the page and writes `dist/` |
@@ -25,10 +25,23 @@ stipple). Proper nouns keep their capitals.
 
 | dandelion | gloss | holds |
 | --- | --- | --- |
-| about | nomen | name, line, lede, bio, photos, education, awards, tools, languages |
+| about | nomen | the name, then its sections (as built: the line, lede, bio, photos, education, awards, tools and languages) |
 | notes | folia | short notes, one seed of the notes dandelion each |
-| work | opera | the works, with their links |
-| work with me | scribe | what i'm looking for, email, github |
+| work | opera | its sections (as built: the works, with their links) |
+| work with me | scribe | its sections (as built: what i'm looking for, email, github) |
+
+Each of the three pages is an ordered list of sections, written from the desk:
+
+- **words**: paragraphs (a blank line between them), plain, large (the lede's size) or small (the line under the name);
+- **a list**: a name (a link when it has an address), a note beside it, a line, and a source; with plain names, or the
+  large names of the works with *visit* and *source* under them;
+- **rows**: a label and its words, as the tools are;
+- **photos**: prints, taped in loose rows; a page can have as many photo sections as it wants.
+
+A page with no sections in the content service is the page as built, from `content/me.json` and the words the service
+had before there were sections. Words anywhere (a section, a list's line, a row, a note) take links:
+`[the words](the address)`, the address an `https://` one, a bare domain (`github.com/aphesist`) or an email; an
+`https://` address left bare is a link to itself.
 
 The glosses stay in the address (`#nomen`, `#notes`, `#opera`, `#scribe`, a note at `#notes/2026-12-03`) and in the
 code; the page shows only the plain names.
@@ -93,12 +106,15 @@ ducks under the songs. The ear at the bottom left silences it.
 With a content service (`--content-api`, the deploy's is `https://content-api.aphes.ist`) the page bakes in what the
 service has at build, and reads it again as it opens, so what the desk saves shows without a rebuild:
 
-- `GET /v1/texts`: the `me.*` keys replace the matching words (`me.name`, `me.meta`, `me.lede`, `me.bio`, ...);
-- `GET /v1/works`: a work's `line` and `status` (its tag), matched by id;
-- `GET /v1/awards`: the published awards replace the list;
+- `GET /v1/sections`: the pages' published sections, by page and position (a page with none is the page as built);
+- `GET /v1/texts`: `me.name`, and for the pages as built the `me.*` keys that replace the matching words (`me.meta`,
+  `me.lede`, `me.bio`, ...);
+- `GET /v1/works` and `GET /v1/awards`: for the pages as built, a work's `line` and `status` (its tag), matched by id,
+  and the published awards;
 - `GET /v1/notes`: the published notes, newest first; each is a seed;
 - `GET /v1/songs`: the published songs, in their order; each `src` plays from `https://music.aphes.ist/<src>`;
-- `GET /v1/photos`: the published photos, in their order; while there are none, the prints in `garden/imagines`.
+- `GET /v1/photos`: the published photos, which the photo sections name by id; while there are none, the page as
+  built shows the prints in `garden/imagines`.
 
 Anything that does not answer keeps what the page was built with. The service answers `https://me.aphes.ist` fully (the
 desk) and `https://aphesist-me.pages.dev` for its public reads only.
@@ -110,14 +126,23 @@ to the owner. Asked for from me.aphes.ist, the mail comes in the garden's colour
 garden. The session is a cookie of content-api.aphes.ist, the same site as this page, so it travels with the requests
 and no script here sees it; every write carries the session's CSRF token. Its places:
 
+- **nomen**, **opera**, **scribe**: the about page (and the name at its top), the work page and the page about working
+  with me. Each lists its sections: edit one, move it earlier or later, take it back (a draft, off the page) or let it
+  go, remove it, or add a section of words, a list, rows or photos. A section opened shows its heading, its look and
+  what it holds: the paragraphs; the list's entries, each with its name, note, line, address and source, to add, move
+  or remove; the rows; the prints. While a page is still the page as built, the first section opened carries all of
+  it over to the service, in its order and published (its prints uploaded as photos), so that nothing goes missing.
 - **folia**: write a note (its day and its words), let it go or keep it as a draft; edit, take back or remove one.
 - **carmina**: up to five songs, searched in the phonotheca's index (read through the service, `GET /v1/admin/music`)
   and kept in order.
-- **imagines**: choose a photo and the desk develops it in the browser into a print of the garden (cut to 4:5, its
-  tones laid onto the garden's, a little of its own hue kept, glow, mist, grain), 400 by 500, about 25 KB. Only the
-  print is uploaded and stored; the photo's own colours never leave the device. Each print has its words (its alt).
-- **nomen**: the page's words.
-- **opera**: each work's line and status.
+
+A photo chosen in a photo section is developed in the browser into a print of the garden (cut to 4:5, its tones laid
+onto the garden's, a little of its own hue kept, glow, mist, grain), 400 by 500, about 25 KB, and kept with its words
+(its alt) the moment it is kept. Only the print is uploaded and stored; the photo's own colours never leave the device.
+A photo no section names any more is taken out of the service.
+
+A link in any field of words: select the words, press *link them* and give the address; or write
+`[the words](the address)` by hand.
 
 ## Build
 
