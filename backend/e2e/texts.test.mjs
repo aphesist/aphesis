@@ -158,7 +158,7 @@ test('the me page: its keys are listed with the page\'s own words, and save, res
   const w = { 'X-CSRF-Token': csrf };
   let r = await send('/v1/admin/texts', { cookie });
   const all = await r.json();
-  assert.equal(all.screens[all.screens.length - 1], 'me');
+  assert.deepEqual(all.screens.slice(-2), ['me', 'garden']);
   const keys = ['me.name', 'me.meta', 'me.lede', 'me.bio', 'me.looking', 'me.page', 'me.contact', 'me.education.1', 'me.education.2',
     'me.tools.code', 'me.tools.ai', 'me.tools.web', 'me.tools.infra', 'me.tools.design', 'me.languages', 'me.email', 'me.github'];
   assert.deepEqual(all.texts.filter((t) => t.screen === 'me').map((t) => t.key), keys);
@@ -224,4 +224,28 @@ test('the me page: its keys are listed with the page\'s own words, and save, res
   r = await send('/v1/admin/texts/me.name', { method: 'PUT', cookie, body: { value: 'not an address, and fine' }, headers: w });
   assert.equal(r.status, 200);
   await send('/v1/admin/texts/me.name/reset', { method: 'POST', cookie, headers: w });
+});
+
+test('the garden: its own words are listed lowercase with the garden\'s defaults, and save and reset like the rest', async () => {
+  const { cookie, csrf } = await login();
+  const w = { 'X-CSRF-Token': csrf };
+  const all = await (await send('/v1/admin/texts', { cookie })).json();
+  const keys = ['garden.about', 'garden.notes', 'garden.notes.line', 'garden.notes.empty', 'garden.work', 'garden.reach',
+    'garden.back', 'garden.back.note', 'garden.newer', 'garden.older', 'garden.songs'];
+  const ours = all.texts.filter((t) => t.screen === 'garden');
+  assert.deepEqual(ours.map((t) => t.key), keys);
+  for (const t of ours) {
+    assert.equal(t.default, t.default.toLowerCase(), t.key);
+    assert.equal(t.overridden, false, t.key);
+    assert.ok(t.label, t.key);
+  }
+  assert.equal(ours.find((t) => t.key === 'garden.songs').default, 'songs');
+  assert.equal(ours.find((t) => t.key === 'garden.work').default, 'work');
+  let r = await send('/v1/admin/texts/garden.songs', { method: 'PUT', cookie, body: { value: 'what i listen to' }, headers: w });
+  assert.equal(r.status, 200);
+  assert.equal((await (await send('/v1/texts')).json()).texts['garden.songs'], 'what i listen to');
+  r = await send('/v1/admin/texts/garden.songs/reset', { method: 'POST', cookie, headers: w });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).text.value, 'songs');
+  assert.equal((await (await send('/v1/texts')).json()).texts['garden.songs'], undefined);
 });
