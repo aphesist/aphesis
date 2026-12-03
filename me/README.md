@@ -94,8 +94,10 @@ the browser lets a page have it (Android, an iPad), once: left, it is not asked 
 it, in any browser (they are all Safari underneath). Safari 26 draws nothing fixed under its bars, fills them with
 the colour of a fixed layer that touches the edge (black, for a canvas), and draws the page itself behind the status
 bar only once the page is scrolled away from its top. So there the page runs on 62 px past the top of the screen and
-140 px past its foot, and stands scrolled down by those 62 px; a finger cannot move it (only a room, the desk or the
-songs scroll), and whatever moves it (a focus, a turn of the phone) is undone. Out past the screen the painting goes
+140 px past its foot, and stands scrolled down by those 62 px. A finger never moves it: a swipe goes only to a room or
+the desk that can still move that way, and one with nothing more to show, or already at its end, keeps it rather than
+handing it to the page (which would fold Safari's bar, show its scrollbar and shift the painting). Whatever else moves
+it (a focus, a turn of the phone) is undone. Out past the screen the painting goes
 on as its own edge in a mirror, which under the glass of the bars reads as the meadow going on; what stood fixed at
 the top of the screen (the names, the marks) stands in the page instead, so no fixed layer touches the edge. The page
 also takes the colour of the painting's top edge, read off a frame now and then, and gives it to theme-color, for the
@@ -146,7 +148,9 @@ browsers that paint their bars with that. None of this applies anywhere but an i
   the line, one song after another, the nearest first, while the seed leans as into a breath of wind; it goes on the
   wind, the furthest first, as soon as a song is chosen, when a hand goes anywhere else, or at Escape. A new title
   comes up out of the air the same way. Paused, a song fades out and keeps its place, and goes on from there. Titles
-  are lowercase, as everything on the site.
+  are lowercase, as everything on the site. Above the line, on the field, a word from me in hand: *what i'd put on /
+  if you came over*, with a brush stroke from it down onto the play mark. It goes on the wind with the list, in a
+  room, and once a song is chosen.
 
 ## Sound
 
