@@ -654,6 +654,24 @@ test('the garden: its gate mails in its own colours, and its desk keeps notes, p
   for (const bad of ['https://evil.example/a.m4a', 'stream/../index.json', 'maps/a.jpg']) {
     assert.equal((await W('/v1/admin/songs/bad', 'PUT', { id: 'bad', title: 't', src: bad })).status, 400, bad);
   }
+  /* its works and its education: lists of its own, in their order, drafts until published */
+  for (const [id, name, position, href] of [['heild', 'heild', 2, 'https://heild.example'], ['aphesis', 'aphes.ist', 1, 'https://aphes.ist/']]) {
+    r = await W(`/v1/admin/projects/${id}`, 'PUT', { id, name, tag: 'live', line: `${name}, in a line.`, href, repo: '', position });
+    assert.equal(r.status, 201, await r.clone().text());
+  }
+  assert.deepEqual((await (await send('/v1/projects', { origin: GARDEN })).json()).projects, [], 'drafts are not public');
+  for (const id of ['heild', 'aphesis']) assert.equal((await W(`/v1/admin/projects/${id}/publish`, 'POST')).status, 200);
+  const projects = (await (await send('/v1/projects', { origin: GARDEN })).json()).projects;
+  assert.deepEqual(projects.map((x) => [x.id, x.name, x.href]), [['aphesis', 'aphes.ist', 'https://aphes.ist/'], ['heild', 'heild', 'https://heild.example']]);
+  assert.deepEqual(Object.keys(projects[0]).sort(), ['href', 'id', 'line', 'name', 'position', 'repo', 'tag', 'updated']);
+  assert.equal((await W('/v1/admin/projects/bad', 'PUT', { id: 'bad', name: 'x', href: 'javascript:alert(1)' })).status, 400);
+  r = await W('/v1/admin/studies/ufsc', 'PUT', { id: 'ufsc', title: 'computer science', note: 'ufsc · 2020', position: 1 });
+  assert.equal(r.status, 201, await r.clone().text());
+  assert.equal((await W('/v1/admin/studies/ufsc/publish', 'POST')).status, 200);
+  assert.deepEqual((await (await send('/v1/studies', { origin: GARDEN })).json()).studies.map((x) => [x.title, x.note]), [['computer science', 'ufsc · 2020']]);
+  assert.equal((await W('/v1/admin/studies/ufsc/unpublish', 'POST')).status, 200);
+  assert.deepEqual((await (await send('/v1/studies')).json()).studies, [], 'taken back');
+
   /* a foreign origin still reaches nothing */
   assert.equal((await send('/v1/admin/notes/2026-12-03', { method: 'DELETE', j, origin: 'https://evil.example', headers: { 'X-CSRF-Token': csrf } })).status, 403);
 });
@@ -754,6 +772,8 @@ test('the nightly export: every entry as the section files, committed as the own
   assert.deepEqual(garden.notes.map((x) => x.id), ['2026-12-03-2', '2026-12-03']);
   assert.match(garden.photos[0].file, /\/media\/m\/[0-9a-f]{24}\.png$/);
   assert.equal(garden.songs[0].src, MUSIC.tracks[0].stream);
+  assert.deepEqual(garden.projects.map((x) => x.id), ['aphesis', 'heild']);
+  assert.deepEqual(garden.studies.map((x) => [x.id, x.published]), [['ufsc', false]]);
   assert.ok(gh.calls.every((x) => x.ua === 'aphes.ist-content'));
   /* nothing changed: no new commit */
   r = await W('/v1/admin/export', 'POST');

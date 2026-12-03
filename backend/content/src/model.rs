@@ -656,6 +656,87 @@ pub fn song_out(row: &Value, admin: bool) -> Value {
     o
 }
 
+// ---------------- the garden's lists: its works and its education ----------------
+
+/// an address a list entry may link to: none, or an http(s) one
+fn web(v: &Value, field: &str) -> R<String> {
+    let h = line(v, field, 0, 500)?;
+    if !h.is_empty() && !(h.starts_with("https://") || h.starts_with("http://")) {
+        return Err(format!("{field} goes to an http or https address"));
+    }
+    Ok(h)
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Project {
+    pub id: String,
+    pub name: String,
+    pub tag: String,
+    pub line: String,
+    pub href: String,
+    pub repo: String,
+    pub position: i64,
+}
+
+pub fn project_in(v: &Value) -> R<Project> {
+    let id = line(v, "id", 1, 60)?;
+    if !slug_ok(&id, 60) {
+        return Err("the id is the address: lowercase letters, digits and hyphens".into());
+    }
+    Ok(Project {
+        id,
+        name: line(v, "name", 1, 120)?,
+        tag: line(v, "tag", 0, 40)?,
+        line: line(v, "line", 0, 400)?,
+        href: web(v, "href")?,
+        repo: web(v, "repo")?,
+        position: int(v, "position")?,
+    })
+}
+
+pub fn project_out(row: &Value, admin: bool) -> Value {
+    let mut o = json!({
+        "id": row["id"], "name": row["name"], "tag": row["tag"], "line": row["line"],
+        "href": row["href"], "repo": row["repo"], "position": row["position"], "updated": row["updated"],
+    });
+    if admin {
+        o["published"] = json!(bit(row, "published"));
+    }
+    o
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Study {
+    pub id: String,
+    pub title: String,
+    pub note: String,
+    pub position: i64,
+}
+
+pub fn study_in(v: &Value) -> R<Study> {
+    let id = line(v, "id", 1, 60)?;
+    if !slug_ok(&id, 60) {
+        return Err("the id is the address: lowercase letters, digits and hyphens".into());
+    }
+    Ok(Study {
+        id,
+        title: line(v, "title", 1, 160)?,
+        note: line(v, "note", 0, 120)?,
+        position: int(v, "position")?,
+    })
+}
+
+pub fn study_out(row: &Value, admin: bool) -> Value {
+    let mut o = json!({
+        "id": row["id"], "title": row["title"], "note": row["note"],
+        "position": row["position"], "updated": row["updated"],
+    });
+    if admin {
+        o["published"] = json!(bit(row, "published"));
+    }
+    o
+}
+
 /// the works section's own name, as in works.json
 pub fn works_section() -> Value {
     json!({ "name": "works", "gloss": "opera", "gloss_tip": "opera · works" })
@@ -927,5 +1008,45 @@ mod tests {
         let row = json!({ "id": "a", "title": "t", "artist": "b", "src": src, "position": 1, "published": 1 });
         assert_eq!(song_out(&row, false)["src"], src);
         assert_eq!(song_out(&row, true)["published"], true);
+    }
+
+    #[test]
+    fn a_project_is_a_name_and_optional_addresses() {
+        let p = project_in(
+            &json!({ "id": "heild", "name": "heild", "tag": "live", "line": "a line.",
+            "href": "https://heild.example", "repo": "", "position": 2 }),
+        )
+        .unwrap();
+        assert_eq!(
+            (p.name.as_str(), p.repo.as_str(), p.position),
+            ("heild", "", 2)
+        );
+        assert!(
+            project_in(&json!({ "id": "x", "name": "x" })).is_ok(),
+            "only the name is needed"
+        );
+        assert!(project_in(&json!({ "id": "x", "name": "" })).is_err());
+        assert!(project_in(&json!({ "id": "X y", "name": "x" })).is_err());
+        assert!(
+            project_in(&json!({ "id": "x", "name": "x", "href": "javascript:alert(1)" })).is_err()
+        );
+        assert!(project_in(&json!({ "id": "x", "name": "x", "repo": "ftp://x" })).is_err());
+        assert!(project_in(&json!({ "id": "x", "name": "x", "tag": "t".repeat(41) })).is_err());
+    }
+
+    #[test]
+    fn a_study_is_a_title_and_a_note() {
+        let st =
+            study_in(&json!({ "id": "ufsc", "title": "computer science", "note": "ufsc · 2020" }))
+                .unwrap();
+        assert_eq!(
+            (st.title.as_str(), st.note.as_str(), st.position),
+            ("computer science", "ufsc · 2020", 0)
+        );
+        assert!(study_in(&json!({ "id": "x", "title": "" })).is_err());
+        assert!(
+            study_in(&json!({ "id": "x", "title": "a\nb" })).is_err(),
+            "one line"
+        );
     }
 }

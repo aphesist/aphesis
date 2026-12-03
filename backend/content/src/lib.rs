@@ -90,6 +90,8 @@ enum Kind3 {
     Notes,
     Photos,
     Songs,
+    Projects,
+    Studies,
 }
 
 impl Kind3 {
@@ -102,6 +104,8 @@ impl Kind3 {
             "notes" => Some(Kind3::Notes),
             "photos" => Some(Kind3::Photos),
             "songs" => Some(Kind3::Songs),
+            "projects" => Some(Kind3::Projects),
+            "studies" => Some(Kind3::Studies),
             _ => None,
         }
     }
@@ -114,6 +118,8 @@ impl Kind3 {
             Kind3::Notes => "notes",
             Kind3::Photos => "photos",
             Kind3::Songs => "songs",
+            Kind3::Projects => "projects",
+            Kind3::Studies => "studies",
         }
     }
     fn key(self) -> &'static str {
@@ -132,6 +138,8 @@ impl Kind3 {
             Kind3::Notes => "note",
             Kind3::Photos => "photo",
             Kind3::Songs => "song",
+            Kind3::Projects => "project",
+            Kind3::Studies => "study",
         }
     }
     fn order(self) -> &'static str {
@@ -139,7 +147,12 @@ impl Kind3 {
             Kind3::Posts => "date DESC, slug DESC",
             Kind3::Books => "position, slug",
             Kind3::Notes => "date DESC, id DESC",
-            Kind3::Works | Kind3::Awards | Kind3::Photos | Kind3::Songs => "position, id",
+            Kind3::Works
+            | Kind3::Awards
+            | Kind3::Photos
+            | Kind3::Songs
+            | Kind3::Projects
+            | Kind3::Studies => "position, id",
         }
     }
     fn out(self, row: &Value, base: &str, admin: bool) -> Value {
@@ -151,6 +164,8 @@ impl Kind3 {
             Kind3::Notes => model::note_out(row, admin),
             Kind3::Photos => model::photo_out(row, base, admin),
             Kind3::Songs => model::song_out(row, admin),
+            Kind3::Projects => model::project_out(row, admin),
+            Kind3::Studies => model::study_out(row, admin),
         }
     }
 }
@@ -1167,6 +1182,30 @@ async fn save(c: &Ctx, req: &mut Request, k: Kind3, id: &str) -> Result<Response
             ),
             Err(e) => return c.fail(400, &e),
         },
+        Kind3::Projects => match model::project_in(&body) {
+            Ok(x) => (
+                x.id.clone(),
+                vec!["id", "name", "tag", "line", "href", "repo", "position"],
+                vec![
+                    s(&x.id),
+                    s(&x.name),
+                    s(&x.tag),
+                    s(&x.line),
+                    s(&x.href),
+                    s(&x.repo),
+                    n(x.position),
+                ],
+            ),
+            Err(e) => return c.fail(400, &e),
+        },
+        Kind3::Studies => match model::study_in(&body) {
+            Ok(x) => (
+                x.id.clone(),
+                vec!["id", "title", "note", "position"],
+                vec![s(&x.id), s(&x.title), s(&x.note), n(x.position)],
+            ),
+            Err(e) => return c.fail(400, &e),
+        },
     };
     let had = exists(c, k, id).await?;
     if new_id != id {
@@ -1435,6 +1474,8 @@ async fn run_export(env: &Env) -> Result<Value> {
         Kind3::Notes,
         Kind3::Photos,
         Kind3::Songs,
+        Kind3::Projects,
+        Kind3::Studies,
     ] {
         let rows = db
             .prepare(format!(
@@ -1456,7 +1497,7 @@ async fn run_export(env: &Env) -> Result<Value> {
         &all[1],
         &all[2],
         &all[3],
-        (&all[4], &all[5], &all[6]),
+        (&all[4], &all[5], &all[6], &all[7], &all[8]),
     );
     let fail = |what: &str, st: u16| worker::Error::RustError(format!("github {what}: {st}"));
     let (st, r) = github(

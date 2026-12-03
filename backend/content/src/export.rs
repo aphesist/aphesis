@@ -150,8 +150,15 @@ pub fn awards_json(awards: &[Value]) -> String {
     serde_json::to_string_pretty(&json!({ "awards": list })).unwrap_or_default() + "\n"
 }
 
-/// the garden's own content (me.aphes.ist): its notes, its photos (each picture by its URL) and its songs
-pub fn garden_json(notes: &[Value], photos: &[Value], songs: &[Value]) -> String {
+/// the garden's own content (me.aphes.ist): its notes, its photos (each picture by its URL), its songs, its works
+/// (projects) and its education (studies)
+pub fn garden_json(
+    notes: &[Value],
+    photos: &[Value],
+    songs: &[Value],
+    projects: &[Value],
+    studies: &[Value],
+) -> String {
     let keep = |v: &Value, keys: &[&str]| {
         let mut o = json!({});
         for k in keys {
@@ -178,8 +185,18 @@ pub fn garden_json(notes: &[Value], photos: &[Value], songs: &[Value]) -> String
         .iter()
         .map(|x| keep(x, &["id", "title", "artist", "src"]))
         .collect();
-    serde_json::to_string_pretty(&json!({ "notes": notes, "photos": photos, "songs": songs }))
-        .unwrap_or_default()
+    let projects: Vec<Value> = projects
+        .iter()
+        .map(|x| keep(x, &["id", "name", "tag", "line", "href", "repo"]))
+        .collect();
+    let studies: Vec<Value> = studies
+        .iter()
+        .map(|x| keep(x, &["id", "title", "note"]))
+        .collect();
+    serde_json::to_string_pretty(&json!({
+        "notes": notes, "photos": photos, "songs": songs, "projects": projects, "studies": studies,
+    }))
+    .unwrap_or_default()
         + "\n"
 }
 
@@ -189,7 +206,7 @@ pub fn files(
     books: &[Value],
     works: &[Value],
     awards: &[Value],
-    garden: (&[Value], &[Value], &[Value]),
+    garden: (&[Value], &[Value], &[Value], &[Value], &[Value]),
 ) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = posts
         .iter()
@@ -205,12 +222,12 @@ pub fn files(
     out.push(("me/content/awards.json".into(), awards_json(awards)));
     out.push((
         "me/content/garden.json".into(),
-        garden_json(garden.0, garden.1, garden.2),
+        garden_json(garden.0, garden.1, garden.2, garden.3, garden.4),
     ));
     out.push((
         "README.md".into(),
         "# content\n\nThe nightly export of the content service: every archive post, book entry, work and award, and the garden's \
-notes, photos and songs, drafts too, \
+notes, photos, songs, works and education, drafts too, \
 in the files the section branches read. Written by the content Worker; do not edit here, edit in the dashboard.\n"
             .into(),
     ));
@@ -250,11 +267,16 @@ mod tests {
         assert_eq!(j["works"][0]["map"]["file"], "u");
         assert_eq!(j["section"]["gloss"], "opera");
         assert!(j["works"][0].get("published").is_none());
-        assert_eq!(files(&[], &[], &[], &[], (&[], &[], &[])).len(), 4);
+        assert_eq!(
+            files(&[], &[], &[], &[], (&[], &[], &[], &[], &[])).len(),
+            4
+        );
         let g: Value = serde_json::from_str(&garden_json(
             &[json!({ "id": "2026-12-03", "date": "2026-12-03", "text": "t", "published": false, "updated": 1 })],
             &[json!({ "id": "p", "alt": "a", "picture": { "url": "https://h/media/m/x.jpg", "key": "m/x.jpg" }, "published": true })],
             &[json!({ "id": "s", "title": "t", "artist": "a", "src": "stream/x.m4a", "position": 1, "published": true })],
+            &[json!({ "id": "w", "name": "w", "tag": "", "line": "l", "href": "https://w", "repo": "", "position": 1, "published": true })],
+            &[json!({ "id": "e", "title": "t", "note": "n", "position": 1, "published": false })],
         ))
         .unwrap();
         assert_eq!(g["notes"][0]["published"], false);
@@ -262,6 +284,9 @@ mod tests {
         assert_eq!(g["photos"][0]["file"], "https://h/media/m/x.jpg");
         assert!(g["photos"][0].get("published").is_none());
         assert_eq!(g["songs"][0]["src"], "stream/x.m4a");
+        assert_eq!(g["projects"][0]["href"], "https://w");
+        assert!(g["projects"][0].get("position").is_none());
+        assert_eq!(g["studies"][0]["published"], false);
     }
 
     #[test]
