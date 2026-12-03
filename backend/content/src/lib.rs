@@ -61,7 +61,7 @@ use serde_json::{json, Value};
 use wasm_bindgen::JsValue;
 use worker::{
     event, Context, Env, Fetch, FormEntry, HttpMetadata, Method, Request, RequestInit, Response,
-    Result, ScheduleContext, ScheduledEvent,
+    ResponseBody, Result, ScheduleContext, ScheduledEvent,
 };
 
 const NO: &str = "no";
@@ -87,6 +87,9 @@ enum Kind3 {
     Books,
     Works,
     Awards,
+    Notes,
+    Photos,
+    Songs,
 }
 
 impl Kind3 {
@@ -96,6 +99,9 @@ impl Kind3 {
             "books" => Some(Kind3::Books),
             "works" => Some(Kind3::Works),
             "awards" => Some(Kind3::Awards),
+            "notes" => Some(Kind3::Notes),
+            "photos" => Some(Kind3::Photos),
+            "songs" => Some(Kind3::Songs),
             _ => None,
         }
     }
@@ -105,13 +111,16 @@ impl Kind3 {
             Kind3::Books => "books",
             Kind3::Works => "works",
             Kind3::Awards => "awards",
+            Kind3::Notes => "notes",
+            Kind3::Photos => "photos",
+            Kind3::Songs => "songs",
         }
     }
     fn key(self) -> &'static str {
-        if matches!(self, Kind3::Works | Kind3::Awards) {
-            "id"
-        } else {
+        if matches!(self, Kind3::Posts | Kind3::Books) {
             "slug"
+        } else {
+            "id"
         }
     }
     fn one(self) -> &'static str {
@@ -120,13 +129,17 @@ impl Kind3 {
             Kind3::Books => "book",
             Kind3::Works => "work",
             Kind3::Awards => "award",
+            Kind3::Notes => "note",
+            Kind3::Photos => "photo",
+            Kind3::Songs => "song",
         }
     }
     fn order(self) -> &'static str {
         match self {
             Kind3::Posts => "date DESC, slug DESC",
             Kind3::Books => "position, slug",
-            Kind3::Works | Kind3::Awards => "position, id",
+            Kind3::Notes => "date DESC, id DESC",
+            Kind3::Works | Kind3::Awards | Kind3::Photos | Kind3::Songs => "position, id",
         }
     }
     fn out(self, row: &Value, base: &str, admin: bool) -> Value {
@@ -135,6 +148,9 @@ impl Kind3 {
             Kind3::Books => model::book_out(row, base, admin),
             Kind3::Works => model::work_out(row, base, admin),
             Kind3::Awards => model::award_out(row, admin),
+            Kind3::Notes => model::note_out(row, admin),
+            Kind3::Photos => model::photo_out(row, base, admin),
+            Kind3::Songs => model::song_out(row, admin),
         }
     }
 }
@@ -534,7 +550,25 @@ async fn reset_text(c: &Ctx, t: &texts::Text) -> Result<Response> {
     admin_text(c, t, 200).await
 }
 
+/// the garden's email carries a dandelion the garden painted (assets/mail-dandelion.png), served from the Worker
+/// itself so it needs no seed
+const MAIL_DANDELION: &[u8] = include_bytes!("../assets/mail-dandelion.png");
+
 async fn media(c: &Ctx, key: &str) -> Result<Response> {
+    if key == mail::DANDELION {
+        let h = http::Headers::new()
+            .with("content-type", "image/png")
+            .with("cache-control", "public, max-age=86400")
+            .with("access-control-allow-origin", "*")
+            .with("cross-origin-resource-policy", "cross-origin")
+            .with("x-content-type-options", "nosniff")
+            .with("content-security-policy", "default-src 'none'; sandbox")
+            .to_worker();
+        return Ok(Response::builder()
+            .with_status(200)
+            .with_headers(h)
+            .fixed(MAIL_DANDELION.to_vec()));
+    }
     let long = model::key_ok(key);
     if !long && key != "mail/phi.png" {
         return c.fail(404, "not found");
@@ -637,7 +671,12 @@ async fn password(c: &Ctx, req: &mut Request) -> Result<Response> {
         ],
     )
     .await?;
-    let image = format!("{}/media/mail/phi.png", c.base);
+    // asked for from the garden (me.aphes.ist), the email wears the garden's colours and its dandelion
+    let look = mail::look_for(
+        c.origin.as_deref(),
+        &c.var("GARDEN_ORIGINS").unwrap_or_default(),
+    );
+    let image = format!("{}/media/{}", c.base, look.image());
     let out = mail::request(
         &c.var("MAIL_API").unwrap_or_default(),
         &key,
@@ -646,6 +685,7 @@ async fn password(c: &Ctx, req: &mut Request) -> Result<Response> {
             to: &to,
             words,
             image: &image,
+            look,
         },
     );
     if let Err(e) = send_mail(out).await {
@@ -849,6 +889,7 @@ async fn admin(c: &Ctx, req: &mut Request, m: Method, p: &[&str]) -> Result<Resp
             one(c, k, id, true).await
         }
         (Method::Post, ["media"]) => upload(c, req).await,
+        (Method::Get, ["music"]) => music_index(c).await,
         (Method::Get, ["texts"]) => admin_texts(c).await,
         (Method::Get, ["texts", key]) => match texts::find(key) {
             Some(t) => admin_text(c, t, 200).await,
@@ -1089,6 +1130,43 @@ async fn save(c: &Ctx, req: &mut Request, k: Kind3, id: &str) -> Result<Response
             ),
             Err(e) => return c.fail(400, &e),
         },
+        Kind3::Notes => match model::note_in(&body) {
+            Ok(x) => (
+                x.id.clone(),
+                vec!["id", "date", "text"],
+                vec![s(&x.id), s(&x.date), s(&x.text)],
+            ),
+            Err(e) => return c.fail(400, &e),
+        },
+        Kind3::Photos => match model::photo_in(&body) {
+            Ok(x) => (
+                x.id.clone(),
+                vec!["id", "picture", "picture_w", "picture_h", "alt", "position"],
+                vec![
+                    s(&x.id),
+                    s(x.picture["key"].as_str().unwrap_or("")),
+                    n(x.picture["w"].as_i64().unwrap_or(0)),
+                    n(x.picture["h"].as_i64().unwrap_or(0)),
+                    s(&x.alt),
+                    n(x.position),
+                ],
+            ),
+            Err(e) => return c.fail(400, &e),
+        },
+        Kind3::Songs => match model::song_in(&body) {
+            Ok(x) => (
+                x.id.clone(),
+                vec!["id", "title", "artist", "src", "position"],
+                vec![
+                    s(&x.id),
+                    s(&x.title),
+                    s(&x.artist),
+                    s(&x.src),
+                    n(x.position),
+                ],
+            ),
+            Err(e) => return c.fail(400, &e),
+        },
     };
     let had = exists(c, k, id).await?;
     if new_id != id {
@@ -1188,6 +1266,36 @@ async fn upload(c: &Ctx, req: &mut Request) -> Result<Response> {
         .execute()
         .await?;
     c.json(201, &json!({ "key": key, "url": format!("{}/media/{key}", c.base), "w": size.width, "h": size.height }))
+}
+
+/// The phonotheca's index (music.aphes.ist/index.json, about two megabytes), passed through untouched for the desk to
+/// choose the garden's songs from: read here, server to server, so the music bucket's CORS (set by hand, for
+/// aphes.ist alone) need not change, and streamed, so nothing is parsed or held in the Worker.
+async fn music_index(c: &Ctx) -> Result<Response> {
+    let url = c
+        .var("MUSIC_INDEX")
+        .unwrap_or_else(|| "https://music.aphes.ist/index.json".into());
+    let mut init = RequestInit::new();
+    init.with_method(Method::Get);
+    let r = match Fetch::Request(Request::new_with_init(&url, &init)?)
+        .send()
+        .await
+    {
+        Ok(r) if r.status_code() == 200 => r,
+        _ => return c.fail(502, "the phonotheca did not answer"),
+    };
+    let h = c.headers().with("cache-control", "no-store").to_worker();
+    Ok(match r.body() {
+        ResponseBody::Stream(rs) => Response::builder()
+            .with_status(200)
+            .with_headers(h)
+            .stream(rs.clone()),
+        ResponseBody::Body(b) => Response::builder()
+            .with_status(200)
+            .with_headers(h)
+            .fixed(b.clone()),
+        ResponseBody::Empty => return c.fail(502, "the phonotheca did not answer"),
+    })
 }
 
 /// `{text}` from the desk: a string of at most 4000 characters (the wall and the forum check it again by their own
@@ -1319,7 +1427,15 @@ async fn run_export(env: &Env) -> Result<Value> {
     let base = var("PUBLIC_URL").unwrap_or_else(|| "https://content-api.aphes.ist".into());
     let db = env.d1("DB")?;
     let mut all = Vec::new();
-    for k in [Kind3::Posts, Kind3::Books, Kind3::Works, Kind3::Awards] {
+    for k in [
+        Kind3::Posts,
+        Kind3::Books,
+        Kind3::Works,
+        Kind3::Awards,
+        Kind3::Notes,
+        Kind3::Photos,
+        Kind3::Songs,
+    ] {
         let rows = db
             .prepare(format!(
                 "SELECT * FROM {} ORDER BY {}",
@@ -1335,7 +1451,13 @@ async fn run_export(env: &Env) -> Result<Value> {
                 .collect::<Vec<_>>(),
         );
     }
-    let files = export::files(&all[0], &all[1], &all[2], &all[3]);
+    let files = export::files(
+        &all[0],
+        &all[1],
+        &all[2],
+        &all[3],
+        (&all[4], &all[5], &all[6]),
+    );
     let fail = |what: &str, st: u16| worker::Error::RustError(format!("github {what}: {st}"));
     let (st, r) = github(
         &api,

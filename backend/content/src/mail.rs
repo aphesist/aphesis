@@ -9,6 +9,11 @@
 //! The colours are the dark theme's tokens, converted from oklch to sRGB (mail clients do not read oklch):
 //! `bg` n-975, `ink` n-100, `ink-soft` n-500, `accent` rubedo. The test `colours_follow_the_tokens` checks them
 //! against the design system's tokens.json when the branch is at hand.
+//!
+//! Asked for from the garden (me.aphes.ist, the origins in `GARDEN_ORIGINS`), the same email wears the garden's
+//! colours instead (the draft on the `me` branch, me/garden/mail/clavis.html): the mist for the ground, the deep green of the grass for
+//! the words, a softer green between them, and a dandelion the garden painted (`mail/dandelion.png`, carried in the
+//! Worker) where the φ stands. The same three words, the same silence.
 
 pub const SUBJECT: &str = "clavis";
 pub const BG: &str = "#050404";
@@ -17,13 +22,54 @@ pub const INK_SOFT: &str = "#857e7e";
 pub const ACCENT: &str = "#d43031";
 /// the `text` family of the design system, with the mail's own fallbacks after it
 pub const TYPEWRITER: &str = "'Special Elite', 'Courier New', Courier, 'Lucida Console', monospace";
+/// the garden's colours: the mist, the deep green of the grass, the dots between the words
+pub const GARDEN_BG: &str = "#e7ebe2";
+pub const GARDEN_INK: &str = "#1d3a1d";
+pub const GARDEN_SOFT: &str = "#7d9a72";
+/// the media key of the garden's dandelion, served by the Worker itself
+pub const DANDELION: &str = "mail/dandelion.png";
+
+/// which of the two faces the email wears
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    /// aphes.ist: the dark ground and the red φ
+    Aphesis,
+    /// me.aphes.ist: the mist, the green and the dandelion
+    Garden,
+}
+
+impl Look {
+    /// the picture's media key
+    pub fn image(self) -> &'static str {
+        match self {
+            Look::Aphesis => "mail/phi.png",
+            Look::Garden => DANDELION,
+        }
+    }
+}
+
+/// the garden's look when the request came from one of `garden` (comma-separated origins), the site's otherwise
+pub fn look_for(origin: Option<&str>, garden: &str) -> Look {
+    match origin {
+        Some(o)
+            if garden
+                .split(',')
+                .map(str::trim)
+                .any(|g| !g.is_empty() && g == o) =>
+        {
+            Look::Garden
+        }
+        _ => Look::Aphesis,
+    }
+}
 
 pub struct Mail<'a> {
     pub from: &'a str,
     pub to: &'a str,
     pub words: [&'a str; 3],
-    /// absolute URL of the φ
+    /// absolute URL of the φ (or of the garden's dandelion)
     pub image: &'a str,
+    pub look: Look,
 }
 
 /// Resend's API, when `MAIL_API` is not set
@@ -73,6 +119,9 @@ fn esc(s: &str) -> String {
 }
 
 pub fn html(m: &Mail) -> String {
+    if m.look == Look::Garden {
+        return garden_html(m);
+    }
     let words = m.words.map(esc).join(&format!(
         "<span style=\"color:{INK_SOFT}\"> &middot; </span>"
     ));
@@ -86,6 +135,27 @@ pub fn html(m: &Mail) -> String {
 <img src=\"{img}\" width=\"112\" height=\"112\" alt=\"&phi;\" style=\"display:block;border:0;width:112px;height:112px;color:{ACCENT};font-size:64px;\">\
 </td></tr>\
 <tr><td align=\"center\" style=\"padding:20px 20px 136px 20px;font-family:{TYPEWRITER};font-size:22px;line-height:1.75;letter-spacing:0.08em;color:{INK};\">\
+{words}\
+</td></tr></table></body></html>",
+        img = esc(m.image),
+    )
+}
+
+/// the garden's face: tables and inline styles only, like the other, because mail clients read nothing else
+fn garden_html(m: &Mail) -> String {
+    let words = m.words.map(esc).join(&format!(
+        "<span style=\"color:{GARDEN_SOFT}\"> &middot; </span>"
+    ));
+    format!(
+        "<!doctype html><html lang=\"la\"><head><meta charset=\"utf-8\">\
+<meta name=\"color-scheme\" content=\"light\"><meta name=\"supported-color-schemes\" content=\"light\">\
+<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{SUBJECT}</title></head>\
+<body style=\"margin:0;padding:0;background:{GARDEN_BG};\" bgcolor=\"{GARDEN_BG}\">\
+<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"{GARDEN_BG}\" style=\"background:{GARDEN_BG};\">\
+<tr><td align=\"center\" style=\"padding:72px 20px 24px 20px;\">\
+<img src=\"{img}\" width=\"112\" height=\"129\" alt=\"\" style=\"display:block;border:0;width:112px;height:129px;\">\
+</td></tr>\
+<tr><td align=\"center\" style=\"padding:16px 20px 128px 20px;font-family:{TYPEWRITER};font-size:22px;line-height:1.75;letter-spacing:0.08em;color:{GARDEN_INK};\">\
 {words}\
 </td></tr></table></body></html>",
         img = esc(m.image),
@@ -106,7 +176,51 @@ mod tests {
             to: "owner@example.com",
             words: ["ignis", "lapis", "aurum"],
             image: "https://content-api.aphes.ist/media/mail/phi.png",
+            look: Look::Aphesis,
         }
+    }
+
+    #[test]
+    fn the_garden_wears_its_own_colours() {
+        let g = "https://me.aphes.ist, https://aphesist-me.pages.dev";
+        assert_eq!(look_for(Some("https://me.aphes.ist"), g), Look::Garden);
+        assert_eq!(
+            look_for(Some("https://aphesist-me.pages.dev"), g),
+            Look::Garden
+        );
+        assert_eq!(look_for(Some("https://aphes.ist"), g), Look::Aphesis);
+        assert_eq!(look_for(None, g), Look::Aphesis);
+        assert_eq!(look_for(Some(""), ""), Look::Aphesis);
+        assert_eq!(
+            look_for(Some("https://me.aphes.ist.evil.example"), g),
+            Look::Aphesis
+        );
+        let m = Mail {
+            image: "https://content-api.aphes.ist/media/mail/dandelion.png",
+            look: Look::Garden,
+            ..mail()
+        };
+        let html = html(&m);
+        assert!(html.contains(&format!("background:{GARDEN_BG}")));
+        assert!(html.contains(&format!("color:{GARDEN_INK}")));
+        assert!(html.contains(&format!("color:{GARDEN_SOFT}")));
+        assert!(!html.contains(BG) && !html.contains(ACCENT));
+        assert!(html.contains("src=\"https://content-api.aphes.ist/media/mail/dandelion.png\""));
+        assert!(html.contains("ignis") && html.contains("lapis") && html.contains("aurum"));
+        let v: serde_json::Value = serde_json::from_str(&request("", "k", &m).body).unwrap();
+        assert_eq!(v["subject"], "clavis");
+        assert_eq!(v["text"], "φ\r\n\r\nignis · lapis · aurum\r\n");
+        for said in [
+            "verification",
+            "code",
+            "didn't",
+            "did not",
+            "request",
+            "ignore",
+        ] {
+            assert!(!html.to_lowercase().contains(said), "{said}");
+        }
+        assert_eq!(Look::Garden.image(), DANDELION);
     }
 
     #[test]

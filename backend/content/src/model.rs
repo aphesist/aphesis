@@ -12,6 +12,12 @@
 //!   published; and for the me page a one-line summary (`line`) and a short `status` ("in progress").
 //! - **award** (me · awards): id, title, note (who it was with), line (what it was for), position, published. No
 //!   pictures.
+//! - **note** (the garden · folia): id (its date, or the date and -2, -3 for more that day), date, text (a few
+//!   lines, paragraphs separated by a blank line), published.
+//! - **photo** (the garden · imagines): id, picture `{key, w, h}` (a print the desk developed and uploaded), alt,
+//!   position, published.
+//! - **song** (the garden · carmina): id (the track's id in the phonotheca), title, artist, src (the path of its
+//!   stream in the music bucket, `stream/…` or `flac/…`), position, published.
 
 use serde_json::{json, Map, Value};
 
@@ -346,7 +352,10 @@ pub fn book_in(v: &Value) -> R<Book> {
         } else {
             let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
             let words = l.split_whitespace().collect::<Vec<_>>().join(" ");
-            paragraphs.last_mut().unwrap().push(format!("{indent}{words}"));
+            paragraphs
+                .last_mut()
+                .unwrap()
+                .push(format!("{indent}{words}"));
         }
     }
     let note = paragraphs
@@ -520,6 +529,133 @@ pub fn award_out(row: &Value, admin: bool) -> Value {
     o
 }
 
+// ---------------- the garden: notes, photos, songs ----------------
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Note {
+    pub id: String,
+    pub date: String,
+    pub text: String,
+}
+
+pub fn note_in(v: &Value) -> R<Note> {
+    let id = line(v, "id", 1, 60)?;
+    let date = line(v, "date", 1, 10)?;
+    if !date_ok(&date) {
+        return Err("the date is YYYY-MM-DD".into());
+    }
+    let more = id.strip_prefix(&date).is_some_and(|r| {
+        r.is_empty()
+            || r.strip_prefix('-').is_some_and(|n| {
+                !n.is_empty()
+                    && n.len() <= 3
+                    && n.bytes().all(|b| b.is_ascii_digit())
+                    && !n.starts_with('0')
+            })
+    });
+    if !more {
+        return Err(
+            "a note's address is its date (2026-12-03, or 2026-12-03-2 for a second one that day)"
+                .into(),
+        );
+    }
+    Ok(Note {
+        id,
+        date,
+        text: text(v, "text", 1, 1200)?,
+    })
+}
+
+pub fn note_out(row: &Value, admin: bool) -> Value {
+    let mut o = json!({ "id": row["id"], "date": row["date"], "text": row["text"], "updated": row["updated"] });
+    if admin {
+        o["published"] = json!(bit(row, "published"));
+    }
+    o
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Photo {
+    pub id: String,
+    pub picture: Value,
+    pub alt: String,
+    pub position: i64,
+}
+
+pub fn photo_in(v: &Value) -> R<Photo> {
+    let id = line(v, "id", 1, 60)?;
+    if !slug_ok(&id, 60) {
+        return Err("the id is the address: lowercase letters, digits and hyphens".into());
+    }
+    Ok(Photo {
+        id,
+        picture: picture(v, "picture", true)?,
+        alt: line(v, "alt", 0, 200)?,
+        position: int(v, "position")?,
+    })
+}
+
+pub fn photo_out(row: &Value, base: &str, admin: bool) -> Value {
+    let pic = json!({ "key": row["picture"], "w": row["picture_w"], "h": row["picture_h"] });
+    let mut o = json!({
+        "id": row["id"], "picture": with_url(pic, base), "alt": row["alt"], "position": row["position"],
+        "updated": row["updated"],
+    });
+    if admin {
+        o["published"] = json!(bit(row, "published"));
+    }
+    o
+}
+
+/// the path of a track in the music bucket, as the phonotheca's index gives it: `stream/<…>.m4a?v=<hash>` (or a
+/// `flac/` original), made of the index's own characters and never leaving the bucket
+pub fn stream_ok(s: &str) -> bool {
+    (s.starts_with("stream/") || s.starts_with("flac/"))
+        && s.len() <= 400
+        && !s.contains("..")
+        && !s.contains("//")
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._/?=%~+&".contains(&b))
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Song {
+    pub id: String,
+    pub title: String,
+    pub artist: String,
+    pub src: String,
+    pub position: i64,
+}
+
+pub fn song_in(v: &Value) -> R<Song> {
+    let id = line(v, "id", 1, 60)?;
+    if !slug_ok(&id, 60) {
+        return Err("the id is the track's, from the phonotheca".into());
+    }
+    let src = line(v, "src", 1, 400)?;
+    if !stream_ok(&src) {
+        return Err("the song's source is a path in the phonotheca (stream/…)".into());
+    }
+    Ok(Song {
+        id,
+        title: line(v, "title", 1, 300)?,
+        artist: line(v, "artist", 0, 200)?,
+        src,
+        position: int(v, "position")?,
+    })
+}
+
+pub fn song_out(row: &Value, admin: bool) -> Value {
+    let mut o = json!({
+        "id": row["id"], "title": row["title"], "artist": row["artist"], "src": row["src"],
+        "position": row["position"], "updated": row["updated"],
+    });
+    if admin {
+        o["published"] = json!(bit(row, "published"));
+    }
+    o
+}
+
 /// the works section's own name, as in works.json
 pub fn works_section() -> Value {
     json!({ "name": "works", "gloss": "opera", "gloss_tip": "opera · works" })
@@ -600,7 +736,10 @@ mod tests {
         /* a list and a quote keep their lines, a plain paragraph's wrapped lines stay lines (the book joins them) */
         let mut x = book();
         x["note"] = json!("intro  line\n- a\n-  b   c\n  - nested\n   \n> q\n> r\n\n\n\nlast");
-        assert_eq!(book_in(&x).unwrap().note, "intro line\n- a\n- b c\n  - nested\n\n> q\n> r\n\nlast");
+        assert_eq!(
+            book_in(&x).unwrap().note,
+            "intro line\n- a\n- b c\n  - nested\n\n> q\n> r\n\nlast"
+        );
         assert_eq!(b.adjust["crop"], json!([0, 10, 400, 300]));
         let bad = |k: &str, v: Value| {
             let mut x = book();
@@ -712,5 +851,81 @@ mod tests {
         assert_eq!(work_out(&wrow, "h", false)["line"], "l");
         assert_eq!(work_out(&wrow, "h", false)["status"], "s");
         assert_eq!(work_out(&wrow, "h", true)["sources"]["a"], "b");
+    }
+
+    #[test]
+    fn a_note_is_addressed_by_its_date() {
+        let ok = note_in(
+            &json!({ "id": "2026-12-03", "date": "2026-12-03", "text": "a line\n\nand another" }),
+        )
+        .unwrap();
+        assert_eq!(ok.text, "a line\n\nand another");
+        assert!(
+            note_in(&json!({ "id": "2026-12-03-2", "date": "2026-12-03", "text": "x" })).is_ok()
+        );
+        for (id, date) in [
+            ("2026-12-04", "2026-12-03"),
+            ("2026-12-03-", "2026-12-03"),
+            ("2026-12-03-02", "2026-12-03"),
+            ("2026-12-03-x", "2026-12-03"),
+            ("2026-02-30", "2026-02-30"),
+            ("note", "2026-12-03"),
+        ] {
+            assert!(
+                note_in(&json!({ "id": id, "date": date, "text": "x" })).is_err(),
+                "{id} {date}"
+            );
+        }
+        assert!(note_in(&json!({ "id": "2026-12-03", "date": "2026-12-03", "text": "" })).is_err());
+        assert!(note_in(
+            &json!({ "id": "2026-12-03", "date": "2026-12-03", "text": "x".repeat(1201) })
+        )
+        .is_err());
+        let row = json!({ "id": "2026-12-03", "date": "2026-12-03", "text": "t", "published": 1, "updated": 3 });
+        assert!(note_out(&row, false).get("published").is_none());
+        assert_eq!(note_out(&row, true)["published"], true);
+    }
+
+    #[test]
+    fn a_photo_is_a_print_with_its_words() {
+        let ok = photo_in(&json!({ "id": "field", "picture": { "key": KEY, "w": 400, "h": 500 }, "alt": "a field", "position": 2 })).unwrap();
+        assert_eq!(ok.picture["w"], 400);
+        assert!(photo_in(&json!({ "id": "field", "alt": "no picture" })).is_err());
+        assert!(
+            photo_in(&json!({ "id": "Field", "picture": { "key": KEY, "w": 1, "h": 1 } })).is_err()
+        );
+        let row = json!({ "id": "field", "picture": KEY, "picture_w": 400, "picture_h": 500, "alt": "a", "position": 1, "published": 0 });
+        let o = photo_out(&row, "https://h", false);
+        assert_eq!(o["picture"]["url"], format!("https://h/media/{KEY}"));
+        assert_eq!(o["picture"]["h"], 500);
+        assert!(o.get("published").is_none());
+    }
+
+    #[test]
+    fn a_song_is_a_track_of_the_phonotheca() {
+        let src = "stream/3x6/black-end-of-magical-girl-sbrc006-m3-27/01.-3x6-no-one-knew-her.m4a?v=2cc04e";
+        let ok = song_in(&json!({ "id": "4a2bd47d13", "title": "No One Knew her...", "artist": "3x6", "src": src })).unwrap();
+        assert_eq!(ok.src, src);
+        assert!(stream_ok("flac/soundcloud/ossein-untitled-draft.flac?v=1"));
+        for bad in [
+            "https://evil.example/x.m4a",
+            "stream/../index.json",
+            "maps/x.jpg",
+            "stream//x",
+            "stream/a b.m4a",
+            "stream/\"x",
+            "/stream/x.m4a",
+            "",
+        ] {
+            assert!(!stream_ok(bad), "{bad}");
+            assert!(
+                song_in(&json!({ "id": "a", "title": "t", "src": bad })).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(song_in(&json!({ "id": "a", "title": "", "src": src })).is_err());
+        let row = json!({ "id": "a", "title": "t", "artist": "b", "src": src, "position": 1, "published": 1 });
+        assert_eq!(song_out(&row, false)["src"], src);
+        assert_eq!(song_out(&row, true)["published"], true);
     }
 }

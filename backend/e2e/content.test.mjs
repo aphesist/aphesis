@@ -12,10 +12,12 @@ import { createHash } from 'node:crypto';
 import { start, wrangler, root, sleep, fixtureCommit, worksFixture, simulacraFixture, png } from './dev.mjs';
 
 const SITE = 'http://localhost:8000';
+/* the garden (me.aphes.ist in production): a full origin of the gate and the dashboard, whose email wears its colours */
+const GARDEN = 'http://me.localhost:8001';
 const PASSWORD = 'salt sulphur mercury and a long walk';
 const salt = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
 const HASH = `pbkdf2-sha256$25000$${salt.toString('base64')}$${pbkdf2Sync(PASSWORD, salt, 25000, 32, 'sha256').toString('base64')}`;
-const vars = { ALLOWED_ORIGINS: SITE, OWNER_PASSWORD_HASH: HASH, OWNER_EMAIL: 'owner@example.com', EMAIL_FROM: 'clavis@aphes.ist', AUTH_SALT: 'test-salt', READ_ORIGINS: 'https://me.aphes.ist' };
+const vars = { ALLOWED_ORIGINS: `${SITE},${GARDEN}`, GARDEN_ORIGINS: GARDEN, OWNER_PASSWORD_HASH: HASH, OWNER_EMAIL: 'owner@example.com', EMAIL_FROM: 'clavis@aphes.ist', AUTH_SALT: 'test-salt', READ_ORIGINS: 'https://me.aphes.ist' };
 
 /* the content the seed imports: the tests bring their own (the section branches may carry none, or change), with one
    entry of each kind marked example, which the seed must skip: posts, book entries, works, and the Simulacra they name */
@@ -44,7 +46,17 @@ const ME = fixtureCommit({
   }, null, 2) + '\n',
 });
 
-let c, wall, forum, gh, resend, seeded = '';
+let c, wall, forum, gh, resend, music, seeded = '';
+/* a stand-in for the phonotheca (music.aphes.ist): its index, and nothing else */
+const MUSIC = { version: 1, tracks: [{ id: '4a2bd47d13', title: 'No One Knew her...', artist: '3x6', stream: 'stream/3x6/a/01-no-one-knew-her.m4a?v=2cc04e' }] };
+function fakeMusic() {
+  const server = createServer((req, res) => {
+    if (req.url !== '/index.json') { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(MUSIC));
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
+}
 /* a stand-in for Resend's `POST /emails`: keeps every request, answers as `mode` says (ok, fail, hang) */
 function fakeResend() {
   const sent = [];
@@ -97,17 +109,17 @@ function migrateAndSeed(state) {
   seeded = r.stdout;
 }
 before(async () => {
-  [gh, resend] = await Promise.all([fakeGitHub(), fakeResend()]);
+  [gh, resend, music] = await Promise.all([fakeGitHub(), fakeResend(), fakeMusic()]);
   [wall, forum] = await Promise.all([
     start('wall', { ALLOW_NO_TURNSTILE: '1', HASH_SALT: 'w', ADMIN_TOKEN: 'wall-admin', ALLOWED_ORIGINS: SITE }),
     start('forum', { ALLOW_NO_TURNSTILE: '1', IP_SALT: 'a', POSTER_SALT: 'b', ADMIN_SECRET: 'forum-admin', ALLOWED_ORIGINS: SITE }),
   ]);
   c = await start('content', { ...vars, WALL_API: wall.url, FORUM_API: forum.url, WALL_ADMIN_TOKEN: 'wall-admin', FORUM_ADMIN_SECRET: 'forum-admin',
     GITHUB_API: gh.url, EXPORT_GITHUB_TOKEN: 'gh-token', EXPORT_REPO: 'o/r', EXPORT_BRANCH: 'content',
-    MAIL_API: resend.url, RESEND_API_KEY: 're_test_key' },
+    MAIL_API: resend.url, RESEND_API_KEY: 're_test_key', MUSIC_INDEX: music.url + '/index.json' },
     { prepare: migrateAndSeed, logLevel: 'info' });
 });
-after(async () => { if (process.env.E2E_LOG) console.error(c?.log()); await Promise.all([c?.stop(), wall?.stop(), forum?.stop()]); gh?.close(); resend?.close(); });
+after(async () => { if (process.env.E2E_LOG) console.error(c?.log()); await Promise.all([c?.stop(), wall?.stop(), forum?.stop()]); gh?.close(); resend?.close(); music?.close(); });
 
 /* a small cookie jar: the browser's part, done by hand */
 function jar() {
@@ -132,15 +144,15 @@ async function nextMail(before) {
   for (let i = 0; i < 50; i++) { const m = mails(); if (m.length > before) return m[m.length - 1]; await sleep(100); }
   throw new Error('no mail:\n' + c.log());
 }
-async function login(ip = '10.0.0.9') {
+async function login(ip = '10.0.0.9', origin = SITE) {
   const j = jar();
   const n = mails().length;
-  let r = await send('/v1/auth/password', { method: 'POST', body: { password: PASSWORD }, ip });
+  let r = await send('/v1/auth/password', { method: 'POST', body: { password: PASSWORD }, ip, origin });
   assert.equal(r.status, 200, await r.clone().text());
   j.take(r);
   const mail = await nextMail(n);
   const words = mail.text.trim().split('\r\n').pop();
-  r = await send('/v1/auth/code', { method: 'POST', body: { code: words }, j, ip });
+  r = await send('/v1/auth/code', { method: 'POST', body: { code: words }, j, ip, origin });
   assert.equal(r.status, 200);
   j.take(r);
   const { csrf } = await r.json();
@@ -566,6 +578,86 @@ test('a read-only origin (the me page) reads the public GETs, and nothing of the
   assert.equal(r.headers.get('access-control-allow-credentials'), 'true');
 });
 
+test('the garden: its gate mails in its own colours, and its desk keeps notes, photos and songs', async () => {
+  /* the same gate from the garden's origin: the same three words, the mist and the dandelion instead of the φ */
+  const { j, csrf, mail } = await login('10.8.0.1', GARDEN);
+  assert.equal(mail.subject, 'clavis');
+  assert.ok(mail.html.includes('background:#e7ebe2') && mail.html.includes('color:#1d3a1d'), 'the garden\'s colours');
+  assert.ok(!mail.html.includes('#050404'), 'not the site\'s dark ground');
+  const src = mail.html.match(/<img src="([^"]+)"/)[1];
+  assert.ok(src.endsWith('/media/mail/dandelion.png'), src);
+  let r = await fetch(c.url + '/media/mail/dandelion.png');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'image/png');
+  assert.deepEqual([...new Uint8Array(await r.arrayBuffer()).slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+  /* and from the site, the site's own */
+  assert.ok((await login('10.8.0.2')).mail.html.includes('#050404'));
+
+  const W = (p, method, body) => send(p, { method, body, j, origin: GARDEN, headers: { 'X-CSRF-Token': csrf } });
+  /* the session works from the garden, with credentials */
+  r = await send('/v1/admin/notes', { j, origin: GARDEN });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), GARDEN);
+  assert.equal(r.headers.get('access-control-allow-credentials'), 'true');
+  assert.deepEqual((await r.json()).notes, []);
+
+  /* notes: addressed by their date, newest first, drafts until published */
+  for (const [id, text] of [['2026-11-27', 'an older one.'], ['2026-12-03', 'a line.\n\nand a second paragraph.'], ['2026-12-03-2', 'later that day.']]) {
+    r = await W(`/v1/admin/notes/${id}`, 'PUT', { id, date: id.slice(0, 10), text });
+    assert.equal(r.status, 201, await r.clone().text());
+  }
+  assert.deepEqual((await (await send('/v1/notes', { origin: GARDEN })).json()).notes, [], 'drafts are not public');
+  for (const id of ['2026-11-27', '2026-12-03', '2026-12-03-2']) assert.equal((await W(`/v1/admin/notes/${id}/publish`, 'POST')).status, 200);
+  r = await send('/v1/notes', { origin: GARDEN });
+  assert.equal(r.headers.get('access-control-allow-origin'), GARDEN);
+  let notes = (await r.json()).notes;
+  assert.deepEqual(notes.map((x) => x.id), ['2026-12-03-2', '2026-12-03', '2026-11-27']);
+  assert.equal(notes[1].text, 'a line.\n\nand a second paragraph.');
+  assert.deepEqual(Object.keys(notes[0]).sort(), ['date', 'id', 'text', 'updated']);
+  for (const [body, why] of [[{ id: '2026-12-04', date: '2026-12-03', text: 'x' }, 'the address is the date'],
+    [{ id: '2026-12-03-3', date: '2026-12-03', text: '' }, 'a note says something'],
+    [{ id: '2026-13-01', date: '2026-13-01', text: 'x' }, 'a real date']]) {
+    r = await W(`/v1/admin/notes/${body.id}`, 'PUT', body);
+    assert.equal(r.status, 400, why);
+  }
+  assert.equal((await W('/v1/admin/notes/2026-11-27', 'DELETE')).status, 200);
+  assert.deepEqual((await (await send('/v1/notes')).json()).notes.map((x) => x.id), ['2026-12-03-2', '2026-12-03']);
+
+  /* photos: a print uploaded through media, then its entry */
+  const fd = new FormData();
+  fd.append('file', new Blob([png(400, 500, 7)], { type: 'image/png' }), 'print.png');
+  r = await W('/v1/admin/media', 'POST', fd);
+  assert.equal(r.status, 201);
+  const up = await r.json();
+  r = await W('/v1/admin/photos/field', 'PUT', { id: 'field', picture: { key: up.key, w: up.w, h: up.h }, alt: 'a field at dusk', position: 1 });
+  assert.equal(r.status, 201, await r.clone().text());
+  assert.equal((await W('/v1/admin/photos/field/publish', 'POST')).status, 200);
+  const photos = (await (await send('/v1/photos', { origin: GARDEN })).json()).photos;
+  assert.equal(photos.length, 1);
+  assert.equal(photos[0].alt, 'a field at dusk');
+  assert.equal(photos[0].picture.url, `${c.url}/media/${up.key}`);
+  assert.equal((await fetch(photos[0].picture.url)).status, 200);
+  assert.equal((await W('/v1/admin/photos/nothing', 'PUT', { id: 'nothing', alt: 'no picture' })).status, 400);
+
+  /* songs: tracks of the phonotheca, chosen from its index, which the desk reads through here */
+  assert.equal((await send('/v1/admin/music', { origin: GARDEN })).status, 401, 'the index is the desk\'s');
+  r = await send('/v1/admin/music', { j, origin: GARDEN });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('access-control-allow-origin'), GARDEN);
+  assert.deepEqual(await r.json(), MUSIC);
+  const t = MUSIC.tracks[0];
+  r = await W(`/v1/admin/songs/${t.id}`, 'PUT', { id: t.id, title: t.title, artist: t.artist, src: t.stream, position: 1 });
+  assert.equal(r.status, 201, await r.clone().text());
+  assert.equal((await W(`/v1/admin/songs/${t.id}/publish`, 'POST')).status, 200);
+  const songs = (await (await send('/v1/songs', { origin: GARDEN })).json()).songs;
+  assert.deepEqual(songs.map((x) => [x.id, x.title, x.artist, x.src]), [[t.id, t.title, t.artist, t.stream]]);
+  for (const bad of ['https://evil.example/a.m4a', 'stream/../index.json', 'maps/a.jpg']) {
+    assert.equal((await W('/v1/admin/songs/bad', 'PUT', { id: 'bad', title: 't', src: bad })).status, 400, bad);
+  }
+  /* a foreign origin still reaches nothing */
+  assert.equal((await send('/v1/admin/notes/2026-12-03', { method: 'DELETE', j, origin: 'https://evil.example', headers: { 'X-CSRF-Token': csrf } })).status, 403);
+});
+
 test('moderation through the content service: the wall and the forum, server to server', async () => {
   const { j, csrf } = await login();
   const W = (p, method) => send(p, { method, j, headers: { 'X-CSRF-Token': csrf } });
@@ -658,6 +750,10 @@ test('the nightly export: every entry as the section files, committed as the own
   assert.equal(JSON.parse(files['works/content/works.json']).works.length, 2);
   assert.equal(JSON.parse(files['works/content/works.json']).works[0].status, 'not launched yet');
   assert.deepEqual(JSON.parse(files['me/content/awards.json']).awards.map((a) => a.id), ['winner-fiap-startup-one-2026', 'finalist-fiap-next-2025']);
+  const garden = JSON.parse(files['me/content/garden.json']);
+  assert.deepEqual(garden.notes.map((x) => x.id), ['2026-12-03-2', '2026-12-03']);
+  assert.match(garden.photos[0].file, /\/media\/m\/[0-9a-f]{24}\.png$/);
+  assert.equal(garden.songs[0].src, MUSIC.tracks[0].stream);
   assert.ok(gh.calls.every((x) => x.ua === 'aphes.ist-content'));
   /* nothing changed: no new commit */
   r = await W('/v1/admin/export', 'POST');

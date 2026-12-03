@@ -150,12 +150,46 @@ pub fn awards_json(awards: &[Value]) -> String {
     serde_json::to_string_pretty(&json!({ "awards": list })).unwrap_or_default() + "\n"
 }
 
+/// the garden's own content (me.aphes.ist): its notes, its photos (each picture by its URL) and its songs
+pub fn garden_json(notes: &[Value], photos: &[Value], songs: &[Value]) -> String {
+    let keep = |v: &Value, keys: &[&str]| {
+        let mut o = json!({});
+        for k in keys {
+            o[*k] = v[*k].clone();
+        }
+        if v["published"].as_bool() == Some(false) {
+            o["published"] = json!(false);
+        }
+        o
+    };
+    let notes: Vec<Value> = notes
+        .iter()
+        .map(|x| keep(x, &["id", "date", "text"]))
+        .collect();
+    let photos: Vec<Value> = photos
+        .iter()
+        .map(|x| {
+            let mut o = keep(x, &["id", "alt"]);
+            o["file"] = x["picture"]["url"].clone();
+            o
+        })
+        .collect();
+    let songs: Vec<Value> = songs
+        .iter()
+        .map(|x| keep(x, &["id", "title", "artist", "src"]))
+        .collect();
+    serde_json::to_string_pretty(&json!({ "notes": notes, "photos": photos, "songs": songs }))
+        .unwrap_or_default()
+        + "\n"
+}
+
 /// every file of the export: (path, text)
 pub fn files(
     posts: &[Value],
     books: &[Value],
     works: &[Value],
     awards: &[Value],
+    garden: (&[Value], &[Value], &[Value]),
 ) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = posts
         .iter()
@@ -170,8 +204,13 @@ pub fn files(
     out.push(("works/content/works.json".into(), works_json(works)));
     out.push(("me/content/awards.json".into(), awards_json(awards)));
     out.push((
+        "me/content/garden.json".into(),
+        garden_json(garden.0, garden.1, garden.2),
+    ));
+    out.push((
         "README.md".into(),
-        "# content\n\nThe nightly export of the content service: every archive post, book entry, work and award, drafts too, \
+        "# content\n\nThe nightly export of the content service: every archive post, book entry, work and award, and the garden's \
+notes, photos and songs, drafts too, \
 in the files the section branches read. Written by the content Worker; do not edit here, edit in the dashboard.\n"
             .into(),
     ));
@@ -211,7 +250,18 @@ mod tests {
         assert_eq!(j["works"][0]["map"]["file"], "u");
         assert_eq!(j["section"]["gloss"], "opera");
         assert!(j["works"][0].get("published").is_none());
-        assert_eq!(files(&[], &[], &[], &[]).len(), 3);
+        assert_eq!(files(&[], &[], &[], &[], (&[], &[], &[])).len(), 4);
+        let g: Value = serde_json::from_str(&garden_json(
+            &[json!({ "id": "2026-12-03", "date": "2026-12-03", "text": "t", "published": false, "updated": 1 })],
+            &[json!({ "id": "p", "alt": "a", "picture": { "url": "https://h/media/m/x.jpg", "key": "m/x.jpg" }, "published": true })],
+            &[json!({ "id": "s", "title": "t", "artist": "a", "src": "stream/x.m4a", "position": 1, "published": true })],
+        ))
+        .unwrap();
+        assert_eq!(g["notes"][0]["published"], false);
+        assert!(g["notes"][0].get("updated").is_none());
+        assert_eq!(g["photos"][0]["file"], "https://h/media/m/x.jpg");
+        assert!(g["photos"][0].get("published").is_none());
+        assert_eq!(g["songs"][0]["src"], "stream/x.m4a");
     }
 
     #[test]

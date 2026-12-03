@@ -11,10 +11,15 @@ workers_dev = true
 command = "worker-build --release"
 
 [vars]
-# the site's origins, comma-separated: CORS answers only these, and the gate takes requests only from them
-ALLOWED_ORIGINS = "https://aphes.ist,https://www.aphes.ist,https://aphesist.pages.dev"
+# the site's origins, comma-separated: CORS answers only these, and the gate takes requests only from them. The garden
+# (me.aphes.ist) is one of them: it has its own way to the desk, with the same key
+ALLOWED_ORIGINS = "https://aphes.ist,https://www.aphes.ist,https://aphesist.pages.dev,https://me.aphes.ist"
 # origins that may only read the public GETs (texts, works, awards, pictures): CORS for them, never for the gate or the dashboard
-READ_ORIGINS = "https://me.aphes.ist,https://aphesist-me.pages.dev"
+READ_ORIGINS = "https://aphesist-me.pages.dev"
+# the gate's email wears the garden's colours (the mist, the green, a dandelion) when it is asked for from these
+GARDEN_ORIGINS = "https://me.aphes.ist"
+# the phonotheca's index, read for the desk to choose the garden's songs from (GET /v1/admin/music)
+MUSIC_INDEX = "https://music.aphes.ist/index.json"
 # the gate's email comes from this address, on the domain verified in Resend (see ../README.md)
 EMAIL_FROM = "clavis@aphes.ist"
 # the mail API the gate posts to (Resend's; the end-to-end tests point it at a local stand-in)

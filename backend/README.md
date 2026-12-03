@@ -110,9 +110,10 @@ Turnstile. SHA-256 is plain Rust (`sha2`), so hashing is synchronous and testabl
 ## The API
 
 Errors are always JSON `{"error": "..."}` (the forum's also carry a `code`, below). CORS answers only `ALLOWED_ORIGINS`
-(`https://aphes.ist,https://www.aphes.ist,https://aphesist.pages.dev`), always with `Vary: Origin`; preflights
-(`OPTIONS`, any path) get `204`. The content service has a second list, `READ_ORIGINS` (`https://me.aphes.ist,https://aphesist-me.pages.dev`,
-the me page): those origins get CORS headers (`GET, HEAD, OPTIONS`, no credentials) on the public reads only, `GET`/`HEAD`
+(`https://aphes.ist,https://www.aphes.ist,https://aphesist.pages.dev`, and for the content service the garden,
+`https://me.aphes.ist`, which has its own way to the desk), always with `Vary: Origin`; preflights
+(`OPTIONS`, any path) get `204`. The content service has a second list, `READ_ORIGINS` (`https://aphesist-me.pages.dev`,
+the me page's previews): those origins get CORS headers (`GET, HEAD, OPTIONS`, no credentials) on the public reads only, `GET`/`HEAD`
 and the preflight of a `GET` under `/v1/texts`, `/v1/works`, `/v1/awards` and the like, never on `/v1/auth/*` or `/v1/admin/*`,
 and they are not `ALLOWED_ORIGINS`: the gate and every write still refuse them as they refuse any foreign origin.
 
@@ -225,12 +226,14 @@ live at once: the sections read the public API when it answers and keep their bu
   figures, example, published), `books` (slug, title, author, year, note, quote with its language and English, caption,
   picture, map adjustments, position, example, published), `works` (the fields of section/works `content/works.json`,
   position, published, and `line` and `status` for the me page), `awards` (id, title, note, line, position,
-  published; no pictures), `texts` (the site's texts the owner changed: key, value, version), and the gate's
+  published; no pictures), the garden's `notes` (id, date, text, published), `photos` (id, picture, alt, position,
+  published) and `songs` (id, title, artist, src, position, published), `texts` (the site's texts the owner changed: key, value, version), and the gate's
   `challenges`, `sessions` and `throttle`. Only hashes are kept there: of the
   pending token, the code, the session and the visitor's address.
 - **R2** (`aphesis-content`): density maps under `m/<sha-256 of the bytes, 24 hex>.<png|jpg>` (a key never changes
   what it holds, so they are served with a year of `immutable` cache and `Access-Control-Allow-Origin: *`, which the
-  sections' WebGL needs), and the email's φ at `mail/phi.png`.
+  sections' WebGL needs), and the email's φ at `mail/phi.png`. The garden's email dandelion
+  (`content/assets/mail-dandelion.png`) is carried in the Worker and served at `/media/mail/dandelion.png`.
 
 ### The API
 
@@ -248,6 +251,25 @@ ones only, by `position` then `id`, with `cache-control: public, max-age=30` and
 (1 to 160 characters), `note` (0 to 120: who it was with), `line` (0 to 400: what it was for) and `position` (a whole
 number), each one line. Awards are drafts until published, like any entry, and have no pictures. The nightly export
 writes them to `me/content/awards.json`, and each work's `line` and `status` into `works/content/works.json`.
+
+**The garden** (me.aphes.ist) has three collections of its own, drafts until published like any entry, the public
+answers carrying published ones only (`cache-control: public, max-age=30`):
+
+- `GET /v1/notes`: `{"notes": [{id, date, text, updated}, ...]}`, newest first (`date`, then `id`, descending). A
+  note's `id` is its address in the garden (`#notes/<id>`): its `date` (`YYYY-MM-DD`), or the date and `-2`, `-3`… for
+  more on the same day. `text` is 1 to 1200 characters, paragraphs separated by a blank line.
+- `GET /v1/photos`: `{"photos": [{id, picture: {key, w, h, url}, alt, position, updated}, ...]}`, by `position` then
+  `id`. The picture is a print the desk developed in the browser and uploaded through `POST /v1/admin/media`
+  (400 × 500, the garden's grade); `alt` is 0 to 200 characters, one line.
+- `GET /v1/songs`: `{"songs": [{id, title, artist, src, position, updated}, ...]}`, by `position` then `id`: tracks
+  of the phonotheca, `id` the track's id there and `src` the path of its stream in the music bucket (`stream/…` or
+  `flac/…`, the index's own characters, never `..`), which the garden plays from `https://music.aphes.ist/<src>`.
+  `title` is 1 to 300 characters and `artist` 0 to 200, one line each.
+
+The desk chooses the songs from the phonotheca's index, which it reads through `GET /v1/admin/music` (the session
+only): the Worker fetches `MUSIC_INDEX` (`https://music.aphes.ist/index.json`) server to server and streams it back
+untouched, so the music bucket's CORS (set by hand, for aphes.ist alone) need not change and nothing is parsed in the
+Worker. The nightly export writes the three to `me/content/garden.json`.
 
 **The site's texts** (`content/src/texts.rs`): the short lines the owner can change without a rebuild: the ledes, the helper lines, the empty states. Every key is listed once in `TEXTS`, with its
 screen and its default, which is the same string the page carries; the page keeps its own copy and shows it whenever
@@ -286,7 +308,11 @@ each one locks for 1, 2, 4... minutes up to 6 hours (forgotten after a quiet day
 **The email** (`content/src/mail.rs`): subject *clavis*; HTML on the dark ground (the dark theme's `bg`) with the φ
 in rubedo as stipple (`mail/phi.png`, made by `content/tools/make-mail-phi.mjs` from the design system's φ) and the
 three words in the typewriter face (`'Special Elite', 'Courier New', Courier, 'Lucida Console', monospace`); a
-plain-text part with the same words. No "verification code", nothing to explain it.
+plain-text part with the same words. No "verification code", nothing to explain it. Asked for from one of
+`GARDEN_ORIGINS` (`https://me.aphes.ist`), the same email wears the garden's colours instead
+(the draft beside the garden on the `me` branch, `me/garden/mail/clavis.html`): the mist for the ground (`#e7ebe2`), the deep green
+of the grass for the words (`#1d3a1d`), a softer green between them (`#7d9a72`), and a dandelion the garden painted
+(`mail/dandelion.png`, 112 × 129) where the φ stands. The same three words, the same silence.
 
 **Sending it**: `POST {MAIL_API}/emails` (Resend, `https://api.resend.com`) with `Authorization: Bearer
 {RESEND_API_KEY}` and `{from, to, subject, html, text}`, given up after 8 seconds. If Resend refuses or does not
@@ -329,7 +355,7 @@ branches read (`archive/content/<slug>.md`, `book/content/<NN>-<slug>.md`, `work
 this repository's `content` branch as the owner (`aphesist`, the noreply address) through GitHub's git data API, only
 when something changed. It needs `EXPORT_GITHUB_TOKEN`; without it the cron does nothing.
 
-Vars: `ALLOWED_ORIGINS`, `READ_ORIGINS`, `EMAIL_FROM` (`clavis@aphes.ist`), `MAIL_API` (`https://api.resend.com`),
+Vars: `ALLOWED_ORIGINS`, `READ_ORIGINS`, `GARDEN_ORIGINS`, `MUSIC_INDEX`, `EMAIL_FROM` (`clavis@aphes.ist`), `MAIL_API` (`https://api.resend.com`),
 `SESSION_SECONDS` (7200), `WALL_API`, `FORUM_API`, `EXPORT_REPO`, `EXPORT_BRANCH`, `PUBLIC_URL`. Secrets:
 `OWNER_PASSWORD_HASH`, `OWNER_EMAIL`, `AUTH_SALT`, `RESEND_API_KEY`, `WALL_ADMIN_TOKEN`, `FORUM_ADMIN_SECRET`,
 `EXPORT_GITHUB_TOKEN`. Without `OWNER_PASSWORD_HASH`, `OWNER_EMAIL`, `AUTH_SALT` or `RESEND_API_KEY` the gate
