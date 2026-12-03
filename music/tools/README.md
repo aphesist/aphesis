@@ -3,7 +3,8 @@
 How the library on my computer gets to the site. There is no server: the files live in a Cloudflare R2 bucket
 behind a public domain, and one script on this computer keeps the bucket in step with the library.
 
-- `sync.py`: walks the library, transcodes what is new, uploads it, writes `index.json`, takes down what left.
+- `sync.py`: walks the library, transcodes what is new, uploads it, writes `index.json`, takes down what left; with
+  `--watch` it keeps doing so as files land, and on Windows `--install` starts that at every logon.
 - `exclude.txt`: one line per track or folder to keep off the site.
 - `make_mock.py`: the example library of generated tones the section ships with (no real music).
 
@@ -94,7 +95,9 @@ export APHESIS_MUSIC_REMOTE="r2:<bucket>"
 ```
 
 (On Windows: `setx APHESIS_MUSIC_LIBRARY "D:\Music\soulseek"` and `setx APHESIS_MUSIC_REMOTE "r2:<bucket>"`,
-then open a new terminal.) The flags `--library` and `--remote` do the same for one run.
+then open a new terminal.) The flags `--library` and `--remote` do the same for one run. On Windows, `--install`
+(below) also writes the two to `~/.aphesis-music/config.json`, which the script reads when neither a flag nor the
+environment says otherwise.
 
 ### 7. The first sync
 
@@ -115,10 +118,10 @@ Then build the site against the real index: `python3 music/build.py --index http
 
 ## Every day after that
 
-Run it whenever the library changes. It only touches what changed (by size and modification time, recorded in
-`~/.aphesis-music/state.json`), so a run with nothing new takes a second. Files written in the last two minutes
-are left for the next run, since Soulseek or the phone sync may still be writing them (`--settle`). If two runs
-start together, the second sees the first and exits.
+Run it whenever the library changes, or let it run by itself (on Windows, below). It only touches what changed (by
+size and modification time, recorded in `~/.aphesis-music/state.json`), so a run with nothing new takes a second.
+Files written in the last two minutes are left for the next run, since Soulseek or the phone sync may still be
+writing them (`--settle`). If two runs start together, the second sees the first and exits.
 
 - **Something new or changed** in the library: it goes up on the next run.
 - **Something deleted** from the library: the next run takes it out of `index.json`, then deletes its files from
@@ -126,6 +129,47 @@ start together, the second sees the first and exits.
 - **Take one track down** without deleting it: add its path, as it is inside the library, to `exclude.txt`:
   `Some Artist/Some Album/03 a track.flac`. A folder or a pattern works too (`*/demos/*`). Delete the line to put
   it back.
+- **The library is not there**: an unplugged drive looks exactly like a library that was emptied, so a run never
+  takes it for one. When the folder is missing, cannot be read or holds no tracks while the site has some, the run
+  syncs nothing, deletes nothing and says so. A folder inside it that cannot be read keeps its tracks on the site.
+  And when more than half the tracks on the site would go in one run, it deletes none of them and says how many;
+  if that is what you meant, run once with `--allow-mass-delete`.
+
+### Automatic, on Windows
+
+A watcher can follow the library by itself: it starts at logon, with no window, looks at the folder every 15
+seconds (names, sizes and dates, which costs nothing), and once a change has stood still for two minutes it runs
+the same sync as above. Drop files in, and a few minutes later they are on the site. Once the first sync is done:
+
+1. Bring the script up to date: `git pull` in the repository, on `section/music`.
+2. In a terminal, from the repository:
+
+   ```bat
+   py -3 music\tools\sync.py --install
+   ```
+
+   It checks that `ffmpeg`, `ffprobe` and `rclone` are on PATH and that `rclone lsd` answers for the remote, and
+   says what is missing if not. Then it writes the library and the remote to `~/.aphesis-music/config.json` (no
+   keys: those stay in rclone's config), registers a Task Scheduler task named `aphesis music` that starts the
+   watcher at every logon, and starts it now. It takes the place of the hourly task below, if that was set up.
+   Give `--library` and `--remote` if the `setx` lines above were not run.
+3. Then:
+   - **The log** is `~/.aphesis-music/sync.log`, rotated at 1 MB with two old ones kept. To follow it, in
+     PowerShell: `Get-Content ~\.aphesis-music\sync.log -Wait -Tail 20`.
+   - **Stop it** until the next logon: `schtasks /End /TN "aphesis music"`. Start it again:
+     `schtasks /Run /TN "aphesis music"`.
+   - **Remove it**: `py -3 music\tools\sync.py --uninstall`. `config.json`, the state and the log stay; the bucket
+     is not touched.
+   - **After a `git pull`** that changes `sync.py`, or to change the library or the remote, run `--install` again:
+     it stops the watcher, registers it anew and starts it on the new code.
+   - **An unplugged drive**: the watcher syncs nothing and deletes nothing, writes one line to the log, and waits.
+     When the drive is back, it carries on by itself.
+   - **No network**, or rclone failing: the sync is logged as failed and tried again, a little later each time, up
+     to 15 minutes apart, until it goes through.
+   - A manual run still works while it watches: the watcher holds the lock only while it syncs.
+
+It runs at below-normal priority, so transcoding a new album does not slow down anything in front. On macOS or
+Linux, `--install` prints how to run the same watcher under launchd or systemd.
 
 ### Chained after the phone sync
 
@@ -135,7 +179,8 @@ If the phone sync is a command or a script, add one line after it, so the site f
 <your phone sync command> && python3 /path/to/aphesis/music/tools/sync.py >> ~/.aphesis-music/sync.log 2>&1
 ```
 
-If it is an app with a "run after sync" hook, point the hook at the same line. Otherwise schedule it:
+If it is an app with a "run after sync" hook, point the hook at the same line. Otherwise schedule it, or, on
+Windows, use the watcher above instead:
 
 ### On a schedule
 
@@ -162,6 +207,9 @@ If it is an app with a "run after sync" hook, point the hook at the same line. O
 ```
 
 (If the library is in `~/Music` or `~/Documents`, give `python3` Full Disk Access in System Settings → Privacy.)
+To have it watch instead of run every hour: add `<string>--watch</string>` after the script, put
+`<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>` in place of `StartInterval`, and drop the two log paths
+(the watcher writes its own `sync.log`).
 
 **Windows (Task Scheduler).** In a terminal, after the `setx` lines above:
 
@@ -198,26 +246,34 @@ Persistent=true
 WantedBy=timers.target
 ```
 
-then `systemctl --user enable --now aphesis-music.timer`.
+then `systemctl --user enable --now aphesis-music.timer`. To have it watch instead: no timer, and in the service
+`ExecStart=… sync.py --watch`, `Restart=on-failure` and an `[Install]` section with `WantedBy=default.target`, then
+`systemctl --user enable --now aphesis-music.service`.
 
 ## All the flags
 
 | flag | default | what it does |
 | --- | --- | --- |
-| `--library PATH` | `$APHESIS_MUSIC_LIBRARY` | the library folder |
-| `--remote R:BUCKET` | `$APHESIS_MUSIC_REMOTE` | the rclone remote and bucket |
+| `--library PATH` | `$APHESIS_MUSIC_LIBRARY`, then `config.json` | the library folder |
+| `--remote R:BUCKET` | `$APHESIS_MUSIC_REMOTE`, then `config.json` | the rclone remote and bucket |
 | `--dest PATH` | `$APHESIS_MUSIC_DEST` | a plain folder laid out like the bucket, instead of a remote (tests, a look before uploading) |
 | `--dry-run` | | say what would change; write and upload nothing |
 | `--verify` | | compare the uploaded `index.json` with the bucket's listing: missing files, files nothing names |
 | `--limit N` | all | process at most N new or changed files this run |
 | `--jobs N` | half the cores, ≤ 4 | files transcoded and uploaded at once |
 | `--aac-bitrate` | `256k` | the streams' bitrate |
-| `--settle S` | `120` | leave files modified in the last S seconds for the next run |
+| `--settle S` | `120` | leave files modified in the last S seconds for the next run; with `--watch`, also how long a change must stand still before a sync |
 | `--checkpoint-minutes M` | `20` | upload a partial index this often during long runs (0: never) |
 | `--no-originals` | | upload streams only (the site's lossless switch then has nothing to load) |
 | `--keep-cache` | | keep the transcoded streams and maps in the work folder |
 | `--state`, `--work`, `--exclude` | `~/.aphesis-music/…`, `exclude.txt` here | where the state, the scratch files and the exclude list live |
 | `--rclone-flag F` | | an extra flag for every rclone call, repeatable (e.g. `--rclone-flag=--bwlimit=4M`) |
+| `--allow-mass-delete` | | let this run delete more than half the tracks on the site, or all of them when the library is empty (never with `--watch`) |
+| `--watch` | | keep running: look at the library every `--interval` seconds and sync once a change has stood still for `--settle` seconds |
+| `--interval S` | `15` | with `--watch`, how often to look |
+| `--log PATH` | `sync.log` beside the state, with `--watch` | also write the log to this file, with the time on each line (rotated at 1 MB, two old ones kept) |
+| `--install` | | Windows: check the tools and the remote, write `config.json`, start the watcher at every logon and now (Task Scheduler, `aphesis music`) |
+| `--uninstall` | | Windows: stop the watcher and remove its task |
 
 ## index.json
 
