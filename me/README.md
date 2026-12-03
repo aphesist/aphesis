@@ -148,9 +148,9 @@ browsers that paint their bars with that. None of this applies anywhere but an i
   the line, one song after another, the nearest first, while the seed leans as into a breath of wind; it goes on the
   wind, the furthest first, as soon as a song is chosen, when a hand goes anywhere else, or at Escape. A new title
   comes up out of the air the same way. Paused, a song fades out and keeps its place, and goes on from there. Titles
-  are lowercase, as everything on the site. Above the line, on the field, a word from me in hand: *what i'd put on /
-  if you came over*, with a brush stroke from it down onto the play mark. It goes on the wind with the list, in a
-  room, and once a song is chosen.
+  are lowercase, as everything on the site. *songs* itself is never still: every few seconds a breath of wind goes
+  through it letter by letter, and each letter lifts and leans from its foot, lightens, sways back and settles, as the
+  grass does (held still for reduced motion).
 
 ## Sound
 

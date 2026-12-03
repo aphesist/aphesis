@@ -235,6 +235,16 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #music.open #mu-toggle svg { transform: rotate(-14deg); }                /* the seed leans, as into a breath of wind */
 #mu-now { display: block; max-width: min(34ch, calc(100vw - 150px)); overflow: hidden; }
 #mu-now .tt { display: inline-block; animation: come .9s cubic-bezier(.2, .7, .25, 1) both; }
+/* *songs* is never still: every few seconds a breath of wind goes through it letter by letter, from the first to the
+   last; each lifts and leans from its foot, lightens, sways back past upright and settles, as the grass does */
+#music:not(.chosen) #mu-now { overflow: visible; }
+#mu-now .tt i { display: inline-block; font-style: normal; transform-origin: 50% 90%;
+  animation: gust 5.4s cubic-bezier(.45, 0, .35, 1) calc(1.4s + var(--n) * .13s) infinite; }
+@keyframes gust {
+  0%, 36%, 100% { transform: none; opacity: 1; filter: none; }
+  10% { transform: translate(.7px, -3px) rotate(9deg); opacity: .72; filter: blur(.4px); }
+  22% { transform: translateY(.4px) rotate(-3deg); opacity: 1; filter: none; }
+}
 #music.chosen #mu-now { padding-bottom: 4px;
   background: linear-gradient(currentColor, currentColor) 0 100% / var(--p, 0%) 1px no-repeat; transition: background-size .5s var(--step); }
 #music.long #mu-now { -webkit-mask-image: linear-gradient(to left, transparent, #000 3em); mask-image: linear-gradient(to left, transparent, #000 3em); }
@@ -252,15 +262,7 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #mu-list button:hover .t, #mu-list button:focus-visible .t, #mu-list .on .t { background-size: 100% 1px; }
 #mu-list .by { font-size: 11px; letter-spacing: .03em; }
 #mu-note { font-size: 11px; margin: 0 4px 8px; white-space: nowrap; }
-/* a word from me above the line, in hand, with a stroke from it down to the play mark (drawn by the script, for where
-   the two are). It is there on the field until a song is chosen, and goes on the wind like the list */
-#mu-say { position: absolute; right: 2px; bottom: calc(100% + 8px); margin: 0; font: italic 300 19px/1.08 "Aphesis Script", serif; letter-spacing: .01em;
-  white-space: nowrap; pointer-events: none; transition: opacity 1s ease, filter 1s ease, transform 1.3s cubic-bezier(.2, .7, .25, 1), var(--inkt); }
-#mu-say span { display: block; width: fit-content; margin-left: auto; }
-#mu-say svg { position: absolute; left: 0; top: 0; overflow: visible; fill: currentColor; }
-body.away #mu-say, #music.open #mu-say, #music.chosen #mu-say { opacity: 0; filter: blur(4px); transform: translate(16px, -6px);
-  transition-duration: .6s, .6s, .9s, 1.8s; }
-@media (prefers-reduced-motion: reduce) { #mu-list li, #music.open #mu-list li, #music.shut #mu-list li, #mu-say { transform: none !important; filter: none !important; } }
+@media (prefers-reduced-motion: reduce) { #mu-list li, #music.open #mu-list li, #music.shut #mu-list li { transform: none; filter: none; } #mu-now .tt i { animation: none; } }
 
 /* the ear: the sound of the garden, on or off */
 #ear { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; padding: 8px; }
@@ -452,11 +454,10 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
 <button id="ear" class="ink" type="button" aria-label="sound on/off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path></path></svg></button>
 <button id="back" class="ink" type="button" aria-label="back to the field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="back"></svg><span>back to the field</span></button>
 <div id="music" class="ink" role="region" aria-label="songs">
-  <p id="mu-say" class="ink"><span>what i'd put on</span><span>if you came over</span><svg viewBox="0 0 1 1" width="1" height="1" aria-hidden="true"><path></path></svg></p>
   <ol id="mu-list"></ol>
   <div id="mu-bar">
     <button id="mu-play" type="button" aria-label="play" data-kind="play"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="play"></svg></button>
-    <button id="mu-toggle" type="button" aria-expanded="false" aria-controls="mu-list"><span id="mu-now"><span class="tt">songs</span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="seed"></svg></button>
+    <button id="mu-toggle" type="button" aria-label="songs" aria-expanded="false" aria-controls="mu-list"><span id="mu-now"><span class="tt"><i style="--n:0">s</i><i style="--n:1">o</i><i style="--n:2">n</i><i style="--n:3">g</i><i style="--n:4">s</i></span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="seed"></svg></button>
   </div>
 </div>
 <div id="cue" class="idle" aria-hidden="true"><div class="m"><i class="halo"></i><i class="core"></i><i class="sp"></i><i class="sp"></i></div></div>
@@ -2650,7 +2651,6 @@ function veilFrame() {
   const earSay = ear.querySelector('.say'); if (earSay) put(earSay, 'ui', 8, !hush && ear.classList.contains('said'));
   const listed = music.classList.contains('open'); put(muPlay, 'ui', 8, !hush);
   for (const li of muList.children) put(li, 'ui', 8, listed);
-  put(muSayEl, 'ui', 10, !hush && !away && !listed && !music.hidden && !music.classList.contains('chosen'));
   put(back, 'ui', 8, away);
   for (const d of DANDS) { const nm = d.door.firstChild; put(nm, 'door', 16, !away && !hush && d.door.style.visibility !== 'hidden'); }
   const lv = document.body.classList.contains('leaves');
@@ -2821,7 +2821,6 @@ function inkRoom(room) {
 function inkAll() {
   if (!gpx) return;
   inkEl(ear); inkEl(music);                                              // the φ is white always (the veil keeps it read)
-  if (!document.body.classList.contains('away') && !music.classList.contains('chosen')) inkEl(muSayEl);
   if (document.body.classList.contains('away')) inkEl(back);
   else inkGroup(DANDS.filter((d) => d.door.style.visibility !== 'hidden').map((d) => d.door));
   if (document.body.classList.contains('leaves')) for (const L of LEAVES) if (L.door.style.visibility !== 'hidden') inkEl(L.door);
@@ -3349,7 +3348,7 @@ const ear = document.getElementById('ear');
 
 /* ---------- the songs ---------- */
 const music = document.getElementById('music'), muList = document.getElementById('mu-list'), muNow = document.getElementById('mu-now');
-const muToggle = document.getElementById('mu-toggle'), muPlay = document.getElementById('mu-play'), muSayEl = document.getElementById('mu-say');
+const muToggle = document.getElementById('mu-toggle'), muPlay = document.getElementById('mu-play');
 const NUM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];   // the desk numbers its songs with these
 // the list, and the songs' line only when there is a song to play. Each row knows how far it is from the line (k: the
 // nearest rises first) and from the top (j: the furthest goes first on the wind)
@@ -3407,8 +3406,11 @@ function muMark(kind) {
 // the words on the line: *songs*, or the title of the one chosen; a new one comes up out of the air
 function muSay(text) {
   if (muNow.textContent === text) return;
-  const t = document.createElement('span'); t.className = 'tt'; t.textContent = text;
-  muNow.replaceChildren(t); muFit(); requestAnimationFrame(muSayDraw);
+  const t = document.createElement('span'); t.className = 'tt';
+  if (text === 'songs') t.innerHTML = [...text].map((c, n) => `<i style="--n:${n}">${c}</i>`).join('');   // its letters move
+  else t.textContent = text;
+  muNow.replaceChildren(t); muFit();
+  muToggle.setAttribute('aria-label', text);
 }
 function playing_(on) {
   music.classList.toggle('playing', on); music.classList.toggle('paused', !on && playing >= 0); music.classList.toggle('chosen', playing >= 0);
@@ -3461,21 +3463,6 @@ function resume() {
 // a title longer than its line fades out at its end
 function muFit() { music.classList.remove('long'); requestAnimationFrame(() => music.classList.toggle('long', muNow.scrollWidth > muNow.clientWidth + 1)); }
 addEventListener('resize', () => { if (playing >= 0) muFit(); });
-// the note's stroke: from beside its first line it bows out past both lines and comes down onto the play mark, a brush
-// stroke with a head of two short ones. Measured untransformed (offsets), since the note may be blowing away
-function muSayDraw() {
-  if (music.hidden || !muSayEl.offsetWidth) return;
-  const [l1, l2] = muSayEl.querySelectorAll('span');
-  const a = [l1.offsetLeft - 8, l1.offsetTop + l1.offsetHeight * 0.6];
-  const c = [muPlay.offsetLeft + 12 - muSayEl.offsetLeft, muPlay.offsetTop + 3 - muSayEl.offsetTop], dy = c[1] - a[1];
-  const bow = Math.min(a[0], l2.offsetLeft) - 15, m = [c[0] - 6, c[1] - 9];
-  const th = Math.atan2(c[1] - m[1], c[0] - m[0]), hd = (s) => [c[0] - 5.5 * Math.cos(th + s), c[1] - 5.5 * Math.sin(th + s)];
-  muSayEl.querySelector('path').setAttribute('d',
-    ICON.brush([a, [bow, a[1] + dy * 0.42], [bow + 12, a[1] + dy * 0.78], m, c], 1.5, 3)
-    + ICON.brush([hd(0.6), [c[0] - 0.2, c[1] - 0.3]], 1.2, 5) + ICON.brush([hd(-0.6), [c[0] + 0.2, c[1] - 0.3]], 1.2, 6));
-}
-addEventListener('resize', muSayDraw);
-if (document.fonts) document.fonts.ready.then(muSayDraw); else muSayDraw();
 function listOpen(on) {
   if (on === music.classList.contains('open')) return;
   clearTimeout(listT);
@@ -3564,7 +3551,6 @@ async function refresh(fresh) {
     playing = was ? SONGS.findIndex((x) => x.id === was.id) : -1;
     if (was && playing < 0) { pause(); trackStop(); muSay('songs'); }   // the one playing was taken off
     songList();
-    muSayDraw();
   }
   if (n && Array.isArray(n.notes) && !CFG.samples) setNotes(n.notes);
   rewriteRooms();
