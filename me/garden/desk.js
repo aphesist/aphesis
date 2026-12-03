@@ -28,18 +28,34 @@ async function dcall(method, path, body) {
 }
 // the desk has no scrollbar and its textareas no handle (either would bring the system's pointer back over the seed):
 // a textarea grows with what is written in it, and the desk's edges fade where there is more of it, as a room's do
-function deskFit() {
-  for (const ta of gplace.querySelectorAll('textarea')) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 1 + 'px'; }
+// each box as tall as its words. Measuring one empties its height for a moment, which would shorten the desk and pull
+// the scroll back from its foot, so where the desk stands is kept across it (and it is never done as the desk scrolls,
+// which would stop the scroll short at the foot, without the give it has at the top)
+function fitAreas(only) {
+  const top = gdesk.scrollTop;
+  for (const ta of only ? [only] : gplace.querySelectorAll('textarea')) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 1 + 'px'; }
+  if (gdesk.scrollTop !== top) gdesk.scrollTop = top;
+}
+// the fades at the desk's top and foot, and the stroke beside it
+function deskFades() {
   const band = 28, top = gdesk.scrollTop, rest = gdesk.scrollHeight - gdesk.clientHeight - top;
   gdesk.style.setProperty('--ft', (clamp(top / band, 0, 1) * band).toFixed(1) + 'px');
   gdesk.style.setProperty('--fb', (clamp(rest / band, 0, 1) * band).toFixed(1) + 'px');
   SCROLL.place();
 }
-gdesk.addEventListener('scroll', deskFit, { passive: true });
-gplace.addEventListener('input', (e) => { if (e.target.matches('textarea')) deskFit(); });
+function deskFit() { fitAreas(); deskFades(); }
+gdesk.addEventListener('scroll', deskFades, { passive: true });
+gplace.addEventListener('input', (e) => { if (e.target.matches('textarea')) { fitAreas(e.target); deskFades(); } });
 new MutationObserver(() => deskFit()).observe(gplace, { childList: true, subtree: true });
 addEventListener('resize', () => { if (!gdesk.hidden) deskFit(); });
-const dsay = (t, bad) => { gsay.textContent = t || ''; gsay.classList.toggle('bad', !!bad); };
+const dsay = (t, bad) => {
+  gsay.textContent = t || ''; gsay.classList.toggle('bad', !!bad);
+  // something gone wrong is said at the desk's foot: brought into sight if the desk is scrolled away from it
+  if (bad && t && !gdesk.hidden) {
+    const r = gsay.getBoundingClientRect(), box = gdesk.getBoundingClientRect();
+    if (r.bottom > box.bottom - 8 || r.top < box.top) gdesk.scrollTo({ top: gdesk.scrollTop + r.bottom - box.bottom + 24, behavior: 'smooth' });
+  }
+};
 const failed = (r, what) => dsay((r.data && r.data.error) || what, true);
 const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
@@ -173,6 +189,7 @@ gplace.addEventListener('keydown', (e) => {
 // uploaded as photos, so that nothing goes missing.
 const PAGE_SUB = { nomen: 'the about page, section by section', opera: 'the work page, section by section', scribe: 'the page about working with me, section by section' };
 const KINDS = { words: 'words', list: 'a list', rows: 'rows', photos: 'photos' };
+const KIND_IS = { words: 'a section of words', list: 'a list', rows: 'a section of rows', photos: 'a section of photos' };
 const LOOKS = { words: [['plain', 'plain'], ['lede', 'large'], ['meta', 'small']], list: [['items', 'plain names'], ['works', 'large names, with visit and source']] };
 const BLANK = { words: () => ({ look: 'plain', text: '' }), list: () => ({ look: 'items', items: [] }), rows: () => ({ rows: [] }), photos: () => ({ photos: [] }) };
 const byPlace = (a, b) => (a.position - b.position) || (a.id < b.id ? -1 : 1);
@@ -311,7 +328,7 @@ async function editSection(P, x) {
     shots = new Map(r.data.photos.map((p) => [p.id, p]));
   }
   const looks = LOOKS[x.kind];
-  gplace.innerHTML = `<h3>${P.pg} <span>${fresh ? 'a new section of ' : 'a section of '}${KINDS[x.kind].replace(/^a /, '')}</span></h3>
+  gplace.innerHTML = `<h3>${P.pg} <span>${fresh ? KIND_IS[x.kind].replace(/^a /, 'a new ') : KIND_IS[x.kind]}</span></h3>
     <form class="dnote dsec" novalidate>
       <input name="heading" maxlength="80" value="${esc(x.heading || '')}" placeholder="its heading, or nothing" aria-label="its heading">
       ${looks ? `<span class="dlook" role="group" aria-label="how it looks">${looks.map(([k, t]) => `<button type="button" data-look="${k}" aria-pressed="${b.look === k}"${b.look === k ? ' class="on"' : ''}>${t}</button>`).join('')}</span>` : ''}
@@ -360,21 +377,46 @@ async function editSection(P, x) {
     for (const o of f.querySelectorAll('[data-look]')) { o.classList.toggle('on', o === l); o.setAttribute('aria-pressed', String(o === l)); }
     draw();
   });
+  // what stops a save is said under the line that needs changing, which is brought into sight and given the keys;
+  // it goes as soon as that line is changed
+  function wrong(el, t) {
+    for (const o of f.querySelectorAll('.dwhy')) o.remove();
+    for (const o of f.querySelectorAll('[aria-invalid]')) o.removeAttribute('aria-invalid');
+    gsay.textContent = t; gsay.classList.add('bad');
+    if (!el) { dsay(t, true); return false; }
+    const p = document.createElement('p'); p.className = 'dwhy'; p.textContent = t;
+    el.setAttribute('aria-invalid', 'true'); el.after(p);
+    el.focus({ preventScroll: true });
+    requestAnimationFrame(() => {                                       // once the boxes are measured again
+      const r = el.getBoundingClientRect(), box = gdesk.getBoundingClientRect();
+      if (r.top < box.top + 40 || r.bottom + 40 > box.bottom) gdesk.scrollTo({ top: gdesk.scrollTop + r.top - box.top - box.height * 0.35, behavior: 'smooth' });
+    });
+    el.addEventListener('input', () => { el.removeAttribute('aria-invalid'); p.remove(); dsay(''); }, { once: true });
+    inkDesk(); deskFades();
+    return false;
+  }
   // a section saved: what is empty dropped, the addresses made whole, and its photos' words kept with them
   async function save(stay) {
     read();
     const web = (v) => { if (!v) return ''; const a = addressOf(v); return a && /^https?:/i.test(a) ? a : null; };
-    if (x.kind === 'words' && !b.text) return dsay('a section of words needs a few words', true), false;
+    const lis = [...body.querySelectorAll('.ditems > li[data-i]')];
+    if (x.kind === 'words' && !b.text) return wrong(q('[name=text]'), 'a section of words needs a few words');
     if (x.kind === 'list') {
-      b.items = b.items.filter((it) => it.title || it.note || it.line || it.href || it.source);
-      for (const it of b.items) {
-        if (!it.title) return dsay('each one in the list needs its name', true), false;
-        for (const k of ['href', 'source']) { const v = web(it[k]); if (v === null) return dsay(`"${it[k]}" is not an address: https://…`, true), false; it[k] = v; }
+      for (const [i, it] of b.items.entries()) {
+        if (!(it.title || it.note || it.line || it.href || it.source)) continue;
+        if (!it.title) return wrong(q('[data-f=title]', lis[i]), 'each one in the list needs its name');
+        for (const k of ['href', 'source']) {
+          const v = web(it[k]);
+          if (v === null) return wrong(q(`[data-f=${k}]`, lis[i]), `"${it[k]}" is not an address: write it whole (https://…), or leave it empty`);
+          it[k] = v;
+        }
       }
+      b.items = b.items.filter((it) => it.title || it.note || it.line || it.href || it.source);
     }
     if (x.kind === 'rows') {
+      const at = b.rows.findIndex((r) => r.text && !r.label);
+      if (at >= 0) return wrong(q('[data-f=label]', lis[at]), 'each row needs its label');
       b.rows = b.rows.filter((r) => r.label || r.text);
-      if (b.rows.some((r) => !r.label)) return dsay('each row needs its label', true), false;
     }
     if (fresh && !x.id) {
       x.id = slugOf(x.heading || `${P.pg} ${x.kind}`, new Set(P.all.map((s_) => s_.id)), 'section');

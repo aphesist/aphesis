@@ -213,6 +213,10 @@ body.away #back { opacity: 1; pointer-events: auto; }
 /* the ear: the sound of the garden, on or off */
 #ear { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; padding: 8px; }
 #ear svg { width: 22px; height: 22px; display: block; fill: currentColor; }
+/* what the ear does, written above it while it is pointed at (never the browser's own tooltip) */
+#ear .say { position: absolute; left: 6px; bottom: calc(100% + 2px); white-space: nowrap; font-size: 12px; letter-spacing: .04em; pointer-events: none;
+  opacity: 0; filter: blur(4px); transform: translateY(4px); transition: opacity .4s ease, filter .5s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
+#ear.said .say { opacity: 1; filter: none; transform: none; }
 
 /* the reading mark: a mote of light, as the seeds are that the wind takes from a dandelion pointed at. It floats at the
    end of the line being read, or beside the name pointed at, breathing, and now and then a speck lifts off it on the
@@ -343,6 +347,8 @@ html.seed, html.seed *, html.seed ::-webkit-calendar-picker-indicator { cursor: 
 #gdesk .dask input { flex: 1; }
 #gsay { min-height: 1.4em; margin: 16px 0 0; font-size: 12px; line-height: 1.4; }
 #gsay.bad { font-style: italic; }
+#gdesk .dwhy { margin: 4px 0 2px; font-size: 12px; line-height: 1.4; font-style: italic; }
+#gdesk [aria-invalid=true] { border-bottom-style: dotted; border-bottom-color: currentColor; }
 
 @media (max-width: 700px) {
   .room, .room.left, .room.right { --fs: 15.5px; left: calc(6vw - .9em); right: calc(6vw - 1.2em); width: auto; top: auto; bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); max-height: 50vh; }
@@ -2442,6 +2448,7 @@ function veilFrame() {
   };
   const away = document.body.classList.contains('away');
   put(phi, 'ui', 10, 1); put(ear, 'ui', 8, 1); put(muToggle, 'ui', 8, 1);
+  const earSay = ear.querySelector('.say'); if (earSay) put(earSay, 'ui', 8, ear.classList.contains('said'));
   if (!muList.hidden) for (const li of muList.children) put(li, 'ui', 8, 1);
   put(back, 'ui', 8, away);
   for (const d of DANDS) { const nm = d.door.firstChild; put(nm, 'door', 16, !away && d.door.style.visibility !== 'hidden'); }
@@ -3085,7 +3092,9 @@ const SOUND = (() => {
   function paint() {
     for (const b of ears) {
       b.setAttribute('aria-pressed', String(!muted));
-      b.title = muted ? 'silent · open the ear' : 'listening · close the ear';
+      let say = b.querySelector('.say');
+      if (!say) { say = document.createElement('span'); say.className = 'say'; say.setAttribute('aria-hidden', 'true'); b.appendChild(say); }
+      say.textContent = muted ? 'silent · open the ear' : 'listening · close the ear';
       b.querySelector('path').setAttribute('d', muted ? ICON.icons.earOff : ICON.icons.ear);
     }
   }
@@ -3106,7 +3115,16 @@ const SOUND = (() => {
     get context() { return E ? E.c : null; },
     get state() { return E ? E.c.state : 'none'; },
     level() { return running() ? E.level() : { rms: 0, peak: 0 }; },
-    ear(b) { ears.push(b); paint(); b.addEventListener('click', () => api.mute()); return b; },
+    ear(b) {
+      ears.push(b); paint(); b.addEventListener('click', () => api.mute());
+      // its words come while it is pointed at or reached with the keys, and go when it is left
+      const said = (on) => { if (b.classList.contains('said') !== on) { b.classList.toggle('said', on); veilKick(); } };
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') said(true); });
+      b.addEventListener('pointerleave', () => said(false));
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) said(true); });
+      b.addEventListener('blur', () => said(false));
+      return b;
+    },
     // render(seconds, timeline): the same engine offline, for checking levels without listening.
     // timeline: [{at, scene} | {at, event, arg}]
     render(sec, timeline = []) {

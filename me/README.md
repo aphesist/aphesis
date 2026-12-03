@@ -101,8 +101,13 @@ Phones get their own arrangement of the same meadow, the four one behind another
   breath of it, over the mist), never the system's blue; nothing scrolls with a bar, but a thin stroke beside a tall
   room or the desk shows where you are while it moves or is pointed at, and can be dragged or clicked beside to page;
   nothing is dragged out as a ghost picture; the focus is a stippled ring; the browser's autofill keeps the line's ink;
-  a word the desk cannot spell is stippled under. The link a pointer is over still shows in the browser's own corner:
-  only the browser draws that.
+  a word the desk cannot spell is stippled under; there are no tooltips, and what the ear does is written above it
+  while it is pointed at. The link a pointer is over still shows in the browser's own corner: only the browser draws
+  that.
+- **What stops a save** in the desk is said under the line that needs changing (a handle where an address goes, a
+  list item with no name, a row with no label): that line gets the keys and is brought into sight, and the words go
+  as soon as it is changed. The desk's own line at its foot says it too, and is brought into sight when something the
+  service refused is said there.
 - **The ink.** No shadow and no darkened patch behind the words. The page reads the picture under them: the ink is
   white over the meadow and the deep green of the grass only over the mist; under the words the painting goes softly
   out of focus (the veil).
