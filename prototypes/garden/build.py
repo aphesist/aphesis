@@ -29,6 +29,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(HERE, 'garden.html'))
     ap.add_argument('--me', default='me')
     ap.add_argument('--ds', default='design-system')
+    ap.add_argument('--artifact', action='store_true', help='leave out doctype, html, head and body (the host adds them)')
     a = ap.parse_args()
 
     content = json.loads(show(a.me, 'me/content/me.json'))
@@ -42,6 +43,13 @@ def main():
         if page.count(key) != 1:
             raise SystemExit(f'{key} must appear exactly once in src/garden.html')
         page = page.replace(key, value)
+
+    if a.artifact:
+        import re
+        page = re.sub(r'<!doctype html>\s*<html[^>]*>\s*<head>\s*', '', page, count=1, flags=re.I)
+        page = re.sub(r'<meta charset="utf-8">\s*<meta name="viewport"[^>]*>\s*', '', page, count=1)
+        page = page.replace('</head>\n<body>\n', '', 1)
+        page = re.sub(r'</body>\s*</html>\s*$', '', page)
 
     with open(a.out, 'w', encoding='utf-8') as f:
         f.write(page)

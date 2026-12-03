@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
 <title>enzo vasconcelos</title>
 <meta name="description" content="enzo vasconcelos, software engineer in applied ai. a garden prototype for me.aphes.ist.">
 <style>
@@ -23,7 +24,7 @@ a { color: inherit; text-decoration: none; background: linear-gradient(currentCo
 a:hover { background-size: 100% 2px; }
 :focus-visible { outline: 1px dashed var(--ink); outline-offset: 4px; }
 
-#phi { position: fixed; top: 18px; right: 22px; font: 400 34px/1 "Aphesis Script", serif; background: none; z-index: 3; }
+#phi { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(22px + env(safe-area-inset-right, 0px)); font: 400 34px/1 "Aphesis Script", serif; background: none; z-index: 3; }
 
 /* the doors: one per dandelion, a label that follows its head */
 .door {
@@ -74,7 +75,7 @@ body.away .door { opacity: 0; pointer-events: none; }
 .prints span:nth-child(3) { transform: rotate(-1deg); }
 
 #back {
-  position: fixed; left: 22px; bottom: 20px; z-index: 3; border: 0; background: none; padding: 8px 6px; cursor: pointer;
+  position: fixed; left: calc(22px + env(safe-area-inset-left, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 3; border: 0; background: none; padding: 8px 6px; cursor: pointer;
   font: 14px "Special Elite", monospace; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .5s var(--step);
   text-shadow: 0 0 10px rgba(250, 250, 244, .9);
 }
@@ -646,21 +647,23 @@ function open(d, instant) {
   active = d; d.want = 1; d.from = now + (RM ? 0 : instant ? -2.6 : 2.9) - d.o * 2.6;   // the camera lands, a beat, then the wind
   if (instant || RM) { d.o = 1; Object.assign(cam, poseFor(d)); move = null; } else go(poseFor(d), now);
   document.body.classList.add('away');
-  if (location.hash !== '#' + d.id) history.pushState(null, '', '#' + d.id);
+  if (location.hash !== '#' + d.id) location.hash = d.id;
   dirty = true;
 }
 function shut(d, toAnother) {
   d.want = 0; d.room.classList.remove('on'); d.shutAt = now; d.oShut = d.o;
   if (RM) d.o = 0;
-  if (!toAnother) { active = null; go({ ...HOME }, now); document.body.classList.remove('away'); if (location.hash) history.pushState(null, '', location.pathname + location.search); d.door.focus({ preventScroll: true }); }
+  if (!toAnother) { active = null; go({ ...HOME }, now); document.body.classList.remove('away'); if (location.hash) { try { history.pushState(null, '', location.pathname + location.search); } catch { location.hash = ''; } } d.door.focus({ preventScroll: true }); }
   dirty = true;
 }
 back.addEventListener('click', () => active && shut(active));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) shut(active); });
-addEventListener('popstate', () => {
+const route = () => {
   const d = DANDS.find((x) => '#' + x.id === location.hash);
   if (d) open(d); else if (active) shut(active);
-});
+};
+addEventListener('popstate', route);
+addEventListener('hashchange', route);
 view.addEventListener('click', (e) => {
   const x = e.clientX * PR, y = e.clientY * PR;
   if (active) { shut(active); return; }
