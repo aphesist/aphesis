@@ -83,17 +83,23 @@ The garden paints a new picture only while a move runs. Between moves it holds t
 
 Back is the button, Escape or a click on the field, or the browser's back. `?motion=reduce` cuts instead of moving,
 `?fps=` changes the held frame rate (12 by default), `?still` turns off the idle and `?gl1` forces the canvas.
-Phones get their own arrangement of the same meadow: the camera a little higher, looking down a little and turned
-toward the sun so that its glow is in the frame, and the four on a path into it, two on each side, the nearer lower,
-every head over the grass in front of it and every name over its own head.
+Phones get their own arrangement of the same meadow: the camera stays down in the grass as on a wide screen, turned
+toward the sun so that its glow is in the frame, and the four stand one behind another into it, the nearer shorter
+and lower, the further taller. Each stands in its own grass, half behind the blades in front of it, so that pointing
+at one (or the first tap) visibly parts the grass and shows it, as on a wide screen; their patches of tall grass are
+smaller than on a wide screen, so that one does not wall off the next, and every name is over its own head.
 
 On a phone the browser's bars are kept as quiet as a page can make them. The first tap asks for the whole screen where
 the browser lets a page have it (Android, an iPad), once: left, it is not asked for again. An iPhone lets no page have
-it, in any browser (they are all Safari underneath); there the painting is part of the page rather than fixed to the
-screen, and as tall as the screen gets, so that it goes on under Safari's floating bar (Safari 26 draws nothing fixed
-under its bars, and fills them instead with the colour of a fixed layer at the edge: black, for a canvas). The strip
-at the top takes the page's colour, so the page takes the colour of the painting's top edge, read off a frame now and
-then, and gives it to theme-color too, for the browsers that paint with that.
+it, in any browser (they are all Safari underneath). Safari 26 draws nothing fixed under its bars, fills them with
+the colour of a fixed layer that touches the edge (black, for a canvas), and draws the page itself behind the status
+bar only once the page is scrolled away from its top. So there the page runs on 62 px past the top of the screen and
+140 px past its foot, and stands scrolled down by those 62 px; a finger cannot move it (only a room, the desk or the
+songs scroll), and whatever moves it (a focus, a turn of the phone) is undone. Out past the screen the painting goes
+on as its own edge in a mirror, which under the glass of the bars reads as the meadow going on; what stood fixed at
+the top of the screen (the names, the marks) stands in the page instead, so no fixed layer touches the edge. The page
+also takes the colour of the painting's top edge, read off a frame now and then, and gives it to theme-color, for the
+browsers that paint their bars with that. None of this applies anywhere but an iPhone or an iPad.
 
 ## The marks
 
@@ -119,8 +125,10 @@ then, and gives it to theme-color too, for the browsers that paint with that.
   pointed at; the arrow keys move along them, Escape closes them, and what is copied is said in a word that rises and
   goes. Shift with the right click, or a touch, opens the browser's own.
 - **The browser's other states** are the garden's too: words chosen are white on the deep of the grass (deep on a
-  breath of it, over the mist), never the system's blue; nothing scrolls with a bar, but a thin stroke beside a tall
-  room or the desk shows where you are while it moves or is pointed at, and can be dragged or clicked beside to page;
+  breath of it, over the mist), never the system's blue; nothing scrolls with a bar, but a short brush mark beside a
+  tall room or the desk (the same stroke as the rule under a heading, stood on end, and in the ink of what is behind
+  it) drifts down as you read, only while the words move or a hand is near it; then the faint line it runs on shows
+  too, and it can be dragged, or clicked beside to page;
   nothing is dragged out as a ghost picture; the focus is a stippled ring; the browser's autofill keeps the line's ink;
   a word the desk cannot spell is stippled under; there are no tooltips, and what the ear does is written above it
   while it is pointed at. The link a pointer is over still shows in the browser's own corner: only the browser draws
@@ -132,9 +140,13 @@ then, and gives it to theme-color too, for the browsers that paint with that.
 - **The ink.** No shadow and no darkened patch behind the words. The page reads the picture under them: the ink is
   white over the meadow and the deep green of the grass only over the mist; under the words the painting goes softly
   out of focus (the veil). The φ is the exception: white always, kept read by the veil alone.
-- **The songs** sit at the foot, on the right: *songs* and the seed open the list. Once a song is chosen its title
-  alone is there, with the button that pauses it (or plays it again), underlined as far as it has played; a title too
-  long for its line fades out at its end rather than being cut short. Titles are lowercase, as everything on the site.
+- **The songs** are one line at the foot, on the right, words and two marks: the mark at its left plays and pauses,
+  and *songs* (once one is chosen, its title, underlined as far as it has played, fading out at its end if it is too
+  long for the line) with the seed beside it opens the list. The list pushes nothing: it rises out of the air above
+  the line, one song after another, the nearest first, while the seed leans as into a breath of wind; it goes on the
+  wind, the furthest first, as soon as a song is chosen, when a hand goes anywhere else, or at Escape. A new title
+  comes up out of the air the same way. Paused, a song fades out and keeps its place, and goes on from there. Titles
+  are lowercase, as everything on the site.
 
 ## Sound
 

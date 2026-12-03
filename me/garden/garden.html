@@ -26,11 +26,28 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #c4c9c0; }   /* the mist at the top of the painting (EDGE, in the script) */
 body { font-family: "Special Elite", ui-monospace, monospace; color: var(--white); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 /* the painting is part of the page, not fixed to the screen: Safari on a phone (from 26) draws nothing fixed under its
-   floating bars and fills them instead with the colour of the fixed layer that touches the edge (black, for a canvas);
-   as part of the page, the meadow goes on under them, and on a phone it is as tall as the screen gets (all the browsers
-   of an iPhone are Safari underneath, so the test is for that) */
-canvas#view { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-@supports (-webkit-touch-callout: none) { canvas#view, #fog { height: 100lvh; } }
+   floating bars, and fills them with the colour of whatever fixed layer touches the edge (black, for a canvas) */
+canvas#view { position: absolute; left: 0; top: var(--run, 0px); width: 100%; height: 100%; display: block; }
+.rim { display: none; }
+/* On an iPhone (all its browsers are Safari underneath, hence the test) the page runs on past the screen at both ends,
+   --run above and --runb below, and stands scrolled down by --run (the script keeps it there): only a page scrolled
+   away from its top has Safari draw the page itself behind the status bar, and only what the page holds below the
+   screen goes on under the floating bar. Out there the painting goes on as its own edge in a mirror (.rim, drawn by
+   the script), which under the glass reads as the meadow going on. Everything that stood fixed at the top of the screen
+   stands in the page instead, --run down, so that no fixed layer touches the edge and Safari has nothing to tint with. */
+@supports (-webkit-touch-callout: none) {
+  :root { --run: 62px; --runb: 140px; }
+  html { overflow: hidden scroll; overscroll-behavior: none; }
+  body { height: calc(100% + var(--run) + var(--runb)); }
+  #fog { height: calc(100% + var(--run) + var(--runb)); }
+  .rim { display: block; position: absolute; left: 0; width: 100%; pointer-events: none; }
+  #rim-t { top: 0; height: var(--run); }
+  #rim-b { top: calc(var(--run) + 100%); height: var(--runb); }
+  #doors, #leaves { position: absolute; left: 0; top: var(--run); width: 0; height: 0; }
+  #rooms { position: absolute; left: 0; top: var(--run); width: 100%; height: 100%; pointer-events: none; }
+  .door, .leaf { position: absolute; }
+  #cue, #seed, #scroll, #menu, #whisper { position: absolute; top: var(--run); }
+}
 a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 a:hover { background-size: 100% 2px; }
 a { transition: background-size .45s cubic-bezier(.4, 0, .2, 1); }
@@ -84,14 +101,16 @@ canvas, .door, .leaf, button, label, #back, #music, #ear, #seed, #cue, #menu, #s
 #whisper { position: fixed; left: 0; top: 0; z-index: 19; color: var(--white); font: 13px/1.3 "Special Elite", monospace; letter-spacing: .04em; pointer-events: none;
   transform: translate(var(--wx, 0), var(--wy, 0)); opacity: 0; filter: blur(4px); transition: opacity .4s ease, filter .5s ease, transform 1.6s cubic-bezier(.2, .7, .2, 1), color .6s ease; }
 #whisper.on { opacity: 1; filter: none; transform: translate(var(--wx, 0), calc(var(--wy, 0) - 12px)); }
-/* the scroll: no bar, but a stroke beside what scrolls, its length what can be seen of it, there while it moves or is
-   pointed at; it can be dragged, and a click beside it pages */
-#scroll { position: fixed; left: 0; top: 0; z-index: 7; width: 14px; color: var(--white); opacity: 0; transition: opacity .5s ease, color .6s ease; touch-action: none; }
-#scroll.on, #scroll:hover, #scroll.drag { opacity: 1; }
+/* the scroll: no bar, but a short brush mark that drifts down beside the words, only while they move or a hand is near
+   it; the rail it runs on shows, as a breath of a line, only to a hand. It can be dragged, and a click beside it pages */
+#scroll { position: fixed; left: 0; top: 0; z-index: 7; width: 14px; color: var(--white); opacity: 0; transition: opacity .9s ease, color .6s ease; touch-action: none; }
+#scroll.on, #scroll:hover, #scroll.drag { opacity: 1; transition-duration: .35s, .6s; }
 #scroll.dk { color: var(--deep); }
-#scroll::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 1px; background: currentColor; opacity: .16; }
-#scroll i { position: absolute; left: 5px; width: 3px; border-radius: 2px; background: currentColor; opacity: .72; transition: opacity .3s ease, width .3s ease, left .3s ease; }
-#scroll:hover i, #scroll.drag i { opacity: .95; width: 4px; left: 4.5px; }
+#scroll::before { content: ""; position: absolute; left: 6.5px; top: 0; bottom: 0; width: 1px; background: linear-gradient(transparent, currentColor 15%, currentColor 85%, transparent); opacity: 0; transition: opacity .6s ease; }
+#scroll:hover::before, #scroll.drag::before { opacity: .09; }
+#scroll i { position: absolute; left: 6px; width: 2px; opacity: .75; transition: opacity .4s ease, transform .4s ease; }
+#scroll i svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+#scroll:hover i, #scroll.drag i { opacity: 1; transform: scaleX(1.4); }
 
 #phi {
   position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(22px + env(safe-area-inset-right, 0px)); z-index: 4;
@@ -198,27 +217,39 @@ body.leaves .leaf { opacity: 1; pointer-events: auto; transition: opacity 1.2s e
 }
 body.away #back { opacity: 1; pointer-events: auto; }
 
-/* the songs: a small player at the foot of the page. *songs* and the seed open the list; once a song is chosen its title
-   alone is there, with the button that pauses it, underlined as far as it has played; a title too long for its line
-   fades out at its end rather than being cut short */
+/* the songs: one line at the foot of the page, words and two marks, as the rest of the garden is. The mark at its left
+   plays and pauses; *songs* (once one is chosen, its title, underlined as far as it has played, fading out at its end
+   if it is too long for the line) and the seed beside it open the list. The list does not push anything: it rises out
+   of the air above the line one song after another, the nearest first, and goes on the wind when one is chosen, when
+   a hand goes elsewhere or at Escape */
 #music { position: fixed; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 4; font-size: 13px; text-align: right; max-width: 80vw; }
-#mu-bar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+#mu-bar { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+#mu-play { padding: 6px; }
+#mu-play svg { transition: opacity .3s ease, filter .3s ease; }
+#mu-play.swap svg { opacity: 0; filter: blur(3px); transition-duration: .15s; }
 #mu-toggle { display: flex; align-items: center; gap: 9px; padding: 6px 4px; white-space: nowrap; }
-#mu-now { max-width: min(34ch, calc(100vw - 130px)); overflow: hidden; }
-#music.playing #mu-toggle svg, #music.paused #mu-toggle svg { display: none; }
-#music.playing #mu-now, #music.paused #mu-now { padding-bottom: 4px;
+#mu-toggle svg { transition: transform .6s cubic-bezier(.2, .7, .25, 1); transform-origin: 50% 90%; }
+#music.open #mu-toggle svg { transform: rotate(-14deg); }                /* the seed leans, as into a breath of wind */
+#mu-now { display: block; max-width: min(34ch, calc(100vw - 150px)); overflow: hidden; }
+#mu-now .tt { display: inline-block; animation: come .9s cubic-bezier(.2, .7, .25, 1) both; }
+#music.chosen #mu-now { padding-bottom: 4px;
   background: linear-gradient(currentColor, currentColor) 0 100% / var(--p, 0%) 1px no-repeat; transition: background-size .5s var(--step); }
 #music.long #mu-now { -webkit-mask-image: linear-gradient(to left, transparent, #000 3em); mask-image: linear-gradient(to left, transparent, #000 3em); }
 #mu-now, #mu-list .t, #mu-list .by { text-transform: lowercase; }      /* everything on the site is lowercase, songs too */
-#mu-play { padding: 6px; display: none; }
-#music.playing #mu-play, #music.paused #mu-play { display: block; }
-#mu-list { list-style: none; margin: 0 0 6px; padding: 0; }
-#mu-list[hidden] { display: none; }
-#mu-list button { display: flex; align-items: baseline; justify-content: flex-end; gap: 10px; width: 100%; padding: 5px 4px; text-align: right; }
-#mu-list .n { font: italic 300 16px/1 "Aphesis Script", serif; min-width: 2.2ch; text-align: left; order: 3; }
+#mu-list { position: absolute; right: 0; bottom: 100%; margin: 0 0 6px; padding: 0; list-style: none; visibility: hidden; pointer-events: none; }
+#music.open #mu-list, #music.shut #mu-list { visibility: visible; }
+#music.open #mu-list { pointer-events: auto; }
+#mu-list li { opacity: 0; filter: blur(5px); transform: translateY(8px); }
+#music.open #mu-list li { opacity: 1; filter: blur(0); transform: none;
+  transition: opacity .7s ease calc(var(--k) * 60ms), filter .7s ease calc(var(--k) * 60ms), transform .9s cubic-bezier(.2, .7, .25, 1) calc(var(--k) * 60ms); }
+#music.shut #mu-list li { opacity: 0; filter: blur(4px); transform: translate(16px, -6px);
+  transition: opacity .5s ease calc(var(--j) * 45ms), filter .5s ease calc(var(--j) * 45ms), transform .8s cubic-bezier(.4, 0, .6, 1) calc(var(--j) * 45ms); }
+#mu-list button { display: flex; align-items: baseline; justify-content: flex-end; gap: .7em; width: 100%; padding: 5px 4px; text-align: right; white-space: nowrap; }
+#mu-list .t { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .45s cubic-bezier(.4, 0, .2, 1); padding-bottom: 2px; }
+#mu-list button:hover .t, #mu-list button:focus-visible .t, #mu-list .on .t { background-size: 100% 1px; }
 #mu-list .by { font-size: 11px; letter-spacing: .03em; }
-#mu-list .on .t { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
-#mu-note { font-size: 11px; margin: 0 4px 8px; }
+#mu-note { font-size: 11px; margin: 0 4px 8px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { #mu-list li, #music.open #mu-list li, #music.shut #mu-list li { transform: none; filter: none; } }
 
 /* the ear: the sound of the garden, on or off */
 #ear { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; padding: 8px; }
@@ -389,6 +420,7 @@ html.plain canvas, html.plain .door, html.plain #back, html.plain #cue, html.pla
 html.plain, html.plain body { overflow: auto; height: auto; background: #3c5a34; }
 html.plain { scrollbar-width: thin; scrollbar-color: rgba(251, 252, 246, .45) transparent; }
 html.plain::-webkit-scrollbar { width: 8px; } html.plain::-webkit-scrollbar-thumb { background: rgba(251, 252, 246, .4); border-radius: 4px; border: 2px solid #3c5a34; }
+html.plain #rooms { position: static; height: auto; }
 html.plain .room { position: static; visibility: visible; width: auto; max-width: 64ch; margin: 8vh auto; max-height: none; overflow: visible; padding: 0 6vw; }
 html.plain .room > *, html.plain .room .w { opacity: 1; filter: none; transform: none; }
 html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: auto; }
@@ -400,6 +432,7 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
 </head>
 <body>
 <div id="fog" aria-hidden="true"></div>
+<canvas id="rim-t" class="rim" aria-hidden="true"></canvas><canvas id="rim-b" class="rim" aria-hidden="true"></canvas>
 <canvas id="view" aria-hidden="true"></canvas>
 <a id="phi" href="https://aphes.ist/" aria-label="aphes.ist">φ</a>
 <nav id="doors" aria-label="the garden"></nav>
@@ -408,14 +441,14 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
 <button id="ear" class="ink" type="button" aria-label="sound on/off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path></path></svg></button>
 <button id="back" class="ink" type="button" aria-label="back to the field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="back"></svg><span>back to the field</span></button>
 <div id="music" class="ink" role="region" aria-label="songs">
-  <ol id="mu-list" hidden></ol>
+  <ol id="mu-list"></ol>
   <div id="mu-bar">
-    <button id="mu-play" type="button" aria-label="pause"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="pause"></svg></button>
-    <button id="mu-toggle" type="button" aria-expanded="false" aria-controls="mu-list"><span id="mu-now">songs</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="seed"></svg></button>
+    <button id="mu-play" type="button" aria-label="play" data-kind="play"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="play"></svg></button>
+    <button id="mu-toggle" type="button" aria-expanded="false" aria-controls="mu-list"><span id="mu-now"><span class="tt">songs</span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="seed"></svg></button>
   </div>
 </div>
 <div id="cue" class="idle" aria-hidden="true"><div class="m"><i class="halo"></i><i class="core"></i><i class="sp"></i><i class="sp"></i></div></div>
-<div id="menu" role="menu" aria-label="the garden" hidden></div><div id="whisper" aria-hidden="true" hidden></div><div id="scroll" aria-hidden="true" hidden><i></i></div>
+<div id="menu" role="menu" aria-label="the garden" hidden></div><div id="whisper" aria-hidden="true" hidden></div><div id="scroll" aria-hidden="true" hidden><i><svg viewBox="0 0 4 120" preserveAspectRatio="none" data-icon="rail"></svg></i></div>
 <div id="seed" aria-hidden="true" data-pose="rest"><div class="lean"><div class="pose"><svg viewBox="0 0 34 34"><path class="body"></path><g class="hairs"><path class="shut"></path><path class="open"></path><path class="fold"></path><path class="whirl"></path></g></svg></div></div></div>
 <div id="gate" class="ink" role="dialog" aria-label="φ">
   <form id="g1" autocomplete="on" novalidate><input id="gkey" name="password" type="password" autocomplete="current-password" enterkeyhint="go" spellcheck="false" autocapitalize="none" aria-label="φ"><span class="base" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none" data-icon="line"></svg></span></form>
@@ -587,6 +620,7 @@ const ICON = (() => {
     pause: brush([[8.8, 4.8], [9.1, 12], [8.9, 19.2]], 2.1, 1) + brush([[15.1, 4.8], [15.2, 12], [15.1, 19.2]], 2.1, 2) + sq(12, 6.4, 1) + sq(12.1, 17.6, 0.8),
     seed: brush([[12, 22.4], [12.15, 19.2], [12, 16]], 1.7, 1) + brush([[12, 16], [12.06, 13.2], [12, 10.6]], 0.6, 2) + fan(12, 10.6, 9, -1.2, 1.2, 6.6, 0.62),
     line: brush([[1, 3.6], [40, 3.2], [80, 3.9], [119, 3.4]], 2.6, 4) + sq(110, 3.4, 1.4) + sq(114, 3.5, 1),
+    rail: brush([[2, 1], [1.7, 40], [2.3, 80], [2, 119]], 3.4, 6),       // the scroll's mark, stood on end
   };
   // the ear: listening, the sound arrives at it in two arcs of stipple; silent, a stroke crosses it and the arcs scatter
   const earBody = brush([[9.4, 6.4], [12.6, 3.7], [16.7, 5.3], [17.7, 9.6], [15.7, 13.3], [13.8, 15.4], [13.4, 18.4], [10.9, 20.5], [8.6, 19.3]], 1.7, 2)
@@ -611,12 +645,14 @@ const LAYOUTS = {
     home: { x: 0.02, y: 0.34, z: 0, yaw: 0.02, pitch: 0.035, roll: -0.03, zf: 1.6 },
     dands: { nomen: [-0.27, 1.2, 0.27, 0.026, 1], notes: [0.42, 1.7, 0.28, 0.025, 1], opera: [1.5, 2.6, 0.29, 0.025, -1], scribe: [-1.5, 2.3, 0.28, 0.025, 1] },
   },
-  // on a phone the camera stands a little higher and looks down a little, turned toward the sun so that its glow is in
-  // the frame, and the four make a path into it, two on each side, the nearer lower: every head over the grass in
-  // front of it, every name over its own head and none over another's
+  // on a phone the camera stays down in the grass as on a wide screen, turned toward the sun so that its glow is in the
+  // frame, and the four stand one behind another into it, the nearer shorter and lower, the further taller: each one
+  // in its own grass, half behind the blades in front of it, every name over its own head and none over another's.
+  // Their patches of tall grass are smaller than on a wide screen, so that one does not wall off the next.
   narrow: {
-    home: { x: 0.02, y: 0.55, z: -0.2, yaw: -0.26, pitch: -0.16, roll: -0.026, zf: 1.15 },
-    dands: { nomen: [-0.295, 0.389, 0.27, 0.026, 1], notes: [-0.052, 0.867, 0.28, 0.025, 1], scribe: [-0.521, 1.105, 0.28, 0.025, 1], opera: [-0.301, 1.525, 0.29, 0.025, -1] },
+    home: { x: 0.02, y: 0.42, z: -0.2, yaw: -0.26, pitch: -0.12, roll: -0.026, zf: 1.15 },
+    dands: { nomen: [-0.335, 0.513, 0.22, 0.026, 1], notes: [-0.114, 0.965, 0.25, 0.025, 1], scribe: [-0.697, 1.213, 0.28, 0.025, 1], opera: [-0.481, 1.684, 0.3, 0.025, -1] },
+    lush: [0.5, 0.6],
   },
 };
 // g: the gust on it (0..1); pl, part: how far the grass has given way to it (linear, eased); pt: where pl is going
@@ -792,10 +828,12 @@ function buildField(name) {
     for (let x = -w; x < w; x += cell) addTuft(h0.x + x + (R() - 0.5) * cell, z + (R() - 0.5) * cell, cell, k);
     z += cell;
   }
+  // (a layout may make the patches smaller; the wide one keeps its own numbers exactly, so its field is sown as it was)
+  const [lx, lz] = LAY.lush || [0.8, 0.95], zb = LAY.lush ? lz - 0.05 : 0.9, ze = LAY.lush ? lz + 0.05 : 1;
   for (const d of DANDS) {                                               // lush grass about each dandelion, as tall as it is
-    for (let z = Math.max(d.z - 0.9, h0.z + 0.45); z < d.z + 1; z += 0.05)
-      for (let x = d.x - 0.8; x < d.x + 0.8; x += 0.05) {
-        const k = Math.hypot((x - d.x) / 0.8, (z - d.z) / 0.95);
+    for (let z = Math.max(d.z - zb, h0.z + 0.45); z < d.z + ze; z += 0.05)
+      for (let x = d.x - lx; x < d.x + lx; x += 0.05) {
+        const k = Math.hypot((x - d.x) / lx, (z - d.z) / lz);
         if (k < 1 && R() < 0.92 - 0.45 * k) addTuft(x + (R() - 0.5) * 0.05, z + (R() - 0.5) * 0.05, 0.05, mix(1.75, 1.05, k));
         if (TUFTS.length) TUFTS[TUFTS.length - 1].hgt = Math.min(TUFTS[TUFTS.length - 1].hgt, d.h * 1.55);
       }
@@ -1941,7 +1979,37 @@ function print(frame) {
   }
   gl.uniform3f(U.uShade, SHADE.x, SHADE.y, SHADE.k);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  edgeRead();
+  edgeRead(); rimDraw();
+}
+// on an iPhone, the painting's edges in a mirror above and below it, under Safari's bars (see .rim in the style)
+const MIRROR = (() => {
+  const t = document.getElementById('rim-t'), b = document.getElementById('rim-b'), cs = getComputedStyle(document.documentElement);
+  const run = parseFloat(cs.getPropertyValue('--run')) || 0, runb = parseFloat(cs.getPropertyValue('--runb')) || 0;
+  return run ? { run, runb, parts: [[t, t.getContext('2d'), run, 0], [b, b.getContext('2d'), runb, 1]] } : null;
+})();
+function rimDraw() {
+  if (!MIRROR) return;
+  for (const [el, c, css, low] of MIRROR.parts) {
+    const h = Math.min(H, Math.max(1, Math.round(css * PR)));
+    if (el.width !== W || el.height !== h) { el.width = W; el.height = h; }
+    c.setTransform(1, 0, 0, -1, 0, h);                                     // upside down: the row at the seam meets itself
+    c.drawImage(view, 0, low ? H - h : 0, W, h, 0, 0, W, h);
+  }
+}
+// and the page kept scrolled down by the run, whatever moves it (a focus, a turn of the phone, the first layout); a
+// finger moves only what scrolls inside it (a room, the desk, the songs)
+if (MIRROR) {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  let pinT = 0;
+  const plain = () => document.documentElement.classList.contains('plain');   // the plain page scrolls as pages do
+  // (not while something is being typed: Safari moves the page itself to keep the field above the keyboard)
+  const typing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('input, textarea, [contenteditable]')); };
+  const pin = () => { if (!plain() && !typing() && (Math.abs(scrollY - MIRROR.run) > 0.5 || scrollX)) scrollTo(0, MIRROR.run); };
+  pin(); requestAnimationFrame(pin); addEventListener('load', pin);
+  addEventListener('focusout', () => setTimeout(pin, 350));
+  addEventListener('resize', () => requestAnimationFrame(pin));
+  addEventListener('scroll', () => { clearTimeout(pinT); pinT = setTimeout(pin, 90); }, { passive: true });
+  addEventListener('touchmove', (e) => { const t = e.target; if (!plain() && !(t.closest && t.closest('.room, #gdesk, #mu-list'))) e.preventDefault(); }, { passive: false });
 }
 // the colour of the painting's top edge, given to the page and to theme-color: a phone's browser paints the strip above
 // the page with it (Safari from 26 with the page's colour, most others with theme-color), so that the strip goes on
@@ -2549,7 +2617,8 @@ function veilFrame() {
   const away = document.body.classList.contains('away'), hush = document.body.classList.contains('opening');
   put(phi, 'ui', 10, !hush); put(ear, 'ui', 8, !hush); put(muToggle, 'ui', 8, !hush);
   const earSay = ear.querySelector('.say'); if (earSay) put(earSay, 'ui', 8, !hush && ear.classList.contains('said'));
-  if (!muList.hidden) for (const li of muList.children) put(li, 'ui', 8, 1);
+  const listed = music.classList.contains('open'); put(muPlay, 'ui', 8, !hush);
+  for (const li of muList.children) put(li, 'ui', 8, listed);
   put(back, 'ui', 8, away);
   for (const d of DANDS) { const nm = d.door.firstChild; put(nm, 'door', 16, !away && !hush && d.door.style.visibility !== 'hidden'); }
   const lv = document.body.classList.contains('leaves');
@@ -2603,7 +2672,8 @@ let gpx = null, gpxW = 0, gpxH = 0, gpxFlip = true, inkWant = false, inkRead = n
 function inkStep() {
   if (inkRead) {
     const g = gl;
-    if (g.clientWaitSync(inkRead.sync, 0, 0) === g.TIMEOUT_EXPIRED) return true;
+    // waited for without blocking; a browser whose fence never says so (Safari has been seen to) is read anyway
+    if (g.clientWaitSync(inkRead.sync, 0, 0) === g.TIMEOUT_EXPIRED && performance.now() - inkRead.t < 300) return true;
     g.deleteSync(inkRead.sync);
     g.bindBuffer(g.PIXEL_PACK_BUFFER, pbo); g.getBufferSubData(g.PIXEL_PACK_BUFFER, 0, gpx); g.bindBuffer(g.PIXEL_PACK_BUFFER, null);
     gpxW = inkRead.w; gpxH = inkRead.h; gpxFlip = true; inkRead = null;
@@ -2622,7 +2692,7 @@ function inkStep() {
       if (pbo.n !== n) { g.bufferData(g.PIXEL_PACK_BUFFER, n, g.STREAM_READ); pbo.n = n; }
       g.bindFramebuffer(g.FRAMEBUFFER, fbo); g.readPixels(0, 0, GW, GH, g.RGBA, g.UNSIGNED_BYTE, 0);
       g.bindFramebuffer(g.FRAMEBUFFER, null); g.bindBuffer(g.PIXEL_PACK_BUFFER, null);
-      inkRead = { sync: g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), w: GW, h: GH }; g.flush();
+      inkRead = { sync: g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), w: GW, h: GH, t: performance.now() }; g.flush();
       return true;
     }
     if (gl) {                                                             // WebGL1: a plain read, only on held frames
@@ -2658,8 +2728,8 @@ function mistUnder(r) {
 // white or the deep green, with a little give either way so that nothing flickers between them
 const INK_AT = 0.5;
 const inkWants = (dk, m) => (dk ? m > INK_AT - 0.12 : m > INK_AT + 0.08);
-function inkEl(el) {
-  const r = el.getBoundingClientRect();
+function inkEl(el, box) {                                              // box: judge by a part of it (the scroll's mark)
+  const r = box || el.getBoundingClientRect();
   if (!r.width || r.bottom < 0 || r.top > CH) return;
   const dk = el.classList.contains('dk'), want = inkWants(dk, mistUnder(r));
   if (want !== dk) el.classList.toggle('dk', want);
@@ -2887,7 +2957,7 @@ const MENU = (() => {
   addEventListener('dragstart', (e) => { const t = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!t || !t.closest('input, textarea')) e.preventDefault(); });
   return { hide, whisper };
 })();
-// the scroll: a stroke beside the room or the desk while it is taller than what can be seen
+// the scroll: a short stroke beside the room or the desk while it is taller than what can be seen
 const SCROLL = (() => {
   const bar = document.getElementById('scroll'), thumb = bar.firstElementChild;
   let on = null, idleT = 0, drag = null;
@@ -2897,11 +2967,12 @@ const SCROLL = (() => {
     if (!s || s.scrollHeight <= s.clientHeight + 2) { bar.hidden = true; on = null; return; }
     on = s;
     const r = s.getBoundingClientRect(), top = Math.max(r.top, 8), h = Math.min(r.bottom, innerHeight - 8) - top;
-    const k = s.clientHeight / s.scrollHeight, th = Math.max(26, h * k), y = (h - th) * (s.scrollTop / (s.scrollHeight - s.clientHeight || 1));
+    // a short mark, not the share of the page that shows: it says where the words are, and stays out of their way
+    const k = s.clientHeight / s.scrollHeight, th = Math.min(h, Math.max(30, Math.min(84, h * k * 0.6))), y = (h - th) * (s.scrollTop / (s.scrollHeight - s.clientHeight || 1));
     bar.hidden = false;
     bar.style.transform = `translate(${Math.round(Math.min(r.right + 6, innerWidth - 16))}px, ${Math.round(top)}px)`; bar.style.height = Math.round(h) + 'px';
     thumb.style.top = y.toFixed(1) + 'px'; thumb.style.height = th.toFixed(1) + 'px';
-    if (typeof inkEl === 'function') inkEl(bar);
+    if (typeof inkEl === 'function') inkEl(bar, thumb.getBoundingClientRect());   // by what is behind the mark, not the whole rail
   }
   function stir() { place(); if (bar.hidden) return; bar.classList.add('on'); clearTimeout(idleT); idleT = setTimeout(() => bar.classList.remove('on'), 1100); }
   addEventListener('scroll', (e) => { if (e.target === gdesk || (e.target.classList && e.target.classList.contains('room'))) stir(); }, { capture: true, passive: true });
@@ -3246,15 +3317,17 @@ const ear = document.getElementById('ear');
 /* ---------- the songs ---------- */
 const music = document.getElementById('music'), muList = document.getElementById('mu-list'), muNow = document.getElementById('mu-now');
 const muToggle = document.getElementById('mu-toggle'), muPlay = document.getElementById('mu-play');
-const NUM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
-// the list, and the songs' menu only when there is a song to play
+const NUM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];   // the desk numbers its songs with these
+// the list, and the songs' line only when there is a song to play. Each row knows how far it is from the line (k: the
+// nearest rises first) and from the top (j: the furthest goes first on the wind)
 function songList() {
   music.hidden = !SONGS.length;
-  muList.innerHTML = (CFG.samples ? `<li id="mu-note">sample sounds: the songs themselves are picked in the desk</li>` : '') +
-    SONGS.map((s, i) => `<li><button type="button" data-i="${i}"><span class="t">${esc(s.title)}</span><span class="by">${esc(s.artist || s.by || '')}</span><span class="n">${NUM[i] || i + 1}</span></button></li>`).join('');
+  const rows = SONGS.map((s, i) => `<button type="button" data-i="${i}"><span class="t">${esc(s.title)}</span><span class="by">${esc(s.artist || s.by || '')}</span></button>`);
+  if (CFG.samples) rows.unshift(`<span id="mu-note">sample sounds: the songs themselves are picked in the desk</span>`);
+  muList.innerHTML = rows.map((r, n) => `<li style="--k:${rows.length - 1 - n};--j:${n}">${r}</li>`).join('');
   for (const b of muList.querySelectorAll('button')) b.classList.toggle('on', +b.dataset.i === playing);
 }
-let ac = null, voice = null, track = null, playing = -1, playT0 = 0, lineTimer = 0;
+let ac = null, voice = null, track = null, playing = -1, playT0 = 0, voiceAt = 0, lineTimer = 0, listT = 0;
 const SONG_LEN = 30;
 const SONG_LEVEL = 0.035;                                               // a sample chord, on the garden's audio context
 const SONG_VOLUME = 0.6;                                                // a song of the phonotheca
@@ -3275,8 +3348,49 @@ function trackStop() { if (track) { const a = track; track = null; fadeTo(a, 0, 
 // but keeps its place
 addEventListener('aph:sound', (e) => {
   if (voice) voice.gain.gain.setTargetAtTime(e.detail.muted ? 0 : SONG_LEVEL, voice.ac.currentTime, 0.3);
-  if (track) fadeTo(track, e.detail.muted ? 0 : SONG_VOLUME, 0.5);
+  if (track && !track.paused) fadeTo(track, e.detail.muted ? 0 : SONG_VOLUME, 0.5);
 });
+// a sample: a held chord on the garden's audio context, from where it was (at: seconds already played)
+function voiceStart(s, at) {
+  try { ac = SOUND.context || ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  if (ac.state === 'suspended') ac.resume();
+  const gain = ac.createGain(), lp = ac.createBiquadFilter(), lfo = ac.createOscillator(), lfoG = ac.createGain();
+  lp.type = 'lowpass'; lp.frequency.value = 1100; gain.gain.value = 0; gain.connect(ac.destination); lp.connect(gain);
+  lfo.frequency.value = 0.18; lfoG.gain.value = 0.012; lfo.connect(lfoG); lfoG.connect(gain.gain);
+  const oscs = [lfo];
+  s.notes.forEach((f, k) => { for (const det2 of [-4, 4]) { const o = ac.createOscillator(); o.type = k ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = det2; o.connect(lp); o.start(); oscs.push(o); } });
+  lfo.start();
+  gain.gain.setTargetAtTime(SOUND.muted ? 0 : SONG_LEVEL, ac.currentTime, 0.8);
+  voice = { gain, oscs, ac };
+  playT0 = ac.currentTime - at;
+}
+// the mark at the left of the line: a pause while a song plays, a play otherwise; it changes through a breath of blur
+function muMark(kind) {
+  if (muPlay.dataset.kind === kind) return;
+  muPlay.dataset.kind = kind; muPlay.setAttribute('aria-label', kind);
+  muPlay.classList.add('swap');
+  setTimeout(() => { muPlay.querySelector('svg').innerHTML = `<path d="${ICON.icons[kind]}"/>`; muPlay.classList.remove('swap'); }, 150);
+}
+// the words on the line: *songs*, or the title of the one chosen; a new one comes up out of the air
+function muSay(text) {
+  if (muNow.textContent === text) return;
+  const t = document.createElement('span'); t.className = 'tt'; t.textContent = text;
+  muNow.replaceChildren(t); muFit();
+}
+function playing_(on) {
+  music.classList.toggle('playing', on); music.classList.toggle('paused', !on && playing >= 0); music.classList.toggle('chosen', playing >= 0);
+  muMark(on ? 'pause' : 'play');
+  clearInterval(lineTimer);
+  if (on) lineTimer = setInterval(() => {
+    let p = 0;
+    if (track) p = track.duration ? track.currentTime / track.duration : 0;
+    else if (voice) { p = (ac.currentTime - playT0) / SONG_LEN; if (p >= 1) { play((playing + 1) % SONGS.length); return; } }
+    else return;
+    music.style.setProperty('--p', (p * 100).toFixed(1) + '%');
+  }, 500);
+  veilKick();
+}
+// a song from its start
 function play(i) {
   const s = SONGS[i]; if (!s) return;
   voiceStop(); trackStop();
@@ -3287,50 +3401,51 @@ function play(i) {
     a.addEventListener('error', () => { if (track === a) { track = null; pause(); } });
     track = a;
     a.play().then(() => { if (track === a) fadeTo(a, SOUND.muted ? 0 : SONG_VOLUME, 1.4); }, () => { if (track === a) { track = null; pause(); } });
-  } else {
-    try { ac = SOUND.context || ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-    if (ac.state === 'suspended') ac.resume();
-    const gain = ac.createGain(), lp = ac.createBiquadFilter(), lfo = ac.createOscillator(), lfoG = ac.createGain();
-    lp.type = 'lowpass'; lp.frequency.value = 1100; gain.gain.value = 0; gain.connect(ac.destination); lp.connect(gain);
-    lfo.frequency.value = 0.18; lfoG.gain.value = 0.012; lfo.connect(lfoG); lfoG.connect(gain.gain);
-    const oscs = [lfo];
-    s.notes.forEach((f, k) => { for (const det2 of [-4, 4]) { const o = ac.createOscillator(); o.type = k ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = det2; o.connect(lp); o.start(); oscs.push(o); } });
-    lfo.start();
-    gain.gain.setTargetAtTime(SOUND.muted ? 0 : SONG_LEVEL, ac.currentTime, 0.8);
-    voice = { gain, oscs, ac };
-    playT0 = ac.currentTime;
-  }
+  } else voiceStart(s, 0);
   SOUND.duck(0.15, 1500);
   playing = i;
-  music.classList.add('playing'); music.classList.remove('paused');
-  muNow.textContent = s.title + (s.artist || s.by ? ' — ' + (s.artist || s.by) : ''); music.style.setProperty('--p', '0%'); muFit();
-  muPlay.setAttribute('aria-label', 'pause'); muPlay.querySelector('svg').innerHTML = `<path d="${ICON.icons.pause}"/>`;
+  muSay(s.title + (s.artist || s.by ? ' — ' + (s.artist || s.by) : '')); music.style.setProperty('--p', '0%');
   for (const b of muList.querySelectorAll('button')) b.classList.toggle('on', +b.dataset.i === i);
-  clearInterval(lineTimer);
-  lineTimer = setInterval(() => {
-    let p = 0;
-    if (track) p = track.duration ? track.currentTime / track.duration : 0;
-    else if (voice) { p = (ac.currentTime - playT0) / SONG_LEN; if (p >= 1) { play((playing + 1) % SONGS.length); return; } }
-    else return;
-    music.style.setProperty('--p', (p * 100).toFixed(1) + '%');
-  }, 500);
-  veilKick();
+  playing_(true);
+}
+// paused, a song keeps its place: it fades out and waits, and goes on from there
+function pause() {
+  if (track) { const a = track; fadeTo(a, 0, 0.6, () => { if (track === a && !music.classList.contains('playing')) a.pause(); }); }
+  if (voice) { voiceAt = voice.ac.currentTime - playT0; voiceStop(); }
+  SOUND.duck(1, 3000);
+  playing_(false);
+}
+function resume() {
+  const s = SONGS[playing]; if (!s) { play(0); return; }
+  if (s.src) {
+    if (!track) { play(playing); return; }
+    const a = track;
+    a.play().then(() => { if (track === a) fadeTo(a, SOUND.muted ? 0 : SONG_VOLUME, 0.9); }, () => { if (track === a) { track = null; pause(); } });
+  } else voiceStart(s, voiceAt);
+  SOUND.duck(0.15, 1500);
+  playing_(true);
 }
 // a title longer than its line fades out at its end
 function muFit() { music.classList.remove('long'); requestAnimationFrame(() => music.classList.toggle('long', muNow.scrollWidth > muNow.clientWidth + 1)); }
 addEventListener('resize', () => { if (playing >= 0) muFit(); });
-function pause() {
-  voiceStop(); trackStop(); clearInterval(lineTimer); SOUND.duck(1, 3000);
-  music.classList.remove('playing'); music.classList.add('paused');
-  muPlay.setAttribute('aria-label', 'play'); muPlay.querySelector('svg').innerHTML = `<path d="${ICON.icons.play}"/>`;
-}
-muToggle.addEventListener('click', () => {
-  const open2 = muList.hidden;
-  muList.hidden = !open2; muToggle.setAttribute('aria-expanded', String(open2));
+function listOpen(on) {
+  if (on === music.classList.contains('open')) return;
+  clearTimeout(listT);
+  music.classList.toggle('open', on); music.classList.toggle('shut', !on); muToggle.setAttribute('aria-expanded', String(on));
+  if (!on) listT = setTimeout(() => music.classList.remove('shut'), 1200);
   veilKick();
+}
+muToggle.addEventListener('click', () => listOpen(!music.classList.contains('open')));
+muList.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i;
+  if (i === playing) { if (!music.classList.contains('playing')) resume(); } else play(i);
+  setTimeout(() => listOpen(false), 220);                                  // the choice shows a moment, then the list goes
 });
-muList.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) play(+b.dataset.i); });
-muPlay.addEventListener('click', () => { if (music.classList.contains('playing')) pause(); else play(Math.max(0, Math.min(playing, SONGS.length - 1))); });
+muPlay.addEventListener('click', () => { if (music.classList.contains('playing')) pause(); else if (playing >= 0) resume(); else play(0); });
+// a hand anywhere else, or Escape, lets the list go (Escape only does that, while it is open)
+addEventListener('pointerdown', (e) => { if (music.classList.contains('open') && !music.contains(e.target)) listOpen(false); }, true);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && music.classList.contains('open')) { e.stopImmediatePropagation(); listOpen(false); muToggle.focus({ preventScroll: true }); } }, true);
 
 /* ---------- the content service, read again as the page opens ---------- */
 // The page was built with what the content service had then; as it opens it reads the service again, so a word
@@ -3399,7 +3514,7 @@ async function refresh(fresh) {
     const was = SONGS[playing];
     SONGS = s.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist, src: x.src }));
     playing = was ? SONGS.findIndex((x) => x.id === was.id) : -1;
-    if (was && playing < 0) pause();
+    if (was && playing < 0) { pause(); trackStop(); muSay('songs'); }   // the one playing was taken off
     songList();
   }
   if (n && Array.isArray(n.notes) && !CFG.samples) setNotes(n.notes);
