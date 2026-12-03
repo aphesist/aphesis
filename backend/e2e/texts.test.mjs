@@ -230,7 +230,7 @@ test('the garden: its own words are listed lowercase with the garden\'s defaults
   const { cookie, csrf } = await login();
   const w = { 'X-CSRF-Token': csrf };
   const all = await (await send('/v1/admin/texts', { cookie })).json();
-  const keys = ['garden.about', 'garden.notes', 'garden.notes.line', 'garden.notes.empty', 'garden.work', 'garden.reach',
+  const keys = ['garden.preview.title', 'garden.preview.description', 'garden.about', 'garden.notes', 'garden.notes.line', 'garden.notes.empty', 'garden.work', 'garden.reach',
     'garden.back', 'garden.back.note', 'garden.newer', 'garden.older', 'garden.songs'];
   const ours = all.texts.filter((t) => t.screen === 'garden');
   assert.deepEqual(ours.map((t) => t.key), keys);

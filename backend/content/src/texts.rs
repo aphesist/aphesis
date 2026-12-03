@@ -36,7 +36,8 @@ const fn t(
 /// the screens, in the order the dashboard shows them; `meta` is no screen of its own but the whole page as a link
 /// preview shows it (the site's Pages middleware writes these into the served page's meta tags); `me` is the plain
 /// page at me.aphes.ist, whose proper nouns keep their capitals; `garden` is what the painted garden there says of its
-/// own (its dandelions' names, its rooms' lines, its ways back), set from the garden's desk
+/// own (its link preview, which the garden's Pages worker writes into the served page, its dandelions' names, its
+/// rooms' lines, its ways back), set from the garden's desk
 pub const SCREENS: [&str; 8] = [
     "meta",
     "archive",
@@ -91,6 +92,8 @@ pub const TEXTS: &[Text] = &[
     t("me.languages", "me", "the languages i speak", "Portuguese (native), English (fluent), Spanish (intermediate); learning Japanese and German"),
     t("me.email", "me", "the contact email address", "enzo@aphes.ist"),
     t("me.github", "me", "the github profile, a full https address", "https://github.com/aphesist"),
+    t("garden.preview.title", "garden", "link preview: the title (discord, imessage, whatsapp, slack, x)", "enzo vasconcelos"),
+    t("garden.preview.description", "garden", "link preview: the description under the title", "software engineer in applied ai: agents, automation and retrieval."),
     t("garden.about", "garden", "the first dandelion's name (its room's title is the name)", "about"),
     t("garden.notes", "garden", "the notes dandelion's name, and its room's title", "notes"),
     t("garden.notes.line", "garden", "the notes room: the line under its title", "one to a seed, the newest nearest the head."),
@@ -308,8 +311,14 @@ mod tests {
 
     #[test]
     fn the_garden_keeps_its_defaults() {
-        // the same strings as me/garden/garden.html (and garden.work as section me's content/me.json works.heading)
+        // the same strings as me/garden/garden.html (and garden.work as section me's content/me.json works.heading,
+        // the preview as its title and og_description)
         assert_eq!(SCREENS[7], "garden");
+        assert_eq!(find("garden.preview.title").unwrap().default, "enzo vasconcelos");
+        assert_eq!(
+            find("garden.preview.description").unwrap().default,
+            "software engineer in applied ai: agents, automation and retrieval."
+        );
         assert_eq!(find("garden.work").unwrap().default, "work");
         assert_eq!(find("garden.songs").unwrap().default, "songs");
         assert_eq!(find("garden.back").unwrap().default, "back to the field");
