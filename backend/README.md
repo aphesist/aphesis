@@ -227,8 +227,8 @@ live at once: the sections read the public API when it answers and keep their bu
   picture, map adjustments, position, example, published), `works` (the fields of section/works `content/works.json`,
   position, published, and `line` and `status` for the me page), `awards` (id, title, note, line, position,
   published; no pictures), the garden's `notes` (id, date, text, published), `photos` (id, picture, alt, position,
-  published), `songs` (id, title, artist, src, position, published), `projects` (id, name, tag, line, href, repo,
-  position, published) and `studies` (id, title, note, position, published), `texts` (the site's texts the owner changed: key, value, version), and the gate's
+  published), `songs` (id, title, artist, src, position, published) and `sections` (id, page, kind, heading, body as
+  JSON, position, published), `texts` (the site's texts the owner changed: key, value, version), and the gate's
   `challenges`, `sessions` and `throttle`. Only hashes are kept there: of the
   pending token, the code, the session and the visitor's address.
 - **R2** (`aphesis-content`): density maps under `m/<sha-256 of the bytes, 24 hex>.<png|jpg>` (a key never changes
@@ -253,7 +253,7 @@ ones only, by `position` then `id`, with `cache-control: public, max-age=30` and
 number), each one line. Awards are drafts until published, like any entry, and have no pictures. The nightly export
 writes them to `me/content/awards.json`, and each work's `line` and `status` into `works/content/works.json`.
 
-**The garden** (me.aphes.ist) has five collections of its own, drafts until published like any entry, the public
+**The garden** (me.aphes.ist) has four collections of its own, drafts until published like any entry, the public
 answers carrying published ones only (`cache-control: public, max-age=30`):
 
 - `GET /v1/notes`: `{"notes": [{id, date, text, updated}, ...]}`, newest first (`date`, then `id`, descending). A
@@ -266,19 +266,28 @@ answers carrying published ones only (`cache-control: public, max-age=30`):
   of the phonotheca, `id` the track's id there and `src` the path of its stream in the music bucket (`stream/…` or
   `flac/…`, the index's own characters, never `..`), which the garden plays from `https://music.aphes.ist/<src>`.
   `title` is 1 to 300 characters and `artist` 0 to 200, one line each.
-- `GET /v1/projects`: `{"projects": [{id, name, tag, line, href, repo, position, updated}, ...]}`, by `position`
-  then `id`: the garden's works, apart from aphes.ist's `works` (which carry a picture, a year, a role and more). `name`
-  is 1 to 120 characters, `tag` (where it stands) 0 to 40, `line` 0 to 400, one line each; `href` (the work) and
-  `repo` (its source) are empty or an http(s) address.
-- `GET /v1/studies`: `{"studies": [{id, title, note, position, updated}, ...]}`, by `position` then `id`: its
-  education, `title` 1 to 160 characters and `note` (where, when) 0 to 120.
+- `GET /v1/sections`: `{"sections": [{id, page, kind, heading, body, position, updated}, ...]}`, by `page`, then
+  `position`, then `id`: its pages, each an ordered list of sections the desk edits. `id` is the address (lowercase
+  letters, digits and hyphens, at most 60), `page` one of `nomen`, `opera` and `scribe`, `heading` 0 to 80 characters,
+  one line, and `kind` one of four, which says what `body` holds. The body is a JSON object, stored as text and
+  answered as an object; a save checks it by its kind and writes it again with only that kind's fields (others are
+  dropped, an optional text left out is empty), at most 40000 bytes in all:
+  - `words`: `{look, text}`, `look` `meta`, `lede` or `plain` (the default), `text` 1 to 6000 characters,
+    paragraphs separated by a blank line;
+  - `list`: `{look, items: [{title, note, line, href, source}]}`, `look` `works` or `items` (the default), 0 to 60
+    items, `title` 1 to 160 characters, `note` 0 to 120 and `line` 0 to 800, one line each, `href` (the item) and
+    `source` (its source) empty or an http(s) address;
+  - `rows`: `{rows: [{label, text}]}`, 0 to 40 rows, `label` 1 to 60 characters, one line, `text` 0 to 1500;
+  - `photos`: `{photos: [id, ...]}`, 0 to 30, each the id of one of the `photos` or a print the page carries
+    (`print-1`…): lowercase letters, digits and hyphens, at most 64.
 
-Its awards are the `awards`.
+  They replace the two lists the garden had before, `projects` and `studies` (migration `0006` drops them). Its awards
+  are the `awards`.
 
 The desk chooses the songs from the phonotheca's index, which it reads through `GET /v1/admin/music` (the session
 only): the Worker fetches `MUSIC_INDEX` (`https://music.aphes.ist/index.json`) server to server and streams it back
 untouched, so the music bucket's CORS (set by hand, for aphes.ist alone) need not change and nothing is parsed in the
-Worker. The nightly export writes the five to `me/content/garden.json`.
+Worker. The nightly export writes the four to `me/content/garden.json`, each section's body as an object.
 
 **The site's texts** (`content/src/texts.rs`): the short lines the owner can change without a rebuild: the ledes, the helper lines, the empty states. Every key is listed once in `TEXTS`, with its
 screen and its default, which is the same string the page carries; the page keeps its own copy and shows it whenever

@@ -18,6 +18,8 @@
 //!   position, published.
 //! - **song** (the garden · carmina): id (the track's id in the phonotheca), title, artist, src (the path of its
 //!   stream in the music bucket, `stream/…` or `flac/…`), position, published.
+//! - **section** (the garden's pages: nomen, opera, scribe): id, page, kind (words, list, rows, photos), heading, body
+//!   (a JSON object of the fields its kind has, checked and written again here), position, published.
 
 use serde_json::{json, Map, Value};
 
@@ -656,7 +658,14 @@ pub fn song_out(row: &Value, admin: bool) -> Value {
     o
 }
 
-// ---------------- the garden's lists: its works and its education ----------------
+// ---------------- the garden's pages: each an ordered list of sections ----------------
+
+/// the garden's pages, by the names of their addresses
+pub const PAGES: [&str; 3] = ["nomen", "opera", "scribe"];
+/// what a section is: words, a list, rows (a label and its text) or photos
+pub const SECTION_KINDS: [&str; 4] = ["words", "list", "rows", "photos"];
+/// the whole body, as stored, in bytes
+pub const SECTION_BODY_MAX: usize = 40_000;
 
 /// an address a list entry may link to: none, or an http(s) one
 fn web(v: &Value, field: &str) -> R<String> {
@@ -667,68 +676,125 @@ fn web(v: &Value, field: &str) -> R<String> {
     Ok(h)
 }
 
+/// "a, b or c"
+fn either(of: &[&str]) -> String {
+    match of {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+    }
+}
+
+/// one of a few words; left out, it is `default` when there is one
+fn one_of(v: &Value, field: &str, of: &[&str], default: Option<&str>) -> R<String> {
+    let s = line(v, field, 0, 40)?;
+    match default {
+        Some(d) if s.is_empty() => Ok(d.into()),
+        _ if of.contains(&s.as_str()) => Ok(s),
+        _ => Err(format!("{field} is {}", either(of))),
+    }
+}
+
+/// a list in a body: none when left out, at most `max`
+fn many<'a>(v: &'a Value, field: &str, max: usize) -> R<&'a [Value]> {
+    let list = match &v[field] {
+        Value::Null => &[][..],
+        Value::Array(a) => a.as_slice(),
+        _ => return Err(format!("{field} must be a list")),
+    };
+    if list.len() > max {
+        return Err(format!("at most {max} {field}"));
+    }
+    Ok(list)
+}
+
+/// a section's body, by its kind: only the fields the kind has, checked, and written again in their order (a field
+/// it does not know is dropped, an optional one left out is empty)
+fn section_body(kind: &str, b: &Value) -> R<Value> {
+    let body = match kind {
+        "words" => json!({
+            "look": one_of(b, "look", &["meta", "lede", "plain"], Some("plain"))?,
+            "text": text(b, "text", 1, 6000)?,
+        }),
+        "list" => {
+            let mut items = Vec::new();
+            for x in many(b, "items", 60)? {
+                items.push(json!({
+                    "title": line(x, "title", 1, 160)?,
+                    "note": line(x, "note", 0, 120)?,
+                    "line": line(x, "line", 0, 800)?,
+                    "href": web(x, "href")?,
+                    "source": web(x, "source")?,
+                }));
+            }
+            json!({ "look": one_of(b, "look", &["works", "items"], Some("items"))?, "items": items })
+        }
+        "rows" => {
+            let mut rows = Vec::new();
+            for x in many(b, "rows", 40)? {
+                rows.push(
+                    json!({ "label": line(x, "label", 1, 60)?, "text": text(x, "text", 0, 1500)? }),
+                );
+            }
+            json!({ "rows": rows })
+        }
+        "photos" => {
+            let mut photos = Vec::new();
+            for x in many(b, "photos", 30)? {
+                let id = x
+                    .as_str()
+                    .filter(|id| slug_ok(id, 64))
+                    .ok_or("a photo is named by its id: lowercase letters, digits and hyphens")?;
+                photos.push(json!(id));
+            }
+            json!({ "photos": photos })
+        }
+        _ => return Err(format!("kind is {}", either(&SECTION_KINDS))),
+    };
+    if body.to_string().len() > SECTION_BODY_MAX {
+        return Err("body is too long".into());
+    }
+    Ok(body)
+}
+
 #[derive(Debug, Clone, PartialEq)]
-pub struct Project {
+pub struct Section {
     pub id: String,
-    pub name: String,
-    pub tag: String,
-    pub line: String,
-    pub href: String,
-    pub repo: String,
+    pub page: String,
+    pub kind: String,
+    pub heading: String,
+    pub body: Value,
     pub position: i64,
 }
 
-pub fn project_in(v: &Value) -> R<Project> {
+pub fn section_in(v: &Value) -> R<Section> {
     let id = line(v, "id", 1, 60)?;
     if !slug_ok(&id, 60) {
         return Err("the id is the address: lowercase letters, digits and hyphens".into());
     }
-    Ok(Project {
+    let page = one_of(v, "page", &PAGES, None)?;
+    let kind = one_of(v, "kind", &SECTION_KINDS, None)?;
+    let body = &v["body"];
+    if !(body.is_object() || body.is_null()) {
+        return Err("body must be an object".into());
+    }
+    Ok(Section {
         id,
-        name: line(v, "name", 1, 120)?,
-        tag: line(v, "tag", 0, 40)?,
-        line: line(v, "line", 0, 400)?,
-        href: web(v, "href")?,
-        repo: web(v, "repo")?,
+        page,
+        heading: line(v, "heading", 0, 80)?,
+        body: section_body(&kind, body)?,
+        kind,
         position: int(v, "position")?,
     })
 }
 
-pub fn project_out(row: &Value, admin: bool) -> Value {
+pub fn section_out(row: &Value, admin: bool) -> Value {
+    let body = match parsed(row, "body") {
+        b @ Value::Object(_) => b,
+        _ => json!({}),
+    };
     let mut o = json!({
-        "id": row["id"], "name": row["name"], "tag": row["tag"], "line": row["line"],
-        "href": row["href"], "repo": row["repo"], "position": row["position"], "updated": row["updated"],
-    });
-    if admin {
-        o["published"] = json!(bit(row, "published"));
-    }
-    o
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Study {
-    pub id: String,
-    pub title: String,
-    pub note: String,
-    pub position: i64,
-}
-
-pub fn study_in(v: &Value) -> R<Study> {
-    let id = line(v, "id", 1, 60)?;
-    if !slug_ok(&id, 60) {
-        return Err("the id is the address: lowercase letters, digits and hyphens".into());
-    }
-    Ok(Study {
-        id,
-        title: line(v, "title", 1, 160)?,
-        note: line(v, "note", 0, 120)?,
-        position: int(v, "position")?,
-    })
-}
-
-pub fn study_out(row: &Value, admin: bool) -> Value {
-    let mut o = json!({
-        "id": row["id"], "title": row["title"], "note": row["note"],
+        "id": row["id"], "page": row["page"], "kind": row["kind"], "heading": row["heading"], "body": body,
         "position": row["position"], "updated": row["updated"],
     });
     if admin {
@@ -1010,43 +1076,245 @@ mod tests {
         assert_eq!(song_out(&row, true)["published"], true);
     }
 
-    #[test]
-    fn a_project_is_a_name_and_optional_addresses() {
-        let p = project_in(
-            &json!({ "id": "heild", "name": "heild", "tag": "live", "line": "a line.",
-            "href": "https://heild.example", "repo": "", "position": 2 }),
-        )
-        .unwrap();
-        assert_eq!(
-            (p.name.as_str(), p.repo.as_str(), p.position),
-            ("heild", "", 2)
-        );
-        assert!(
-            project_in(&json!({ "id": "x", "name": "x" })).is_ok(),
-            "only the name is needed"
-        );
-        assert!(project_in(&json!({ "id": "x", "name": "" })).is_err());
-        assert!(project_in(&json!({ "id": "X y", "name": "x" })).is_err());
-        assert!(
-            project_in(&json!({ "id": "x", "name": "x", "href": "javascript:alert(1)" })).is_err()
-        );
-        assert!(project_in(&json!({ "id": "x", "name": "x", "repo": "ftp://x" })).is_err());
-        assert!(project_in(&json!({ "id": "x", "name": "x", "tag": "t".repeat(41) })).is_err());
+    fn section(kind: &str, body: Value) -> Value {
+        json!({ "id": "a-section", "page": "opera", "kind": kind, "heading": "works", "body": body, "position": 2 })
     }
 
     #[test]
-    fn a_study_is_a_title_and_a_note() {
-        let st =
-            study_in(&json!({ "id": "ufsc", "title": "computer science", "note": "ufsc · 2020" }))
-                .unwrap();
+    fn a_section_is_a_page_a_kind_and_its_body() {
+        let s = section_in(&section(
+            "words",
+            json!({ "look": "lede", "text": "one.\n\ntwo." }),
+        ))
+        .unwrap();
         assert_eq!(
-            (st.title.as_str(), st.note.as_str(), st.position),
-            ("computer science", "ufsc · 2020", 0)
+            (
+                s.id.as_str(),
+                s.page.as_str(),
+                s.kind.as_str(),
+                s.heading.as_str(),
+                s.position
+            ),
+            ("a-section", "opera", "words", "works", 2)
         );
-        assert!(study_in(&json!({ "id": "x", "title": "" })).is_err());
+        assert_eq!(s.body, json!({ "look": "lede", "text": "one.\n\ntwo." }));
+        let bad = |k: &str, v: Value| {
+            let mut x = section("words", json!({ "text": "t" }));
+            x[k] = v;
+            section_in(&x).unwrap_err()
+        };
+        assert_eq!(
+            bad("page", json!("index")),
+            "page is nomen, opera or scribe"
+        );
+        assert!(bad("page", json!("")).contains("page is"));
+        assert_eq!(
+            bad("kind", json!("video")),
+            "kind is words, list, rows or photos"
+        );
+        assert!(bad("kind", json!(null)).contains("kind is"));
+        assert!(bad("id", json!("A Section")).contains("id"));
+        assert!(bad("id", json!("x".repeat(61))).contains("too long"));
+        assert!(bad("heading", json!("a\nb")).contains("one line"));
+        assert!(bad("heading", json!("x".repeat(81))).contains("too long"));
+        assert!(bad("position", json!("1")).contains("position"));
+        assert!(bad("body", json!("{\"text\": \"t\"}")).contains("object"));
+        assert!(bad("body", json!([])).contains("object"));
+        // heading and position are optional
+        let min = section_in(
+            &json!({ "id": "x", "page": "nomen", "kind": "words", "body": { "text": "t" } }),
+        )
+        .unwrap();
+        assert_eq!((min.heading.as_str(), min.position), ("", 0));
+        for page in PAGES {
+            let mut x = section("rows", json!({}));
+            x["page"] = json!(page);
+            assert!(section_in(&x).is_ok(), "{page}");
+        }
+    }
+
+    #[test]
+    fn words_are_a_look_and_a_text() {
+        let body = |b: Value| section_in(&section("words", b)).map(|s| s.body);
+        assert_eq!(
+            body(json!({ "text": "  a line.\n\nand another.  ", "size": 9 })).unwrap(),
+            json!({ "look": "plain", "text": "a line.\n\nand another." }),
+            "plain by default, trimmed, an unknown field dropped"
+        );
+        for look in ["meta", "lede", "plain"] {
+            assert_eq!(
+                body(json!({ "look": look, "text": "t" })).unwrap()["look"],
+                look
+            );
+        }
+        assert_eq!(
+            body(json!({ "look": "loud", "text": "t" })).unwrap_err(),
+            "look is meta, lede or plain"
+        );
+        assert_eq!(body(json!({ "text": "" })).unwrap_err(), "text is needed");
+        assert_eq!(body(json!({})).unwrap_err(), "text is needed");
+        assert!(body(json!({ "text": "x".repeat(6000) })).is_ok());
+        assert!(body(json!({ "text": "x".repeat(6001) }))
+            .unwrap_err()
+            .contains("too long"));
         assert!(
-            study_in(&json!({ "id": "x", "title": "a\nb" })).is_err(),
-            "one line"
+            section_in(&json!({ "id": "x", "page": "nomen", "kind": "words" })).is_err(),
+            "words say something"
         );
+    }
+
+    #[test]
+    fn a_list_is_items_with_their_addresses() {
+        let body = |b: Value| section_in(&section("list", b)).map(|s| s.body);
+        let b = body(json!({ "look": "works", "extra": true, "items": [
+            { "title": "heild", "note": "live", "line": "a company's tools.", "href": "https://heild.example", "source": "http://git.example/heild", "year": 2026 },
+            { "title": "aphes.ist" },
+        ] }))
+        .unwrap();
+        assert_eq!(
+            b,
+            json!({ "look": "works", "items": [
+                { "title": "heild", "note": "live", "line": "a company's tools.", "href": "https://heild.example", "source": "http://git.example/heild" },
+                { "title": "aphes.ist", "note": "", "line": "", "href": "", "source": "" },
+            ] })
+        );
+        assert_eq!(
+            body(json!({})).unwrap(),
+            json!({ "look": "items", "items": [] })
+        );
+        let item = |x: Value| body(json!({ "items": [x] }));
+        assert!(item(json!({ "title": "x", "href": "javascript:alert(1)" }))
+            .unwrap_err()
+            .contains("href"));
+        assert!(item(json!({ "title": "x", "source": "ftp://x" }))
+            .unwrap_err()
+            .contains("source"));
+        assert_eq!(item(json!({ "title": "" })).unwrap_err(), "title is needed");
+        assert!(item(json!({ "title": "x".repeat(161) }))
+            .unwrap_err()
+            .contains("too long"));
+        assert!(item(json!({ "title": "x", "note": "x".repeat(121) }))
+            .unwrap_err()
+            .contains("too long"));
+        assert!(item(json!({ "title": "x", "line": "x".repeat(801) }))
+            .unwrap_err()
+            .contains("too long"));
+        assert!(item(json!({ "title": "x", "line": "a\nb" }))
+            .unwrap_err()
+            .contains("one line"));
+        assert!(
+            item(json!({ "title": "x", "href": format!("https://{}", "x".repeat(500)) })).is_err()
+        );
+        assert!(item(json!("a title alone")).unwrap_err().contains("title"));
+        assert_eq!(
+            body(json!({ "look": "grid" })).unwrap_err(),
+            "look is works or items"
+        );
+        assert_eq!(
+            body(json!({ "items": {} })).unwrap_err(),
+            "items must be a list"
+        );
+        let sixty: Vec<Value> = (0..60)
+            .map(|i| json!({ "title": format!("w{i}") }))
+            .collect();
+        assert!(body(json!({ "items": sixty })).is_ok());
+        let more: Vec<Value> = (0..61)
+            .map(|i| json!({ "title": format!("w{i}") }))
+            .collect();
+        assert_eq!(
+            body(json!({ "items": more })).unwrap_err(),
+            "at most 60 items"
+        );
+        // within every bound, the whole body is still bounded
+        let long: Vec<Value> = (0..60)
+            .map(|_| json!({ "title": "t", "line": "x".repeat(800) }))
+            .collect();
+        assert_eq!(
+            body(json!({ "items": long })).unwrap_err(),
+            "body is too long"
+        );
+    }
+
+    #[test]
+    fn rows_are_labels_and_their_texts() {
+        let body = |b: Value| section_in(&section("rows", b)).map(|s| s.body);
+        assert_eq!(
+            body(json!({ "rows": [{ "label": "code", "text": "rust, typescript", "icon": "x" }, { "label": "languages" }] })).unwrap(),
+            json!({ "rows": [{ "label": "code", "text": "rust, typescript" }, { "label": "languages", "text": "" }] })
+        );
+        assert_eq!(
+            body(json!({ "rows": [{ "label": "" }] })).unwrap_err(),
+            "label is needed"
+        );
+        assert!(body(json!({ "rows": [{ "label": "x".repeat(61) }] }))
+            .unwrap_err()
+            .contains("too long"));
+        assert!(body(json!({ "rows": [{ "label": "a\nb" }] }))
+            .unwrap_err()
+            .contains("one line"));
+        assert!(
+            body(json!({ "rows": [{ "label": "l", "text": "x".repeat(1501) }] }))
+                .unwrap_err()
+                .contains("too long")
+        );
+        let many: Vec<Value> = (0..41)
+            .map(|i| json!({ "label": format!("r{i}") }))
+            .collect();
+        assert_eq!(
+            body(json!({ "rows": many })).unwrap_err(),
+            "at most 40 rows"
+        );
+    }
+
+    #[test]
+    fn photos_are_named_by_their_ids() {
+        let body = |b: Value| section_in(&section("photos", b)).map(|s| s.body);
+        assert_eq!(
+            body(json!({ "photos": ["field", "print-1"], "look": "grid" })).unwrap(),
+            json!({ "photos": ["field", "print-1"] })
+        );
+        for bad in [
+            json!("Field"),
+            json!("a b"),
+            json!("-x"),
+            json!(""),
+            json!("x".repeat(65)),
+            json!(3),
+            json!({ "id": "x" }),
+        ] {
+            assert!(
+                body(json!({ "photos": [bad.clone()] }))
+                    .unwrap_err()
+                    .contains("photo"),
+                "{bad}"
+            );
+        }
+        assert!(body(json!({ "photos": ["x".repeat(64)] })).is_ok());
+        let many: Vec<Value> = (0..31).map(|i| json!(format!("p{i}"))).collect();
+        assert_eq!(
+            body(json!({ "photos": many })).unwrap_err(),
+            "at most 30 photos"
+        );
+    }
+
+    #[test]
+    fn a_section_is_answered_with_its_body_as_an_object() {
+        let s = section_in(&section(
+            "rows",
+            json!({ "rows": [{ "label": "l", "text": "t" }] }),
+        ))
+        .unwrap();
+        let row = json!({ "id": s.id, "page": s.page, "kind": s.kind, "heading": s.heading, "body": s.body.to_string(),
+                          "position": s.position, "published": 1, "created": 1, "updated": 7 });
+        let o = section_out(&row, false);
+        assert_eq!(
+            o,
+            json!({ "id": "a-section", "page": "opera", "kind": "rows", "heading": "works",
+                    "body": { "rows": [{ "label": "l", "text": "t" }] }, "position": 2, "updated": 7 })
+        );
+        assert_eq!(section_out(&row, true)["published"], true);
+        let mut broken = row.clone();
+        broken["body"] = json!("not json");
+        assert_eq!(section_out(&broken, false)["body"], json!({}));
     }
 }

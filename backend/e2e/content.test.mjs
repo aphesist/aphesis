@@ -578,7 +578,7 @@ test('a read-only origin (the me page) reads the public GETs, and nothing of the
   assert.equal(r.headers.get('access-control-allow-credentials'), 'true');
 });
 
-test('the garden: its gate mails in its own colours, and its desk keeps notes, photos and songs', async () => {
+test('the garden: its gate mails in its own colours, and its desk keeps notes, photos, songs and its pages\' sections', async () => {
   /* the same gate from the garden's origin: the same three words, the mist and the dandelion instead of the φ */
   const { j, csrf, mail } = await login('10.8.0.1', GARDEN);
   assert.equal(mail.subject, 'clavis');
@@ -654,23 +654,72 @@ test('the garden: its gate mails in its own colours, and its desk keeps notes, p
   for (const bad of ['https://evil.example/a.m4a', 'stream/../index.json', 'maps/a.jpg']) {
     assert.equal((await W('/v1/admin/songs/bad', 'PUT', { id: 'bad', title: 't', src: bad })).status, 400, bad);
   }
-  /* its works and its education: lists of its own, in their order, drafts until published */
-  for (const [id, name, position, href] of [['heild', 'heild', 2, 'https://heild.example'], ['aphesis', 'aphes.ist', 1, 'https://aphes.ist/']]) {
-    r = await W(`/v1/admin/projects/${id}`, 'PUT', { id, name, tag: 'live', line: `${name}, in a line.`, href, repo: '', position });
+  /* its pages: each an ordered list of sections (words, a list, rows, photos), drafts until published */
+  const sections = [
+    { id: 'nomen-lede', page: 'nomen', kind: 'words', heading: '', body: { look: 'lede', text: 'a line.\n\nand a second paragraph.', size: 9 }, position: 1 },
+    { id: 'opera-works', page: 'opera', kind: 'list', heading: 'works', position: 1, body: { look: 'works', items: [
+      { title: 'heild', note: 'live', line: 'a company\'s tools in one place.', href: 'https://heild.example', source: '', year: 2026 }, { title: 'aphes.ist' }] } },
+    { id: 'nomen-tools', page: 'nomen', kind: 'rows', heading: 'tools', body: { rows: [{ label: 'code', text: 'rust, typescript' }] }, position: 2 },
+    { id: 'scribe-prints', page: 'scribe', kind: 'photos', heading: 'prints', body: { photos: ['field', 'print-1'] }, position: 1 },
+  ];
+  const saved = {};
+  for (const x of sections) {
+    r = await W(`/v1/admin/sections/${x.id}`, 'PUT', x);
     assert.equal(r.status, 201, await r.clone().text());
+    saved[x.id] = (await r.json()).section;
   }
-  assert.deepEqual((await (await send('/v1/projects', { origin: GARDEN })).json()).projects, [], 'drafts are not public');
-  for (const id of ['heild', 'aphesis']) assert.equal((await W(`/v1/admin/projects/${id}/publish`, 'POST')).status, 200);
-  const projects = (await (await send('/v1/projects', { origin: GARDEN })).json()).projects;
-  assert.deepEqual(projects.map((x) => [x.id, x.name, x.href]), [['aphesis', 'aphes.ist', 'https://aphes.ist/'], ['heild', 'heild', 'https://heild.example']]);
-  assert.deepEqual(Object.keys(projects[0]).sort(), ['href', 'id', 'line', 'name', 'position', 'repo', 'tag', 'updated']);
-  assert.equal((await W('/v1/admin/projects/bad', 'PUT', { id: 'bad', name: 'x', href: 'javascript:alert(1)' })).status, 400);
-  r = await W('/v1/admin/studies/ufsc', 'PUT', { id: 'ufsc', title: 'computer science', note: 'ufsc · 2020', position: 1 });
+  /* the body comes back as an object, with only its kind's fields, an optional one left out empty */
+  assert.deepEqual(saved['nomen-lede'].body, { look: 'lede', text: 'a line.\n\nand a second paragraph.' });
+  assert.deepEqual(saved['opera-works'].body.items, [
+    { title: 'heild', note: 'live', line: 'a company\'s tools in one place.', href: 'https://heild.example', source: '' },
+    { title: 'aphes.ist', note: '', line: '', href: '', source: '' }]);
+  assert.deepEqual(saved['scribe-prints'].body, { photos: ['field', 'print-1'] });
+  assert.equal(saved['nomen-tools'].published, false);
+  assert.deepEqual((await (await send('/v1/sections', { origin: GARDEN })).json()).sections, [], 'drafts are not public');
+  for (const id of ['nomen-lede', 'opera-works', 'nomen-tools']) assert.equal((await W(`/v1/admin/sections/${id}/publish`, 'POST')).status, 200);
+  /* by page, then position: a later section of the first page comes before the first of the next */
+  r = await send('/v1/sections', { origin: GARDEN });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('cache-control'), 'public, max-age=30');
+  let pages = (await r.json()).sections;
+  assert.deepEqual(pages.map((x) => [x.page, x.position, x.id]), [['nomen', 1, 'nomen-lede'], ['nomen', 2, 'nomen-tools'], ['opera', 1, 'opera-works']]);
+  assert.deepEqual(Object.keys(pages[0]).sort(), ['body', 'heading', 'id', 'kind', 'page', 'position', 'updated']);
+  assert.deepEqual(pages[1].body, { rows: [{ label: 'code', text: 'rust, typescript' }] });
+  assert.equal(pages[2].body.look, 'works');
+  assert.equal((await send('/v1/sections/scribe-prints')).status, 404, 'a draft is not public, alone either');
+  const all = (await (await send('/v1/admin/sections', { j, origin: GARDEN })).json()).sections;
+  assert.deepEqual(all.map((x) => [x.id, x.published]), [['nomen-lede', true], ['nomen-tools', true], ['opera-works', true], ['scribe-prints', false]]);
+  assert.deepEqual(Object.keys(all[0]).sort(), ['body', 'heading', 'id', 'kind', 'page', 'position', 'published', 'updated']);
+  /* a page, a kind and a body the garden has, or nothing is saved */
+  const words = { id: 'bad', page: 'nomen', kind: 'words', body: { text: 'x' } };
+  for (const [body, why] of [[{ ...words, page: 'index' }, 'a page of the garden'],
+    [{ ...words, kind: 'video' }, 'a kind of section'],
+    [{ ...words, body: { text: '' } }, 'words say something'],
+    [{ ...words, body: '{"text":"x"}' }, 'the body is an object'],
+    [{ ...words, heading: 'a\nb' }, 'a heading is one line'],
+    [{ ...words, kind: 'list', body: { items: [{ title: 'x', href: 'javascript:alert(1)' }] } }, 'an item goes to the web'],
+    [{ ...words, kind: 'list', body: { items: [{ title: '' }] } }, 'an item has a title'],
+    [{ ...words, kind: 'rows', body: { rows: [{ label: 'x'.repeat(61) }] } }, 'a label is short'],
+    [{ ...words, kind: 'photos', body: { photos: ['A Print'] } }, 'a photo by its id']]) {
+    r = await W('/v1/admin/sections/bad', 'PUT', body);
+    assert.equal(r.status, 400, why);
+  }
+  r = await W('/v1/admin/sections/bad', 'PUT', { ...words, page: 'index' });
+  assert.deepEqual(await r.json(), { error: 'page is nomen, opera or scribe' });
+  assert.equal((await send('/v1/admin/sections/bad', { j, origin: GARDEN })).status, 404, 'nothing was saved');
+  /* edited in place, taken back, removed */
+  r = await W('/v1/admin/sections/nomen-tools', 'PUT', { ...sections[2], body: { rows: [{ label: 'code', text: 'rust' }, { label: 'ai' }] } });
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).section.body.rows, [{ label: 'code', text: 'rust' }, { label: 'ai', text: '' }]);
+  assert.equal((await W('/v1/admin/sections/nomen-tools/unpublish', 'POST')).status, 200);
+  assert.deepEqual((await (await send('/v1/sections')).json()).sections.map((x) => x.id), ['nomen-lede', 'opera-works'], 'taken back');
+  r = await W('/v1/admin/sections/gone', 'PUT', { id: 'gone', page: 'scribe', kind: 'rows' });
   assert.equal(r.status, 201, await r.clone().text());
-  assert.equal((await W('/v1/admin/studies/ufsc/publish', 'POST')).status, 200);
-  assert.deepEqual((await (await send('/v1/studies', { origin: GARDEN })).json()).studies.map((x) => [x.title, x.note]), [['computer science', 'ufsc · 2020']]);
-  assert.equal((await W('/v1/admin/studies/ufsc/unpublish', 'POST')).status, 200);
-  assert.deepEqual((await (await send('/v1/studies')).json()).studies, [], 'taken back');
+  assert.deepEqual((await r.json()).section.body, { rows: [] });
+  assert.equal((await W('/v1/admin/sections/gone', 'DELETE')).status, 200);
+  assert.equal((await W('/v1/admin/sections/gone', 'DELETE')).status, 404);
+  /* the desk's writes need the token */
+  assert.equal((await send('/v1/admin/sections/nomen-lede/publish', { method: 'POST', j, origin: GARDEN })).status, 403);
 
   /* a foreign origin still reaches nothing */
   assert.equal((await send('/v1/admin/notes/2026-12-03', { method: 'DELETE', j, origin: 'https://evil.example', headers: { 'X-CSRF-Token': csrf } })).status, 403);
@@ -772,8 +821,11 @@ test('the nightly export: every entry as the section files, committed as the own
   assert.deepEqual(garden.notes.map((x) => x.id), ['2026-12-03-2', '2026-12-03']);
   assert.match(garden.photos[0].file, /\/media\/m\/[0-9a-f]{24}\.png$/);
   assert.equal(garden.songs[0].src, MUSIC.tracks[0].stream);
-  assert.deepEqual(garden.projects.map((x) => x.id), ['aphesis', 'heild']);
-  assert.deepEqual(garden.studies.map((x) => [x.id, x.published]), [['ufsc', false]]);
+  assert.deepEqual(garden.sections.map((x) => [x.page, x.id, x.published ?? true]),
+    [['nomen', 'nomen-lede', true], ['nomen', 'nomen-tools', false], ['opera', 'opera-works', true], ['scribe', 'scribe-prints', false]]);
+  assert.deepEqual(garden.sections[2].body.items.map((x) => x.href), ['https://heild.example', '']);
+  assert.equal(garden.sections[0].body.text, 'a line.\n\nand a second paragraph.');
+  assert.ok(!('projects' in garden) && !('studies' in garden));
   assert.ok(gh.calls.every((x) => x.ua === 'aphes.ist-content'));
   /* nothing changed: no new commit */
   r = await W('/v1/admin/export', 'POST');
