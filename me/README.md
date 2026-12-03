@@ -64,7 +64,9 @@ The garden paints a new picture only while a move runs. Between moves it holds t
 - **Hover.** Pointing at a dandelion or its name parts the grass in front of it a little (a third of the way it goes
   when it opens), and the head lets go of a few seeds of light, each brightening as it rises and fading as it drifts
   off; when the pointer leaves, no new seed sets off but those in the air finish their flight. The name's underline
-  draws in from its first letter and goes on to the last as it leaves.
+  draws in from its first letter and goes on to the last as it leaves. On a touch screen, as on aphes.ist, the first
+  tap on a dandelion or its name is the hover (the grass parts, the seeds go, the mote waits beside the name) and a
+  second tap on the same one opens it; a tap anywhere else lets it go. A key opens at once.
 - **Opening (3.75 s).** One move with no cut: the camera drops into the grass, banks and pushes through, the focus is
   pulled onto the head, a gust takes about a third of its seeds, and everything slows into a held frame.
 - **Room.** The head on one third, its seeds in the air, the words coming out of the air on the other side, a
@@ -81,7 +83,17 @@ The garden paints a new picture only while a move runs. Between moves it holds t
 
 Back is the button, Escape or a click on the field, or the browser's back. `?motion=reduce` cuts instead of moving,
 `?fps=` changes the held frame rate (12 by default), `?still` turns off the idle and `?gl1` forces the canvas.
-Phones get their own arrangement of the same meadow, the four one behind another.
+Phones get their own arrangement of the same meadow: the camera a little higher, looking down a little and turned
+toward the sun so that its glow is in the frame, and the four on a path into it, two on each side, the nearer lower,
+every head over the grass in front of it and every name over its own head.
+
+On a phone the browser's bars are kept as quiet as a page can make them. The first tap asks for the whole screen where
+the browser lets a page have it (Android, an iPad), once: left, it is not asked for again. An iPhone lets no page have
+it, in any browser (they are all Safari underneath); there the painting is part of the page rather than fixed to the
+screen, and as tall as the screen gets, so that it goes on under Safari's floating bar (Safari 26 draws nothing fixed
+under its bars, and fills them instead with the colour of a fixed layer at the edge: black, for a canvas). The strip
+at the top takes the page's colour, so the page takes the colour of the painting's top edge, read off a frame now and
+then, and gives it to theme-color too, for the browsers that paint with that.
 
 ## The marks
 
@@ -119,7 +131,10 @@ Phones get their own arrangement of the same meadow, the four one behind another
   service refused is said there.
 - **The ink.** No shadow and no darkened patch behind the words. The page reads the picture under them: the ink is
   white over the meadow and the deep green of the grass only over the mist; under the words the painting goes softly
-  out of focus (the veil).
+  out of focus (the veil). The φ is the exception: white always, kept read by the veil alone.
+- **The songs** sit at the foot, on the right: *songs* and the seed open the list. Once a song is chosen its title
+  alone is there, with the button that pauses it (or plays it again), underlined as far as it has played; a title too
+  long for its line fades out at its end rather than being cut short. Titles are lowercase, as everything on the site.
 
 ## Sound
 

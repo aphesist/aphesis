@@ -10,7 +10,7 @@
 <meta property="og:description" content="__OGDESC__">
 <meta property="og:url" content="https://me.aphes.ist/">
 <meta property="og:type" content="profile">
-<meta name="theme-color" content="#3c5a34">
+<meta name="theme-color" content="#c4c9c0">
 <link rel="canonical" href="https://me.aphes.ist/">
 <link rel="icon" href="__FAVICON__" type="image/svg+xml">
 <style>
@@ -23,9 +23,14 @@
   --step: steps(6, end);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #9db295; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #c4c9c0; }   /* the mist at the top of the painting (EDGE, in the script) */
 body { font-family: "Special Elite", ui-monospace, monospace; color: var(--white); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
-canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+/* the painting is part of the page, not fixed to the screen: Safari on a phone (from 26) draws nothing fixed under its
+   floating bars and fills them instead with the colour of the fixed layer that touches the edge (black, for a canvas);
+   as part of the page, the meadow goes on under them, and on a phone it is as tall as the screen gets (all the browsers
+   of an iPhone are Safari underneath, so the test is for that) */
+canvas#view { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+@supports (-webkit-touch-callout: none) { canvas#view, #fog { height: 100lvh; } }
 a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 a:hover { background-size: 100% 2px; }
 a { transition: background-size .45s cubic-bezier(.4, 0, .2, 1); }
@@ -193,12 +198,18 @@ body.leaves .leaf { opacity: 1; pointer-events: auto; transition: opacity 1.2s e
 }
 body.away #back { opacity: 1; pointer-events: auto; }
 
-/* the songs: a small player at the foot of the page */
+/* the songs: a small player at the foot of the page. *songs* and the seed open the list; once a song is chosen its title
+   alone is there, with the button that pauses it, underlined as far as it has played; a title too long for its line
+   fades out at its end rather than being cut short */
 #music { position: fixed; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 4; font-size: 13px; text-align: right; max-width: 80vw; }
 #mu-bar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 #mu-toggle { display: flex; align-items: center; gap: 9px; padding: 6px 4px; white-space: nowrap; }
-#mu-toggle .gl { font: italic 300 17px/1 "Aphesis Script", serif; }
-#mu-now { max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }
+#mu-now { max-width: min(34ch, calc(100vw - 130px)); overflow: hidden; }
+#music.playing #mu-toggle svg, #music.paused #mu-toggle svg { display: none; }
+#music.playing #mu-now, #music.paused #mu-now { padding-bottom: 4px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / var(--p, 0%) 1px no-repeat; transition: background-size .5s var(--step); }
+#music.long #mu-now { -webkit-mask-image: linear-gradient(to left, transparent, #000 3em); mask-image: linear-gradient(to left, transparent, #000 3em); }
+#mu-now, #mu-list .t, #mu-list .by { text-transform: lowercase; }      /* everything on the site is lowercase, songs too */
 #mu-play { padding: 6px; display: none; }
 #music.playing #mu-play, #music.paused #mu-play { display: block; }
 #mu-list { list-style: none; margin: 0 0 6px; padding: 0; }
@@ -208,7 +219,6 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #mu-list .by { font-size: 11px; letter-spacing: .03em; }
 #mu-list .on .t { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 #mu-note { font-size: 11px; margin: 0 4px 8px; }
-#mu-line { display: block; height: 1px; margin: 0 4px 0 auto; width: 0; background: currentColor; transition: width .5s var(--step); }
 
 /* the ear: the sound of the garden, on or off */
 #ear { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; padding: 8px; }
@@ -221,7 +231,7 @@ body.away #back { opacity: 1; pointer-events: auto; }
 /* ---------- the opening: the garden comes out of the mist and into focus (INTRO, in the script) ---------- */
 /* the mist, painted before anything else so that nothing appears before it; the painting takes it over once it is
    misted itself (and it goes by itself if the script never comes) */
-#fog { position: fixed; inset: 0; z-index: 17; pointer-events: none;
+#fog { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 17; pointer-events: none;
   background: radial-gradient(125% 100% at 50% 50%, #e7eae3 0%, #e3e6df 42%, #c9cdc4 100%); animation: fog-late 1.4s ease 10s forwards; }
 @keyframes fog-late { to { opacity: 0; visibility: hidden; } }
 /* while it opens nothing else is there; then the dandelions' names come one by one, and last the rest */
@@ -370,7 +380,6 @@ html.seed, html.seed *, html.seed ::-webkit-calendar-picker-indicator { cursor: 
   .room h2 { font-size: calc(var(--fs) * 2.6); }
   .room .when { font-size: calc(var(--fs) * 2.4); }
   #room-notes { --fs: 14px; top: calc(9vh + env(safe-area-inset-top, 0px)); bottom: auto; max-height: 24vh; }
-  #mu-now { max-width: 18ch; }
   #back span { display: none; }
   .prints { --c: var(--c2); --k: 1.1; padding: 1em 1em .7em; }
   .prints figure { --i: var(--i2); }
@@ -392,7 +401,7 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
 <body>
 <div id="fog" aria-hidden="true"></div>
 <canvas id="view" aria-hidden="true"></canvas>
-<a id="phi" class="ink" href="https://aphes.ist/" aria-label="aphes.ist">φ</a>
+<a id="phi" href="https://aphes.ist/" aria-label="aphes.ist">φ</a>
 <nav id="doors" aria-label="the garden"></nav>
 <nav id="leaves" aria-label="notes"></nav>
 <main id="rooms"></main>
@@ -402,9 +411,8 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
   <ol id="mu-list" hidden></ol>
   <div id="mu-bar">
     <button id="mu-play" type="button" aria-label="pause"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="pause"></svg></button>
-    <button id="mu-toggle" type="button" aria-expanded="false" aria-controls="mu-list"><span id="mu-now">songs i keep</span><span class="gl">carmina</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="seed"></svg></button>
+    <button id="mu-toggle" type="button" aria-expanded="false" aria-controls="mu-list"><span id="mu-now">songs</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="seed"></svg></button>
   </div>
-  <span id="mu-line" aria-hidden="true"></span>
 </div>
 <div id="cue" class="idle" aria-hidden="true"><div class="m"><i class="halo"></i><i class="core"></i><i class="sp"></i><i class="sp"></i></div></div>
 <div id="menu" role="menu" aria-label="the garden" hidden></div><div id="whisper" aria-hidden="true" hidden></div><div id="scroll" aria-hidden="true" hidden><i></i></div>
@@ -603,9 +611,12 @@ const LAYOUTS = {
     home: { x: 0.02, y: 0.34, z: 0, yaw: 0.02, pitch: 0.035, roll: -0.03, zf: 1.6 },
     dands: { nomen: [-0.27, 1.2, 0.27, 0.026, 1], notes: [0.42, 1.7, 0.28, 0.025, 1], opera: [1.5, 2.6, 0.29, 0.025, -1], scribe: [-1.5, 2.3, 0.28, 0.025, 1] },
   },
+  // on a phone the camera stands a little higher and looks down a little, turned toward the sun so that its glow is in
+  // the frame, and the four make a path into it, two on each side, the nearer lower: every head over the grass in
+  // front of it, every name over its own head and none over another's
   narrow: {
-    home: { x: 0.02, y: 0.4, z: -0.2, yaw: 0, pitch: 0.0, roll: -0.026, zf: 1.4 },
-    dands: { nomen: [-0.14, 0.55, 0.27, 0.026, 1], notes: [0.18, 1.0, 0.28, 0.025, 1], scribe: [-0.38, 1.6, 0.28, 0.025, 1], opera: [0.24, 2.5, 0.29, 0.025, -1] },
+    home: { x: 0.02, y: 0.55, z: -0.2, yaw: -0.26, pitch: -0.16, roll: -0.026, zf: 1.15 },
+    dands: { nomen: [-0.295, 0.389, 0.27, 0.026, 1], notes: [-0.052, 0.867, 0.28, 0.025, 1], scribe: [-0.521, 1.105, 0.28, 0.025, 1], opera: [-0.301, 1.525, 0.29, 0.025, -1] },
   },
 };
 // g: the gust on it (0..1); pl, part: how far the grass has given way to it (linear, eased); pt: where pl is going
@@ -669,7 +680,7 @@ const det = document.createElement('canvas'), dctx = det.getContext('2d');      
 const tmp = document.createElement('canvas'), tctx = tmp.getContext('2d');
 const probe = document.createElement('canvas'), pctx = probe.getContext('2d', { willReadFrequently: true });   // only without WebGL
 let GW = 8, GH = 8;                                                      // the small light buffer, a tenth of the paint
-let W = 0, H = 0, F = 0, PR = 1, narrow = false, QL = 1, sizedQL = 0;
+let W = 0, H = 0, F = 0, PR = 1, narrow = false, QL = 1, sizedQL = 0, CW = 1, CH = 1;   // CW, CH: the painting's size on the page
 try { QL = clamp(+localStorage.getItem('garden.q') || 1, 0.5, 1); } catch { /* storage may be closed */ }
 
 /* ---------- camera ---------- */
@@ -1930,6 +1941,24 @@ function print(frame) {
   }
   gl.uniform3f(U.uShade, SHADE.x, SHADE.y, SHADE.k);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  edgeRead();
+}
+// the colour of the painting's top edge, given to the page and to theme-color: a phone's browser paints the strip above
+// the page with it (Safari from 26 with the page's colour, most others with theme-color), so that the strip goes on
+// from the painting rather than standing apart from it. Read off a frame just printed, once in a while.
+const EDGE = { at: 0, c: '', px: null, meta: document.querySelector('meta[name="theme-color"]') };
+function edgeRead() {
+  const now = performance.now(); if (now - EDGE.at < 700) return;
+  EDGE.at = now;
+  const w = view.width, n = w * 2;
+  if (!EDGE.px || EDGE.px.length !== n * 4) EDGE.px = new Uint8Array(n * 4);
+  gl.readPixels(0, view.height - 2, w, 2, gl.RGBA, gl.UNSIGNED_BYTE, EDGE.px);
+  const sum = [0, 0, 0];
+  for (let i = 0; i < n * 4; i += 4) { sum[0] += EDGE.px[i]; sum[1] += EDGE.px[i + 1]; sum[2] += EDGE.px[i + 2]; }
+  const c = '#' + sum.map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('');
+  if (c === EDGE.c) return;
+  EDGE.c = c; document.documentElement.style.backgroundColor = document.body.style.backgroundColor = c;
+  if (EDGE.meta) EDGE.meta.content = c;
 }
 
 /* ---------- states and the moves between them ---------- */
@@ -2262,7 +2291,7 @@ for (const d of DANDS) {
   const room = ROOMS[d.id];
   const b = document.createElement('button');
   b.className = 'door'; b.type = 'button'; b.innerHTML = `<span class="nm">${esc(room.name)}</span>`;
-  b.addEventListener('click', () => open(d));
+  b.addEventListener('click', (e) => { if (firstTap(d, e)) setHover(d); else open(d); });
   b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') setHover(d); });
   b.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && hovD === d) setHover(null); });
   b.addEventListener('focus', () => setHover(d));
@@ -2378,12 +2407,33 @@ view.addEventListener('click', (e) => {
   if (active === DESK || mode === 'intro') return;                       // a click while it opens only hurries it
   if (active === NOTED && mode === 'room' && !leaf) { const L = hitLeaf(e.clientX * PR, e.clientY * PR); if (L) { openLeaf(L); return; } }
   if (mode === 'room' || mode === 'opening') { shut(); return; }
-  const d = hit(e.clientX * PR, e.clientY * PR); if (d) open(d);
+  const d = hit(e.clientX * PR, e.clientY * PR);
+  if (firstTap(d, e)) setHover(d); else if (d) open(d);                  // a tap beside every head lets go of the one held
 });
 // pointing at a dandelion (its head or its name): the grass in front of it leans aside a little (only a little: a
 // breath through the grass, not a path cut in it; the camera's move parts it the rest of the way), a few seeds let go,
 // the reading mark waits beside its name
 const HOVER_PART = 0.34;
+// a touch has no hover, so on a touch screen the first tap on a dandelion (its head or its name) is the hover, and the
+// second, on the same one, goes in, as on aphes.ist; a tap anywhere else lets it go. A key goes in at once. armed: the
+// dandelion pointed at when the press began (a tap on a name focuses it, and the focus points at it before the click)
+let tapping = false, armed = null;
+addEventListener('pointerdown', (e) => {
+  tapping = e.pointerType === 'touch'; armed = hovD;
+  if (tapping && hovD && e.target !== view && !(e.target.closest && e.target.closest('.door'))) setHover(null);
+}, true);
+const firstTap = (d, e) => tapping && e.detail !== 0 && armed !== d;
+// the first tap also asks for the whole screen, where the browser lets a page have it (on Android, on an iPad): the
+// bars go. Once only: left by the visitor (a swipe, back), it is not asked for again. An iPhone lets no page have it (all
+// its browsers are Safari underneath); there the painting goes on under the bars instead
+addEventListener('pointerup', function whole(e) {
+  if (e.pointerType !== 'touch') return;
+  removeEventListener('pointerup', whole, true);
+  const el = document.documentElement, ask = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!ask || !(document.fullscreenEnabled || document.webkitFullscreenEnabled) || document.fullscreenElement || document.webkitFullscreenElement) return;
+  if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) return;
+  try { const p = ask.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch { /* refused */ }
+}, true);
 // the seeds that let go: from which dandelion, from when and until when (on the shader's clock); and the ones of the
 // dandelion pointed at before, which finish their flight while the next one begins
 const MOTES = { d: null, on: 0, off: -1e3, was: { d: null, on: 0, off: -1e3 } };
@@ -2513,7 +2563,7 @@ function veilFrame() {
   if (gate.classList.contains('on')) for (const el of gate.querySelectorAll('form:not([hidden]), #gdesk:not([hidden]) > *')) put(el, 'gate', 14, 1);
   for (const [el, on] of menuVeiled()) put(el, 'menu', 12, on);
   // draw it: each piece a few nested soft shapes, added up
-  const vw = 128, vh = clamp(Math.round(128 * innerHeight / innerWidth), 48, 288), sx = vw / innerWidth, sy = vh / innerHeight;
+  const vw = 128, vh = clamp(Math.round(128 * CH / CW), 48, 288), sx = vw / CW, sy = vh / CH;
   if (VC.width !== vw || VC.height !== vh) { VC.width = vw; VC.height = vh; }
   vx.globalCompositeOperation = 'source-over'; vx.fillStyle = '#000'; vx.fillRect(0, 0, vw, vh);
   vx.globalCompositeOperation = 'lighter';
@@ -2591,7 +2641,7 @@ function inkStep() {
 // how much colour it has; the words take the deep green once a third of what is behind them is mist (where white would
 // be lost), and the tips of the grass against the mist are still the grass
 function mistUnder(r) {
-  const gw = gpxW, gh = gpxH, sx = gw / innerWidth, sy = gh / innerHeight;
+  const gw = gpxW, gh = gpxH, sx = gw / CW, sy = gh / CH;
   const x0 = clamp(Math.floor(r.left * sx), 0, gw - 1), x1 = clamp(Math.ceil(r.right * sx), x0 + 1, gw);
   const y0 = clamp(Math.floor(r.top * sy), 0, gh - 1), y1 = clamp(Math.ceil(r.bottom * sy), y0 + 1, gh);
   const ms = [];
@@ -2610,13 +2660,13 @@ const INK_AT = 0.5;
 const inkWants = (dk, m) => (dk ? m > INK_AT - 0.12 : m > INK_AT + 0.08);
 function inkEl(el) {
   const r = el.getBoundingClientRect();
-  if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
+  if (!r.width || r.bottom < 0 || r.top > CH) return;
   const dk = el.classList.contains('dk'), want = inkWants(dk, mistUnder(r));
   if (want !== dk) el.classList.toggle('dk', want);
 }
 // a row of the same kind (the names over the dandelions) is one ink, by what is behind all of it
 function inkGroup(els) {
-  const rs = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.bottom > 0 && r.top < innerHeight);
+  const rs = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.bottom > 0 && r.top < CH);
   if (!rs.length) return;
   const dk = els.filter((el) => el.classList.contains('dk')).length > els.length / 2;
   const want = inkWants(dk, rs.reduce((a, r) => a + mistUnder(r), 0) / rs.length);
@@ -2668,7 +2718,7 @@ function inkRoom(room) {
 }
 function inkAll() {
   if (!gpx) return;
-  inkEl(phi); inkEl(ear); inkEl(music);
+  inkEl(ear); inkEl(music);                                              // the φ is white always (the veil keeps it read)
   if (document.body.classList.contains('away')) inkEl(back);
   else inkGroup(DANDS.filter((d) => d.door.style.visibility !== 'hidden').map((d) => d.door));
   if (document.body.classList.contains('leaves')) for (const L of LEAVES) if (L.door.style.visibility !== 'hidden') inkEl(L.door);
@@ -3195,7 +3245,7 @@ const ear = document.getElementById('ear');
 
 /* ---------- the songs ---------- */
 const music = document.getElementById('music'), muList = document.getElementById('mu-list'), muNow = document.getElementById('mu-now');
-const muToggle = document.getElementById('mu-toggle'), muPlay = document.getElementById('mu-play'), muLine = document.getElementById('mu-line');
+const muToggle = document.getElementById('mu-toggle'), muPlay = document.getElementById('mu-play');
 const NUM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
 // the list, and the songs' menu only when there is a song to play
 function songList() {
@@ -3253,7 +3303,7 @@ function play(i) {
   SOUND.duck(0.15, 1500);
   playing = i;
   music.classList.add('playing'); music.classList.remove('paused');
-  muNow.textContent = s.title + (s.artist || s.by ? ' — ' + (s.artist || s.by) : '');
+  muNow.textContent = s.title + (s.artist || s.by ? ' — ' + (s.artist || s.by) : ''); music.style.setProperty('--p', '0%'); muFit();
   muPlay.setAttribute('aria-label', 'pause'); muPlay.querySelector('svg').innerHTML = `<path d="${ICON.icons.pause}"/>`;
   for (const b of muList.querySelectorAll('button')) b.classList.toggle('on', +b.dataset.i === i);
   clearInterval(lineTimer);
@@ -3262,10 +3312,13 @@ function play(i) {
     if (track) p = track.duration ? track.currentTime / track.duration : 0;
     else if (voice) { p = (ac.currentTime - playT0) / SONG_LEN; if (p >= 1) { play((playing + 1) % SONGS.length); return; } }
     else return;
-    muLine.style.width = (p * 100).toFixed(1) + '%';
+    music.style.setProperty('--p', (p * 100).toFixed(1) + '%');
   }, 500);
   veilKick();
 }
+// a title longer than its line fades out at its end
+function muFit() { music.classList.remove('long'); requestAnimationFrame(() => music.classList.toggle('long', muNow.scrollWidth > muNow.clientWidth + 1)); }
+addEventListener('resize', () => { if (playing >= 0) muFit(); });
 function pause() {
   voiceStop(); trackStop(); clearInterval(lineTimer); SOUND.duck(1, 3000);
   music.classList.remove('playing'); music.classList.add('paused');
@@ -3385,7 +3438,7 @@ view.addEventListener('pointermove', (e) => {
   loop.sum += da; loop.a = a; loop.t = t;
   if (Math.abs(loop.sum) > Math.PI * 2.1) { loop = null; open(DESK); }
 });
-view.addEventListener('pointerleave', () => { if (hovD && !hovD.door.matches(':hover')) setHover(null); });
+view.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && hovD && !hovD.door.matches(':hover')) setHover(null); });
 
 /* ---------- the pointer ---------- */
 // one seed, drawn with the icons' pen: the achene, pressed at its point; the long beak; and the pappus, whose hairs go
@@ -3479,7 +3532,8 @@ const SEED = (() => {
 
 /* ---------- size ---------- */
 function resize() {
-  const cw = innerWidth, ch = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  const box = view.getBoundingClientRect(), cw = box.width || innerWidth, ch = box.height || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  CW = cw; CH = ch;
   narrow = cw < 700 || cw / ch < 0.8;
   const lay = narrow ? 'narrow' : 'wide';
   if (lay !== layoutName) buildField(lay);
