@@ -16,56 +16,108 @@ stipple).
 | work | opera | the works, with their links |
 | work with me | scribe | what i'm looking for, email, github |
 
-The words come from `me/content/me.json` on the `me` branch.
+The words come from `me/content/me.json` on the `me` branch. The glosses stay in the address and in the code; the page
+shows only the plain names.
 
 ## States and the moves between them
 
-The garden is still unless it is going somewhere, like natochi.cv: it draws only while a move runs, and holds the last
-frame otherwise.
+Like natochi.cv, the garden paints a new picture only while a move runs. Between moves it holds the last picture and
+lets it breathe (see *Idle*).
 
-- **Home (still).** A low camera in the grass, looking a little up across the meadow to a misty line of trees on the
-  crest, the sun veiled in the upper left. The four heads stand against the trees with their labels above them.
+- **Home.** A low camera in the grass, tilted a little, looking up past large blades close to the lens into an empty,
+  misty meadow: a pale crest and a veiled sun, and nothing else on the horizon. The four dandelions are dandelion
+  height, so they stand among the grass the way they would in a real field: partly hidden but still easy to make out.
+  Their names float above them in white.
+- **Hover.** Pointing at a dandelion or its name parts the grass. The blades between the camera and the head lean
+  aside and settle lower, the head sways and lets go of a few seeds, and the small animated dandelion appears beside
+  the name. When the pointer leaves, the grass closes again. It runs on held frames like everything else.
 - **Opening (3.75 s).** One move with no cut. The camera drops into the grass, banks into the turn and pushes through,
   blades sweeping past the lens, while the focus is pulled from the field onto the head. As it arrives a gust runs through
   the grass and takes about a third of the seeds, from the windward side. The camera rises a little and turns with
   them, and everything slows into a held frame. The light swells as the seeds cross it.
-- **Room (still).** The held frame: the head on one third, its seeds hanging in the air, the grass still bent, a few
-  close blades out of focus at the edge. The words are written low in the grass on the other side, paragraph by
-  paragraph.
+- **Room.** The held frame looks down a little onto the head, so the meadow sits behind it rather than the white sky:
+  the head on one third, its seeds hanging in the air, the grass still bent. The words are written in white on the
+  other side, paragraph by paragraph.
 - **Closing (2.7 s).** The wind lets go, the seeds drift back onto the head, and the camera pulls back and rises out of
   the grass to the home frame.
+- **The desk.** A state of its own, reached the same way. Hold the φ (it grows heavier as you hold it) or draw a circle
+  around a dandelion. The camera turns aside and sinks to the ground, and the blades around it bow outward, so you lie
+  in the grass looking up at the sky through them. When it comes to rest the gate's two lines are written on the sky,
+  then a sketch of the desk. Nothing is sent anywhere. The way back is the same as from a room. The desk is not in the
+  address.
 
-Back is the button, Escape, a click on the field, or the browser's back; the part also lives in the address
-(`#nomen`, `#notes`, `#opera`, `#scribe`). `?motion=reduce` cuts instead of moving; `?fps=` changes the held frame rate
-(12 by default).
+Back is the button, Escape, a click on the field, or the browser's back. A part also lives in the address
+(`#nomen`, `#notes`, `#opera`, `#scribe`). `?motion=reduce` cuts instead of moving, `?fps=` changes the held frame rate
+(12 by default) and `?still` turns off the idle.
 
 Phones get their own arrangement of the same meadow (the four one behind another, the words at the foot of the
 screen), because a tall screen cannot hold them side by side.
 
+## Sound
+
+The sound uses the same design as aphes.ist's own (`Aphesis.Sound` on `design-system`), with a different voice.
+
+- **Engine.** One fixed graph is built once and never rebuilt, and every change is a glide on it. Each state has its
+  own voice, and two chord sets crossfade between them. It starts on its own where the browser allows. Otherwise it
+  starts at the first tap, click or key. Other parts of the engine:
+  - mute is remembered (`aphesis.sound`);
+  - it sleeps when the tab is hidden;
+  - the pointer pans it a little;
+  - it ducks under the songs;
+  - an ear button sits at the bottom left.
+- **Voice.** Aphes.ist hums low and buzzes. The garden is air instead. Nothing sounds below about 110 Hz. Its layers:
+  - **Wind** made of three bands of noise (a soft body, high air and a thin whistle where it crosses the grass), with
+    slow gusts.
+  - **A faint high chord** of slightly detuned sines that drifts in a long room.
+  - **A voice far off** humming single notes through vowel formants. Together with the chord and the glass, it is a
+    nod to the airy, washed-out sound of *All About Lily Chou-Chou*.
+  - **Glass bells** now and then.
+- **Moments.** Hovering rings one bell and makes a swish of grass. Opening brings the parting, the gust that takes the
+  seeds, a run of glass and the voice. The desk is darker and closer, with keys that tick and a chime for each line
+  accepted.
+
 ## How it is made
 
-- **A painting with depth (2.5D).** Every tuft, far stroke, tree and dandelion stands at a real place, and a camera
+- **A painting with depth (2.5D).** Every tuft, far stroke and dandelion stands at a real place, and a camera
   projects them, so moving it gives true parallax. Nothing is a 3D model: everything is drawn as brush strokes on a 2D
   canvas, back to front, in depth slices.
 - **Focus.** Each slice is blurred by its distance from the focus (painted small and laid back up).
-- **Two layers, one print.** The grass, land, trees, stems and the bodies of the heads are painted into one canvas; the
-  fine things (the down at the edge of a head, the seeds in the air, the light edge of a stem) into a second. One
-  WebGL pass turns the first into brush patches (a smooth Kuwahara filter), lays the second over it with its edges
-  dragged like dry paint, then adds glow, light through the mist from the sun, a soft film curve, canvas tooth, grain, a
-  vignette and graduated filters at the top and foot. So the heads are painted like the grass, not drawn on top of it.
+- **Two layers, one print.** The grass, land, stems and the bodies of the heads are painted into one canvas. The fine
+  things go into a second: the down at the edge of a near head, the seeds in the air, the light edge of a stem. One WebGL
+  pass does the rest:
+  - it turns the first canvas into brush patches (a smooth Kuwahara filter);
+  - it lays the second over it, with its edges dragged like dry paint;
+  - it adds glow, light through the mist from the sun, a soft film curve, canvas tooth, grain, a vignette and graduated
+    filters.
+
+  Far heads are painted into the grass layer, so the blades in front of them cover them as they would.
+- **Grass that makes way.** Each tuft knows how far it stands from the line between the camera and each dandelion. When
+  a dandelion is pointed at or opened, the tufts in that corridor and in a ring around the head lean away from it and
+  sink, and the near ones lean most.
+- **Idle.** While a frame is held, only the WebGL print pass runs again, at the same low frame rate. The painted
+  picture is not redrawn. That pass:
+  - sways the grass a little;
+  - drifts the mist;
+  - floats a few motes;
+  - lets the light breathe;
+  - lifts seeds off the hovered head.
+
+  If a machine takes too long over it, the idle turns itself off.
 - **Light buffer.** The glow, the rays and the reading of the picture all come from a small buffer made on the GPU. It is
   read back only when the picture is still.
-- **White words, difference where needed.** The words are white with a soft shadow. Where the picture behind a line is
-  too light to read them, that line (only that one) prints with `mix-blend-mode: difference`. The rooms are neither
-  fixed nor transformed, so each paragraph can blend with the painting itself.
+- **White words.** The labels and the words are white with a soft shadow. Where the picture behind them is too light,
+  a graduated filter darkens that part of the painting (at the foot on phones, on the words' side on wide screens). The
+  words stay white. Only a line that is still too light prints with `mix-blend-mode: difference`.
 - **The reading mark.** A small animated dandelion (brush stem, stipple head, seeds lifting off and growing back) waits
-  at the end of the paragraph being read, as in a visual novel: on hover on a computer, on tap on a phone.
+  at the end of the paragraph being read, as in a visual novel: on hover on a computer, on tap on a phone. The same
+  mark appears beside a dandelion's name on hover.
 - **The songs.** A small player at the foot (*carmina*). The prototype plays five quiet sample tones; the real page plays
   four or five tracks picked in the desk from the phonotheca.
-- **The hidden desk.** Hold the φ (it grows heavier as you hold it) or draw a circle around a dandelion. The prototype shows
-  the gate's two lines and a sketch of the desk; nothing is sent anywhere.
-- **Speed.** It draws only while moving, paints at about 0.6 of the screen's pixels (the brush pass hides it), keeps the
-  glow on the GPU, and if a move runs slowly on a machine it paints smaller next time and remembers it.
+- **Speed.** Several things keep it fast:
+  - it paints only while moving;
+  - it paints at about 0.6 of the screen's pixels (the brush pass hides it);
+  - it keeps the glow on the GPU;
+  - if a move runs slowly on a machine, it paints smaller next time and remembers it.
 
 ## Build
 

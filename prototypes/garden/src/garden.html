@@ -38,14 +38,15 @@ svg.i { width: 1.3em; height: 1.3em; fill: currentColor; vertical-align: -0.3em;
 }
 #phi.hold { font-weight: 900; transition: font-weight 1.4s steps(8, end); }
 
-/* the doors: one per dandelion, a label above its head */
+/* the doors: one per dandelion, its name above its head, always white */
 .door {
   position: fixed; left: 0; top: 0; z-index: 2; padding: 6px 10px; text-align: center; white-space: nowrap;
   transform: translate(-50%, -100%); transition: opacity .5s var(--step);
+  font-size: 15px; letter-spacing: .03em; color: var(--white);
+  text-shadow: 0 0 12px rgba(10, 28, 9, .62), 0 0 4px rgba(10, 28, 9, .4), 0 1px 1px rgba(10, 28, 9, .3);
 }
-.door .gl { display: block; font: italic 300 15px/1 "Aphesis Script", serif; margin-bottom: 4px; }
-.door .nm { font-size: 14px; letter-spacing: .03em; }
-.door:hover .nm, .door.hover .nm { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+.door .nm { display: inline-block; }
+.door:hover .nm, .door.hover .nm, .door:focus-visible .nm { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 body.away .door { opacity: 0; pointer-events: none; }
 
 /* the rooms: what a dandelion holds, written low in the grass beside it. They are not fixed or transformed, so each
@@ -79,7 +80,7 @@ body.away .door { opacity: 0; pointer-events: none; }
 .prints span:nth-child(3) { transform: rotate(-1deg); }
 
 #back {
-  position: fixed; left: calc(18px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 4;
+  position: fixed; left: calc(56px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 4;
   display: flex; align-items: center; gap: 8px; padding: 8px 6px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .5s var(--step);
 }
 body.away #back { opacity: 1; pointer-events: auto; }
@@ -101,17 +102,21 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #mu-note { font-size: 11px; margin: 0 4px 8px; }
 #mu-line { display: block; height: 1px; margin: 0 4px 0 auto; width: 0; background: currentColor; transition: width .5s var(--step); }
 
-/* the reading mark: a small dandelion that waits at the end of the line being read */
-#cue { position: fixed; left: 0; top: 0; width: 15px; height: 19px; z-index: 5; pointer-events: none; visibility: hidden; color: var(--white); }
+/* the ear: the sound of the garden, on or off */
+#ear { position: fixed; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4; padding: 8px; }
+#ear svg { width: 22px; height: 22px; display: block; fill: currentColor; }
+
+/* the reading mark: a small dandelion that waits at the end of the line being read, or beside the name pointed at */
+#cue { position: fixed; left: 0; top: 0; width: 22px; height: 28px; z-index: 5; pointer-events: none; visibility: hidden; color: var(--white); }
 #cue.on { visibility: visible; }
 #cue svg { display: block; width: 100%; height: 100%; fill: currentColor; filter: drop-shadow(0 0 4px var(--shade)); }
 #cue.dif { mix-blend-mode: difference; }
 #cue.dif svg { filter: none; }
 
-/* the hidden way to the desk */
-#gate { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); z-index: 6; width: min(380px, 84vw); text-align: center;
+/* the desk: its own place in the garden, down in the grass looking up; the gate's lines are written in the sky */
+#gate { position: fixed; left: 50%; top: 40vh; transform: translate(-50%, -50%); z-index: 6; width: min(380px, 84vw); text-align: center;
   visibility: hidden; opacity: 0; transition: opacity .4s var(--step), visibility 0s .4s; }
-#gate.on { visibility: visible; opacity: 1; transition: opacity .9s var(--step); }
+#gate.on { visibility: visible; opacity: 1; transition: opacity 1.2s var(--step); }
 #gate form { position: relative; margin: 0; }
 #gate form[hidden], #gdesk[hidden] { display: none; }
 #gate input { width: 100%; background: none; border: 0; outline: 0; color: inherit; font: 22px/1.6 "Special Elite", monospace; letter-spacing: .16em;
@@ -121,7 +126,7 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #gdesk { text-align: left; }
 #gdesk h3 { margin: 0 0 12px; font: 400 32px/1 "Aphesis Script", serif; }
 #gdesk .row { display: flex; gap: 14px; font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
-#gdesk .row b { font: italic 300 17px/1.35 "Aphesis Script", serif; min-width: 7ch; font-weight: 300; }
+#gdesk .row b { font: italic 400 17px/1.35 "Aphesis Script", serif; min-width: 7ch; }
 #gdesk p { font-size: 12px; line-height: 1.5; margin: 14px 0 0; }
 
 @media (max-width: 700px) {
@@ -131,18 +136,19 @@ body.away #back { opacity: 1; pointer-events: auto; }
   #back span { display: none; }
 }
 /* without the garden (no script, or no canvas) the rooms are simply the page */
-html.plain canvas, html.plain .door, html.plain #back, html.plain #cue, html.plain #music { display: none; }
+html.plain canvas, html.plain .door, html.plain #back, html.plain #cue, html.plain #music, html.plain #ear, html.plain #gate { display: none; }
 html.plain, html.plain body { overflow: auto; height: auto; background: #3c5a34; }
 html.plain .room { position: static; visibility: visible; width: auto; max-width: 64ch; margin: 8vh auto; max-height: none; overflow: visible; padding: 0 6vw; }
 html.plain .room > * { opacity: 1; }
 </style>
-<noscript><style>canvas, .door, #back, #cue, #music { display: none; } html, body { overflow: auto; height: auto; background: #3c5a34; } .room { position: static !important; visibility: visible !important; width: auto !important; max-width: 64ch; margin: 8vh auto; max-height: none !important; overflow: visible !important; padding: 0 6vw !important; } .room > * { opacity: 1 !important; }</style></noscript>
+<noscript><style>canvas, .door, #back, #cue, #music, #ear, #gate { display: none; } html, body { overflow: auto; height: auto; background: #3c5a34; } .room { position: static !important; visibility: visible !important; width: auto !important; max-width: 64ch; margin: 8vh auto; max-height: none !important; overflow: visible !important; padding: 0 6vw !important; } .room > * { opacity: 1 !important; }</style></noscript>
 </head>
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
 <a id="phi" class="ink" href="https://aphes.ist/" aria-label="aphes.ist">φ</a>
 <nav id="doors" aria-label="the garden"></nav>
 <main id="rooms"></main>
+<button id="ear" class="ink" type="button" aria-label="sound on/off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path></path></svg></button>
 <button id="back" class="ink" type="button" aria-label="back to the field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" data-icon="back"></svg><span>back to the field</span></button>
 <div id="music" class="ink" role="region" aria-label="songs">
   <ol id="mu-list" hidden></ol>
@@ -175,6 +181,7 @@ const Q = new URLSearchParams(location.search);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const FPS = clamp(+Q.get('fps') || 12, 4, 60);                         // the garden moves on held frames
 const CUT = Q.get('motion') === 'reduce';                               // ?motion=reduce: cuts instead of moves
+let IDLE = !Q.has('still') && !CUT;                                     // ?still: the held frames do not breathe
 
 /* ---------- words ---------- */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -274,11 +281,21 @@ const ICON = (() => {
     seed: brush([[12, 22.4], [12.15, 19.2], [12, 16]], 1.7, 1) + brush([[12, 16], [12.06, 13.2], [12, 10.6]], 0.6, 2) + fan(12, 10.6, 9, -1.2, 1.2, 6.6, 0.62),
     line: brush([[1, 3.6], [40, 3.2], [80, 3.9], [119, 3.4]], 2.6, 4) + sq(110, 3.4, 1.4) + sq(114, 3.5, 1),
   };
+  // the ear: listening, the sound arrives at it in two arcs of stipple; silent, a stroke crosses it and the arcs scatter
+  const earBody = brush([[9.4, 6.4], [12.6, 3.7], [16.7, 5.3], [17.7, 9.6], [15.7, 13.3], [13.8, 15.4], [13.4, 18.4], [10.9, 20.5], [8.6, 19.3]], 1.7, 2)
+    + brush([[11.3, 9.6], [13.1, 7.9], [14.9, 9.3], [13.9, 11.7], [12.7, 12.7]], 1.1, 5);
+  let arcs = '', scatter = '';
+  for (const [r, n] of [[5.6, 4], [8.2, 5]]) for (let i = 0; i < n; i++) {
+    const a = Math.PI * (0.83 + (0.34 * i) / (n - 1)), x = 12.5 + Math.cos(a) * r, y = 12 + Math.sin(a) * r;
+    arcs += sq(x, y, r > 6 ? 1.05 : 1.3); scatter += sq(x - 1.2 - (i % 3) * 0.9, y + ((i * 7) % 5) - 2, 0.75);
+  }
+  icons.ear = earBody + arcs;
+  icons.earOff = earBody + brush([[4.6, 20], [12, 12.2], [19.6, 4.2]], 1.4, 7) + scatter;
   // the reading mark, frame by frame: a dandelion whose seeds lift off and grow back
   const ring = [];
-  for (let i = 0; i < 15; i++) { const a = i * 0.4189 + 0.2; ring.push([12.6 + Math.cos(a) * 5.2, 8.6 + Math.sin(a) * 5.2, 1.5 - 0.25 * (i % 3) / 2]); }
-  const inner = [[12.4, 8.3, 1.6], [10.6, 7.4, 1.1], [14.2, 9.8, 1.1], [13.6, 6.6, 1], [11.2, 10.2, 1]];
-  const stem = brush([[11.2, 29.2], [11.4, 22], [12.4, 14.6]], 1.5, 5);
+  for (let i = 0; i < 15; i++) { const a = i * 0.4189 + 0.2; ring.push([12.6 + Math.cos(a) * 5.6, 8.6 + Math.sin(a) * 5.6, 1.9 - 0.3 * (i % 3) / 2]); }
+  const inner = [[12.4, 8.3, 2], [10.4, 7.2, 1.4], [14.4, 9.9, 1.4], [13.8, 6.4, 1.3], [11, 10.4, 1.3], [12.6, 11.3, 1]];
+  const stem = brush([[11.2, 29.2], [11.4, 22], [12.4, 14.6]], 1.9, 5);
   const drift = [2, 4, 6, 9];                                             // the seeds that go, on the windward side
   const cue = (k) => {                                                    // k: 0..11
     let d = stem;
@@ -303,19 +320,21 @@ for (const el of document.querySelectorAll('svg[data-icon]')) el.innerHTML = `<p
 /* ---------- the garden's plan (metres; x right, y up, z away from the first view) ---------- */
 // two arrangements of the same meadow: wide screens see the four across the frame, tall phone screens see them one
 // behind another. Each dandelion: x, z, height, head radius, and the side its words go on (1 right, -1 left)
+// They are as tall as dandelions are, in grass as tall as they are: from the field they show through it, as they would.
 const LAYOUTS = {
   wide: {
-    home: { x: 0.04, y: 0.27, z: 0, yaw: 0.035, pitch: 0.045, roll: -0.016, zf: 2.3 },
-    dands: { nomen: [-0.3, 0.95, 0.4, 0.036, 1], notes: [0.55, 2.2, 0.36, 0.032, -1], opera: [1.95, 3.4, 0.5, 0.031, -1], scribe: [-1.75, 2.7, 0.44, 0.033, 1] },
+    home: { x: 0.02, y: 0.34, z: 0, yaw: 0.02, pitch: 0.035, roll: -0.03, zf: 1.6 },
+    dands: { nomen: [-0.27, 1.2, 0.27, 0.026, 1], notes: [0.42, 1.7, 0.28, 0.025, -1], opera: [1.5, 2.6, 0.29, 0.025, -1], scribe: [-1.5, 2.3, 0.28, 0.025, 1] },
   },
   narrow: {
-    home: { x: 0.03, y: 0.3, z: -0.4, yaw: 0, pitch: 0.05, roll: -0.012, zf: 2.4 },
-    dands: { nomen: [-0.16, 0.8, 0.4, 0.036, 1], notes: [0.38, 1.6, 0.43, 0.032, -1], scribe: [-0.75, 2.4, 0.45, 0.033, 1], opera: [0.19, 3.4, 0.48, 0.031, -1] },
+    home: { x: 0.02, y: 0.4, z: -0.2, yaw: 0, pitch: 0.0, roll: -0.026, zf: 1.4 },
+    dands: { nomen: [-0.14, 0.55, 0.27, 0.026, 1], notes: [0.18, 1.0, 0.28, 0.025, -1], scribe: [-0.38, 1.6, 0.28, 0.025, 1], opera: [0.24, 2.5, 0.29, 0.025, -1] },
   },
 };
-const DANDS = ['nomen', 'notes', 'opera', 'scribe'].map((id) => ({ id, x: 0, y: 0, z: 1, h: 0.4, r: 0.03, side: 1, g: 0 }));
+// g: the gust on it (0..1); pl, part: how far the grass has given way to it (linear, eased); pt: where pl is going
+const DANDS = ['nomen', 'notes', 'opera', 'scribe'].map((id) => ({ id, x: 0, y: 0, z: 1, h: 0.4, r: 0.03, side: 1, g: 0, pl: 0, part: 0, pt: 0 }));
 let LAY = LAYOUTS.wide, layoutName = '';
-const SUN = (() => { const yaw = -0.62, el = 0.34; return [Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)]; })();
+const SUN = (() => { const yaw = -0.5, el = 0.1; return [Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)]; })();
 const APERTURE = 0.0068;                                                 // how soft what is off focus gets
 const TAU = { home: 3.7, room: 4.9 };                                    // the wind's clock: still in a state, running in a move
 
@@ -331,9 +350,9 @@ const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const jerk = (p) => p * p * p * (10 + p * (-15 + 6 * p));                // minimum jerk: the way a hand moves a camera
 const easeOut = (p) => 1 - Math.pow(1 - p, 3);
-// the meadow rises gently to a crest, with a line of trees beyond it in the mist
-const ground = (x, z) => 0.075 * (vn(x * 0.55 + 3.1, z * 0.55 - 1.7) - 0.5) + 0.035 * (vn(x * 1.7, z * 1.7 + 9.2) - 0.5)
-  + 2.5 * smooth(5, 36, z) + 1.4 * (vn(x * 0.03 + 2, z * 0.03) - 0.5) * smooth(8, 30, z);
+// the meadow rises gently away from the camera and goes on into the mist; nothing stands on it but grass
+const rise = (x, z) => 1.5 * smooth(5, 42, z) + 0.9 * (vn(x * 0.03 + 2, z * 0.03) - 0.5) * smooth(8, 30, z);
+const ground = (x, z) => 0.075 * (vn(x * 0.55 + 3.1, z * 0.55 - 1.7) - 0.5) + 0.035 * (vn(x * 1.7, z * 1.7 + 9.2) - 0.5) + rise(x, z);
 const wind = (x, z, t) => 0.45 * Math.sin(t * 1.15 + x * 0.9 + z * 0.35) + 1.1 * (vn(x * 0.32 - t * 0.5, z * 0.32) - 0.5);
 
 /* ---------- the field: what does not depend on the arrangement ---------- */
@@ -343,18 +362,6 @@ const FAR = [];                                                          // the 
   for (let i = 0; i < 3600; i++) {
     const z = 1 / mix(1 / 12, 1 / 420, R()), x = (R() - 0.5) * 2 * (1.1 * z + 2);
     FAR.push({ x, z, y: ground(x, z), lit: clamp(0.5 + (vn(x * 0.2, z * 0.2) - 0.5) * 0.9 + (R() - 0.5) * 0.3, 0, 1), len: 0.3 + R() * 0.6 });
-  }
-}
-const TREES = [];                                                        // a line of trees along the crest, and paler ones beyond
-{
-  const R = rng(29);
-  for (let i = 0; i < 150; i++) {
-    const nearRow = i < 85, poplar = false, z = nearRow ? 33 + R() * 10 : 60 + R() * 50, x = (R() - 0.5) * 2 * (z * 1.2);
-    if (nearRow && vn(x * 0.08, 3.3) < 0.32) continue;                  // gaps in the line
-    const blobs = [];
-    const hgt = poplar ? 9 + R() * 4 : (nearRow ? 3.2 : 5) + R() * 4.5, wid = poplar ? 1.6 + R() : 3 + R() * 4.5;
-    for (let j = 0; j < 8; j++) blobs.push({ dx: (R() - 0.5) * wid, dy: hgt * (0.3 + R() * 0.65), r: wid * (0.2 + R() * 0.24) });
-    TREES.push({ x, z, y: ground(x, z) - 0.3, blobs, tone: R() });
   }
 }
 const AIR = [];                                                          // loose seeds hanging in the air
@@ -406,18 +413,24 @@ function aim(pos, look, roll, focus) {
   return { ...pos, yaw: Math.atan2(vx, vz), pitch: Math.atan2(vy, Math.hypot(vx, vz)), roll, zf: Math.hypot(focus.x - pos.x, focus.y - pos.y, focus.z - pos.z) };
 }
 const homePose = () => ({ ...LAY.home });
-// two shots for each dandelion: the arrival, low and looking up at the head, and the hold, after the camera has
-// risen a little and turned with the seeds toward the side where the words are
+// the desk: a few steps into the grass, down among the roots, looking up past the blades into the sky by the sun
+function deskPose() {
+  const h = homePose(), x = h.x + Math.sin(h.yaw) * 0.34 - Math.cos(h.yaw) * 0.12, z = h.z + Math.cos(h.yaw) * 0.34 + Math.sin(h.yaw) * 0.12;
+  return { x, y: ground(x, z) + 0.07, z, yaw: h.yaw - 0.36, pitch: 0.47, roll: 0.05, zf: 9 };
+}
+// two shots for each dandelion: the arrival, level with the head, and the hold, after the camera has risen a little
+// and turned with the seeds toward the side where the words are, looking down on it a little, so that behind the
+// white head there is the green of the meadow and not the white of the sky
 function poses(d) {
   const nar = layoutName === 'narrow', hy = d.y + d.h, home = homePose();
   let ux = d.x - home.x, uz = d.z - home.z; const ul = Math.hypot(ux, uz); ux /= ul; uz /= ul;
   const px = uz, pz = -ux, s = d.side, head = { x: d.x, y: hy, z: d.z };
   const dist = nar ? 0.5 : 0.42;
   const base = { x: d.x - ux * dist - px * s * 0.05, z: d.z - uz * dist - pz * s * 0.05 };
-  const arrive = aim({ x: base.x, y: hy - 0.1, z: base.z },
-    nar ? { x: d.x, y: hy - 0.04, z: d.z } : { x: d.x + px * s * 0.1, y: hy - 0.02, z: d.z + pz * s * 0.1 }, -0.02 * s, head);
-  const hold = aim({ x: base.x + px * s * 0.035 - ux * 0.05, y: hy - 0.03, z: base.z + pz * s * 0.035 - uz * 0.05 },
-    nar ? { x: d.x + px * s * 0.05, y: hy - 0.17, z: d.z + pz * s * 0.05 } : { x: d.x + px * s * 0.26 + ux * 0.12, y: hy - 0.05, z: d.z + pz * s * 0.26 + uz * 0.12 }, -0.028 * s, head);
+  const arrive = aim({ x: base.x, y: hy + 0.02, z: base.z },
+    nar ? { x: d.x, y: hy - 0.04, z: d.z } : { x: d.x + px * s * 0.1, y: hy - 0.025, z: d.z + pz * s * 0.1 }, -0.02 * s, head);
+  const hold = aim({ x: base.x + px * s * 0.035 - ux * 0.05, y: hy + 0.075, z: base.z + pz * s * 0.035 - uz * 0.05 },
+    nar ? { x: d.x + px * s * 0.05, y: hy - 0.2, z: d.z + pz * s * 0.05 } : { x: d.x + px * s * 0.26 + ux * 0.12, y: hy - 0.1, z: d.z + pz * s * 0.26 + uz * 0.12 }, -0.028 * s, head);
   return { arrive, hold, ux, uz, px, pz };
 }
 // the camera at a point of a move into a dandelion (also used to keep its path clear of grass)
@@ -442,25 +455,40 @@ function buildField(name) {
   TUFTS.length = 0; CLOCKS.length = 0;
   const addTuft = (x, z, cell, k = 1) => {
     const n = 0.5 + 0.5 * vn(x * 0.4 + 11, z * 0.4);
-    TUFTS.push({ x, z, y: ground(x, z), cell, hgt: (0.06 + 0.15 * R()) * (0.7 + 0.55 * n) * k, seed: (R() * 1e9) | 0, lit: 0 });
+    TUFTS.push({ x, z, y: ground(x, z), cell, hgt: (0.09 + 0.19 * R()) * (0.68 + 0.55 * n) * k, seed: (R() * 1e9) | 0, lit: 0, pd: -1, pk: 0 });
   };
   const h0 = LAY.home;
   for (let z = h0.z + 0.1; z < 15;) {                                    // rows of tufts, wider and sparser away from the camera
     const dz = z - h0.z, cell = 0.045 + 0.042 * dz, w = 1.4 + 1.0 * dz;
-    for (let x = -w; x < w; x += cell) addTuft(h0.x + x + (R() - 0.5) * cell, z + (R() - 0.5) * cell, cell);
+    // the nearest rows are big in the picture but stay under the eye, so the field is seen over them
+    const k = dz < 0.7 ? mix(0.62, 1, smooth(0.1, 0.7, dz)) : 1;
+    for (let x = -w; x < w; x += cell) addTuft(h0.x + x + (R() - 0.5) * cell, z + (R() - 0.5) * cell, cell, k);
     z += cell;
   }
-  for (const d of DANDS) {                                               // lush grass where the camera comes close
-    for (let z = d.z - 1.1; z < d.z + 1.2; z += 0.055)
-      for (let x = d.x - 1; x < d.x + 1; x += 0.055) {
-        const k = Math.hypot((x - d.x) / 1, (z - d.z) / 1.15);
-        if (k < 1 && R() < 0.9 - 0.5 * k) addTuft(x + (R() - 0.5) * 0.055, z + (R() - 0.5) * 0.055, 0.055, 1.12);
+  for (const d of DANDS) {                                               // lush grass about each dandelion, as tall as it is
+    for (let z = Math.max(d.z - 0.9, h0.z + 0.45); z < d.z + 1; z += 0.05)
+      for (let x = d.x - 0.8; x < d.x + 0.8; x += 0.05) {
+        const k = Math.hypot((x - d.x) / 0.8, (z - d.z) / 0.95);
+        if (k < 1 && R() < 0.92 - 0.45 * k) addTuft(x + (R() - 0.5) * 0.05, z + (R() - 0.5) * 0.05, 0.05, mix(1.75, 1.05, k));
+        if (TUFTS.length) TUFTS[TUFTS.length - 1].hgt = Math.min(TUFTS[TUFTS.length - 1].hgt, d.h * 1.55);
       }
   }
-  for (let i = 0; i < 130; i++) {                                        // the other dandelions: a meadow full of them
-    const z = 1 / mix(1 / 2.2, 1 / 30, R()), x = h0.x + (R() - 0.5) * 2 * (0.9 * z + 0.6);
-    if (DANDS.some((d) => Math.hypot(d.x - x, d.z - z) < 0.7)) continue;
-    CLOCKS.push({ x, z, y: ground(x, z), h: 0.22 + R() * 0.2, r: 0.012 + R() * 0.008 });
+  for (const d of DANDS) {                                               // and the blades nearest it, which half hide it
+    let ux = d.x - h0.x, uz = d.z - h0.z; const ul = Math.hypot(ux, uz); ux /= ul; uz /= ul;
+    for (let i = 0; i < 14; i++) {                                       // in front, between it and the field
+      const t = 0.04 + R() * 0.28, sd = (R() - 0.5) * 0.24;
+      const x = d.x - ux * t + uz * sd, z = d.z - uz * t - ux * sd;
+      TUFTS.push({ x, z, y: ground(x, z), cell: 0.035 + R() * 0.02, hgt: d.h * (1.02 + R() * 0.4), seed: (R() * 1e9) | 0, lit: 0, pd: -1, pk: 0 });
+    }
+    for (let i = 0; i < 6; i++) {                                        // and about it
+      const a = R() * 6.283, r = 0.07 + R() * 0.15, x = d.x + Math.sin(a) * r, z = d.z + Math.cos(a) * r;
+      TUFTS.push({ x, z, y: ground(x, z), cell: 0.04, hgt: d.h * (0.8 + R() * 0.3), seed: (R() * 1e9) | 0, lit: 0, pd: -1, pk: 0 });
+    }
+  }
+  for (let i = 0; i < 110; i++) {                                        // the other dandelions: a meadow full of them, in the grass
+    const z = 1 / mix(1 / 1.6, 1 / 30, R()), x = h0.x + (R() - 0.5) * 2 * (0.9 * z + 0.6);
+    if (DANDS.some((d) => Math.hypot(d.x - x, d.z - z) < 0.6)) continue;
+    CLOCKS.push({ x, z, y: ground(x, z), h: 0.12 + R() * 0.12, r: 0.01 + R() * 0.006 });
   }
   /* the wind's direction for each dandelion: toward its words, a little away from the camera */
   for (const d of DANDS) {
@@ -474,35 +502,32 @@ function buildField(name) {
     const take = Math.round(d.seeds.length * 0.36);
     score.slice(0, take).forEach((o, k) => { d.seeds[o.i].rel = 0.22 + (k / take) * 0.62 + (k > take * 0.9 ? 0.12 : 0); });
   }
-  /* keep the camera's ways clear: blades under its paths and below its sight lines, full height everywhere else */
-  const clearAlong = (A, Bp, yAt, w0, w1) => {
-    const sx = Bp.x - A.x, sz = Bp.z - A.z, L2 = sx * sx + sz * sz;
-    if (L2 < 1e-6) return;
-    for (const u of TUFTS) {
-      const k = ((u.x - A.x) * sx + (u.z - A.z) * sz) / L2;
-      if (k <= 0 || k >= 1) continue;
-      const off = Math.hypot(u.x - A.x - sx * k, u.z - A.z - sz * k), w = mix(w0, w1, k);
-      if (off > w * 1.9) continue;
-      const cap = Math.max(0.012, yAt(k) - u.y - 0.02);
-      if (cap < u.hgt) u.hgt = mix(cap, u.hgt, smooth(w, w * 1.9, off));
-    }
-  };
+  /* where the grass gives way. Nothing is cut: from the field the grass stands in front of the heads as it grows. When
+     a dandelion is pointed at (or opened), the grass between the camera and it, and around it, leans aside. Each tuft
+     keeps the dandelion it gives way to, how much, and which way. */
   const home = homePose();
-  for (const d of DANDS) {
-    const hy = d.y + d.h - d.r * 1.2;
-    clearAlong(home, d, (k) => mix(home.y, hy, k), 0.02, d.r * 1.5);
-    const { arrive, hold } = poses(d);
-    for (const c of [arrive, hold]) clearAlong(c, d, (k) => mix(c.y, hy, k), 0.012, d.r * 1.4);
-    let prev = openCam(home, arrive, hold, 0);
-    for (let i = 1; i <= 16; i++) {
-      const c = openCam(home, arrive, hold, (i / 16) * 3.75);
-      clearAlong(prev, c, (k) => mix(prev.y, c.y, k), 0.045, 0.045);
-      prev = c;
+  for (const u of TUFTS) {
+    for (let i = 0; i < DANDS.length; i++) {
+      const d = DANDS[i], ax = d.x - home.x, az = d.z - home.z, L = Math.hypot(ax, az), ux = ax / L, uz = az / L;
+      const rx = u.x - home.x, rz = u.z - home.z, k = (rx * ux + rz * uz) / L, off = rx * uz - rz * ux;
+      const w = mix(0.06, 0.19, clamp(k, 0, 1));
+      const fc = k > 0.35 && k < 1.02 ? smooth(w * 2.2, w, Math.abs(off)) * smooth(0.35, 0.78, k) : 0;
+      const dr = Math.hypot(u.x - d.x, u.z - d.z), fr = smooth(0.42, 0.12, dr);
+      const f = Math.max(fc, fr);
+      if (f <= u.pk) continue;
+      u.pk = f; u.pd = i;
+      if (fr > fc && dr > 1e-4) { u.pdx = (u.x - d.x) / dr; u.pdz = (u.z - d.z) / dr; }
+      else { const sg = off >= 0 ? 1 : -1; u.pdx = uz * sg; u.pdz = -ux * sg; }
     }
   }
-  for (const t of TUFTS) t.lit = clamp(0.5 + (ground(t.x, t.z) - 2.5 * smooth(5, 36, t.z)) * 11 + (vn(t.x * 3.1, t.z * 3.1) - 0.5) * 0.5, 0, 1);
+  // near the camera the grass stays under the eye: it fills the foot of the picture without walling off the field
+  for (const t of TUFTS) {
+    const dz = Math.hypot(t.x - h0.x, t.z - h0.z);
+    if (dz < 0.95) t.hgt = Math.min(t.hgt, mix((h0.y - 0.05) / 1.15, h0.y + 0.06, smooth(0.55, 0.95, dz)));
+  }
+  for (const t of TUFTS) t.lit = clamp(0.5 + (ground(t.x, t.z) - rise(t.x, t.z)) * 11 + (vn(t.x * 3.1, t.z * 3.1) - 0.5) * 0.5, 0, 1);
   // a few tall blades right in front of where each shot holds: out of focus, they frame it, and they darken what is
-  // behind the words
+  // behind the words. From the field they are grass like the rest; they stand up as the camera comes close.
   for (const d of DANDS) {
     const c = poses(d).hold, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
     const spots = layoutName === 'narrow'
@@ -510,8 +535,21 @@ function buildField(name) {
       : [[0.16, d.side * 0.08, -0.06], [0.21, d.side * 0.13, -0.045], [0.15, -d.side * 0.11, 0.015]];
     for (const [f, l, top] of spots) {
       const x = c.x + fx * f + rx * l, z = c.z + fz * f + rz * l, y = ground(x, z);
-      TUFTS.push({ x, z, y, cell: 0.035, hgt: c.y + top - y, seed: (R() * 1e9) | 0, lit: 0.12 + R() * 0.15, lens: true });
+      TUFTS.push({ x, z, y, cell: 0.035, hgt: c.y + top - y, seed: (R() * 1e9) | 0, lit: 0.12 + R() * 0.15, lens: true, lx: c.x, lz: c.z, pd: -1, pk: 0 });
     }
+  }
+  // the desk: as the camera sinks into the grass, the grass about it bows outward, the way it does around someone
+  // lying in it, and a few tall blades at the sides grow up into the picture and frame the sky
+  const dp = deskPose();
+  for (const u of TUFTS) {
+    const dx = u.x - dp.x, dz = u.z - dp.z, r = Math.hypot(dx, dz);
+    u.dk = smooth(0.75, 0.2, r);
+    if (u.dk > 0) { u.ddx = r > 1e-4 ? dx / r : 1; u.ddz = r > 1e-4 ? dz / r : 0; }
+  }
+  for (let i = 0; i < 16; i++) {
+    const sd = i % 2 ? 1 : -1, a = dp.yaw + sd * (0.45 + R() * 0.9), r = 0.12 + Math.pow(R(), 0.7) * 0.34;
+    const x = dp.x + Math.sin(a) * r, z = dp.z + Math.cos(a) * r, y = ground(x, z);
+    TUFTS.push({ x, z, y, cell: 0.03 + R() * 0.03, hgt: 0.2 + R() * 0.3, seed: (R() * 1e9) | 0, lit: 0.2 + R() * 0.6, desk: true, pd: -1, pk: 0 });
   }
 }
 
@@ -526,7 +564,7 @@ function gustLean(x, z) {
 }
 function headAt(d) {
   const lean = 0.017 * (smooth(0.1, 0.32, d.g) - 0.38 * smooth(0.45, 1, d.g)) + 0.003 * Math.sin(tau * 1.3 + d.x * 3);
-  return { x: d.x + d.wx * lean, y: d.y + d.h - Math.abs(lean) * 0.25, z: d.z + d.wz * lean };
+  return { x: d.x + d.wx * lean, y: d.y + d.h - Math.abs(lean) * 0.25 + 0.012 * d.part, z: d.z + d.wz * lean };
 }
 // where a seed is: 0 on the head; once the gust takes it, along its way
 const travel = (d, s) => clamp((d.g - s.rel) / 0.78, 0, 1);
@@ -542,8 +580,8 @@ function seedAt(d, s, hc, e, out) {
 const rgb = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-const HAZE = [222, 228, 218], DEEP = [13, 36, 13], MID = [44, 96, 28], LIGHT = [108, 160, 50], RIM = [206, 228, 128];
-const fogAt = (z) => 0.85 * (1 - Math.exp(-z / 40));
+const HAZE = [226, 231, 222], DEEP = [24, 54, 22], MID = [66, 118, 40], LIGHT = [130, 176, 68], RIM = [220, 234, 156];
+const fogAt = (z) => 0.93 * (1 - Math.exp(-z / 17));
 const SLICES = [0.03, 0.12, 0.24, 0.42, 0.7, 1.15, 1.9, 3.1, 5, 8.5, 15, 30, 1e9];
 const LAND = [700, 240, 120, 75, 52, 41, 34, 28, 23, 19, 15.5, 12.5, 10, 8, 6.3, 4.9, 3.7, 2.7, 1.9, 1.2, 0.6, 0.15];
 const NB = 6;
@@ -559,30 +597,34 @@ let SUNP = null;
 function sky() {
   const hz = horizonLine(), up = F * 0.9;
   const g = ctx.createLinearGradient(hz.x, hz.y, hz.x + hz.nx * up, hz.y + hz.ny * up);
-  g.addColorStop(0, '#e8ebe2'); g.addColorStop(0.06, '#d8dfda'); g.addColorStop(0.2, '#bccacc'); g.addColorStop(0.5, '#9ab0b8'); g.addColorStop(1, '#7c94a2');
+  g.addColorStop(0, '#e6e9e2'); g.addColorStop(0.1, '#dee4de'); g.addColorStop(0.3, '#d0d9d7'); g.addColorStop(0.6, '#bcc8c9'); g.addColorStop(1, '#a9b8bc');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 12; i++) {                                         // clouds: broad, soft, level strokes
     const yaw = -1.1 + i * 0.2 + Math.sin(i * 7.1) * 0.08, el = 0.1 + (i % 4) * 0.055 + Math.cos(i * 3.3) * 0.02;
     if (!project(cam.x + Math.sin(yaw) * 900, cam.y + Math.sin(el) * 900, cam.z + Math.cos(yaw) * 900)) continue;
     const rw = F * (0.2 + 0.1 * Math.sin(i * 1.7)), rh = rw * (0.1 + 0.04 * Math.cos(i));
     const cg = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, rw);
-    cg.addColorStop(0, 'rgba(246,248,243,.5)'); cg.addColorStop(1, 'rgba(246,248,243,0)');
+    cg.addColorStop(0, 'rgba(248,249,245,.42)'); cg.addColorStop(1, 'rgba(248,249,245,0)');
     ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(cam.roll); ctx.scale(1, rh / rw); ctx.translate(-P.x, -P.y);
     ctx.fillStyle = cg; ctx.fillRect(P.x - rw, P.y - rw, rw * 2, rw * 2); ctx.restore();
   }
   SUNP = null;
-  if (project(cam.x + SUN[0] * 900, cam.y + SUN[1] * 900, cam.z + SUN[2] * 900)) {       // the sun, low and veiled
+  if (project(cam.x + SUN[0] * 900, cam.y + SUN[1] * 900, cam.z + SUN[2] * 900)) {       // the sun, low and lost in the mist
     SUNP = { x: P.x, y: P.y };
-    const s = F * 0.6, sg = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, s);
-    sg.addColorStop(0, 'rgba(255,255,248,1)'); sg.addColorStop(0.03, 'rgba(255,253,238,.96)');
-    sg.addColorStop(0.11, 'rgba(255,247,222,.5)'); sg.addColorStop(0.4, 'rgba(255,244,214,.12)'); sg.addColorStop(1, 'rgba(255,244,214,0)');
+    const s = F * 0.75, sg = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, s);
+    sg.addColorStop(0, 'rgba(255,255,250,.8)'); sg.addColorStop(0.05, 'rgba(255,254,244,.55)');
+    sg.addColorStop(0.16, 'rgba(255,250,232,.22)'); sg.addColorStop(0.45, 'rgba(255,248,226,.06)'); sg.addColorStop(1, 'rgba(255,248,226,0)');
     ctx.fillStyle = sg; ctx.fillRect(P.x - s, P.y - s, s * 2, s * 2);
   }
+  // and a band of white mist lying all along the horizon
+  const mb = ctx.createLinearGradient(hz.x - hz.nx * F * 0.05, hz.y - hz.ny * F * 0.05, hz.x + hz.nx * F * 0.16, hz.y + hz.ny * F * 0.16);
+  mb.addColorStop(0, 'rgba(240,243,237,0)'); mb.addColorStop(0.3, 'rgba(240,243,237,.32)'); mb.addColorStop(1, 'rgba(240,243,237,0)');
+  ctx.fillStyle = mb; ctx.fillRect(0, 0, W, H);
 }
 // one band of land: the ground's profile at a distance, filled down to the foot of the picture
 function landBand(c, z) {
   const fog = fogAt(z), span = z * 1.9 + 2;
-  const base = lerp3(z < 6 ? lerp3(DEEP, MID, z / 6) : lerp3(MID, [78, 122, 56], clamp((z - 6) / 20, 0, 1)), HAZE, fog);
+  const base = lerp3(z < 6 ? lerp3(DEEP, MID, z / 6) : lerp3(MID, [104, 146, 76], clamp((z - 6) / 20, 0, 1)), HAZE, fog);
   c.fillStyle = rgb(base); c.beginPath();
   let first = true, lx = 0, ly = 0;
   for (let i = 0; i <= 28; i++) {
@@ -593,28 +635,6 @@ function landBand(c, z) {
   }
   if (first) return;
   c.lineTo(lx + W * 2, ly); c.lineTo(lx + W * 2, H * 3); c.lineTo(-W * 2, H * 3); c.closePath(); c.fill();
-}
-function tree(c, t) {
-  // a crown as a few soft masses: shadowed below, lit by the sky above, all of it sunk in the mist
-  const fog = fogAt(t.z);
-  const col = lerp3(lerp3([30, 56, 44], [56, 82, 54], t.tone), HAZE, fog * 0.82);
-  const lit = lerp3(lerp3([70, 98, 74], [96, 120, 84], t.tone), HAZE, fog * 0.78);
-  c.fillStyle = rgba(col, 0.9);
-  for (const b of t.blobs) {
-    if (!project(t.x + b.dx, t.y + b.dy, t.z)) continue;
-    const r = b.r * P.s;
-    c.beginPath(); c.ellipse(P.x, P.y, r, r * 0.86, 0, 0, 6.283); c.fill();
-  }
-  c.fillStyle = rgba(lit, 0.55);
-  for (const b of t.blobs) {
-    if (!project(t.x + b.dx - b.r * 0.25, t.y + b.dy + b.r * 0.3, t.z)) continue;
-    const r = b.r * P.s * 0.62;
-    c.beginPath(); c.ellipse(P.x, P.y, r, r * 0.7, -0.3, 0, 6.283); c.fill();
-  }
-  if (project(t.x, t.y, t.z)) {                                          // the trunk, barely
-    const top = t.blobs[0].dy * 0.6 * P.s;
-    c.fillRect(P.x - 0.12 * P.s, P.y - top, 0.24 * P.s, top);
-  }
 }
 function farSlice(c, list, zm) {
   const fog = 1 - Math.exp(-zm / 26), ps = paths();
@@ -639,7 +659,7 @@ function grassSlice(c, list, zm) {
     for (let i = 0; i < blades; i++) {
       const bx = u.sx + (r() - 0.5) * u.px * 1.6, by = u.sy + (r() - 0.35) * u.px * 0.35;
       const hp = u.hh * u.s * (0.5 + 0.65 * r());
-      const a = 0.14 + (r() - 0.5) * 0.7 + w0 * (1 + 0.5 * r());
+      const a = 0.14 + (r() - 0.5) * 0.7 + w0 * (1 + 0.5 * r()) + u.pa * u.sl * 1.3;
       const sa = Math.sin(a), ca = Math.cos(a);
       const tx = bx + sa * hp, ty = by - ca * hp, cx = bx + sa * hp * 0.28, cy = by - hp * 0.62;
       const k = clamp((u.lit * NB + (r() - 0.5) * 1.6) | 0, 0, NB - 1);
@@ -700,8 +720,12 @@ function seedsOnHead(d) {
 function headBody(c, hx, hy, Rp, on, gone, sc) {
   const X = hx * sc, Y = hy * sc, Rs = Rp * sc;
   const halo = c.createRadialGradient(X, Y, 0, X, Y, Rs * 1.9);
-  halo.addColorStop(0, `rgba(255,253,240,${0.18 * (1 - gone * 0.5)})`); halo.addColorStop(1, 'rgba(255,253,240,0)');
+  halo.addColorStop(0, `rgba(255,253,240,${0.2 * (1 - gone * 0.5)})`); halo.addColorStop(1, 'rgba(255,253,240,0)');
   c.fillStyle = halo; c.fillRect(X - Rs * 1.9, Y - Rs * 1.9, Rs * 3.8, Rs * 3.8);
+  // the down as a body of light, densest at the middle where it is seen through most
+  const body = c.createRadialGradient(X, Y, 0, X, Y, Rs * 1.02), bk = 1 - gone * 0.8;
+  body.addColorStop(0, `rgba(250,250,242,${0.74 * bk})`); body.addColorStop(0.65, `rgba(246,247,238,${0.5 * bk})`); body.addColorStop(1, 'rgba(246,247,238,0)');
+  c.fillStyle = body; c.beginPath(); c.arc(X, Y, Rs * 1.02, 0, 6.283); c.fill();
   const backS = new Path2D(), frontS = new Path2D(), backP = new Path2D(), frontP = new Path2D(), rimP = new Path2D();
   for (const s of on) {
     const ex = X + s.x * Rs * 0.86, ey = Y + s.y * Rs * 0.86, pr = Rs * (0.1 + 0.05 * s.tw);
@@ -715,7 +739,7 @@ function headBody(c, hx, hy, Rp, on, gone, sc) {
   c.fillStyle = 'rgba(222,226,214,.16)'; c.fill(backP);
   c.strokeStyle = 'rgba(240,242,232,.5)'; c.stroke(frontS);
   c.fillStyle = 'rgba(248,248,240,.3)'; c.fill(frontP);
-  c.fillStyle = 'rgba(255,254,246,.34)'; c.fill(rimP);
+  c.fillStyle = 'rgba(255,254,246,.2)'; c.fill(rimP);
   // the seeds' dark bodies, packed at the centre: hidden by the down while it is full, bare once it has gone
   const core = new Path2D(), n = 9;
   for (let i = 0; i < n; i++) { const a = i * 2.4, r = Rs * 0.09 * Math.sqrt(i / n); core.moveTo(X + Math.cos(a) * r + Rs * 0.05, Y + Math.sin(a) * r); core.arc(X + Math.cos(a) * r, Y + Math.sin(a) * r, Math.max(0.5, Rs * 0.05), 0, 6.283); }
@@ -736,7 +760,7 @@ function headDetail(c, hx, hy, Rp, on, sc) {
     if (s.tw > 0.8 && s.x < 0.2) { spark.moveTo(ex + 1, ey); spark.arc(ex, ey, Math.max(0.6, Rs * 0.025), 0, 6.283); }
   }
   c.lineCap = 'round';
-  c.lineWidth = Math.max(0.55, Rs * 0.016); c.strokeStyle = 'rgba(252,252,246,.55)'; c.stroke(hair);
+  c.lineWidth = Math.max(0.55, Rs * 0.016); c.strokeStyle = `rgba(252,252,246,${Rs < 14 ? 0.32 : 0.55})`; c.stroke(hair);
   c.fillStyle = 'rgba(255,255,250,.85)'; c.fill(spark);
 }
 // a seed in the air: a dark body, a fan of white hairs; out of focus, a soft round light
@@ -768,7 +792,7 @@ function softOn(dst, tc, blur, draw) {
   dst.drawImage(tc.canvas, 0, 0, w, h, 0, 0, w * k, h * k);
 }
 
-let tau = TAU.home, exposure = 1, weave = 0;
+let tau = TAU.home, exposure = 1, weave = 0, deskK = 0, HZ = 0.5;
 const PROF = {}; let pt = 0;
 const FLUSH = Q.has('flush');
 const mark = (k) => { if (FLUSH) { ctx.getImageData(0, 0, 1, 1); dctx.getImageData(0, 0, 1, 1); } const n = performance.now(); PROF[k] = (PROF[k] || 0) + n - pt; pt = n; };
@@ -779,12 +803,22 @@ function render() {
   for (const d of DANDS) if (d.g > 0.001 && (!G || d.g > G.g)) G = d;
   ctx.setTransform(1, 0, 0, 1, 0, 0); dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.clearRect(0, 0, W, H);
   sky(); mark('sky');
+  { const hz = horizonLine(); HZ = 1 - hz.y / H; }
   const nb = SLICES.length - 1;
   const bins = Array.from({ length: nb }, () => ({ g: [], f: [], c: [], far: [], dands: [] }));
   const bin = (z) => { let i = 0; while (i < nb - 1 && z >= SLICES[i + 1]) i++; return bins[i]; };
   for (const u of TUFTS) {
-    // the framing blades stand up only when the camera is close (from further away they are grass like the rest)
-    u.hh = u.lens ? mix(Math.min(0.13, u.hgt), u.hgt, smooth(0.75, 0.32, Math.hypot(u.x - cam.x, u.z - cam.z))) : u.hgt;
+    // the framing blades stand up only when the camera is close (from further away they are grass like the rest), the
+    // desk's as the camera sinks to it; grass that gives way to a dandelion leans aside and bows a little
+    u.hh = u.lens ? mix(Math.min(0.13, u.hgt), u.hgt, smooth(0.4, 0.1, Math.hypot(u.lx - cam.x, u.lz - cam.z)))
+      : u.desk ? mix(Math.min(0.1, u.hgt), u.hgt, deskK) : u.hgt;
+    u.pa = u.pd >= 0 ? DANDS[u.pd].part * u.pk : 0;
+    u.sl = 0;
+    if (u.pa) { u.sl = clamp((u.pdx * B.rx + u.pdz * B.rz) * 1.6, -1, 1); u.hh *= 1 - u.pa * (0.3 + 0.25 * (1 - Math.abs(u.sl))); }
+    if (deskK > 0 && u.dk > 0 && !u.desk) {                              // bowing away from the camera down at the desk
+      const k = deskK * u.dk, sl = clamp((u.ddx * B.rx + u.ddz * B.rz) * 1.6, -1, 1);
+      u.sl = u.pa ? u.sl : sl; u.pa = Math.max(u.pa, k); u.hh *= 1 - k * 0.55;
+    }
     if (!project(u.x, u.y, u.z)) continue;
     const reach = u.hh * P.s;
     if (P.x < -reach - 30 || P.x > W + reach + 30 || P.y - reach > H + 10 || P.y < -reach) continue;
@@ -804,7 +838,6 @@ function render() {
   }
   const mistI = bins.indexOf(bin(34));
   for (const t of LAND) bin(t).far.push({ z: t, land: true });
-  for (const t of TREES) bin(t.z).far.push(t);
   for (const d of DANDS) {
     d.hc = headAt(d);
     if (project(d.hc.x, d.hc.y, d.hc.z)) { d.sx = P.x; d.sy = P.y; d.sr = d.r * P.s; d.sz = P.z; bin(P.z).dands.push(d); } else d.sr = 0;
@@ -815,14 +848,14 @@ function render() {
     if (b.far.length || b.f.length) softOn(ctx, tctx, blur, (c, sc) => {
       c.setTransform(sc, 0, 0, sc, 0, 0);
       b.far.sort((p, q) => q.z - p.z);
-      for (const it of b.far) it.land ? landBand(c, it.z) : tree(c, it);
+      for (const it of b.far) landBand(c, it.z);
       if (b.f.length) farSlice(c, b.f, zm);
     }); mark('far');
-    if (i === mistI) {                                                    // mist lying along the crest
-      const hz = horizonLine();
-      const y0 = hz.y - F * 0.12, g = ctx.createLinearGradient(0, y0, 0, hz.y + F * 0.06);
-      g.addColorStop(0, 'rgba(232,236,228,0)'); g.addColorStop(0.6, 'rgba(232,236,228,.22)'); g.addColorStop(1, 'rgba(232,236,228,.04)');
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g; ctx.fillRect(0, y0, W, F * 0.18);
+    if (i === mistI) {                                                    // mist lying over the far meadow, where it meets the sky
+      const hz = horizonLine(), y0 = hz.y - F * 0.1, y1 = hz.y + F * 0.09;
+      const g = ctx.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, 'rgba(240,243,236,0)'); g.addColorStop(0.45, 'rgba(240,243,236,.62)'); g.addColorStop(1, 'rgba(240,243,236,0)');
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g; ctx.fillRect(-W, y0, W * 3, y1 - y0);
     }
     if (b.g.length || b.c.length) softOn(ctx, tctx, blur, (c, sc) => {
       c.setTransform(sc, 0, 0, sc, 0, 0);
@@ -833,7 +866,9 @@ function render() {
       const on = seedsOnHead(d), gone = 1 - on.length / d.seeds.length, bl = coc(d.sz);
       let s4 = null;
       softOn(ctx, tctx, bl, (c, sc) => { s4 = stem(c, d, d.hc, sc); headBody(c, d.sx, d.sy, d.sr, on, gone, sc); });
-      softOn(dctx, tctx, bl, (c, sc) => { stemLine(c, s4, sc); headDetail(c, d.sx, d.sy, d.sr, on, sc); });
+      // a small head's down is painted with the rest, so the grass in front of it covers it; a near one's is laid on
+      // after the brush, so it stays fine
+      softOn(d.sr < 16 ? ctx : dctx, tctx, bl, (c, sc) => { stemLine(c, s4, sc); headDetail(c, d.sx, d.sy, d.sr, on, sc); });
     }
     mark('dands');
   }
@@ -882,11 +917,29 @@ void main(){
   }
   gl_FragColor = vec4(a/16., 1.);
 }`;
-const FS_MAIN = FS_HEAD + `uniform sampler2D uS, uD, uB;
+const FS_MAIN = FS_HEAD + `
+// a soft graduated filter over the part of the frame where a room's words are: the foot on a phone (x = 0), the side
+// on a wide screen (x = 1 right, -1 left); y: how far up it reaches
+float shade(vec2 v, vec2 a){
+  if (a.x == 0.) return 0.42 * smoothstep(a.y, 0., v.y);
+  float s = a.x > 0. ? v.x : 1. - v.x;
+  return 0.34 * smoothstep(0.42, 0.95, s) * smoothstep(a.y + 0.25, 0.1, v.y);
+}
+uniform sampler2D uS, uD, uB;
 uniform vec2 uTex, uRes, uSun, uWeave;
-uniform float uSeed, uK, uExp, uRays;
+uniform float uSeed, uK, uExp, uRays, uTime, uIdle, uHz;
+uniform vec4 uHov; uniform float uHovS; uniform vec3 uShade;
 void main(){
   vec2 p = v + uWeave;
+  // between painted frames the picture still breathes: the grass sways a little, most toward the foot of the picture
+  // where it is nearest, in gusts that travel across; the sky does not move
+  float below = clamp((uHz - v.y) / max(uHz, 0.05), 0., 1.);
+  float gust = n2(vec2(v.x * 2.2 - uTime * 0.28, uTime * 0.05 + 3.1));
+  float wav = sin(uTime * 1.25 + v.x * 7. - v.y * 13.) * 0.35 + sin(uTime * 0.77 + v.x * 3.1 + v.y * 6.) * 0.25;
+  p.x += (wav + gust - 0.5) * uIdle * below * below * (0.5 + 1.5 * gust) * uTex.x * 4.;
+  // the dandelion pointed at sways on its stem
+  vec2 hd = (v - uHov.xy) * vec2(uRes.x / uRes.y, 1.);
+  p.x += sin(uTime * 1.7) * uHov.w * exp(-dot(hd, hd) / (uHov.z * uHov.z * 6.)) * uTex.x * 2.2;
   // brush patches: a smooth Kuwahara (four quadrants, weighted by how even each is)
   vec3 m0=vec3(0.), m1=vec3(0.), m2=vec3(0.), m3=vec3(0.), q0=vec3(0.), q1=vec3(0.), q2=vec3(0.), q3=vec3(0.);
   vec2 w = (vec2(n2(p*uRes*0.02), n2(p*uRes*0.02+7.3))-0.5)*uTex*1.5;
@@ -908,7 +961,7 @@ void main(){
   // glow: what is bright bleeds into what is around it
   vec2 gt = uTex*10.;
   vec3 g = texture2D(uB, p).rgb*0.4 + (texture2D(uB, p+vec2(gt.x,0.)).rgb + texture2D(uB, p-vec2(gt.x,0.)).rgb + texture2D(uB, p+vec2(0.,gt.y)).rgb + texture2D(uB, p-vec2(0.,gt.y)).rgb)*0.15;
-  vec3 bl = max(g-0.74, 0.)*3.;
+  vec3 bl = max(g-0.8, 0.)*3.5;
   col += bl*bl*vec3(1.,.96,.88)*0.75 + g*0.035;
   // light through the mist, from the low sun
   if (uRays > 0.001) {
@@ -916,7 +969,28 @@ void main(){
     for (int i=0;i<14;i++){ q += st; float b2 = dot(texture2D(uB, q).rgb, vec3(.333)); acc += max(b2-0.8, 0.)*(1.-float(i)/14.); }
     col += acc*uRays*vec3(1.,.95,.8)*0.3;
   }
-  col *= uExp;
+  // mist drifting slowly along the horizon
+  float mist = n2(vec2(v.x * 3. - uTime * 0.013, v.y * 8.)) * n2(vec2(v.x * 1.4 + uTime * 0.008, v.y * 3.5 + 3.));
+  float band = exp(-(v.y - uHz) * (v.y - uHz) * 60.);
+  col = mix(col, vec3(.95, .96, .935), mist * band * 0.3);
+  // light caught by seeds and dust drifting in the air
+  float mo = 0.;
+  for (int i = 0; i < 9; i++) {
+    float fi = float(i);
+    vec2 sp = vec2(h(vec2(fi, 1.3)), h(vec2(fi, 7.1)));
+    vec2 mp = fract(sp + vec2(uTime * (0.005 + 0.004 * sp.y), sin(uTime * 0.31 + fi) * 0.012 + uTime * 0.0025));
+    float rr = 0.8 + 1.7 * h(vec2(fi, 3.3));
+    mo += smoothstep(rr + 1.2, rr * 0.25, length((v - mp) * uRes)) * (0.2 + 0.3 * h(vec2(fi, 5.7)));
+  }
+  // and the few seeds the dandelion pointed at lets go, toward the side its words are on
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), life = fract(uTime * 0.14 + fi / 6.);
+    vec2 dir = vec2((0.5 + h(vec2(fi, 9.1))) * uHovS, 0.3 + 0.55 * h(vec2(fi, 2.2)));
+    vec2 mp = uHov.xy + (dir * life * 13. + vec2(0., sin(life * 6. + fi) * 0.8)) * uHov.z * vec2(uRes.y / uRes.x, 1.);
+    mo += smoothstep(2.4, 0.4, length((v - mp) * uRes)) * uHov.w * sin(3.1416 * life) * 0.85;
+  }
+  col += mo * vec3(1., .99, .95);
+  col *= uExp * (1. + 0.012 * sin(uTime * 0.5) * uIdle);
   // the film: a soft shoulder, lifted shadows, colours washed a little toward the haze
   col = (1.-exp(-col*1.4))/(1.-exp(-1.4));
   float l = dot(col, vec3(.299,.587,.114));
@@ -927,7 +1001,9 @@ void main(){
   col *= 1. + (n2(p*uRes*vec2(0.9,0.35))-0.5)*0.035;
   col += (h(gl_FragCoord.xy + uSeed)-0.5)*0.05*(1.-l*0.6);
   vec2 c = v-0.5; col *= 1. - 0.32*dot(c,c);
-  col *= 1. - 0.16*smoothstep(0.72, 1., v.y) - 0.2*smoothstep(0.3, 0., v.y);   // graduated: the top of the sky, the foot
+  col *= 1. - 0.07*smoothstep(0.72, 1., v.y) - 0.17*smoothstep(0.3, 0., v.y);   // graduated: the top of the sky, the foot
+  col *= 1. - uShade.z * shade(v, uShade.xy);                                      // and where the words are written
+
   gl_FragColor = vec4(col, 1.);
 }`;
 function initGL() {
@@ -944,7 +1020,7 @@ function initGL() {
     return pr;
   };
   progG = program(FS_LIGHT, ['uS', 'uD', 'uTex'], UG);
-  progM = program(FS_MAIN, ['uS', 'uD', 'uB', 'uTex', 'uRes', 'uSeed', 'uK', 'uExp', 'uRays', 'uSun', 'uWeave'], U);
+  progM = program(FS_MAIN, ['uS', 'uD', 'uB', 'uTex', 'uRes', 'uSeed', 'uK', 'uExp', 'uRays', 'uSun', 'uWeave', 'uTime', 'uIdle', 'uHz', 'uHov', 'uHovS', 'uShade'], U);
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -966,6 +1042,7 @@ function sizeGL() {
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texG, 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
+// a painted frame: its two layers go up to the GPU, the light buffer is made from them, and it is printed
 function present(frame) {
   if (!gl) return;
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, paint);
@@ -974,7 +1051,18 @@ function present(frame) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, GW, GH);
   gl.useProgram(progG); gl.uniform2f(UG.uTex, 1 / W, 1 / H);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  // 2: the print
+  print(frame);
+}
+// 2: the print. Between painted frames only this runs again, so the still picture keeps breathing for the cost of one pass
+let idleAmp = 1, hovD = null;
+const SHADE = { x: 0, y: 0.55, k: 0 };                                     // the words' filter: where, how high, how much
+const shadeAt = (vx, vy) => {                                              // the same, for reading the picture
+  if (!SHADE.k) return 0;
+  if (SHADE.x === 0) return SHADE.k * 0.42 * smooth(SHADE.y, 0, vy);
+  const s = SHADE.x > 0 ? vx : 1 - vx;
+  return SHADE.k * 0.34 * smooth(0.42, 0.95, s) * smooth(SHADE.y + 0.25, 0.1, vy);
+};
+function print(frame) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.width, view.height);
   gl.useProgram(progM);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texG);
@@ -989,6 +1077,11 @@ function present(frame) {
   }
   gl.uniform1f(U.uRays, rays); gl.uniform2f(U.uSun, sx, sy);
   gl.uniform2f(U.uWeave, weave ? (hash(frame, 3) - 0.5) * weave / W : 0, weave ? (hash(frame, 7) - 0.5) * weave / H : 0);
+  gl.uniform1f(U.uTime, IDLE ? clockNow() % 1000 : 0); gl.uniform1f(U.uIdle, IDLE ? idleAmp : 0); gl.uniform1f(U.uHz, HZ);
+  const hv = hovD && hovD.sr && mode === 'home' ? hovD : null;
+  gl.uniform4f(U.uHov, hv ? hv.sx / W : 0, hv ? 1 - hv.sy / H : 0, hv ? hv.sr / H : 0.01, hv && IDLE ? hv.part : 0);
+  gl.uniform1f(U.uHovS, hv ? hv.side : 1);
+  gl.uniform3f(U.uShade, SHADE.x, SHADE.y, SHADE.k);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 // how light the picture is, read back small, only when it is still (reading back stalls the GPU)
@@ -1006,36 +1099,49 @@ function readLight() {
 let gpxFlip = true;
 
 /* ---------- states and the moves between them ---------- */
-// home (still) → opening (the move) → room (still) → closing (the move back) → home
+// home (still) → opening (the move) → room (still) → closing (the move back) → home; and the desk, reached the same way
 let mode = 'home', active = null, tr = null;
 const clockNow = () => (manual != null ? manual : performance.now() / 1000);
 let manual = null;
+const DESK = { id: 'desk', room: null, door: null };                     // set once the page around it exists
 function open(d, instant) {
   if (active === d && mode !== 'closing') return;
   if (QL !== sizedQL) resize();
   const t = clockNow();
+  leaveRoom();
   active = d; mode = 'opening';
   document.body.classList.add('away');
-  for (const x of DANDS) x.room.classList.remove('on', 'settled');
-  cueOff();
-  const { arrive, hold } = poses(d);
-  tr = { kind: 'open', d, t0: t, dur: 3.75, from: { ...cam }, g0: DANDS.map((x) => x.g), tau0: tau, arrive, hold, shown: false };
+  if (d === DESK) {
+    tr = { kind: 'desk', d, t0: t, dur: 3.3, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), tau0: tau, k0: deskK, s0: SHADE.k, to: deskPose(), shown: false };
+    SOUND.event('desk'); SOUND.scene('desk');
+  } else {
+    const { arrive, hold } = poses(d);
+    tr = { kind: 'open', d, t0: t, dur: 3.75, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), tau0: tau, k0: deskK, s0: SHADE.k, arrive, hold, shown: false };
+    if (location.hash !== '#' + d.id) location.hash = d.id;
+    SOUND.event('open', d.id); SOUND.scene(d.id);
+  }
   if (instant || CUT) tr.t0 = t - tr.dur;
-  if (location.hash !== '#' + d.id) location.hash = d.id;
   kick();
+}
+function leaveRoom() {
+  for (const x of DANDS) x.room.classList.remove('on', 'settled');
+  if (gate.classList.contains('on')) gateReset();
+  gate.classList.remove('on');
+  cueOff();
 }
 function shut() {
   if (!active) return;
   if (QL !== sizedQL) resize();
   const d = active, t = clockNow();
   mode = 'closing';
-  d.room.classList.remove('on', 'settled');
-  cueOff();
-  tr = { kind: 'close', d, t0: t, dur: 2.7, from: { ...cam }, g0: DANDS.map((x) => x.g), tau0: tau, to: homePose() };
+  leaveRoom();
+  tr = { kind: 'close', d, t0: t, dur: d === DESK ? 3 : 2.7, from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), tau0: tau, k0: deskK, s0: SHADE.k, to: homePose() };
   if (CUT) tr.t0 = t - tr.dur;
   active = null;
+  for (const x of DANDS) x.pt = 0;
   if (location.hash) { try { history.pushState(null, '', location.pathname + location.search); } catch { location.hash = ''; } }
   d.door.focus({ preventScroll: true });
+  SOUND.event('close'); SOUND.scene('home');
   kick();
 }
 function evalTr(t) {
@@ -1044,24 +1150,46 @@ function evalTr(t) {
     const d = tr.d;
     openCam(tr.from, tr.arrive, tr.hold, T, cam);
     const eg = easeOut(clamp((T - 1.95) / 1.8, 0, 1));                    // the gust, slowing into the held frame
-    DANDS.forEach((x, i) => { x.g = x === d ? Math.max(eg, tr.g0[i]) : tr.g0[i] * (1 - smooth(0, 1.2, T)); });
+    DANDS.forEach((x, i) => {
+      x.g = x === d ? Math.max(eg, tr.g0[i]) : tr.g0[i] * (1 - smooth(0, 1.2, T));
+      // the grass gives way to it first, and lets the others be
+      x.pl = x === d ? Math.max(tr.p0[i], smooth(0, 0.8, T)) : tr.p0[i] * (1 - smooth(0, 0.8, T)); x.part = smooth(0, 1, x.pl);
+    });
+    deskK = tr.k0 * (1 - smooth(0, 1.6, T));
     tau = mix(tr.tau0, TAU.room, smooth(0, 3.75, T));
     exposure = 1 + 0.07 * smooth(2.2, 2.8, T) * (1 - smooth(2.9, 3.75, T)) + 0.025 * smooth(2.4, 3.75, T);
+    SHADE.x = layoutName === 'narrow' ? 0 : d.side; SHADE.y = layoutName === 'narrow' ? 0.6 : 0.62; SHADE.k = Math.max(tr.s0, smooth(2.2, 3.5, T));
     if (!tr.shown && T >= 2.85) { tr.shown = true; d.room.classList.add('on'); setTimeout(() => d.room.classList.add('settled'), 2600); }
+  } else if (tr.kind === 'desk') {
+    // down into the grass: the camera sinks and tilts up past the blades, which rise around it, into the white sky
+    const e = jerk(clamp(T / 3.0, 0, 1)), f = tr.from, D = tr.to;
+    for (const k of ['x', 'z', 'yaw', 'roll']) cam[k] = mix(f[k], D[k], e);
+    cam.y = mix(f.y, D.y, smooth(0, 0.75, e));                            // it sinks first,
+    cam.pitch = mix(f.pitch, D.pitch, smooth(0.2, 1, e));                  // then looks up
+    cam.zf = 1 / mix(1 / f.zf, 1 / D.zf, smooth(0.35, 1, e));
+    DANDS.forEach((x, i) => { x.g = tr.g0[i] * (1 - smooth(0, 1.5, T)); x.pl = tr.p0[i] * (1 - smooth(0, 1, T)); x.part = smooth(0, 1, x.pl); });
+    deskK = mix(tr.k0, 1, smooth(0.2, 2.6, T));
+    SHADE.k = tr.s0 * (1 - smooth(0, 1, T));
+    tau = mix(tr.tau0, TAU.room, smooth(0, 3.3, T));
+    exposure = 1 + 0.06 * smooth(1.6, 3.3, T);
+    if (!tr.shown && T >= 2.7) { tr.shown = true; gateShow(); }
   } else {
-    const ea = jerk(clamp((T - 0.15) / 2.55, 0, 1)), eg = smooth(0, 1.7, T);
+    const desk = tr.d === DESK, ea = jerk(clamp((T - 0.15) / (tr.dur - 0.15), 0, 1)), eg = smooth(0, 1.7, T);
     for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'roll']) cam[k] = mix(tr.from[k], tr.to[k], ea);
-    cam.y += Math.sin(Math.PI * ea) * 0.03;                               // it rises out of the grass as it pulls back
+    if (desk) { cam.pitch = mix(tr.from.pitch, tr.to.pitch, smooth(0, 0.7, ea)); cam.y = mix(tr.from.y, tr.to.y, smooth(0.3, 1, ea)); }
+    else cam.y += Math.sin(Math.PI * ea) * 0.03;                          // it rises out of the grass as it pulls back
     cam.zf = 1 / mix(1 / tr.from.zf, 1 / tr.to.zf, smooth(0, 0.75, ea));
-    DANDS.forEach((x, i) => { x.g = tr.g0[i] * (1 - eg); });
+    DANDS.forEach((x, i) => { x.g = tr.g0[i] * (1 - eg); x.pl = tr.p0[i] * (1 - smooth(1.0, tr.dur, T)); x.part = smooth(0, 1, x.pl); });
+    deskK = tr.k0 * (1 - smooth(0.2, tr.dur * 0.8, T));
+    SHADE.k = tr.s0 * (1 - smooth(0, 1.2, T));
     tau = mix(tr.tau0, TAU.home, ea);
     exposure = mix(exposure, 1, 0.3);
-    if (T > 2.1) document.body.classList.remove('away');
+    if (T > tr.dur - 0.6) document.body.classList.remove('away');
   }
 }
 
-/* ---------- the frame loop: it draws only while something moves ---------- */
-let raf = 0, lastF = -1, dirty = true, frames = [], lastMs = 0;
+/* ---------- the frame loop: it paints only while something moves; between, the still picture is only reprinted ---------- */
+let raf = 0, lastF = -1, lastP = -1, dirty = true, frames = [], lastMs = 0, idleT = 0, idleSlow = 0;
 function kick() { if (!raf) raf = requestAnimationFrame(tick); }
 function draw(f, still) {
   const t0 = performance.now();
@@ -1069,28 +1197,56 @@ function draw(f, still) {
   lastMs = performance.now() - t0;
   afterFrame(still);
 }
+// the grass giving way to the dandelion pointed at, and closing again: a small move of its own, on held frames
+function stepParts(dt) {
+  let moving = false;
+  for (const d of DANDS) {
+    if (d.pl !== d.pt) {
+      d.pl = d.pt > d.pl ? Math.min(d.pt, d.pl + dt / 0.8) : Math.max(d.pt, d.pl - dt / 1.1);
+      moving = true;
+    }
+    d.part = smooth(0, 1, d.pl);
+  }
+  return moving;
+}
 function tick() {
   raf = 0;
   if (document.hidden) return;
-  const t = clockNow();
+  const t = clockNow(), f = Math.floor(t * FPS);
   if (tr) {
-    const f = Math.floor(t * FPS);
     if (f !== lastF || dirty) {
       lastF = f; dirty = false;
       const tq = Math.max(tr.t0, f / FPS), done = tq >= tr.t0 + tr.dur;
       evalTr(done ? tr.t0 + tr.dur : tq);
-      weave = done ? 0 : 0.7;
-      draw(f, done || (tr.kind === 'open' && tr.shown && !tr.read && (tr.read = true)));
+      weave = done ? 0 : 0.7; idleAmp = done ? 1 : 0.25;
+      draw(f, done || (tr.kind !== 'close' && tr.shown && !tr.read && (tr.read = true)));
       if (tr.kind === 'open' && !done) frames.push(lastMs);
       if (done) {
-        mode = tr.kind === 'open' ? 'room' : 'home';
+        mode = tr.kind === 'close' ? 'home' : 'room';
+        if (tr.kind === 'desk') mode = 'desk';
         if (mode === 'home') document.body.classList.remove('away');
         tr = null; tune();
-        return;
+        idleAmp = mode === 'home' ? 1 : mode === 'desk' ? 0.6 : 0.35;
       }
     }
-    kick();
-  } else if (dirty) { dirty = false; weave = 0; draw(lastF < 0 ? 1 : lastF, true); }
+  } else if (mode === 'home' && DANDS.some((d) => d.pl !== d.pt)) {
+    if (f !== lastF || dirty) {
+      const dt = lastF < 0 || dirty ? 1 / FPS : clamp((f - lastF) / FPS, 0, 0.25);
+      lastF = f; dirty = false;
+      const moving = stepParts(dt);
+      weave = 0; draw(f, !moving);
+    }
+    idleT = 0;
+  } else if (dirty) { dirty = false; weave = 0; lastF = f; draw(f, true); }
+  else if (IDLE && gl && f !== lastP) {
+    print(f);
+    // a machine that cannot reprint the still picture in time (no GPU) lets it hold still instead
+    const now = performance.now();
+    if (idleT && manual == null) { idleSlow = idleSlow * 0.9 + (now - idleT > 220 ? 0.1 : 0); if (idleSlow > 0.6) IDLE = false; }
+    idleT = now;
+  }
+  lastP = f;
+  if (tr || IDLE || dirty || DANDS.some((d) => d.pl !== d.pt)) kick();
 }
 // if the moves run slow on this machine, paint smaller next time (the brush pass hides it), and remember it
 function tune() {
@@ -1107,8 +1263,12 @@ const doors = document.getElementById('doors'), rooms = document.getElementById(
 for (const d of DANDS) {
   const room = ROOMS[d.id];
   const b = document.createElement('button');
-  b.className = 'door ink'; b.type = 'button'; b.innerHTML = `<span class="gl">${esc(room.gloss)}</span><span class="nm">${esc(room.name)}</span>`;
+  b.className = 'door'; b.type = 'button'; b.innerHTML = `<span class="nm">${esc(room.name)}</span>`;
   b.addEventListener('click', () => open(d));
+  b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') setHover(d); });
+  b.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && hovD === d) setHover(null); });
+  b.addEventListener('focus', () => setHover(d));
+  b.addEventListener('blur', () => { if (hovD === d) setHover(null); });
   doors.appendChild(b); d.door = b;
   const s = document.createElement('section');
   s.className = 'room ' + (d.side > 0 ? 'right' : 'left'); s.id = 'room-' + d.id;   // the side is set again by buildField s.setAttribute('aria-label', room.name);
@@ -1119,21 +1279,30 @@ for (const d of DANDS) {
 }
 const back = document.getElementById('back');
 back.addEventListener('click', () => shut());
-addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  if (gate.classList.contains('on')) { gateClose(); return; }
-  if (active) shut();
-});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) shut(); });
 const route = () => {
   const d = DANDS.find((x) => '#' + x.id === location.hash);
-  if (d) { if (d !== active) open(d); } else if (active) shut();
+  if (d) { if (d !== active) open(d); } else if (active && active !== DESK) shut();
 };
 addEventListener('popstate', route);
 addEventListener('hashchange', route);
 view.addEventListener('click', (e) => {
+  if (active === DESK) return;
   if (mode === 'room' || mode === 'opening') { shut(); return; }
   const d = hit(e.clientX * PR, e.clientY * PR); if (d) open(d);
 });
+// pointing at a dandelion (its head or its name): the grass gives way to it, a few seeds let go, the reading mark
+// waits beside its name
+function setHover(d) {
+  if (mode !== 'home') d = null;
+  if (d === hovD) return;
+  const was = DANDS.some((x) => x.pl !== x.pt);
+  hovD = d;
+  for (const o of DANDS) { o.pt = o === d ? 1 : 0; o.door.classList.toggle('hover', o === d); }
+  if (!was) lastF = Math.floor(clockNow() * FPS) - 1;
+  if (d) { cueAt(d.door.querySelector('.nm')); SOUND.event('hover', d.id); } else cueOff();
+  kick();
+}
 function hit(x, y) {
   let best = null, bd = 1e9;
   for (const d of DANDS) {
@@ -1174,7 +1343,7 @@ function lumUnder(r) {
     const i = ((gpxFlip ? gh - 1 - y : y) * gw + x) * 4, l = (0.299 * gpx[i] + 0.587 * gpx[i + 1] + 0.114 * gpx[i + 2]) / 255;
     const cx = (x + 0.5) / gw - 0.5, cy = (y + 0.5) / gh - 0.5;
     const vy = 1 - (y + 0.5) / gh;
-    ls.push(film(l) * (1 - 0.32 * (cx * cx + cy * cy)) * (1 - 0.16 * smooth(0.72, 1, vy) - 0.2 * smooth(0.3, 0, vy)));
+    ls.push(film(l) * (1 - 0.32 * (cx * cx + cy * cy)) * (1 - 0.07 * smooth(0.72, 1, vy) - 0.17 * smooth(0.3, 0, vy)) * (1 - shadeAt((x + 0.5) / gw, vy)));
   }
   ls.sort((a, b) => a - b);
   // for a line of words the lighter part of what is behind decides; for a large block, the middle of it
@@ -1189,16 +1358,16 @@ function inkEl(el) {
 function inkAll() {
   inkPending = false;
   inkEl(phi); inkEl(back); inkEl(music);
-  if (mode === 'home' || mode === 'closing') for (const d of DANDS) inkEl(d.door);
-  if (active) for (const el of active.room.children) inkEl(el);
-  if (gate.classList.contains('on')) inkEl(gate);
+  if (active && active !== DESK) for (const el of active.room.children) inkEl(el);
+  if (gate.classList.contains('on')) for (const el of gate.querySelectorAll('form:not([hidden]), #gdesk:not([hidden]) > *')) inkEl(el);
+  inkEl(ear);
   if (cue.classList.contains('on') && cueEl) cue.classList.toggle('dif', cueEl.classList.contains('dif'));
 }
 let inkPending = false;
 const inkSoon = () => { if (!inkPending) { inkPending = true; requestAnimationFrame(inkAll); } };
 // after a frame: the labels follow their heads; the words read the picture only once it holds still
 function afterFrame(still) {
-  if (mode === 'home' || mode === 'closing') placeDoors();
+  if (mode === 'home' || mode === 'closing') { placeDoors(); if (hovD && cueEl) cueFollow(); }
   if (still) { try { readLight(); } catch { gpx = null; } inkAll(); }
 }
 
@@ -1213,13 +1382,20 @@ function cueAt(el) {
 }
 function cueFollow() {
   if (!cueEl) return;
+  if (cueEl.classList.contains('nm')) {                                  // beside a dandelion's name
+    const r = cueEl.getBoundingClientRect();
+    cue.style.visibility = '';
+    cue.style.transform = `translate(${(r.right + 7).toFixed(1)}px, ${(r.top + r.height / 2 - 18).toFixed(1)}px)`;
+    cue.classList.remove('dif');
+    return;
+  }
   const range = document.createRange(); range.selectNodeContents(cueEl);
   const rects = [...range.getClientRects()].filter((r) => r.width > 0);
   const last = rects[rects.length - 1] || cueEl.getBoundingClientRect();
   const room = cueEl.parentElement.getBoundingClientRect();
   const vis = last.bottom > room.top + 4 && last.top < room.bottom - 4;
   cue.style.visibility = vis ? '' : 'hidden';
-  cue.style.transform = `translate(${(last.right + 7).toFixed(1)}px, ${(last.bottom - 19).toFixed(1)}px)`;
+  cue.style.transform = `translate(${(last.right + 7).toFixed(1)}px, ${(last.bottom - 26).toFixed(1)}px)`;
   cue.classList.toggle('dif', cueEl.classList.contains('dif'));
 }
 function cueOff() { cue.classList.remove('on'); cueEl = null; clearInterval(cueTimer); cueTimer = 0; }
@@ -1232,6 +1408,306 @@ rooms.addEventListener('click', (e) => {
   const el = e.target.closest('.room > *'); if (el && mode === 'room') cueAt(el);
 });
 
+/* ---------- the sound: wind over the meadow, and the ether ---------- */
+// Made the way aphes.ist sounds (Aphesis.Sound): synthesized in Web Audio with no files; one fixed graph built once,
+// where only gains and frequencies move; a voice for each state, played on two sets of nodes so a change of state is
+// a crossfade and the sound never restarts; events for the moments; on by default, creeping in where the browser allows
+// it or at the first gesture of any kind, with no prompt; the ear silences it, and the choice is kept; a hidden page
+// fades out and sleeps; a song ducks it. Its timbre is the garden's own, with nothing low and nothing that buzzes:
+// wind in gusts (a broad rush, high air, a thin whistle over the grass), a soft chord high up, a voice far off singing a
+// long note now and then, glass struck in a large room.
+const SOUND = (() => {
+  const KEY = 'aphesis.sound', AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const R = Math.random;
+  // a value only ever moved from what it holds now (worked out here), so moves can interrupt each other without a step
+  function Lane(c, param, v) { this.c = c; this.p = param; this.s = [{ t0: 0, v0: v, v1: v, tau: 0 }]; param.value = v; }
+  Lane.prototype.at = function (t) {
+    let s = this.s[0]; for (let i = this.s.length - 1; i >= 0; i--) if (this.s[i].t0 <= t) { s = this.s[i]; break; }
+    return !s.tau || t <= s.t0 ? (s.tau ? s.v0 : s.v1) : s.v1 + (s.v0 - s.v1) * Math.exp(-(t - s.t0) / s.tau);
+  };
+  Lane.prototype.target = function () { return this.s[this.s.length - 1].v1; };
+  Lane.prototype.push = function (v, sec, t) {
+    const cur = this.at(t), tau = Math.max(0.003, sec / 4); this.p.setTargetAtTime(v, t, tau);
+    this.s = this.s.filter((x) => x.t0 < t).slice(-3); this.s.push({ t0: t, v0: cur, v1: v, tau });
+  };
+  Lane.prototype.go = function (v, sec, t) { t = t === undefined ? this.c.currentTime : t; const cur = this.at(t); this.p.cancelScheduledValues(t); this.p.setValueAtTime(cur, t); this.push(v, sec, t); };
+  Lane.prototype.then = function (v, sec, t) { this.push(v, sec, t); };
+
+  function noise(c, kind, sec) {
+    const n = Math.floor(c.sampleRate * sec), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), r = rng(kind === 'pink' ? 1618 : 2718);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, br = 0;
+    for (let i = 0; i < n; i++) {
+      const w = r() * 2 - 1;
+      if (kind === 'pink') { b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898; d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926; }
+      else { br = (br + 0.02 * w) / 1.02; d[i] = br * 3.2; }
+    }
+    const m = Math.floor(c.sampleRate * 0.06); for (let i = 0; i < m; i++) { const u = i / m; d[n - m + i] = d[n - m + i] * (1 - u) + d[i] * u; }
+    return b;
+  }
+  function roomIR(c) {
+    // a large, soft room: 5.5 s of decaying noise, darkening as it fades, a little different in each ear
+    const sr = c.sampleRate, n = Math.floor(sr * 5.5), b = c.createBuffer(2, n, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch), r = rng(41 + ch * 13); let lp = 0;
+      for (let i = 0; i < n; i++) { const t = i / sr, a = Math.exp(-t * 1.25) * Math.min(1, t / 0.05), k = 0.55 * Math.exp(-t * 0.9) + 0.04; lp += (r() * 2 - 1 - lp) * k; d[i] = lp * a * 0.42; }
+    }
+    return b;
+  }
+  /* a voice. chord: three pairs [Hz, detune between the two in cents, gain], all sines, all above 400 Hz and quiet. wind: [level,
+     body, air, whistle]. gust: [mean seconds apart, how strong]. glint: [mean seconds apart, Hz..., gain]. sing: [mean
+     seconds apart, Hz..., gain]. tone: the master's lowpass (the desk is under the grass). send: share in the room. */
+  const E5 = 659.25, B4 = 493.88, Gs4 = 415.3, Cs5 = 554.37, Fs5 = 739.99, B5 = 987.77, Gs5 = 830.61, Cs6 = 1108.73, E6 = 1318.5, Fs6 = 1479.98;
+  const VOICES = {
+    home: { chord: [[B4, 3, 0.026], [E5, 2.5, 0.02], [Gs5, 3.5, 0.01]], wind: [1, 0.2, 0.42, 0.075], gust: [10, 0.8], glint: [8, [E6, B5, Cs6, Fs6, Gs5], 0.05], sing: [17, [B4, Gs4, E5, Cs5, Fs5], 0.05], tone: 9000, send: 0.5 },
+    nomen: { chord: [[Cs5, 3, 0.028], [880, 2.5, 0.016], [E5, 3, 0.02]], wind: [0.34, 0.16, 0.3, 0.03], gust: [16, 0.35], glint: [10, [Cs6, E6, 880, 1760], 0.03], sing: [15, [E5, Cs5, 880], 0.045], tone: 6500, send: 0.62 },
+    notes: { chord: [[Gs4, 3, 0.026], [Cs5, 2.5, 0.022], [622.25, 3, 0.014]], wind: [0.34, 0.16, 0.3, 0.03], gust: [16, 0.35], glint: [10, [Gs5, Cs6, 1244.5, Fs6], 0.03], sing: [15, [Gs4, 622.25, Cs5], 0.045], tone: 6500, send: 0.62 },
+    opera: { chord: [[Cs5, 3, 0.026], [Fs5, 2.5, 0.02], [Gs5, 3, 0.012]], wind: [0.34, 0.16, 0.3, 0.03], gust: [16, 0.35], glint: [10, [Cs6, Fs6, Gs5, E6], 0.03], sing: [15, [Cs5, Fs5, Gs4], 0.045], tone: 6500, send: 0.62 },
+    scribe: { chord: [[B4, 3, 0.026], [E5, 2.5, 0.02], [Fs5, 3, 0.014]], wind: [0.34, 0.16, 0.3, 0.03], gust: [16, 0.35], glint: [10, [B5, E6, Fs6, Fs5], 0.03], sing: [15, [Fs5, B4, E5], 0.045], tone: 6500, send: 0.62 },
+    desk: { chord: [[Gs4, 3, 0.026], [B4, 2.5, 0.022], [622.25, 3, 0.012]], wind: [0.6, 0.3, 0.14, 0.02], gust: [12, 0.6], glint: [12, [B5, Gs5, E6], 0.02], sing: [10, [Gs4, B4, 311.13 * 2], 0.05], tone: 1500, send: 0.7 },
+  };
+  const BELL = [1, 2.76, 5.4], BELL_G = [1, 0.32, 0.1], BELL_D = [1, 0.55, 0.3];
+
+  function Engine(c) {
+    const E = this; E.c = c;
+    const G = (v = 1) => { const g = c.createGain(); g.gain.value = v; return g; };
+    const F = (type, f, q = 0.7) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const Pn = () => (c.createStereoPanner ? c.createStereoPanner() : G(1));
+    const srcs = E.srcs = [];
+    const O = (type, f) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; srcs.push(o); return o; };
+    const pink = c.createBufferSource(); pink.buffer = noise(c, 'pink', 6.18); pink.loop = true; srcs.push(pink);
+    const brown = c.createBufferSource(); brown.buffer = noise(c, 'brown', 7.3); brown.loop = true; srcs.push(brown);
+    // master: bus -> tone -> pan -> duck -> visibility -> mute -> start -> compressor -> limiter -> level -> out
+    E.bus = G(1); E.tone = F('lowpass', 9000, 0.4); E.pan = Pn(); const floor = F('highpass', 110, 0.5);
+    E.duckG = G(1); E.visG = G(1); E.muteG = G(1); E.startG = G(0);
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -22; comp.knee.value = 12; comp.ratio.value = 2.2; comp.attack.value = 0.08; comp.release.value = 0.7;
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.3;
+    E.out = G(0.3); E.an = c.createAnalyser(); E.an.fftSize = 2048;
+    [E.bus, floor, E.tone, E.pan, E.duckG, E.visG, E.muteG, E.startG, comp, lim, E.out].reduce((a, b) => { a.connect(b); return b; });
+    E.out.connect(c.destination); E.out.connect(E.an);
+    E.L = { tone: new Lane(c, E.tone.frequency, 9000), duck: new Lane(c, E.duckG.gain, 1), vis: new Lane(c, E.visG.gain, 1), mute: new Lane(c, E.muteG.gain, 1), start: new Lane(c, E.startG.gain, 0) };
+    if (E.pan.pan) E.L.pan = new Lane(c, E.pan.pan, 0);
+    // the room, shared
+    const pre = c.createDelay(0.3); pre.delayTime.value = 0.05; const room = c.createConvolver(); room.buffer = roomIR(c); const wet = G(0.8);
+    pre.connect(room); room.connect(wet); wet.connect(E.bus); E.send = pre;
+    // slow movements, never touched again: rates apart by the golden ratio, so nothing repeats
+    const lfo = [0, 1, 2, 3, 4, 5].map((k) => O('sine', 0.011 * Math.pow(1.618, k)));
+    const depth = (src, param, d) => { const g = G(d); src.connect(g); g.connect(param); return g; };
+    // the wind: a broad rush of brown noise, high air, and a thin whistle where it crosses the grass
+    E.windG = G(0); E.gustG = G(1); const wpan = Pn(); E.wsend = G(0.18);
+    const bodyF = F('bandpass', 640, 0.9), airH = F('highpass', 1700, 0.5), airL = F('lowpass', 5600, 0.5), whF = F('bandpass', 1150, 15);
+    E.bodyG = G(0); E.airG = G(0); E.whG = G(0);
+    const bodyH = F('highpass', 240, 0.6); brown.connect(bodyH); bodyH.connect(bodyF); bodyF.connect(E.bodyG); E.bodyG.connect(wpan);   // no rumble
+    pink.connect(airH); airH.connect(airL); airL.connect(E.airG); E.airG.connect(wpan);
+    pink.connect(whF); whF.connect(E.whG); E.whG.connect(wpan);
+    wpan.connect(E.gustG); E.gustG.connect(E.windG); E.windG.connect(E.bus); E.windG.connect(E.wsend); E.wsend.connect(pre);
+    depth(lfo[1], bodyF.frequency, 160); depth(lfo[3], whF.frequency, 300); depth(lfo[2], E.gustG.gain, 0.22); depth(lfo[4], E.gustG.gain, 0.12);
+    if (wpan.pan) depth(lfo[0], wpan.pan, 0.4);
+    E.L.wind = new Lane(c, E.windG.gain, 0); E.L.body = new Lane(c, E.bodyG.gain, 0); E.L.air = new Lane(c, E.airG.gain, 0); E.L.wh = new Lane(c, E.whG.gain, 0);
+    E.L.gust = new Lane(c, E.gustG.gain, 1);
+    // the grass giving way: a swish of noise
+    const rF = F('bandpass', 2600, 0.9); E.rG = G(0); pink.connect(rF); rF.connect(E.rG); E.rG.connect(E.bus); const rs = G(0.3); E.rG.connect(rs); rs.connect(pre);
+    E.L.rf = new Lane(c, rF.frequency, 2600); E.L.rg = new Lane(c, E.rG.gain, 0);
+    // the chord: two sets, for the crossfade
+    const slot = () => {
+      const S = { out: G(0), sg: G(0), og: [], o: [] };
+      const lp = F('lowpass', 2400, 0.5), br = G(0.42); lp.connect(br); br.connect(S.out); depth(lfo[2], br.gain, 0.12);
+      for (let i = 0; i < 6; i++) { const o = O('sine', 330), g = G(0); o.connect(g); g.connect(lp); S.o.push(o); S.og.push(g); }
+      depth(lfo[0], S.o[1].detune, 3); depth(lfo[3], S.o[3].detune, 2.5); depth(lfo[1], S.o[5].detune, 2);
+      S.out.connect(E.bus); S.out.connect(S.sg); S.sg.connect(pre);
+      S.L = { out: new Lane(c, S.out.gain, 0), sg: new Lane(c, S.sg.gain, 0), f: S.o.map((o) => new Lane(c, o.frequency, 330)), d: S.o.map((o) => new Lane(c, o.detune, 0)), g: S.og.map((g) => new Lane(c, g.gain, 0)) };
+      return S;
+    };
+    E.slots = [slot(), slot()]; E.active = 0;
+    // the voice far off: a sine with a slow vibrato and its octave, breath through a narrow band, two vowel formants
+    const singer = () => {
+      const s = { o1: O('sine', 440), o2: O('sine', 880), vib: O('sine', 5.1), vg: G(0), nb: F('bandpass', 440, 28), ng: G(0.5), env: G(0) };
+      s.vib.connect(s.vg); s.vg.connect(s.o1.detune); s.vg.connect(s.o2.detune);
+      const sum = G(1), o2g = G(0.22), f1 = F('bandpass', 720, 2.5), f2 = F('bandpass', 1120, 3.5), dry = G(0.35);
+      s.o1.connect(sum); s.o2.connect(o2g); o2g.connect(sum); pink.connect(s.nb); s.nb.connect(s.ng); s.ng.connect(sum);
+      sum.connect(f1); sum.connect(f2); sum.connect(dry); f1.connect(s.env); f2.connect(s.env); dry.connect(s.env);
+      const near = G(0.2), far = G(0.9); s.env.connect(near); near.connect(E.bus); s.env.connect(far); far.connect(pre);
+      return s;
+    };
+    E.sing = [singer(), singer()]; E.si = 0;
+    // glass: five bells of three partials each
+    const bell = () => {
+      const b = { o: [], g: [] }, lp = F('lowpass', 6500, 0.5), dry = G(0.35), sg = G(0.75);
+      for (let i = 0; i < 3; i++) { const o = O('sine', 1000), g = G(0); o.connect(g); g.connect(lp); b.o.push(o); b.g.push(g); }
+      lp.connect(dry); dry.connect(E.bus); lp.connect(sg); sg.connect(pre);
+      return b;
+    };
+    E.bells = [0, 1, 2, 3, 4].map(bell); E.bi = 0;
+    E.voice = null; E.next = { glint: 0, sing: 0, gust: 0 };
+  }
+  Engine.prototype.ignite = function () { if (this.lit) return; this.lit = true; this.srcs.forEach((o) => o.start()); };
+  Engine.prototype.scene = function (v, sec, t) {
+    t = t === undefined ? this.c.currentTime : t;
+    const A = this.slots[this.active], Bs = this.slots[1 - this.active], L = this.L;
+    const S = A.L.out.target() < 0.01 && !this.voice ? A : Bs;
+    if (S === Bs) this.active = 1 - this.active;
+    const tune = S.L.out.at(t) > 0.002 ? 3 : 0.02;
+    v.chord.forEach(([f, det, g], i) => {
+      S.L.f[2 * i].go(f, tune, t); S.L.f[2 * i + 1].go(f, tune, t);
+      S.L.d[2 * i].go(-det / 2, tune, t); S.L.d[2 * i + 1].go(det / 2, tune, t);
+      S.L.g[2 * i].go(g, tune, t); S.L.g[2 * i + 1].go(g, tune, t);
+    });
+    S.L.sg.go(v.send, sec, t); S.L.out.go(1, sec * 0.9, t);
+    (S === A ? Bs : A).L.out.go(0, sec, t);
+    L.wind.go(v.wind[0], sec, t); L.body.go(v.wind[1], sec, t); L.air.go(v.wind[2], sec, t); L.wh.go(v.wind[3], sec, t);
+    L.tone.go(v.tone, sec * 0.8, t);
+    const first = !this.voice; this.voice = v;
+    this.next.glint = t + (first ? 3 : 1.5) + R() * 3; this.next.sing = t + (first ? 6 : 3) + R() * 4; this.next.gust = t + 2 + R() * 4;
+  };
+  Engine.prototype.bell = function (f, gain, t, decay = 3.2) {
+    const b = this.bells[this.bi++ % this.bells.length];
+    for (let i = 0; i < 3; i++) {
+      const g = b.g[i].gain;
+      b.o[i].frequency.setValueAtTime(f * BELL[i], t + 0.012);
+      g.cancelScheduledValues(t); g.setTargetAtTime(0, t, 0.003);
+      g.setTargetAtTime(gain * BELL_G[i], t + 0.015, 0.004); g.setTargetAtTime(0, t + 0.04, (decay * BELL_D[i]) / 4.6);
+    }
+  };
+  Engine.prototype.singNote = function (f, gain, t, att = 2.2, hold = 1.4, rel = 4.5) {
+    const s = this.sing[this.si++ % this.sing.length];
+    s.env.gain.cancelScheduledValues(t); s.env.gain.setTargetAtTime(0, t, 0.08);
+    const t1 = t + 0.35;
+    for (const [o, k] of [[s.o1, 1], [s.o2, 2]]) { o.frequency.setValueAtTime(f * k, t1); o.detune.setValueAtTime(-35, t1); o.detune.setTargetAtTime(0, t1, 0.3); }
+    s.nb.frequency.setValueAtTime(f, t1);
+    s.vg.gain.setValueAtTime(0, t1); s.vg.gain.setTargetAtTime(7, t1 + 0.9, 0.7);
+    s.env.gain.setTargetAtTime(gain, t1, att / 3); s.env.gain.setTargetAtTime(0, t1 + att + hold, rel / 4);
+  };
+  Engine.prototype.swish = function (t, dur = 0.9, gain = 0.05, from = 1800, to = 3800) {
+    this.L.rf.go(from, 0.02, t); this.L.rf.then(to, dur, t + 0.03);
+    this.L.rg.go(gain, dur * 0.35, t); this.L.rg.then(0, dur * 0.8, t + dur * 0.35);
+  };
+  Engine.prototype.gust = function (t, k, rise = 1.8, fall = 3.5) { this.L.gust.go(1 + k, rise, t); this.L.gust.then(1, fall, t + rise); };
+  // the sparse things, planned a little ahead (every quarter of a second)
+  Engine.prototype.tick = function () {
+    const v = this.voice; if (!v) return;
+    const t = this.c.currentTime, h = t + 1.2, n = this.next, pick = (a) => a[Math.floor(R() * a.length)];
+    while (n.glint < h) { const at = Math.max(n.glint, t + 0.02); this.bell(pick(v.glint[1]), v.glint[2] * (0.5 + 0.5 * R()), at, 3 + R() * 2); n.glint = at + v.glint[0] * (0.45 + 1.1 * R()); }
+    while (n.sing < h) { const at = Math.max(n.sing, t + 0.02); this.singNote(pick(v.sing[1]), v.sing[2] * (0.6 + 0.4 * R()), at, 1.8 + R() * 1.4, 0.8 + R() * 1.6, 3.5 + R() * 2.5); n.sing = at + v.sing[0] * (0.6 + 0.8 * R()); }
+    while (n.gust < h) { const at = Math.max(n.gust, t + 0.02); this.gust(at, v.gust[1] * (0.5 + 0.7 * R()), 1.4 + R() * 1.4, 2.8 + R() * 2); n.gust = at + v.gust[0] * (0.5 + R()); }
+  };
+  // the moments
+  const HOVER = { nomen: B5, notes: Gs5, opera: Cs6, scribe: E5 * 2 };
+  Engine.prototype.event = function (kind, arg, t) {
+    t = t === undefined ? this.c.currentTime : t;
+    const v = this.voice || VOICES.home;
+    if (kind === 'hover') { this.bell(HOVER[arg] || B5, 0.05, t, 3.6); this.swish(t + 0.05, 0.8, 0.035); }
+    else if (kind === 'open') {
+      // the grass parting, then the gust that takes the seeds, a shimmer of glass as they go, and the voice
+      this.swish(t, 1.1, 0.05, 1500, 3400);
+      this.L.gust.go(1, 0.3, t); this.L.gust.then(2.6, 1.0, t + 1.6); this.L.gust.then(0.9, 2.8, t + 2.7);
+      this.next.gust = t + 9;
+      const notes = [E5, B4 * 2, Cs6, Gs5, E6, Fs6];
+      notes.forEach((f, i) => this.bell(f, 0.045 * (1 - i * 0.1), t + 2.05 + i * 0.21 + R() * 0.06, 3.4));
+      this.singNote(VOICES[arg] ? VOICES[arg].sing[1][0] : E5, 0.06, t + 2.3, 1.6, 1.2, 5);
+      this.next.sing = t + 12;
+    } else if (kind === 'close') {
+      this.swish(t + 0.1, 1.3, 0.04, 3200, 1600);
+      this.bell(v.chord[2][0] * 2, 0.035, t + 0.2, 3); this.bell(v.chord[1][0] * 2, 0.03, t + 0.55, 3.5);
+      this.L.gust.go(1.6, 1.2, t + 0.3); this.L.gust.then(1, 2.5, t + 1.5);
+    } else if (kind === 'desk') {
+      this.swish(t, 1.8, 0.06, 2400, 900);
+      this.singNote(Gs4, 0.06, t + 1.6, 2, 2, 6); this.next.sing = t + 11;
+    } else if (kind === 'key') this.bell(pick2([Cs6, E6, Fs6, Gs5 * 2]), 0.012, t, 0.5);
+    else if (kind === 'chime') { this.bell(E6, 0.035, t, 3); this.bell(B5, 0.03, t + 0.18, 3.5); }
+  };
+  const pick2 = (a) => a[Math.floor(R() * a.length)];
+  Engine.prototype.level = function () {
+    const d = this._b || (this._b = new Float32Array(this.an.fftSize)); this.an.getFloatTimeDomainData(d);
+    let s = 0, p = 0; for (const x of d) { s += x * x; p = Math.max(p, Math.abs(x)); } return { rms: Math.sqrt(s / d.length), peak: p };
+  };
+
+  /* the live sound: autoplay, the first gesture, the ear, a hidden page, a song */
+  let E = null, started = false, want = 'home', armed = false, timer = 0, sleepT = 0, duckTo = 1, fadeMs = 6000;
+  let muted = false; try { muted = localStorage.getItem(KEY) === 'off'; } catch { /* storage closed */ }
+  const running = () => E && E.c.state === 'running';
+  const wanted = () => !!E && !muted && !document.hidden;
+  function build() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }
+    let c; try { c = new AC({ latencyHint: 'playback' }); } catch { try { c = new AC(); } catch { return null; } }
+    E = new Engine(c);
+    E.scene(VOICES[want] || VOICES.home, 0.05, c.currentTime);
+    if (duckTo !== 1) E.L.duck.go(duckTo, 0.05);
+    c.addEventListener ? c.addEventListener('statechange', onState) : (c.onstatechange = onState);
+    if (!timer) timer = setInterval(() => { if (running()) E.tick(); }, 250);
+    return E;
+  }
+  function onState() {
+    if (!E) return;
+    if (E.c.state !== 'running') { if (wanted()) arm(); return; }
+    disarm(); E.ignite(); E.tick();
+    if (!started) { started = true; E.L.start.go(1, fadeMs / 1000); }
+    else if (wanted()) E.L.vis.go(1, 2.4);
+  }
+  function resume() { if (!E) return; try { const p = E.c.resume(); if (p && p.then) p.then(onState, () => {}); } catch { /* refused */ } setTimeout(onState, 300); }
+  function gesture() {
+    if (muted || !E) return disarm();
+    try { const b = E.c.createBufferSource(); b.buffer = E.c.createBuffer(1, 1, E.c.sampleRate); b.connect(E.c.destination); b.start(0); } catch { /* iOS unlock */ }
+    resume();
+  }
+  const GESTURES = ['pointerdown', 'keydown', 'touchend', 'click', 'mousedown'];
+  function arm() { if (armed) return; armed = true; GESTURES.forEach((k) => addEventListener(k, gesture, { capture: true, passive: true })); }
+  function disarm() { if (!armed) return; armed = false; GESTURES.forEach((k) => removeEventListener(k, gesture, { capture: true, passive: true })); }
+  function awake(on) {
+    if (!E) return; clearTimeout(sleepT);
+    if (on) { E.L.vis.go(1, 2.4); if (E.c.state !== 'running') { resume(); arm(); } }
+    else { E.L.vis.go(0, 1.6); sleepT = setTimeout(() => { if (E && (document.hidden || muted) && E.c.state === 'running') E.c.suspend().catch(() => {}); }, 2200); }
+  }
+  document.addEventListener('visibilitychange', () => { if (E && !muted) awake(!document.hidden); });
+  addEventListener('pagehide', () => { if (E && !muted) awake(false); });
+  addEventListener('pageshow', () => { if (E && !muted && !document.hidden) awake(true); });
+  let lastPtr = 0;
+  addEventListener('pointermove', (e) => {
+    if (!running() || !E.L.pan) return; const n = performance.now(); if (n - lastPtr < 90) return; lastPtr = n;
+    E.L.pan.go((e.clientX / Math.max(1, innerWidth) - 0.5) * 0.24, 0.9);  // the sound leans a little toward the pointer
+  }, { passive: true });
+  const ears = [];
+  function paint() {
+    for (const b of ears) {
+      b.setAttribute('aria-pressed', String(!muted));
+      b.title = muted ? 'silent · open the ear' : 'listening · close the ear';
+      b.querySelector('path').setAttribute('d', muted ? ICON.icons.earOff : ICON.icons.ear);
+    }
+  }
+  const announce = () => { try { dispatchEvent(new CustomEvent('aph:sound', { detail: { muted } })); } catch { /* old browser */ } };
+  const api = {
+    start(o = {}) { if (o.fade) fadeMs = o.fade; announce(); if (muted || !AC) return api; if (!E && !build()) return api; resume(); if (!running()) arm(); return api; },
+    scene(name, sec = 3.6) { want = name; if (E) E.scene(VOICES[name] || VOICES.home, sec); return api; },
+    event(kind, arg) { if (running() && !muted) E.event(kind, arg); return api; },
+    duck(level = 0.2, ms = 1500) { duckTo = clamp(level, 0, 1); if (E) E.L.duck.go(duckTo, ms / 1000); return api; },
+    mute(m) {
+      m = m === undefined ? !muted : !!m; const changed = m !== muted; muted = m; try { localStorage.setItem(KEY, m ? 'off' : 'on'); } catch { /* storage closed */ }
+      paint(); if (changed) announce();
+      if (m) { if (E) { E.L.mute.go(0, 1.2); disarm(); clearTimeout(sleepT); sleepT = setTimeout(() => { if (E && muted && E.c.state === 'running') E.c.suspend().catch(() => {}); }, 1800); } }
+      else { const first = !E; if (!E && !build()) return api; if (first) { fadeMs = 1200; } else E.L.mute.go(1, 1.2); E.L.vis.go(1, 0.3); gesture(); }
+      return api;
+    },
+    get muted() { return muted; },
+    get context() { return E ? E.c : null; },
+    get state() { return E ? E.c.state : 'none'; },
+    level() { return running() ? E.level() : { rms: 0, peak: 0 }; },
+    ear(b) { ears.push(b); paint(); b.addEventListener('click', () => api.mute()); return b; },
+    // render(seconds, timeline): the same engine offline, for checking levels without listening.
+    // timeline: [{at, scene} | {at, event, arg}]
+    render(sec, timeline = []) {
+      const sr = 44100, c = new OAC(2, Math.ceil(sr * sec), sr), e = new Engine(c); e.ignite();
+      e.L.start.go(1, 0.01, 0); e.scene(VOICES.home, 0.05, 0); e.tick();
+      const tl = timeline.slice().sort((a, b) => a.at - b.at), step = Math.round((0.25 * sr) / 128) * 128 / sr;
+      for (let t = step; t < sec - step; t += step) ((t) => c.suspend(t).then(() => {
+        while (tl.length && tl[0].at <= t + 1e-6) { const a = tl.shift(); if (a.scene) e.scene(VOICES[a.scene], 3.6); if (a.event) e.event(a.event, a.arg); }
+        e.tick(); c.resume();
+      }))(t);
+      return c.startRendering();
+    },
+  };
+  return api;
+})();
+SOUND.ear(document.getElementById('ear'));
+const ear = document.getElementById('ear');
+
 /* ---------- the songs ---------- */
 const music = document.getElementById('music'), muList = document.getElementById('mu-list'), muNow = document.getElementById('mu-now');
 const muToggle = document.getElementById('mu-toggle'), muPlay = document.getElementById('mu-play'), muLine = document.getElementById('mu-line');
@@ -1239,9 +1715,13 @@ const NUM = ['i', 'ii', 'iii', 'iv', 'v'];
 muList.innerHTML = `<li id="mu-note">sample sounds: the songs themselves are picked in the desk</li>` + SONGS.map((s, i) => `<li><button type="button" data-i="${i}"><span class="t">${esc(s.title)}</span><span class="by">${esc(s.by)}</span><span class="n">${NUM[i]}</span></button></li>`).join('');
 let ac = null, voice = null, playing = -1, playT0 = 0, lineTimer = 0;
 const SONG_LEN = 30;
-function voiceStop() { if (voice) { const v = voice; voice = null; v.gain.gain.setTargetAtTime(0, ac.currentTime, 0.4); setTimeout(() => v.oscs.forEach((o) => o.stop()), 2000); } }
+const SONG_LEVEL = 0.035;
+function voiceStop() { if (voice) { const v = voice; voice = null; v.gain.gain.setTargetAtTime(0, v.ac.currentTime, 0.4); setTimeout(() => v.oscs.forEach((o) => o.stop()), 2000); } }
+// a song plays on the garden's own audio context when there is one, ducks the wind and the ether under it, and
+// follows the ear: silenced, it fades out but keeps its place
+addEventListener('aph:sound', (e) => { if (voice) voice.gain.gain.setTargetAtTime(e.detail.muted ? 0 : SONG_LEVEL, voice.ac.currentTime, 0.3); });
 function play(i) {
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  try { ac = SOUND.context || ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
   if (ac.state === 'suspended') ac.resume();
   voiceStop();
   const gain = ac.createGain(), lp = ac.createBiquadFilter(), lfo = ac.createOscillator(), lfoG = ac.createGain();
@@ -1250,8 +1730,9 @@ function play(i) {
   const oscs = [lfo];
   SONGS[i].notes.forEach((f, k) => { for (const det2 of [-4, 4]) { const o = ac.createOscillator(); o.type = k ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = det2; o.connect(lp); o.start(); oscs.push(o); } });
   lfo.start();
-  gain.gain.setTargetAtTime(0.035, ac.currentTime, 0.8);
-  voice = { gain, oscs };
+  gain.gain.setTargetAtTime(SOUND.muted ? 0 : SONG_LEVEL, ac.currentTime, 0.8);
+  voice = { gain, oscs, ac };
+  SOUND.duck(0.15, 1500);
   playing = i; playT0 = ac.currentTime;
   music.classList.add('playing'); music.classList.remove('paused');
   muNow.textContent = SONGS[i].title + ' — ' + SONGS[i].by;
@@ -1267,7 +1748,7 @@ function play(i) {
   inkSoon();
 }
 function pause() {
-  voiceStop(); clearInterval(lineTimer);
+  voiceStop(); clearInterval(lineTimer); SOUND.duck(1, 3000);
   music.classList.remove('playing'); music.classList.add('paused');
   muPlay.setAttribute('aria-label', 'play'); muPlay.querySelector('svg').innerHTML = `<path d="${ICON.icons.play}"/>`;
 }
@@ -1281,11 +1762,14 @@ muPlay.addEventListener('click', () => { if (music.classList.contains('playing')
 
 /* ---------- the hidden way to the desk: hold the φ, or draw a circle around a dandelion ---------- */
 const phi = document.getElementById('phi'), gate = document.getElementById('gate');
+const g1 = document.getElementById('g1'), g2 = document.getElementById('g2'), gdesk = document.getElementById('gdesk');
+const gkey = document.getElementById('gkey'), gwords = document.getElementById('gwords');
+DESK.room = gate; DESK.door = phi;
 let holdTimer = 0, held = false;
 phi.addEventListener('pointerdown', (e) => {
   if (e.button) return;
   held = false; phi.classList.add('hold');
-  holdTimer = setTimeout(() => { held = true; phi.classList.remove('hold'); gateOpen(); }, 1450);
+  holdTimer = setTimeout(() => { held = true; phi.classList.remove('hold'); open(DESK); }, 1450);
 });
 const holdEnd = () => { clearTimeout(holdTimer); phi.classList.remove('hold'); };
 phi.addEventListener('pointerup', holdEnd); phi.addEventListener('pointerleave', holdEnd); phi.addEventListener('pointercancel', holdEnd);
@@ -1295,36 +1779,40 @@ let loop = null;
 view.addEventListener('pointermove', (e) => {
   const x = e.clientX * PR, y = e.clientY * PR;
   const d = mode === 'home' ? hit(x, y) : null;
-  for (const o of DANDS) o.door.classList.toggle('hover', o === d);
+  if (e.pointerType !== 'touch') setHover(d || (hovD && hovD.door.matches(':hover') ? hovD : null));
   view.style.cursor = d || mode === 'room' ? 'pointer' : 'default';
   if (mode !== 'home') { loop = null; return; }
   // a circle drawn around a head: the turning of the pointer around it, added up
   const near = DANDS.filter((o) => o.sr).map((o) => ({ o, r: Math.hypot(x - o.sx, y - o.sy) })).sort((a, b) => a.r - b.r)[0];
-  if (!near || near.r > Math.max(near.o.sr * 7, 90 * PR) || near.r < near.o.sr * 0.6) { loop = null; return; }
+  if (!near || near.r > Math.max(near.o.sr * 9, 90 * PR) || near.r < near.o.sr * 0.6) { loop = null; return; }
   const a = Math.atan2(y - near.o.sy, x - near.o.sx), t = performance.now();
   if (!loop || loop.o !== near.o || t - loop.t > 500) { loop = { o: near.o, a, sum: 0, t }; return; }
   let da = a - loop.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
   loop.sum += da; loop.a = a; loop.t = t;
-  if (Math.abs(loop.sum) > Math.PI * 2.1) { loop = null; gateOpen(); }
+  if (Math.abs(loop.sum) > Math.PI * 2.1) { loop = null; open(DESK); }
 });
-function gateOpen() {
+view.addEventListener('pointerleave', () => { if (hovD && !hovD.door.matches(':hover')) setHover(null); });
+// the gate's lines, once the camera has come to rest down in the grass
+function gateShow() {
+  g1.hidden = false; g2.hidden = true; gdesk.hidden = true;
   gate.classList.add('on');
-  document.getElementById('g1').hidden = false; document.getElementById('g2').hidden = true; document.getElementById('gdesk').hidden = true;
-  setTimeout(() => document.getElementById('gkey').focus(), 50);
+  setTimeout(() => { if (active === DESK) gkey.focus({ preventScroll: true }); }, 60);
   inkSoon();
 }
-function gateClose() { gate.classList.remove('on'); document.getElementById('gkey').value = ''; document.getElementById('gwords').value = ''; }
-document.getElementById('g1').addEventListener('submit', (e) => {
+function gateReset() { gkey.value = ''; gwords.value = ''; }
+for (const inp of [gkey, gwords]) inp.addEventListener('input', () => SOUND.event('key'));
+g1.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (!document.getElementById('gkey').value) return;
+  if (!gkey.value) return;
   // the real gate checks the key with the content service, which mails three words to the owner
-  document.getElementById('g1').hidden = true; document.getElementById('g2').hidden = false;
-  setTimeout(() => document.getElementById('gwords').focus(), 50);
+  g1.hidden = true; g2.hidden = false; SOUND.event('chime');
+  setTimeout(() => gwords.focus({ preventScroll: true }), 50);
+  inkSoon();
 });
-document.getElementById('g2').addEventListener('submit', (e) => {
+g2.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (document.getElementById('gwords').value.trim().split(/\s+/).length < 3) return;
-  document.getElementById('g2').hidden = true; document.getElementById('gdesk').hidden = false;
+  if (gwords.value.trim().split(/\s+/).length < 3) return;
+  g2.hidden = true; gdesk.hidden = false; SOUND.event('chime');
   document.getElementById('say').textContent = 'the desk';
   inkSoon();
 });
@@ -1352,11 +1840,12 @@ try {
 let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 120); });
 resize();
+SOUND.start({ fade: 6000 });
 const first = DANDS.find((x) => '#' + x.id === location.hash);
 if (first) open(first, true);
 window.__garden = {
-  cam, DANDS, open: (id) => open(DANDS.find((x) => x.id === id) || DANDS[0]), shut,
-  at: (t) => { manual = t; dirty = true; kick(); }, prof: () => { const o = { ...PROF }; for (const k in PROF) PROF[k] = 0; return o; }, get mode() { return mode; }, get ms() { return lastMs; }, gate: gateOpen,
+  cam, DANDS, TUFTS, open: (id) => open(DANDS.find((x) => x.id === id) || DANDS[0]), shut,
+  at: (t) => { manual = t; dirty = true; kick(); }, prof: () => { const o = { ...PROF }; for (const k in PROF) PROF[k] = 0; return o; }, get mode() { return mode; }, get ms() { return lastMs; }, gate: () => open(DESK), sound: () => SOUND, hover: (id) => setHover(DANDS.find((x) => x.id === id) || null),
 };
 })();
 </script>
