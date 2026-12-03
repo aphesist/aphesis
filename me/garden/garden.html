@@ -58,7 +58,7 @@ input:autofill { background: transparent; }
 input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 /* nothing is dragged out as a ghost picture; only words can be chosen, not the names on the field, the buttons or the marks */
 img, a, svg, canvas { -webkit-user-drag: none; }
-canvas, .door, .leaf, button, label, #back, #music, #ear, #seed, #cue, #menu, #scroll, #whisper, .prints, .rule { -webkit-user-select: none; user-select: none; }
+canvas, .door, .leaf, button, label, #back, #music, #ear, #seed, #cue, #menu, #scroll, #whisper, #fog, .prints, .rule { -webkit-user-select: none; user-select: none; }
 /* the right click: a few words written on the meadow where the pointer is, out of the air one after another, in the
    ink of what is behind them; the painting goes out of focus under them (the veil) and whatever was written there steps
    back while they are there. Shift with it: the browser's own */
@@ -218,6 +218,21 @@ body.away #back { opacity: 1; pointer-events: auto; }
   opacity: 0; filter: blur(4px); transform: translateY(4px); transition: opacity .4s ease, filter .5s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
 #ear.said .say { opacity: 1; filter: none; transform: none; }
 
+/* ---------- the opening: the garden comes out of the mist and into focus (INTRO, in the script) ---------- */
+/* the mist, painted before anything else so that nothing appears before it; the painting takes it over once it is
+   misted itself (and it goes by itself if the script never comes) */
+#fog { position: fixed; inset: 0; z-index: 17; pointer-events: none;
+  background: radial-gradient(125% 100% at 50% 50%, #e7eae3 0%, #e3e6df 42%, #c9cdc4 100%); animation: fog-late 1.4s ease 10s forwards; }
+@keyframes fog-late { to { opacity: 0; visibility: hidden; } }
+/* while it opens nothing else is there; then the dandelions' names come one by one, and last the rest */
+body.opening .door { pointer-events: none; }
+body.opening .door .nm, body.opening #phi, body.opening #ear, body.opening #music { opacity: 0; pointer-events: none; }
+body.opening .door, body.opening #phi, body.opening #ear, body.opening #music { transition: none; }   /* their ink judged while unseen */
+body.arrive .door .nm, body.arrive #phi, body.arrive #ear, body.arrive #music { animation: come 1.2s cubic-bezier(.2, .7, .25, 1) var(--od, 0s) both; }
+body.arrive.still .door .nm, body.arrive.still #phi, body.arrive.still #ear, body.arrive.still #music { animation-name: come-still; }
+@keyframes come { from { opacity: 0; filter: blur(5px); transform: translateY(5px); } }
+@keyframes come-still { from { opacity: 0; } }
+
 /* the reading mark: a mote of light, as the seeds are that the wind takes from a dandelion pointed at. It floats at the
    end of the line being read, or beside the name pointed at, breathing, and now and then a speck lifts off it on the
    wind. #cue is the point at its middle, sized to the words */
@@ -361,7 +376,7 @@ html.seed, html.seed *, html.seed ::-webkit-calendar-picker-indicator { cursor: 
   .prints figure { --i: var(--i2); }
 }
 /* without the garden (no script, or no canvas) the rooms are simply the page */
-html.plain canvas, html.plain .door, html.plain #back, html.plain #cue, html.plain #music, html.plain #ear, html.plain #gate { display: none; }
+html.plain canvas, html.plain .door, html.plain #back, html.plain #cue, html.plain #music, html.plain #ear, html.plain #gate, html.plain #fog { display: none; }
 html.plain, html.plain body { overflow: auto; height: auto; background: #3c5a34; }
 html.plain { scrollbar-width: thin; scrollbar-color: rgba(251, 252, 246, .45) transparent; }
 html.plain::-webkit-scrollbar { width: 8px; } html.plain::-webkit-scrollbar-thumb { background: rgba(251, 252, 246, .4); border-radius: 4px; border: 2px solid #3c5a34; }
@@ -369,12 +384,13 @@ html.plain .room { position: static; visibility: visible; width: auto; max-width
 html.plain .room > *, html.plain .room .w { opacity: 1; filter: none; transform: none; }
 html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: auto; }
 </style>
-<noscript><style>canvas, .door, #back, #cue, #music, #ear, #gate, #rooms, #doors, #leaves, #phi { display: none !important; } html, body { overflow: auto !important; height: auto !important; background: #3c5a34; }
+<noscript><style>canvas, .door, #back, #cue, #music, #ear, #gate, #rooms, #doors, #leaves, #phi, #fog { display: none !important; } html, body { overflow: auto !important; height: auto !important; background: #3c5a34; }
 #plain { max-width: 64ch; margin: 0 auto; padding: 9vh 6vw 12vh; color: #fff; font: 15px/1.7 "Special Elite", monospace; }
 #plain h1 { font: 400 56px/1 "Aphesis Script", serif; margin: 0 0 .3em; } #plain h2 { font: 400 32px/1 "Aphesis Script", serif; margin: 2em 0 .5em; }
 #plain a { color: inherit; } #plain ul { list-style: none; padding: 0; } #plain li { margin: 0 0 1em; } #plain .meta { opacity: .8; }</style></noscript>
 </head>
 <body>
+<div id="fog" aria-hidden="true"></div>
 <canvas id="view" aria-hidden="true"></canvas>
 <a id="phi" class="ink" href="https://aphes.ist/" aria-label="aphes.ist">φ</a>
 <nav id="doors" aria-label="the garden"></nav>
@@ -1126,7 +1142,7 @@ function softOn(dst, tc, blur, draw) {
 }
 const soft2D = (dst, blur, fn) => softOn(dst, tctx, blur, (c, sc) => { c.setTransform(1, 0, 0, 1, 0, 0); pen2D.begin(c, sc); fn(pen2D); pen2D.flush(); });
 
-let tau = TAU.home, exposure = 1, weave = 0, deskK = 0, HZ = 0.5;
+let tau = TAU.home, exposure = 1, weave = 0, deskK = 0, HZ = 0.5, fogK = 0, blurK = 0;   // the opening's mist, and how far out of focus it is
 const PROF = {}; let pt = 0;
 const FLUSH = Q.has('flush');
 const mark = (k) => { if (FLUSH && !G2) { ctx.getImageData(0, 0, 1, 1); dctx.getImageData(0, 0, 1, 1); } if (FLUSH && G2) gl.finish(); const n = performance.now(); PROF[k] = (PROF[k] || 0) + n - pt; pt = n; };
@@ -1297,6 +1313,7 @@ float shade(vec2 v, vec2 a){
 uniform sampler2D uS, uD, uB, uV;
 uniform vec2 uTex, uRes, uSun, uWeave;
 uniform float uSeed, uK, uExp, uRays, uTime, uIdle, uHz;
+uniform vec2 uOpen;
 uniform vec4 uHov, uHov2; uniform vec3 uHovT, uHovT2; uniform vec3 uShade;
 // the few seeds a dandelion lets go while it is pointed at, toward the side its words are on: each one that sets off
 // while it is pointed at (t.xy: from when to when; t.z: the side) makes its whole flight, coming into the light and
@@ -1372,6 +1389,13 @@ void main(){
       + texture2D(uB, p + vec2(0., bt.y)).rgb + texture2D(uB, p - vec2(0., bt.y)).rgb) / 6.;
     col = mix(col, soft, fo * 0.72);
   }
+  // the opening: the whole painting out of focus, coming into it (uOpen.y, from 1 to 0)
+  if (uOpen.y > 0.) {
+    vec2 bo = uTex * 11.;
+    vec3 soft = (texture2D(uB, p).rgb * 2. + texture2D(uB, p + vec2(bo.x, 0.)).rgb + texture2D(uB, p - vec2(bo.x, 0.)).rgb
+      + texture2D(uB, p + vec2(0., bo.y)).rgb + texture2D(uB, p - vec2(0., bo.y)).rgb) / 6.;
+    col = mix(col, soft, smoothstep(0., 1., uOpen.y));
+  }
   col *= uExp * (1. + 0.012 * sin(uTime * 0.5) * uIdle);
   // the film: a soft shoulder, lifted shadows, colours washed a little toward the haze
   col = (1.-exp(-col*1.4))/(1.-exp(-1.4));
@@ -1379,6 +1403,12 @@ void main(){
   col = mix(vec3(l), col, 0.95);
   col = col*0.95 + vec3(.02,.03,.027);
   col += vec3(.025,.012,-.02)*smoothstep(.55,1.,l) + vec3(-.012,.0,.014)*(1.-smoothstep(0.,.45,l));
+  // and its mist (uOpen.x, from 1, all mist, to 0): it thins unevenly, in drifting wisps, and lingers on the horizon
+  if (uOpen.x > 0.) {
+    float wisp = n2(v * vec2(2.4, 4.4) + vec2(uTime * 0.05, -uTime * 0.015)) * 0.62 + n2(v * vec2(6.3, 9.7) - vec2(uTime * 0.035, 0.)) * 0.38;
+    float fk = uOpen.x * 1.5 - 0.5 * wisp + 0.3 * uOpen.x * exp(-(v.y - uHz) * (v.y - uHz) * 16.);
+    col = mix(col, vec3(.905, .918, .89), smoothstep(0., 1., fk));
+  }
   // canvas tooth and grain
   col *= 1. + (n2(p*uRes*vec2(0.9,0.35))-0.5)*0.035;
   col += (h(gl_FragCoord.xy + uSeed)-0.5)*0.05*(1.-l*0.6);
@@ -1594,7 +1624,7 @@ function initGL() {
     return pr;
   };
   progG = program(FS_LIGHT, ['uS', 'uD', 'uTex'], UG);
-  progM = program(FS_MAIN, ['uS', 'uD', 'uB', 'uV', 'uTex', 'uRes', 'uSeed', 'uK', 'uExp', 'uRays', 'uSun', 'uWeave', 'uTime', 'uIdle', 'uHz', 'uHov', 'uHovT', 'uHov2', 'uHovT2', 'uShade'], U);
+  progM = program(FS_MAIN, ['uS', 'uD', 'uB', 'uV', 'uTex', 'uRes', 'uSeed', 'uK', 'uExp', 'uRays', 'uSun', 'uWeave', 'uTime', 'uIdle', 'uHz', 'uHov', 'uHovT', 'uHov2', 'uHovT2', 'uShade', 'uOpen'], U);
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -1883,7 +1913,7 @@ function print(frame) {
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, texV);
   gl.uniform2f(U.uTex, 1 / W, 1 / H); gl.uniform2f(U.uRes, W, H);
   gl.uniform1f(U.uSeed, (frame % 97) * 13.7); gl.uniform1f(U.uK, Math.max(0.8, H / 620));
-  gl.uniform1f(U.uExp, exposure);
+  gl.uniform1f(U.uExp, exposure); gl.uniform2f(U.uOpen, fogK, blurK);
   let rays = 0, sx = 0.5, sy = 0.5;
   if (SUNP) {
     sx = SUNP.x / W; sy = 1 - SUNP.y / H;
@@ -1903,7 +1933,8 @@ function print(frame) {
 }
 
 /* ---------- states and the moves between them ---------- */
-// home (still) → opening (the move) → room (still) → closing (the move back) → home; and the desk, reached the same way
+// intro (the opening, once) → home (still) → opening (the move) → room (still) → closing (the move back) → home; and the
+// desk, reached the same way
 let mode = 'home', active = null, tr = null;
 const clockNow = () => (manual != null ? manual : performance.now() / 1000);
 let manual = null;
@@ -1926,10 +1957,11 @@ const NOTES_SLOW = 1.25;
 const seedGap = () => (LEAVES.length > 1 ? Math.min(0.26, 1.4 / (LEAVES.length - 1)) : 0);
 const seedOff = (L) => 2.4 + seedGap() * (LEAVES.length - 1 - L.i);   // when its seed leaves, into the notes' opening
 const notesDur = () => Math.max(5.2, 2.4 + seedGap() * (LEAVES.length - 1) + 2.3);
-const state0 = () => ({ from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), r0: DANDS.map((x) => x.rise || 0), k0: LEAVES.map((x) => x.k), tau0: tau, d0: deskK, s0: SHADE.k });
+const state0 = () => ({ from: { ...cam }, g0: DANDS.map((x) => x.g), p0: DANDS.map((x) => x.pl), r0: DANDS.map((x) => x.rise || 0), k0: LEAVES.map((x) => x.k), tau0: tau, d0: deskK, s0: SHADE.k, f0: fogK, b0: blurK });
 function open(d, instant) {
   if (active === d && mode !== 'closing') return;
   if (QL !== sizedQL) resize();
+  if (INTRO.live) INTRO.cut();                                          // opened while the garden was still opening
   const t = clockNow();
   leaveRoom(); leaf = null;
   active = d; mode = 'opening';
@@ -2021,6 +2053,7 @@ function closeLeaf() {
 }
 function evalTr(t) {
   const T = Math.max(0, t - tr.t0);
+  if (tr.kind !== 'intro' && (fogK || blurK)) { fogK = (tr.f0 || 0) * (1 - smooth(0, 1.2, T)); blurK = (tr.b0 || 0) * (1 - smooth(0, 1.2, T)); }   // what is left of the opening
   if (tr.kind === 'open') {
     const d = tr.d, notes = d === NOTED, sl = notes ? NOTES_SLOW : 1, Ts = T / sl;
     openCam(tr.from, tr.arrive, tr.hold, Ts, cam);
@@ -2065,6 +2098,22 @@ function evalTr(t) {
     tau = mix(tr.tau0, TAU.room, smooth(0, 3.3, T));
     exposure = 1 + 0.06 * smooth(1.6, 3.3, T);
     if (!tr.shown && T >= 2.7) { tr.shown = true; gateShow(); }
+  } else if (tr.kind === 'intro') {
+    // the opening (INTRO): down among the stems, the camera slides through them and turns, then rises past the tips
+    // and draws back a little to where it rests, the focus pulled from the nearest blades out to the meadow as it comes
+    // up, while the mist thins and the painting comes into focus. Hurried, the rest of it runs faster
+    const L = tr.len, V = tr.sk ? tr.sk.V + (t - tr.sk.at) * tr.sk.s : T, f = tr.from, h = tr.to;
+    const e = clamp((V - L.c[0]) / (L.c[1] - L.c[0]), 0, 1);
+    const glide = smooth(0, 0.72, e), rise = jerk(smooth(0.2, 1, e));
+    for (const k of ['x', 'z', 'yaw', 'roll']) cam[k] = mix(f[k], h[k], glide);   // through the stems, turning,
+    cam.y = mix(f.y, h.y, rise);                                                   // then up past the tips,
+    cam.pitch = mix(f.pitch, h.pitch, jerk(smooth(0.35, 1, e)));                    // its eyes lowered last
+    cam.zf = 1 / mix(1 / f.zf, 1 / h.zf, smooth(0.3, 0.92, e));
+    fogK = 1 - smooth(L.f[0], L.f[1], V);
+    blurK = 1 - smooth(L.b[0], L.b[1], V);
+    exposure = mix(1.05, 1, smooth(L.f[0], L.end, V));
+    tau = mix(TAU.room, TAU.home, smooth(L.c[0], L.end, V));
+    INTRO.at(V);
   } else {
     const desk = tr.d === DESK, ea = jerk(clamp((T - 0.15) / (tr.dur - 0.15), 0, 1)), eg = smooth(0, 1.7, T);
     for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'roll']) cam[k] = mix(tr.from[k], tr.to[k], ea);
@@ -2126,10 +2175,11 @@ function tick() {
       draw(f); shown = true;
       if (tr.kind === 'open' && !done) frames.push(lastMs);
       if (done) {
-        mode = tr.kind === 'close' ? 'home' : 'room';
+        mode = tr.kind === 'close' || tr.kind === 'intro' ? 'home' : 'room';
         if (tr.kind === 'desk') mode = 'desk';
         if (mode === 'home') document.body.classList.remove('away');
         const was = tr; tr = null; tune(); syncLeaves(); inkWant = true;
+        if (was.kind === 'intro') INTRO.done();
         // what the content service said while a room was open, once it has closed
         if (mode === 'home') { if (notesWait) setNotes(notesWait); if (roomsWait) rewriteRooms(); }
         if (was.kind === 'open' && was.d === NOTED && pendingLeaf) { const L = LEAVES.find((x) => x.id === pendingLeaf); pendingLeaf = null; if (L) openLeaf(L); }
@@ -2325,7 +2375,7 @@ const route = () => {
 addEventListener('popstate', route);
 addEventListener('hashchange', route);
 view.addEventListener('click', (e) => {
-  if (active === DESK) return;
+  if (active === DESK || mode === 'intro') return;                       // a click while it opens only hurries it
   if (active === NOTED && mode === 'room' && !leaf) { const L = hitLeaf(e.clientX * PR, e.clientY * PR); if (L) { openLeaf(L); return; } }
   if (mode === 'room' || mode === 'opening') { shut(); return; }
   const d = hit(e.clientX * PR, e.clientY * PR); if (d) open(d);
@@ -2384,7 +2434,7 @@ function placeDoors() {
 }
 // after a frame: the labels follow their heads (and the notes' dates their seeds), and the veil follows them
 function afterFrame() {
-  if (mode === 'home' || mode === 'closing') { placeDoors(); if (hovD && cueEl) cueFollow(); veilDirty = true; }
+  if (mode === 'home' || mode === 'closing' || mode === 'intro') { placeDoors(); if (hovD && cueEl) cueFollow(); veilDirty = true; }
   if (document.body.classList.contains('leaves')) { placeLeaves(); if (cueEl) cueFollow(); veilDirty = true; if (performance.now() - inkLast > 1500) inkWant = true; }
 }
 
@@ -2446,12 +2496,12 @@ function veilFrame() {
     }
     v.t = on && v.r ? 1 : 0;
   };
-  const away = document.body.classList.contains('away');
-  put(phi, 'ui', 10, 1); put(ear, 'ui', 8, 1); put(muToggle, 'ui', 8, 1);
-  const earSay = ear.querySelector('.say'); if (earSay) put(earSay, 'ui', 8, ear.classList.contains('said'));
+  const away = document.body.classList.contains('away'), hush = document.body.classList.contains('opening');
+  put(phi, 'ui', 10, !hush); put(ear, 'ui', 8, !hush); put(muToggle, 'ui', 8, !hush);
+  const earSay = ear.querySelector('.say'); if (earSay) put(earSay, 'ui', 8, !hush && ear.classList.contains('said'));
   if (!muList.hidden) for (const li of muList.children) put(li, 'ui', 8, 1);
   put(back, 'ui', 8, away);
-  for (const d of DANDS) { const nm = d.door.firstChild; put(nm, 'door', 16, !away && d.door.style.visibility !== 'hidden'); }
+  for (const d of DANDS) { const nm = d.door.firstChild; put(nm, 'door', 16, !away && !hush && d.door.style.visibility !== 'hidden'); }
   const lv = document.body.classList.contains('leaves');
   for (const L of LEAVES) put(L.door.firstChild, 'leaf', 14, lv && L.door.style.visibility !== 'hidden');
   for (const room of rooms.children) {
@@ -3445,9 +3495,105 @@ function resize() {
   else if (tr.kind === 'leaf') tr.to = leafPose(tr.L);
   else if (tr.kind === 'unleaf') tr.to = poses(NOTED).hold;
   else if (tr.kind === 'desk') tr.to = deskPose();
+  else if (tr.kind === 'intro') { tr.to = homePose(); tr.from = INTRO.low(tr.to); }
   else tr.to = homePose();
   dirty = true; kick();
 }
+
+/* ---------- the opening: the garden comes out of the mist and into focus ----------
+   The page opens on mist, painted before anything else so that nothing appears before it. Under it the camera is down
+   among the stems, the nearest blades tall across the frame and the only thing in focus. The mist thins (unevenly,
+   last along the horizon); the camera slides through the stems and turns, then rises past the tips and draws back a
+   little to where it rests, the focus pulled out to the meadow as the dandelions come into sight. Then their names come
+   one by one from the left, and last the φ, the ear and the songs. Opened again in the same session it starts higher
+   and is shorter; where less motion is asked for, the camera stays where it is and only the mist and the focus change.
+   A key, a click, a touch or the wheel hurries it. */
+const INTRO = (() => {
+  const cover = document.getElementById('fog'), body = document.body;
+  const still = CUT || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // when each part happens, in seconds from the start: the camera's move (c), the mist (f), the painting's focus (b),
+  // the dandelions' names, the rest, the end; k: how deep in the grass it starts
+  const KINDS = {
+    full: { k: 1, c: [0, 7.0], f: [0, 1.9], b: [0.1, 2.3], doors: 5.7, ui: 6.4, end: 7.0 },
+    again: { k: 0.5, c: [0, 3.6], f: [0, 1.2], b: [0, 1.5], doors: 2.6, ui: 3.0, end: 3.6 },
+    still: { k: 0, c: [0, 0.01], f: [0.1, 1.4], b: [0.1, 1.5], doors: 1.0, ui: 1.2, end: 1.6 },
+  };
+  const HURRY = 4, EVENTS = ['pointerdown', 'keydown', 'wheel'];
+  let L = null, stage = 0, speed = 1, live = false, covered = true, arriveT = 0;
+  // down among the stems a little ahead and to the side of where it rests, looking up a little through them, turned,
+  // the focus on the nearest blades (the grass is sown ahead of the camera, so it never starts behind)
+  function low(h) {
+    const k = L ? L.k : 1, x = h.x - 0.06 * k, z = h.z + 0.06 * k;
+    return { x, z, y: mix(h.y, ground(x, z) + 0.075, k), yaw: h.yaw + 0.14 * k, pitch: mix(h.pitch, 0.12, k), roll: mix(h.roll, 0.025, k), zf: 1 / mix(1 / h.zf, 1 / 0.15, k) };
+  }
+  // the painted mist goes once the painting under it is misted itself
+  function uncover(sec) {
+    if (!covered) return;
+    covered = false;
+    cover.style.transition = `opacity ${sec}s ease`; cover.style.opacity = '0';
+    setTimeout(() => cover.remove(), sec * 1000 + 150);
+  }
+  // the dandelions' names one by one from the left, then the φ, the ear and the songs
+  function arrive(lag) {
+    if (!body.classList.contains('opening')) return;
+    const k = speed, ds = DANDS.filter((d) => d.door.style.visibility !== 'hidden').sort((a, b) => a.sx - b.sx);
+    ds.forEach((d, i) => d.door.style.setProperty('--od', (i * 0.17 / k).toFixed(2) + 's'));
+    ['phi', 'ear', 'music'].forEach((id, j) => document.getElementById(id).style.setProperty('--od', ((lag + j * 0.12) / k).toFixed(2) + 's'));
+    body.classList.remove('opening'); body.classList.add('arrive');
+    inkWant = true; veilKick();
+    clearTimeout(arriveT); arriveT = setTimeout(() => body.classList.remove('arrive'), ((lag + 0.24) / k + 1.4) * 1000);
+  }
+  function hurry() {
+    if (!live || !tr || tr.kind !== 'intro' || tr.sk) return;
+    const t = clockNow(), V = t - tr.t0;
+    if (V >= L.end - 0.4) return;
+    speed = HURRY;
+    tr.sk = { at: t, V, s: HURRY }; tr.dur = V + (L.end - V) / HURRY;
+    kick();
+  }
+  function quiet() {
+    live = false;
+    for (const ev of EVENTS) removeEventListener(ev, hurry, { capture: true });
+  }
+  return {
+    get live() { return live; },
+    low,
+    // kind: 'full', 'again' or 'still' (by default, what this visit asks for)
+    begin(kind) {
+      body.classList.add('opening');
+      if (document.hidden) { addEventListener('visibilitychange', () => this.begin(kind), { once: true }); return; }
+      let again = false;
+      try { again = sessionStorage.getItem('garden.opened') === '1'; sessionStorage.setItem('garden.opened', '1'); } catch { /* no storage */ }
+      L = { ...(KINDS[kind] || KINDS[still ? 'still' : again ? 'again' : 'full']) };
+      stage = 0; speed = 1; live = true;
+      body.classList.toggle('still', L.k === 0);
+      if (!gl) cover.style.transition = `opacity ${(1.5 / FPS).toFixed(2)}s linear`;   // without the GPU the cover is the mist
+      const h = homePose(), f = low(h);
+      Object.assign(cam, f); fogK = 1; blurK = 1; exposure = 1.05; tau = TAU.room;
+      tr = { kind: 'intro', t0: clockNow(), dur: L.end, from: f, to: h, len: L };
+      mode = 'intro';
+      for (const ev of EVENTS) addEventListener(ev, hurry, { capture: true, passive: true });
+      dirty = true; kick();
+    },
+    // each frame of it
+    at(V) {
+      if (!gl) { if (covered) cover.style.opacity = Math.max(fogK, blurK * 0.6).toFixed(3); }
+      else uncover(0.5);
+      // their ink judged a moment before they come, where they will stand, so that they come in the right one
+      if (!L.inked && V >= L.doors - 0.5) { L.inked = true; inkWant = true; }
+      if (stage < 1 && V >= L.doors) { stage = 1; arrive(L.ui - L.doors); }
+    },
+    done() {
+      if (!live) return;
+      stage = 1; arrive(L.ui - L.doors); fogK = 0; blurK = 0; uncover(0.4); quiet();
+    },
+    // a room asked for by the address, or one opened while the garden was opening: the mist simply lifts from it
+    cut() {
+      if (live) { speed = HURRY; arrive(0.3); quiet(); }
+      uncover(1.4);
+    },
+  };
+})();
 
 try {
   if (!initGL()) { view.replaceWith(paint); paint.id = 'view'; paint.setAttribute('aria-hidden', 'true'); gl = null; }
@@ -3458,12 +3604,13 @@ resize();
 SOUND.start({ fade: 6000 });
 {
   const [id, sub] = location.hash.slice(1).split('/'), first = DANDS.find((x) => x.id === id);
-  if (first) { if (first === NOTED && sub) pendingLeaf = sub; open(first, true); }
+  if (first) { if (first === NOTED && sub) pendingLeaf = sub; INTRO.cut(); open(first, true); }
+  else INTRO.begin();
 }
 refresh();
 window.__garden = {
-  cam, DANDS, TUFTS, open: (id) => open(DANDS.find((x) => x.id === id) || DANDS[0]), shut,
-  at: (t) => { manual = t; if (!tr && !partsMoving()) dirty = true; kick(); }, prof: () => { const o = { ...PROF }; for (const k in PROF) PROF[k] = 0; return o; }, get mode() { return mode; }, get ms() { return lastMs; }, gate: () => open(DESK), sound: () => SOUND, hover: (id) => setHover(DANDS.find((x) => x.id === id) || null), leaf: (i) => (i == null ? closeLeaf() : openLeaf(LEAVES[i])), LEAVES, veil: () => VC, mist: (r) => mistUnder(r), ink: () => inkAll(), wait: (on) => SEED.wait(on),
+  cam, DANDS, TUFTS, ground, open: (id) => open(DANDS.find((x) => x.id === id) || DANDS[0]), shut,
+  at: (t) => { manual = t; if (!tr && !partsMoving()) dirty = true; kick(); }, prof: () => { const o = { ...PROF }; for (const k in PROF) PROF[k] = 0; return o; }, get mode() { return mode; }, get ms() { return lastMs; }, gate: () => open(DESK), intro: (kind) => INTRO.begin(kind), sound: () => SOUND, hover: (id) => setHover(DANDS.find((x) => x.id === id) || null), leaf: (i) => (i == null ? closeLeaf() : openLeaf(LEAVES[i])), LEAVES, veil: () => VC, mist: (r) => mistUnder(r), ink: () => inkAll(), wait: (on) => SEED.wait(on),
 };
 })();
 </script>

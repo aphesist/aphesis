@@ -50,6 +50,15 @@ code; the page shows only the plain names.
 
 The garden paints a new picture only while a move runs. Between moves it holds the last picture and lets it breathe.
 
+- **The opening (7 s).** The page opens on mist, painted before anything else, so nothing appears before it. Under it
+  the camera is down among the stems, the nearest blades tall across the frame and the only thing in focus. The mist
+  thins unevenly, last along the horizon, and the painting comes into focus; the camera slides through the stems and
+  turns, then rises past the tips and draws back a little to where it rests, the focus pulled out to the meadow as
+  the dandelions come into sight. Their names come one by one from the left, and last the φ, the ear and the songs.
+  A key, a click, a touch or the wheel hurries it (a click then opens nothing). Opened again in the same session it
+  starts higher and lasts 3.6 s; where less motion is asked for, the camera stays where it is and only the mist and
+  the focus change. An address with a room in it skips the move: the mist lifts from the room. Without WebGL the
+  painted mist itself fades.
 - **Home.** A low camera in the grass, tilted a little, looking up past large blades into an empty, misty meadow. The
   four dandelions stand among the grass, partly hidden but easy to make out, their names above them in one ink.
 - **Hover.** Pointing at a dandelion or its name parts the grass in front of it a little (a third of the way it goes
