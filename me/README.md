@@ -94,10 +94,13 @@ the browser lets a page have it (Android, an iPad), once: left, it is not asked 
 it, in any browser (they are all Safari underneath). Safari 26 draws nothing fixed under its bars, fills them with
 the colour of a fixed layer that touches the edge (black, for a canvas), and draws the page itself behind the status
 bar only once the page is scrolled away from its top. So there the page runs on 62 px past the top of the screen and
-140 px past its foot, and stands scrolled down by those 62 px. A finger never moves it: a swipe goes only to a room or
-the desk that can still move that way, and one with nothing more to show, or already at its end, keeps it rather than
-handing it to the page (which would fold Safari's bar, show its scrollbar and shift the painting). Whatever else moves
-it (a focus, a turn of the phone) is undone. Out past the screen the painting goes
+140 px past its foot, and stands scrolled down by those 62 px. A finger never moves it: nothing on the page pans
+(`touch-action: none`) but a room or the desk that has more to show than fits, kept marked ahead of any touch, since
+Safari settles what a touch may do as it begins; that one takes the swipe while it can still move that way, and at its
+end keeps it rather than handing it to the page (which would fold Safari's bar, show its scrollbar and shift the
+painting). A field, a list or a clipped line would hand a swipe on too, so none of them pans either. Whatever else
+moves the page (a focus, a turn of the phone) is undone, except while something is being typed: the desk stands in
+the page, not fixed over it, so that Safari can lift the field over the keyboard. Out past the screen the painting goes
 on as its own edge in a mirror, which under the glass of the bars reads as the meadow going on; what stood fixed at
 the top of the screen (the names, the marks) stands in the page instead, so no fixed layer touches the edge. The page
 also takes the colour of the painting's top edge, read off a frame now and then, and gives it to theme-color, for the
@@ -141,16 +144,19 @@ browsers that paint their bars with that. None of this applies anywhere but an i
   service refused is said there.
 - **The ink.** No shadow and no darkened patch behind the words. The page reads the picture under them: the ink is
   white over the meadow and the deep green of the grass only over the mist; under the words the painting goes softly
-  out of focus (the veil). The φ is the exception: white always, kept read by the veil alone.
+  out of focus (the veil). The φ is the exception: white always, kept read by the veil alone. The picture is read off
+  the GPU without waiting on it; a browser that hands back an empty copy twice (Safari on a phone has, and the desk
+  stayed white over the mist) is read at once instead, and failing that, off the picture as it shows.
 - **The songs** are one line at the foot, on the right, words and two marks: the mark at its left plays and pauses,
   and *songs* (once one is chosen, its title, underlined as far as it has played, fading out at its end if it is too
   long for the line) with the seed beside it opens the list. The list pushes nothing: it rises out of the air above
   the line, one song after another, the nearest first, while the seed leans as into a breath of wind; it goes on the
   wind, the furthest first, as soon as a song is chosen, when a hand goes anywhere else, or at Escape. A new title
   comes up out of the air the same way. Paused, a song fades out and keeps its place, and goes on from there. Titles
-  are lowercase, as everything on the site. *songs* itself is never still: every few seconds a breath of wind goes
-  through it letter by letter, and each letter lifts and leans from its foot, lightens, sways back and settles, as the
-  grass does (held still for reduced motion).
+  are lowercase, as everything on the site. The line is never still while nothing is paused: every few seconds a
+  breath of wind goes through *songs*, or the title playing, letter by letter, and each letter lifts and leans from
+  its foot, lightens, sways back and settles, as the grass does; a long title's wave passes as quickly as a short
+  one's. Paused, the title holds still, and so does all of it for reduced motion.
 
 ## Sound
 
@@ -165,8 +171,13 @@ With a content service (`--content-api`, the deploy's is `https://content-api.ap
 service has at build, and reads it again as it opens, so what the desk saves shows without a rebuild:
 
 - `GET /v1/sections`: the pages' published sections, by page and position (a page with none is the page as built);
-- `GET /v1/texts`: `me.name`, and for the pages as built the `me.*` keys that replace the matching words (`me.meta`,
-  `me.lede`, `me.bio`, ...);
+- `GET /v1/texts`: `me.name`, for the pages as built the `me.*` keys that replace the matching words (`me.meta`,
+  `me.lede`, `me.bio`, ...), and the garden's own words, the `garden.*` keys (baked in as `words`): the dandelions'
+  names, which are their rooms' titles too but the first's (`garden.about`, `garden.notes`, `garden.work`,
+  `garden.reach`), the notes room's line and its line with nothing written (`garden.notes.line`,
+  `garden.notes.empty`), the ways back (`garden.back`, `garden.back.note`), a note's ways to the next
+  (`garden.newer`, `garden.older`) and *songs* (`garden.songs`). One set back in the desk is the garden's own again
+  as the page opens;
 - `GET /v1/works` and `GET /v1/awards`: for the pages as built, a work's `line` and `status` (its tag), matched by id,
   and the published awards;
 - `GET /v1/notes`: the published notes, newest first; each is a seed;
@@ -193,6 +204,8 @@ and no script here sees it; every write carries the session's CSRF token. Its pl
 - **folia**: write a note (its day and its words), let it go or keep it as a draft; edit, take back or remove one.
 - **carmina**: up to five songs, searched in the phonotheca's index (read through the service, `GET /v1/admin/music`)
   and kept in order.
+- **verba**: the garden's own words (the `garden.*` texts above), each with what it is, to change and save, or set
+  back to the garden's own; saved, the garden behind the desk renames its dandelions and writes its rooms again.
 
 A photo chosen in a photo section is developed in the browser into a print of the garden (cut to 4:5, its tones laid
 onto the garden's, a little of its own hue kept, glow, mist, grain), 400 by 500, about 25 KB, and kept with its words

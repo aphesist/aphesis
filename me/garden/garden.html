@@ -40,8 +40,10 @@ canvas#view { position: absolute; left: 0; top: var(--run, 0px); width: 100%; he
   html { overflow: hidden scroll; overscroll-behavior: none; scrollbar-width: none; }
   html::-webkit-scrollbar { display: none; }                               /* the page never shows that it scrolls */
   body { height: calc(100% + var(--run) + var(--runb)); }
-  html:not(.plain) body { touch-action: none; }                           /* a finger moves nothing but a room, */
-  .room, #gdesk { touch-action: pan-y pinch-zoom; }                        /* the desk (the script decides which way) */
+  /* a finger moves nothing but a room or the desk with more to show than fits (.flows, kept by the script, which also
+     decides which way): not a field, a list or a clipped line either, each of which would hand the swipe on to the page */
+  html:not(.plain) body, html:not(.plain) body * { touch-action: none; }
+  html:not(.plain) .flows, html:not(.plain) .flows * { touch-action: pan-y pinch-zoom; }
   #fog { height: calc(100% + var(--run) + var(--runb)); }
   .rim { display: block; position: absolute; left: 0; width: 100%; pointer-events: none; }
   #rim-t { top: 0; height: var(--run); }
@@ -49,7 +51,9 @@ canvas#view { position: absolute; left: 0; top: var(--run, 0px); width: 100%; he
   #doors, #leaves { position: absolute; left: 0; top: var(--run); width: 0; height: 0; }
   #rooms { position: absolute; left: 0; top: var(--run); width: 100%; height: 100%; pointer-events: none; }
   .door, .leaf { position: absolute; }
-  #cue, #seed, #scroll, #menu, #whisper { position: absolute; top: var(--run); }
+  html #cue, html #seed, html #scroll, html #menu, html #whisper { position: absolute; top: var(--run); }
+  html #gate { position: absolute; top: calc(var(--run) + 40vh); }        /* in the page too, so it goes up with the */
+  html #gate.desk { top: calc(var(--run) + 50vh); }                       /* page when Safari lifts a field over the keys */
 }
 a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
 a:hover { background-size: 100% 2px; }
@@ -235,11 +239,15 @@ body.away #back { opacity: 1; pointer-events: auto; }
 #music.open #mu-toggle svg { transform: rotate(-14deg); }                /* the seed leans, as into a breath of wind */
 #mu-now { display: block; max-width: min(34ch, calc(100vw - 150px)); overflow: hidden; }
 #mu-now .tt { display: inline-block; animation: come .9s cubic-bezier(.2, .7, .25, 1) both; }
-/* *songs* is never still: every few seconds a breath of wind goes through it letter by letter, from the first to the
-   last; each lifts and leans from its foot, lightens, sways back past upright and settles, as the grass does */
+/* the line is never still while nothing is paused: every few seconds a breath of wind goes through *songs*, or the
+   title playing, letter by letter, from the first to the last; each lifts and leans from its foot, lightens, sways back
+   past upright and settles, as the grass does. Paused, the title holds still. A title is clipped to its line, so the
+   line has room above it for the letters to lift into */
 #music:not(.chosen) #mu-now { overflow: visible; }
+#music.chosen #mu-now { padding-top: 5px; margin-top: -5px; }
 #mu-now .tt i { display: inline-block; font-style: normal; transform-origin: 50% 90%;
-  animation: gust 5.4s cubic-bezier(.45, 0, .35, 1) calc(1.4s + var(--n) * .13s) infinite; }
+  animation: gust 5.4s cubic-bezier(.45, 0, .35, 1) calc(1.4s + var(--n) * var(--st, .13s)) infinite; }
+#music.paused #mu-now .tt i { animation: none; }
 @keyframes gust {
   0%, 36%, 100% { transform: none; opacity: 1; filter: none; }
   10% { transform: translate(.7px, -3px) rotate(9deg); opacity: .72; filter: blur(.4px); }
@@ -467,7 +475,7 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
   <form id="g1" autocomplete="on" novalidate><input id="gkey" name="password" type="password" autocomplete="current-password" enterkeyhint="go" spellcheck="false" autocapitalize="none" aria-label="φ"><span class="base" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none" data-icon="line"></svg></span></form>
   <form id="g2" autocomplete="off" novalidate hidden><input id="gwords" name="words" type="text" autocomplete="one-time-code" enterkeyhint="go" spellcheck="false" autocorrect="off" autocapitalize="none" aria-label="φ"><span class="base" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none" data-icon="line"></svg></span></form>
   <div id="gdesk" hidden>
-    <nav class="places" aria-label="the desk"><button type="button" data-p="nomen">nomen</button><button type="button" data-p="folia">folia</button><button type="button" data-p="opera">opera</button><button type="button" data-p="scribe">scribe</button><button type="button" data-p="carmina">carmina</button><button type="button" class="leave">leave the desk</button></nav>
+    <nav class="places" aria-label="the desk"><button type="button" data-p="nomen">nomen</button><button type="button" data-p="folia">folia</button><button type="button" data-p="opera">opera</button><button type="button" data-p="scribe">scribe</button><button type="button" data-p="carmina">carmina</button><button type="button" data-p="verba">verba</button><button type="button" class="leave">leave the desk</button></nav>
     <div id="gplace"></div>
     <p id="gsay" role="status" aria-live="polite"></p>
   </div>
@@ -558,25 +566,35 @@ const pageBlocks = (pg) => sectionsOf(pg).flatMap(blocks);
 // a short brush stroke under a room's title, and a section's name
 const rule = () => `<span class="rule" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none"><path d="${ICON.icons.line}"/></svg></span>`;
 const sec = (t) => `<h3 class="sec">${esc(t)}</h3>`;
+// the garden's own words, as it carries them; the desk changes them (the content service's garden.* texts: the build
+// writes those it had into DATA.words, and the page reads them again as it opens, so a word set back to the garden's
+// own in the desk is this one again). The works' name, unless the desk set one, is content/me.json's heading.
+const WORDS_OWN = {
+  about: 'about', notes: 'notes', reach: 'work with me',
+  'notes.line': 'one to a seed, the newest nearest the head.', 'notes.empty': 'nothing written yet.',
+  back: 'back to the field', 'back.note': 'back to the notes', newer: '← newer', older: 'older →', songs: 'songs',
+};
+const WORDS = { ...WORDS_OWN, ...(DATA.words || {}) };
+const workName = () => WORDS.work || DATA.works.heading;
 const ROOMS = {
   nomen: {
-    name: 'about', gloss: 'nomen',
+    get name() { return WORDS.about; }, gloss: 'nomen',
     html: () => [`<h2>${esc(DATA.name)}</h2>`, rule(), ...pageBlocks('nomen')],
   },
   notes: {
-    name: 'notes', gloss: 'folia',
+    get name() { return WORDS.notes; }, gloss: 'folia',
     html: () => [
-      `<h2>notes</h2>`, rule(),
-      `<p class="meta">${NOTES.length ? 'one to a seed, the newest nearest the head.' : 'nothing written yet.'}${CFG.samples ? ' (samples: the real ones are written from the desk.)' : ''}</p>`,
+      `<h2>${esc(WORDS.notes)}</h2>`, rule(),
+      `<p class="meta">${esc(NOTES.length ? WORDS['notes.line'] : WORDS['notes.empty'])}${CFG.samples ? ' (samples: the real ones are written from the desk.)' : ''}</p>`,
     ],
   },
   opera: {
-    name: DATA.works.heading, gloss: DATA.works.gloss,
-    html: () => [`<h2>${esc(DATA.works.heading)}</h2>`, rule(), ...pageBlocks('opera')],
+    get name() { return workName(); }, gloss: DATA.works.gloss,
+    html: () => [`<h2>${esc(workName())}</h2>`, rule(), ...pageBlocks('opera')],
   },
   scribe: {
-    name: 'work with me', gloss: DATA.contact.gloss,
-    html: () => [`<h2>work with me</h2>`, rule(), ...pageBlocks('scribe')],
+    get name() { return WORDS.reach; }, gloss: DATA.contact.gloss,
+    html: () => [`<h2>${esc(WORDS.reach)}</h2>`, rule(), ...pageBlocks('scribe')],
   },
 };
 // the notes, newest first, from the content service (written from the desk). Each is one of the seeds the notes
@@ -2438,21 +2456,25 @@ function fillLeaf(L) {
   s.innerHTML = [
     `<p class="when">${esc(L.note.date)}</p>`, rule(),
     ...L.note.text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean).map((t) => `<p class="lede">${rich(t)}</p>`),
-    newer || older ? `<p class="nav">${newer ? `<button type="button" data-leaf="${newer.i}">← newer</button>` : ''}${older ? `<button type="button" data-leaf="${older.i}">older →</button>` : ''}</p>` : '',
+    newer || older ? `<p class="nav">${newer ? `<button type="button" data-leaf="${newer.i}">${esc(WORDS.newer)}</button>` : ''}${older ? `<button type="button" data-leaf="${older.i}">${esc(WORDS.older)}</button>` : ''}</p>` : '',
   ].join('');
   splitWords(s);
   s.addEventListener('scroll', () => roomScroll(s), { passive: true });
   s.addEventListener('click', (e) => { const b = e.target.closest('[data-leaf]'); if (b) openLeaf(LEAVES[+b.dataset.leaf]); });
-  rooms.appendChild(s); leafRoom = s;
+  rooms.appendChild(s); leafRoom = s; flows();
   document.getElementById('say').textContent = 'note, ' + L.note.date;
+}
+// the way back: to the notes from a note, else to the field
+function backSay() {
+  const t = leaf || (tr && tr.kind === 'leaf') ? WORDS['back.note'] : WORDS.back;
+  if (backLabel.textContent !== t) { backLabel.textContent = t; back.setAttribute('aria-label', t); }
 }
 // the dates show while the notes are open and held still
 function syncLeaves() {
   const show = active === NOTED && mode === 'room' && !leaf && !tr;
   document.body.classList.toggle('leaves', show);
   if (!show && hovL) setLeafHover(null);
-  const t = leaf || (tr && tr.kind === 'leaf') ? 'back to the notes' : 'back to the field';
-  if (backLabel.textContent !== t) { backLabel.textContent = t; back.setAttribute('aria-label', t); }
+  backSay();
   if (show) placeLeaves();
   veilKick();
 }
@@ -2700,15 +2722,24 @@ const shadeAt = (vx, vy) => {                                              // th
   const s = SHADE.x > 0 ? vx : 1 - vx;
   return SHADE.k * 0.22 * smooth(0.42, 0.95, s) * smooth(SHADE.y + 0.25, 0.1, vy);
 };
-let gpx = null, gpxW = 0, gpxH = 0, gpxFlip = true, inkWant = false, inkRead = null, pbo = null, inkLast = 0;
+let gpx = null, gpxW = 0, gpxH = 0, gpxFlip = true, gpxShown = false, inkWant = false, inkRead = null, pbo = null, inkLast = 0;
+// How it is read: the copy asked for and picked up later (WebGL2); read at once; or, last, off the picture as it shows.
+// A browser that hands back an empty copy (Safari on a phone has: every word stayed white) moves down one. A copy is
+// empty when not one of its pixels has any alpha: the light buffer is written opaque.
+let inkWay = 0, inkMiss = 0;                                             // (twice empty in a row, to be sure)
+const readGood = (a) => { for (let i = 3; i < a.length; i += 4 * 37) if (a[i]) { inkMiss = 0; return true; } return false; };
+const readWorse = () => { if (++inkMiss >= 2) { inkWay++; inkMiss = 0; } inkRead = null; inkWant = true; return true; };
 function inkStep() {
   if (inkRead) {
     const g = gl;
-    // waited for without blocking; a browser whose fence never says so (Safari has been seen to) is read anyway
-    if (g.clientWaitSync(inkRead.sync, 0, 0) === g.TIMEOUT_EXPIRED && performance.now() - inkRead.t < 300) return true;
-    g.deleteSync(inkRead.sync);
-    g.bindBuffer(g.PIXEL_PACK_BUFFER, pbo); g.getBufferSubData(g.PIXEL_PACK_BUFFER, 0, gpx); g.bindBuffer(g.PIXEL_PACK_BUFFER, null);
-    gpxW = inkRead.w; gpxH = inkRead.h; gpxFlip = true; inkRead = null;
+    try {
+      // waited for without blocking; a browser whose fence never says so (Safari has been seen to) is read anyway
+      if (g.clientWaitSync(inkRead.sync, 0, 0) === g.TIMEOUT_EXPIRED && performance.now() - inkRead.t < 300) return true;
+      g.deleteSync(inkRead.sync);
+      g.bindBuffer(g.PIXEL_PACK_BUFFER, pbo); g.getBufferSubData(g.PIXEL_PACK_BUFFER, 0, gpx); g.bindBuffer(g.PIXEL_PACK_BUFFER, null);
+    } catch { g.bindBuffer(g.PIXEL_PACK_BUFFER, null); return readWorse(); }
+    if (!readGood(gpx)) return readWorse();
+    gpxW = inkRead.w; gpxH = inkRead.h; gpxFlip = true; gpxShown = false; inkRead = null;
     inkAll();
     return inkWant;
   }
@@ -2716,7 +2747,12 @@ function inkStep() {
   inkWant = false; inkLast = performance.now();
   const n = GW * GH * 4;
   try {
-    if (G2) {
+    if (gl && inkWay >= 2) {                                              // off the picture as it shows (it is kept)
+      probe.width = GW; probe.height = GH; pctx.drawImage(view, 0, 0, GW, GH);
+      gpx = pctx.getImageData(0, 0, GW, GH).data; gpxFlip = false; gpxShown = true;
+      gpxW = GW; gpxH = GH; inkAll(); return false;
+    }
+    if (G2 && inkWay === 0) {
       const g = gl;
       if (!gpx || gpx.length !== n) gpx = new Uint8Array(n);
       if (!pbo) pbo = g.createBuffer();
@@ -2727,13 +2763,14 @@ function inkStep() {
       inkRead = { sync: g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), w: GW, h: GH, t: performance.now() }; g.flush();
       return true;
     }
-    if (gl) {                                                             // WebGL1: a plain read, only on held frames
-      if (!gpx || gpx.length !== n) gpx = new Uint8Array(n);
+    if (gl) {                                                             // a plain read, only on held frames
+      if (!gpx || gpx.length !== n || !(gpx instanceof Uint8Array)) gpx = new Uint8Array(n);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.readPixels(0, 0, GW, GH, gl.RGBA, gl.UNSIGNED_BYTE, gpx); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gpxFlip = true;
-    } else { probe.width = GW; probe.height = GH; pctx.drawImage(paint, 0, 0, GW, GH); gpx = pctx.getImageData(0, 0, GW, GH).data; gpxFlip = false; }
+      if (!readGood(gpx)) return readWorse();
+      gpxFlip = true; gpxShown = false;
+    } else { probe.width = GW; probe.height = GH; pctx.drawImage(paint, 0, 0, GW, GH); gpx = pctx.getImageData(0, 0, GW, GH).data; gpxFlip = false; gpxShown = false; }
     gpxW = GW; gpxH = GH;
-  } catch { gpx = null; return false; }
+  } catch { if (gl && inkWay < 2) return readWorse(); gpx = null; return false; }
   inkAll();
   return false;
 }
@@ -2742,16 +2779,17 @@ function inkStep() {
 // the light buffer is judged by how light it prints (through the film, the vignette and the graduated filters) and by
 // how much colour it has; the words take the deep green once a third of what is behind them is mist (where white would
 // be lost), and the tips of the grass against the mist are still the grass
+let viewAt = { left: 0, top: 0 };                                      // where the picture stands (the page may be moved)
 function mistUnder(r) {
-  const gw = gpxW, gh = gpxH, sx = gw / CW, sy = gh / CH;
-  const x0 = clamp(Math.floor(r.left * sx), 0, gw - 1), x1 = clamp(Math.ceil(r.right * sx), x0 + 1, gw);
-  const y0 = clamp(Math.floor(r.top * sy), 0, gh - 1), y1 = clamp(Math.ceil(r.bottom * sy), y0 + 1, gh);
+  const gw = gpxW, gh = gpxH, sx = gw / CW, sy = gh / CH, ox = viewAt.left, oy = viewAt.top;
+  const x0 = clamp(Math.floor((r.left - ox) * sx), 0, gw - 1), x1 = clamp(Math.ceil((r.right - ox) * sx), x0 + 1, gw);
+  const y0 = clamp(Math.floor((r.top - oy) * sy), 0, gh - 1), y1 = clamp(Math.ceil((r.bottom - oy) * sy), y0 + 1, gh);
   const ms = [];
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const i = ((gpxFlip ? gh - 1 - y : y) * gw + x) * 4, R = gpx[i], G = gpx[i + 1], B = gpx[i + 2];
     const l = (0.299 * R + 0.587 * G + 0.114 * B) / 255, c = (Math.max(R, G, B) - Math.min(R, G, B)) / 255;
     const cx = (x + 0.5) / gw - 0.5, cy = (y + 0.5) / gh - 0.5, vy = 1 - (y + 0.5) / gh;
-    const lp = film(l * exposure) * (1 - 0.32 * (cx * cx + cy * cy)) * (1 - 0.07 * smooth(0.72, 1, vy) - 0.17 * smooth(0.3, 0, vy)) * (1 - shadeAt((x + 0.5) / gw, vy));
+    const lp = gpxShown ? l : film(l * exposure) * (1 - 0.32 * (cx * cx + cy * cy)) * (1 - 0.07 * smooth(0.72, 1, vy) - 0.17 * smooth(0.3, 0, vy)) * (1 - shadeAt((x + 0.5) / gw, vy));
     ms.push(smooth(0.6, 0.78, lp) * (1 - smooth(0.15, 0.22, c)));
   }
   ms.sort((a, b) => a - b);
@@ -2820,6 +2858,7 @@ function inkRoom(room) {
 }
 function inkAll() {
   if (!gpx) return;
+  viewAt = view.getBoundingClientRect();
   inkEl(ear); inkEl(music);                                              // the φ is white always (the veil keeps it read)
   if (document.body.classList.contains('away')) inkEl(back);
   else inkGroup(DANDS.filter((d) => d.door.style.visibility !== 'hidden').map((d) => d.door));
@@ -2937,7 +2976,7 @@ const MENU = (() => {
       out.push([mail ? 'copy the address' : 'copy the link', () => clip(mail ? decodeURIComponent(a.href.slice(7)) : a.href)]);
     }
     if (active !== DESK) g.push([active ? 'copy where you are' : "copy the garden's address", () => clip(active ? location.href : location.origin + location.pathname)]);
-    if (active && !tr) g.push([active === DESK ? 'leave the desk' : 'back to the field', () => (active === DESK ? gdesk.querySelector('.places .leave').click() : shut())]);
+    if (active && !tr) g.push([active === DESK ? 'leave the desk' : WORDS.back, () => (active === DESK ? gdesk.querySelector('.places .leave').click() : shut())]);
     g.push([SOUND.muted ? 'let it sound' : 'silence it', () => SOUND.mute()]);
     if (out.length) out.push(null);
     return [...out, ...g];
@@ -2990,11 +3029,15 @@ const MENU = (() => {
   return { hide, whisper };
 })();
 // the scroll: a short stroke beside the room or the desk while it is taller than what can be seen
+// the rooms and the desk with more to show than fits: on an iPhone only these take a finger's swipe (see touch-action
+// in the style). Safari reads touch-action as a touch begins, so this is kept ahead of any touch, not decided on it
+function flows() { for (const s of [gdesk, ...rooms.children]) s.classList.toggle('flows', s.scrollHeight > s.clientHeight + 2); }
 const SCROLL = (() => {
   const bar = document.getElementById('scroll'), thumb = bar.firstElementChild;
   let on = null, idleT = 0, drag = null;
   const target = () => (!gdesk.hidden && gate.classList.contains('desk') ? gdesk : document.querySelector('.room.on:not(.leaving)'));
   function place() {
+    flows();
     const s = target();
     if (!s || s.scrollHeight <= s.clientHeight + 2) { bar.hidden = true; on = null; return; }
     on = s;
@@ -3009,7 +3052,7 @@ const SCROLL = (() => {
   function stir() { place(); if (bar.hidden) return; bar.classList.add('on'); clearTimeout(idleT); idleT = setTimeout(() => bar.classList.remove('on'), 1100); }
   addEventListener('scroll', (e) => { if (e.target === gdesk || (e.target.classList && e.target.classList.contains('room'))) stir(); }, { capture: true, passive: true });
   addEventListener('resize', place);
-  setInterval(() => { if (!drag && (!bar.hidden || target())) place(); }, 600);   // a room opened or shut, the desk come or gone
+  setInterval(() => { if (!drag && (!bar.hidden || target())) place(); else flows(); }, 600);   // a room opened or shut, the desk come or gone
   bar.addEventListener('pointerdown', (e) => {
     if (!on) return;
     e.preventDefault(); bar.setPointerCapture(e.pointerId);
@@ -3403,15 +3446,21 @@ function muMark(kind) {
   muPlay.classList.add('swap');
   setTimeout(() => { muPlay.querySelector('svg').innerHTML = `<path d="${ICON.icons[kind]}"/>`; muPlay.classList.remove('swap'); }, 150);
 }
-// the words on the line: *songs*, or the title of the one chosen; a new one comes up out of the air
+// the words on the line: *songs*, or the title of the one chosen; a new one comes up out of the air. Each letter is
+// one the wind can lift (the spaces stay between them), and a long title's wave passes as quickly as a short one's
 function muSay(text) {
   if (muNow.textContent === text) return;
   const t = document.createElement('span'); t.className = 'tt';
-  if (text === 'songs') t.innerHTML = [...text].map((c, n) => `<i style="--n:${n}">${c}</i>`).join('');   // its letters move
-  else t.textContent = text;
+  let n = 0;
+  for (const c of text) {
+    if (/\s/.test(c)) { t.append(c); continue; }
+    const i = document.createElement('i'); i.textContent = c; i.style.setProperty('--n', n++); t.append(i);
+  }
+  t.style.setProperty('--st', Math.min(0.13, 1.6 / Math.max(1, n)).toFixed(3) + 's');
   muNow.replaceChildren(t); muFit();
   muToggle.setAttribute('aria-label', text);
 }
+music.setAttribute('aria-label', WORDS.songs); muSay(WORDS.songs);       // the word the desk set, if it set one
 function playing_(on) {
   music.classList.toggle('playing', on); music.classList.toggle('paused', !on && playing >= 0); music.classList.toggle('chosen', playing >= 0);
   muMark(on ? 'pause' : 'play');
@@ -3494,6 +3543,23 @@ const TEXT_AT = {
   'me.email': (v) => { DATA.contact.email = v; }, 'me.github': (v) => { DATA.contact.github = v; },
   'me.languages': (v) => { DATA.tools.languages.text = v; },
 };
+// the garden's words from the texts the service has set: each set one, else the garden's own
+function gardenWords(t) {
+  for (const k of [...Object.keys(WORDS_OWN), 'work']) {
+    const v = t['garden.' + k];
+    if (typeof v === 'string' && v) WORDS[k] = v; else if (k in WORDS_OWN) WORDS[k] = WORDS_OWN[k]; else delete WORDS[k];
+  }
+}
+// and where they are already on the page: the dandelions' names, the way back, *songs*
+function sayWords() {
+  for (const d of DANDS) {
+    const nm = d.door.firstChild, w = ROOMS[d.id].name;
+    if (nm.textContent !== w) { nm.textContent = w; d.room.setAttribute('aria-label', w); dirty = true; }
+  }
+  backSay();
+  music.setAttribute('aria-label', WORDS.songs);
+  if (playing < 0) muSay(WORDS.songs);
+}
 function applyTexts(t) {
   for (const [k, v] of Object.entries(t || {})) {
     if (typeof v !== 'string' || !v) continue;
@@ -3531,7 +3597,7 @@ function rewriteRooms() {
 async function refresh(fresh) {
   if (!API) return;
   const [t, w, a, n, p, s, sc] = await Promise.all(['/v1/texts', '/v1/works', '/v1/awards', '/v1/notes', '/v1/photos', '/v1/songs', '/v1/sections'].map((x) => getJSON(x, fresh)));
-  if (t) applyTexts(t.texts);
+  if (t) { applyTexts(t.texts); gardenWords(t.texts || {}); }
   if (sc && Array.isArray(sc.sections)) SECTIONS = sc.sections;
   // the page's own, while a page has no sections: each work's line and status from aphes.ist's works
   if (w && Array.isArray(w.works)) for (const x of w.works) {
@@ -3549,12 +3615,13 @@ async function refresh(fresh) {
     const was = SONGS[playing];
     SONGS = s.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist, src: x.src }));
     playing = was ? SONGS.findIndex((x) => x.id === was.id) : -1;
-    if (was && playing < 0) { pause(); trackStop(); muSay('songs'); }   // the one playing was taken off
+    if (was && playing < 0) { pause(); trackStop(); muSay(WORDS.songs); }   // the one playing was taken off
     songList();
   }
   if (n && Array.isArray(n.notes) && !CFG.samples) setNotes(n.notes);
   rewriteRooms();
-  veilKick();
+  sayWords();
+  kick(); veilKick();
 }
 
 /* ---------- the hidden way to the desk: hold the φ, or draw a circle around a dandelion ---------- */

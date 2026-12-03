@@ -96,7 +96,8 @@ def fetch(api, path):
 
 
 def merge_texts(c, texts):
-    """the me page's texts the owner set, onto content/me.json (the same keys the page applies as it opens)"""
+    """the texts the owner set, onto content/me.json: the me page's, and the garden's own words as `words` (the same
+    keys the page applies as it opens)"""
     simple = {'me.name': ('name',), 'me.meta': ('meta',), 'me.lede': ('lede',), 'me.bio': ('bio',),
               'me.looking': ('looking', 'text'), 'me.contact': ('contact', 'lede'), 'me.email': ('contact', 'email'),
               'me.github': ('contact', 'github'), 'me.languages': ('tools', 'languages', 'text')}
@@ -119,6 +120,9 @@ def merge_texts(c, texts):
             for r in c['tools']['rows']:
                 if r.get('key') == m.group(1):
                     r['text'] = v
+        elif k.startswith('garden.'):
+            # the garden's own words (its dandelions' names, its rooms' lines, its ways back), as DATA.words
+            c.setdefault('words', {})[k[len('garden.'):]] = v
 
 
 def read_service(api, c):
@@ -207,7 +211,8 @@ def plain(c, sections):
         for e in c['education']['items']:
             out.append(li(esc(e['title']), f' · {esc(e["note"])}' if e.get('note') else ''))
         out.append('</ul>')
-    out.append(f'<h2>{esc(c["works"]["heading"])}</h2>')
+    words = c.get('words', {})
+    out.append(f'<h2>{esc(words.get("work") or c["works"]["heading"])}</h2>')
     if own('opera'):
         out += [section(x) for x in own('opera')]
     else:
@@ -215,7 +220,7 @@ def plain(c, sections):
         for w in c['works']['items']:
             out.append(li(link(w['href'], w['name']) if w.get('href') else esc(w['name']), f' · {esc(w["tag"])}' if w.get('tag') else '', f'<br>{esc(w.get("line", ""))}'))
         out.append('</ul>')
-    out.append('<h2>work with me</h2>')
+    out.append(f'<h2>{esc(words.get("reach") or "work with me")}</h2>')
     if own('scribe'):
         out += [section(x) for x in own('scribe')]
     else:

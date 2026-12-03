@@ -7,7 +7,8 @@
 //   (words, lists, rows, photos) to add, change, order, take back or remove; the photos are developed here as they are
 //   chosen, so that only the print is ever stored;
 // - folia: the notes;
-// - carmina: the songs, chosen from the phonotheca.
+// - carmina: the songs, chosen from the phonotheca;
+// - verba: the garden's own words (its dandelions' names, its rooms' lines, its ways back, *songs*).
 // Words anywhere take links: [the words](the address).
 // Whatever is saved is read again by the garden behind the desk, so the rooms show it once the camera pulls back.
 const DK = { csrf: '', place: 'folia', index: null, busy: false };
@@ -111,12 +112,12 @@ gdesk.querySelector('.places').addEventListener('click', async (e) => {
   }
   place(b.dataset.p);
 });
-const PLACES = { nomen, folia, opera, scribe, carmina };
+const PLACES = { nomen, folia, opera, scribe, carmina, verba };
 async function place(p) {
   DK.place = p;
   for (const b of gdesk.querySelectorAll('.places [data-p]')) b.classList.toggle('on', b.dataset.p === p);
   dsay('');
-  gplace.innerHTML = '';
+  gplace.innerHTML = ''; gplace.oninput = gplace.onkeydown = null;   // each place sets its own
   gdesk.scrollTop = 0;
   if (!API) { gplace.innerHTML = `<p class="dempty">there is no content service here: this is a preview of the garden.</p>`; inkDesk(); return; }
   await PLACES[p]();
@@ -534,6 +535,44 @@ async function folia() {
     const x = a === 'remove' ? await dcall('DELETE', `/v1/admin/notes/${id}`) : await dcall('POST', `/v1/admin/notes/${id}/${a}`);
     if (x.status !== 200) return failed(x, 'nothing changed');
     await folia(); inkDesk(); saved(a === 'remove' ? 'gone' : a === 'publish' ? 'the wind took it' : 'taken back');
+  });
+}
+
+/* ---------- verba: the garden's own words ---------- */
+// The words the garden carries besides its pages: the dandelions' names (each its room's title too, but the first's,
+// whose title is the name), the notes room's lines, the ways back, a note's ways to the next, and *songs*. Each is a
+// text of the content service's garden screen: saved, the garden shows it at once; set back, it is the garden's own.
+async function verba() {
+  const r = await dcall('GET', '/v1/admin/texts');
+  if (r.status !== 200) return failed(r, "couldn't read the words");
+  const ws = (r.data.texts || []).filter((x) => x.screen === 'garden');
+  gplace.innerHTML = `<h3>verba <span>the garden's own words: the dandelions' names, the rooms' lines, the ways back</span></h3>
+    ${ws.map((w, i) => `<div class="dfield" data-id="${esc(w.key)}" data-v="${w.version}"><label for="dk-w${i}">${esc(w.label)}</label>
+      <input id="dk-w${i}" maxlength="400" value="${esc(w.value)}" spellcheck="false" autocapitalize="none" enterkeyhint="done">
+      ${w.overridden ? `<p class="dhint">the garden's own: ${esc(w.default)}</p>` : ''}
+      <span class="dacts">${act('save', 'save', ' hidden')}${w.overridden ? act('own', 'set it back') : ''}</span></div>`).join('')
+      || '<p class="dempty">no words to change here yet.</p>'}`;
+  const again = async (t) => { const top = gdesk.scrollTop; await verba(); inkDesk(); gdesk.scrollTop = top; saved(t); };
+  gplace.oninput = (e) => { const sv = e.target.closest('.dfield')?.querySelector('[data-act=save]'); if (sv) sv.hidden = false; };
+  gplace.onkeydown = (e) => {
+    if (e.key !== 'Enter' || e.isComposing || !e.target.matches('.dfield input')) return;
+    e.preventDefault(); e.target.closest('.dfield').querySelector('[data-act=save]').click();
+  };
+  onAct(async (a, key, b, row) => {
+    const at = `/v1/admin/texts/${encodeURIComponent(key)}`;
+    if (a === 'save') {
+      const v = row.querySelector('input').value.trim();
+      if (!v) return dsay(row.querySelector('[data-act=own]') ? "it needs a few letters: “set it back” for the garden's own" : 'it needs a few letters', true);
+      const x = await dcall('PUT', at, { value: v, version: +row.dataset.v });
+      if (x.status === 409) return dsay('it was changed elsewhere: open verba again to see it', true);
+      if (x.status !== 200) return failed(x, 'it did not save');
+      return again();
+    }
+    if (a === 'own') {
+      const x = await dcall('POST', at + '/reset');
+      if (x.status !== 200) return failed(x, 'nothing changed');
+      return again("the garden's own again");
+    }
   });
 }
 
