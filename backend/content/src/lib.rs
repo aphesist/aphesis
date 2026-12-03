@@ -54,7 +54,7 @@ use aphesis_common::{
     hash::{hex, random_bytes, sha256, sha256_hex},
     http,
     image::{image_size, sniff, Kind},
-    secret::same,
+    secret::{bearer_exact, same},
     time::now_ms,
 };
 use serde_json::{json, Value};
@@ -284,6 +284,19 @@ impl Ctx {
         }))
     }
 
+    /// whether the request is the vault sync's own: its path is one `vault_sync_path` allows, and its header is
+    /// `Bearer <VAULT_SYNC_TOKEN>` (compared in equal time). Without the secret set, nothing is allowed.
+    fn vault_sync(&self, req: &Request, m: &Method, p: &[&str]) -> Result<bool> {
+        if !vault_sync_path(m, p) {
+            return Ok(false);
+        }
+        let header = req.headers().get("Authorization")?.unwrap_or_default();
+        Ok(bearer_exact(
+            &header,
+            self.var("VAULT_SYNC_TOKEN").as_deref(),
+        ))
+    }
+
     /// None when the request may go on; the refusal otherwise
     async fn guard(&self, req: &Request, write: bool) -> Result<Option<Response>> {
         let Some((_, csrf, _)) = self.session().await? else {
@@ -349,6 +362,19 @@ fn public_read(m: Method, path: &str, asks: Option<&str>) -> bool {
             .any(|x| p == *x || p.starts_with(&format!("{x}/")))
 }
 
+/// What the vault sync (tools/vault-sync in the repository) may reach with its bearer token: the posts, the book and the
+/// notes, read, written, published, unpublished and deleted, each by its address. Nothing else: not the gate, the
+/// texts, the media, the export, the wall or the forum, and not the creation of a kind by POST (the sync creates by PUT).
+fn vault_sync_path(m: &Method, p: &[&str]) -> bool {
+    let kind_ok = |k: &str| matches!(k, "posts" | "books" | "notes");
+    match (m, p) {
+        (Method::Get | Method::Put | Method::Delete, [kind, _]) => kind_ok(kind),
+        (Method::Get, [kind]) => kind_ok(kind),
+        (Method::Post, [kind, _, "publish" | "unpublish"]) => kind_ok(kind),
+        _ => false,
+    }
+}
+
 async fn route(c: &Ctx, mut req: Request) -> Result<Response> {
     let url = req.url()?;
     let path: Vec<String> = url
@@ -384,8 +410,12 @@ async fn route(c: &Ctx, mut req: Request) -> Result<Response> {
         },
         (Method::Post, ["v1", "auth", "logout"]) => logout(c, &req).await,
         (_, ["v1", "admin", rest @ ..]) => {
-            if let Some(refusal) = c.guard(&req, m != Method::Get).await? {
-                return Ok(refusal);
+            // the vault sync holds its own bearer token, not a session: it reaches only the kinds listed in
+            // `vault_sync_path`, and a request that is not its own goes through the gate as before
+            if !c.vault_sync(&req, &m, rest)? {
+                if let Some(refusal) = c.guard(&req, m != Method::Get).await? {
+                    return Ok(refusal);
+                }
             }
             admin(c, &mut req, m, rest).await
         }
@@ -1611,5 +1641,36 @@ mod tests {
         assert!(!public_read(Method::Put, "/v1/awards", None));
         assert!(!public_read(Method::Options, "/v1/awards", Some("PUT")));
         assert!(!public_read(Method::Options, "/v1/awards", None));
+    }
+
+    #[test]
+    fn the_vault_token_reaches_only_posts_books_and_notes() {
+        let yes: [(Method, Vec<&str>); 8] = [
+            (Method::Get, vec!["posts"]),
+            (Method::Get, vec!["notes", "2026-12-03"]),
+            (Method::Put, vec!["books", "x"]),
+            (Method::Delete, vec!["notes", "x"]),
+            (Method::Post, vec!["posts", "x", "publish"]),
+            (Method::Post, vec!["books", "x", "unpublish"]),
+            (Method::Get, vec!["books"]),
+            (Method::Put, vec!["posts", "a-b"]),
+        ];
+        for (m, p) in yes {
+            assert!(vault_sync_path(&m, &p), "{p:?}");
+        }
+        let no: [(Method, Vec<&str>); 9] = [
+            (Method::Get, vec!["texts"]),
+            (Method::Put, vec!["awards", "x"]),
+            (Method::Post, vec!["media"]),
+            (Method::Get, vec!["wall"]),
+            (Method::Get, vec!["export"]),
+            (Method::Post, vec!["posts", "x"]),
+            (Method::Post, vec!["notes", "x", "delete"]),
+            (Method::Post, vec!["posts", "x", "publish", "more"]),
+            (Method::Get, vec!["works", "heild"]),
+        ];
+        for (m, p) in no {
+            assert!(!vault_sync_path(&m, &p), "{p:?}");
+        }
     }
 }
