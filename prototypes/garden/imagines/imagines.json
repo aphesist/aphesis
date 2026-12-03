@@ -1,6 +1,6 @@
 [
-  { "file": "1.jpg", "alt": "me at home, my hair everywhere" },
-  { "file": "2.jpg", "alt": "me in the mountains, the wind in my hair" },
-  { "file": "3.jpg", "alt": "me on a train, by the window" },
-  { "file": "4.jpg", "alt": "me on a ski lift, in goggles" }
+  { "file": "1.jpg", "alt": "me at home, my hair everywhere", "developed": true },
+  { "file": "2.jpg", "alt": "me in the mountains, the wind in my hair", "developed": true },
+  { "file": "3.jpg", "alt": "me on a train, by the window", "developed": true },
+  { "file": "4.jpg", "alt": "me on a ski lift, in goggles", "developed": true }
 ]
