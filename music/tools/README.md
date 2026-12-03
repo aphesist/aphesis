@@ -7,6 +7,7 @@ behind a public domain, and one script on this computer keeps the bucket in step
   `--watch` it keeps doing so as files land, and on Windows `--install` starts that at every logon.
 - `exclude.txt`: one line per track or folder to keep off the site.
 - `make_mock.py`: the example library of generated tones the section ships with (no real music).
+- `WINDOWS.md`: the Windows setup as a runbook, step by step, for a Claude Code session on that computer to follow.
 
 Everything secret (R2 keys) lives in rclone's config or in environment variables. Nothing in this folder holds a
 key, and nothing below is a real value: replace every `<placeholder>`.
@@ -137,7 +138,8 @@ writing them (`--settle`). If two runs start together, the second sees the first
 
 ### Automatic, on Windows
 
-A watcher can follow the library by itself: it starts at logon, with no window, looks at the folder every 15
+(`WINDOWS.md` walks through all of this, with the checks between the steps.) A watcher can follow the library by
+itself: it starts at logon, with no window, looks at the folder every 15
 seconds (names, sizes and dates, which costs nothing), and once a change has stood still for two minutes it runs
 the same sync as above. Drop files in, and a few minutes later they are on the site. Once the first sync is done:
 
