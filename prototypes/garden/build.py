@@ -2,7 +2,8 @@
 """Build the garden prototype for me.aphes.ist into one self-contained page.
 
 Reads the page's words from `me` (me/content/me.json) and the two faces from `design-system`, with `git show`, and
-writes prototypes/garden/garden.html. Nothing from those branches is copied into the repository.
+the photos from imagines/ (already developed, see imagines/develop.py), and writes prototypes/garden/garden.html.
+Nothing from those branches is copied into the repository.
 
     python3 prototypes/garden/build.py [--out FILE] [--me REF] [--ds REF]
 """
@@ -36,10 +37,17 @@ def main():
     script = base64.b64encode(show(a.ds, 'system/fonts/AphesisScript-VF.woff2')).decode()
     elite = base64.b64encode(show(a.ds, 'system/lab-kit/v1/fonts/SpecialElite-latin.woff2')).decode()
 
+    with open(os.path.join(HERE, 'imagines', 'imagines.json'), encoding='utf-8') as f:
+        imagines = json.load(f)
+    for p in imagines:
+        with open(os.path.join(HERE, 'imagines', p.pop('file')), 'rb') as f:
+            p['src'] = 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode()
+
     with open(os.path.join(HERE, 'src', 'garden.html'), encoding='utf-8') as f:
         page = f.read()
     for key, value in (('/*__SCRIPT__*/', script), ('/*__ELITE__*/', elite),
-                       ('/*__DATA__*/', json.dumps(content, ensure_ascii=False).replace('</', '<\\/'))):
+                       ('/*__DATA__*/', json.dumps(content, ensure_ascii=False).replace('</', '<\\/')),
+                       ('/*__IMAGINES__*/', json.dumps(imagines, ensure_ascii=False).replace('</', '<\\/'))):
         if page.count(key) != 1:
             raise SystemExit(f'{key} must appear exactly once in src/garden.html')
         page = page.replace(key, value)

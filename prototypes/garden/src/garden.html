@@ -103,13 +103,24 @@ body.leaves .leaf { opacity: 1; pointer-events: auto; transition: opacity 1.2s e
 .room .when { margin: 0; font: italic 300 calc(var(--fs) * 3.2)/1 "Aphesis Script", serif; }
 .room .nav { display: flex; gap: 2em; margin-top: 1.4em; font-size: .86em; letter-spacing: .04em; }
 .room .nav button { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
-.prints { display: flex; gap: 1.1em; margin: .6em 0 1.4em; padding: .5em .25em .2em; }
-.prints span { position: relative; flex: 1; aspect-ratio: 4 / 5; display: grid; place-items: end start; padding: .5em; font-size: .62em; letter-spacing: .05em;
-  border: .45em solid rgba(251, 252, 246, .82); background: rgba(14, 34, 12, .2); }
-.prints span::before { content: ""; position: absolute; left: 50%; top: -.95em; width: 3.4em; height: 1.2em; transform: translateX(-50%) rotate(-3deg); background: rgba(240, 244, 228, .55); }
-.prints span:nth-child(1) { transform: rotate(-2.5deg); }
-.prints span:nth-child(2) { transform: rotate(1.8deg) translateY(.4em); }
-.prints span:nth-child(3) { transform: rotate(-1deg); }
+/* the photos: taped prints in a loose row, overlapping a little. They come developed in the garden's colours
+   (imagines/develop.py), and each is held a little out of focus, as if seen through the same mist, until it is pointed
+   at: then it straightens, comes forward and into focus */
+.prints { display: grid; grid-template-columns: repeat(4, 1fr); margin: .9em 0 1.7em; padding: .8em 1.5em .6em; }
+.prints figure { position: relative; margin: 0 -11%; aspect-ratio: 4 / 5; border: .36em solid rgba(251, 252, 246, .84); background: #3c5a34;
+  transform: rotate(var(--r)) translateY(var(--y)); transition: transform 1.1s cubic-bezier(.2, .7, .2, 1); }
+.prints figure::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -.9em; width: 3em; height: 1.1em; transform: translateX(-50%) rotate(-3deg); background: rgba(240, 244, 228, .55); }
+.prints img { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(.8px); transition: filter 1.4s cubic-bezier(.2, .7, .2, 1); }
+.prints figure:nth-child(4n+1) { --r: -3deg; --y: 0em; z-index: 1; }
+.prints figure:nth-child(4n+2) { --r: 2.2deg; --y: .5em; z-index: 3; }
+.prints figure:nth-child(4n+3) { --r: -1.3deg; --y: -.25em; z-index: 2; }
+.prints figure:nth-child(4n) { --r: 2.8deg; --y: .3em; z-index: 4; }
+.prints figure.near { --r: 0deg; --y: -.4em; z-index: 5; transform: translateY(var(--y)) scale(1.07); }
+.prints figure.near img { filter: blur(0); }
+@media (hover: hover) {
+  .prints figure:hover { --r: 0deg; --y: -.4em; z-index: 5; transform: translateY(var(--y)) scale(1.07); }
+  .prints figure:hover img { filter: blur(0); }
+}
 /* the notes, open: only their name, small, over the dandelion; the notes themselves are its seeds */
 #room-notes { --fs: clamp(14px, 0.4vw + 9px, 18px); bottom: auto; max-height: 34vh; }
 #room-notes h2 { font-size: calc(var(--fs) * 2.8); }
@@ -169,6 +180,8 @@ body.away #back { opacity: 1; pointer-events: auto; }
   #room-notes { --fs: 14px; top: calc(9vh + env(safe-area-inset-top, 0px)); bottom: auto; max-height: 24vh; }
   #mu-now { max-width: 18ch; }
   #back span { display: none; }
+  .prints { grid-template-columns: repeat(2, 1fr); row-gap: 1em; padding: .8em 2em .6em; }
+  .prints figure { margin: 0 -5%; }
 }
 /* without the garden (no script, or no canvas) the rooms are simply the page */
 html.plain canvas, html.plain .door, html.plain #back, html.plain #cue, html.plain #music, html.plain #ear, html.plain #gate { display: none; }
@@ -214,6 +227,7 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
 (() => {
 'use strict';
 const DATA = /*__DATA__*/;
+const IMAGINES = /*__IMAGINES__*/;                                      // the photos, developed, with their words
 const Q = new URLSearchParams(location.search);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const FPS = clamp(+Q.get('fps') || 12, 4, 60);                         // the garden moves on held frames
@@ -234,7 +248,7 @@ const ROOMS = {
       `<p class="meta">${esc(DATA.meta)}</p>`,
       `<p class="lede">${esc(DATA.lede)}</p>`,
       `<p>${esc(DATA.bio)}</p>`,
-      `<div class="prints" aria-hidden="true"><span>photo</span><span>photo</span><span>photo</span></div>`,
+      IMAGINES.length ? `<div class="prints">${IMAGINES.map((p) => `<figure><img src="${p.src}" alt="${esc(p.alt)}" decoding="async"></figure>`).join('')}</div>` : '',
       sec(DATA.education.heading),
       ...DATA.education.items.map((e) => `<div class="item"><span class="t">${esc(e.title)}</span>${e.note ? `<span class="tag">${esc(e.note)}</span>` : ''}</div>`),
       sec(DATA.awards.heading),
@@ -2355,6 +2369,7 @@ function cueFollow() {
   if (box) {                                                              // photos: beside the last print, outside it
     const rs = [...box.children].map((c) => c.getBoundingClientRect());
     last = { right: Math.max(...rs.map((r) => r.right)) + 4, bottom: Math.max(...rs.map((r) => r.bottom)) + 2 };
+    if (last.right + 34 > innerWidth) { last.right -= 34; last.bottom += 32; }   // no room beside them: just under the last
   } else {
     const range = document.createRange(); range.selectNodeContents(cueEl);
     const rects = [...range.getClientRects()].filter((r) => r.width > 0);
@@ -2378,6 +2393,9 @@ rooms.addEventListener('pointerover', (e) => {
 });
 rooms.addEventListener('click', (e) => {
   const el = e.target.closest('.room.on > *'); if (el && mode === 'room') cueAt(el);
+  // a print tapped (a phone cannot point) comes forward and into focus, and goes back when tapped again
+  const f = e.target.closest('.prints figure');
+  if (f) { const was = f.classList.contains('near'); for (const x of f.parentElement.children) x.classList.remove('near'); f.classList.toggle('near', !was); }
 });
 
 /* ---------- the sound: wind over the meadow, and the ether ---------- */

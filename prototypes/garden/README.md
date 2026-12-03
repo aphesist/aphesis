@@ -11,7 +11,7 @@ stipple).
 
 | dandelion | gloss | holds |
 | --- | --- | --- |
-| about | nomen | name, line, lede, bio, photos (empty slots for now), education, awards, tools, languages |
+| about | nomen | name, line, lede, bio, photos, education, awards, tools, languages |
 | notes | folia | short messages, one small dandelion each (sample text for now; they would be written from the desk) |
 | work | opera | the works, with their links |
 | work with me | scribe | what i'm looking for, email, github |
@@ -42,8 +42,9 @@ lets it breathe (see *Idle*).
   another, while its words appear one by one. When the room closes they go on the wind toward their side, the first
   read the first gone. A room taller than the screen scrolls; at its top and bottom the words fade and go out of focus
   word by word instead of being cut. The type grows with the screen (body text from 15 to 21 px, titles about three and
-  a half times that). Each title has a short brush stroke under it. The about room has section names, and its photos
-  are taped prints. Each work has its name in the script face, its state, its line, and links to visit it and to its
+  a half times that). Each title has a short brush stroke under it. The about room has section names. Its photos
+  are four taped prints in a loose row, overlapping a little, developed in the garden's colours and held slightly out
+  of focus. Pointing at one (or tapping it on a phone) straightens it and brings it forward and into focus. Each work has its name in the script face, its state, its line, and links to visit it and to its
   source.
 - **The notes.** The closest and slowest shot of all. Every note is a seed of the notes dandelion. As the camera
   arrives, the wind takes them one by one, the oldest first, and they spread across the frame. Each seed rings a glass
@@ -139,6 +140,18 @@ The sound uses the same design as aphes.ist's own (`Aphesis.Sound` on `design-sy
   - **The veil.** Under the words and labels the painting goes out of focus, softly and unevenly, like breath on a lens.
     It is a defocus only: nothing is darkened. It eases in and out with the words. (Without WebGL there is no veil;
     the ink still answers the picture.)
+- **The photos.** A photo in its own colours does not belong in the meadow, so each one is developed the way the
+  meadow is painted (`imagines/develop.py`):
+  - it is cut to a 4:5 print;
+  - its light is spread a little, as through mist on a lens;
+  - its tones are laid onto the garden's own: the deep of the grass in the shadows, the meadow's sage in the middle and
+    the mist on top;
+  - a little of its own hues is kept, so skin is not the green of the grass;
+  - the bright parts glow, a breath of mist lies over all of it, and the corners fall into the deep;
+  - grain is added, and none of the photo's metadata is kept.
+
+  Only the developed prints are kept here (400 by 500, about 25 KB each). The originals are not. The build puts them in
+  the page.
 - **The reading mark.** A small animated dandelion (brush stem, stipple head, seeds lifting off and growing back) waits
   at the end of the paragraph being read, as in a visual novel: on hover on a computer, on tap on a phone. Beside the
   about room's photos it waits outside the last print. The same mark appears beside a dandelion's name on hover.
@@ -157,7 +170,12 @@ python3 prototypes/garden/build.py        # writes prototypes/garden/garden.html
 ```
 
 It reads the words from `me` and the faces from `design-system` with `git show`; nothing of those branches is copied
-here.
+here. The photos come from `imagines/` (the prints and their words in `imagines.json`). To add or change one, develop
+it first (this needs Pillow and numpy):
+
+```bash
+python3 prototypes/garden/imagines/develop.py photo.jpg prototypes/garden/imagines/5.jpg --crop 0.1,0.2,0.8
+```
 
 `mail/clavis.html` is a draft of the gate's email in the garden's colours, with a dandelion painted by the garden
 (`mail/dandelion.png`).
@@ -172,7 +190,9 @@ These are changes on production branches, to be made only once they are agreed:
   - A `notes` kind for *folia*: date, text, published; a migration plus a `Kind3` variant, as `awards` was added. Each
     published note becomes one small dandelion in the notes, so the page needs nothing else to grow with them.
   - `me.songs`: the chosen track ids from the phonotheca, as a text.
-  - Photo uploads for *imagines*: a larger limit than the density maps, under their own prefix.
+  - Photo uploads for *imagines*: a larger limit than the density maps, under their own prefix. The desk develops a
+    photo before it is sent, the way `imagines/develop.py` does (in the browser, on a canvas), so what is stored is
+    the print and the page only shows it.
   - The email: when the key is asked for from me.aphes.ist, send `mail/clavis.html`'s look (same words, same
     silence); the image goes to the content bucket as `mail/me-dandelion.png`.
 - **`section/gate`.** Build the gate and desk for a second host, opened by the garden's hidden gestures instead of the
