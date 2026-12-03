@@ -301,7 +301,10 @@ served page's `og:` and `twitter:` tags, so a shared link shows them; see the `s
 `me.name`, `me.meta` (the role line under the name), `me.lede`, `me.bio`, `me.looking`, `me.page`, `me.contact` (the line
 above the contact details), `me.education.1` and `me.education.2` (each `title · note`: the page splits at the first
 ` · `), `me.tools.code`, `me.tools.ai`, `me.tools.web`, `me.tools.infra`, `me.tools.design`, `me.languages`, `me.email`
-and `me.github`. Two keys have a rule on top of the general ones, checked on save (`400` and a plain message otherwise):
+and `me.github`; and the garden's own (screen `garden`, the painted garden at me.aphes.ist, set from its desk):
+`garden.about`, `garden.notes`, `garden.work`, `garden.reach` (the dandelions' names, and their rooms' titles but the
+first, whose title is the name), `garden.notes.line`, `garden.notes.empty`, `garden.back`, `garden.back.note`,
+`garden.newer`, `garden.older` and `garden.songs`. Two keys have a rule on top of the general ones, checked on save (`400` and a plain message otherwise):
 `me.email` is an address (`something@something.something`, no spaces) and `me.github` a full `https://` address.
 A new key is one line in `TEXTS` and the same default in the page.
 

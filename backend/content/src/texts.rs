@@ -35,8 +35,9 @@ const fn t(
 
 /// the screens, in the order the dashboard shows them; `meta` is no screen of its own but the whole page as a link
 /// preview shows it (the site's Pages middleware writes these into the served page's meta tags); `me` is the plain
-/// page at me.aphes.ist, whose proper nouns keep their capitals
-pub const SCREENS: [&str; 7] = [
+/// page at me.aphes.ist, whose proper nouns keep their capitals; `garden` is what the painted garden there says of its
+/// own (its dandelions' names, its rooms' lines, its ways back), set from the garden's desk
+pub const SCREENS: [&str; 8] = [
     "meta",
     "archive",
     "laboratory",
@@ -44,6 +45,7 @@ pub const SCREENS: [&str; 7] = [
     "forum",
     "music",
     "me",
+    "garden",
 ];
 
 /// at most this many characters in a text
@@ -89,6 +91,17 @@ pub const TEXTS: &[Text] = &[
     t("me.languages", "me", "the languages i speak", "Portuguese (native), English (fluent), Spanish (intermediate); learning Japanese and German"),
     t("me.email", "me", "the contact email address", "enzo@aphes.ist"),
     t("me.github", "me", "the github profile, a full https address", "https://github.com/aphesist"),
+    t("garden.about", "garden", "the first dandelion's name (its room's title is the name)", "about"),
+    t("garden.notes", "garden", "the notes dandelion's name, and its room's title", "notes"),
+    t("garden.notes.line", "garden", "the notes room: the line under its title", "one to a seed, the newest nearest the head."),
+    t("garden.notes.empty", "garden", "the notes room, with nothing written", "nothing written yet."),
+    t("garden.work", "garden", "the works dandelion's name, and its room's title", "work"),
+    t("garden.reach", "garden", "the last dandelion's name, and its room's title", "work with me"),
+    t("garden.back", "garden", "the way back from a room", "back to the field"),
+    t("garden.back.note", "garden", "the way back from a note", "back to the notes"),
+    t("garden.newer", "garden", "a note's way to the newer one", "← newer"),
+    t("garden.older", "garden", "a note's way to the older one", "older →"),
+    t("garden.songs", "garden", "the songs, with nothing playing", "songs"),
 ];
 
 pub fn find(key: &str) -> Option<&'static Text> {
@@ -291,6 +304,15 @@ mod tests {
         for k in ["me.email", "me.github"] {
             assert_eq!(key_in(k, find(k).unwrap().default), Ok(()), "{k}");
         }
+    }
+
+    #[test]
+    fn the_garden_keeps_its_defaults() {
+        // the same strings as me/garden/garden.html (and garden.work as section me's content/me.json works.heading)
+        assert_eq!(SCREENS[7], "garden");
+        assert_eq!(find("garden.work").unwrap().default, "work");
+        assert_eq!(find("garden.songs").unwrap().default, "songs");
+        assert_eq!(find("garden.back").unwrap().default, "back to the field");
     }
 
     #[test]
