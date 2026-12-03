@@ -33,6 +33,7 @@ function deskFit() {
   const band = 28, top = gdesk.scrollTop, rest = gdesk.scrollHeight - gdesk.clientHeight - top;
   gdesk.style.setProperty('--ft', (clamp(top / band, 0, 1) * band).toFixed(1) + 'px');
   gdesk.style.setProperty('--fb', (clamp(rest / band, 0, 1) * band).toFixed(1) + 'px');
+  SCROLL.place();
 }
 gdesk.addEventListener('scroll', deskFit, { passive: true });
 gplace.addEventListener('input', (e) => { if (e.target.matches('textarea')) deskFit(); });
@@ -103,7 +104,7 @@ async function place(p) {
   gdesk.scrollTop = 0;
   if (!API) { gplace.innerHTML = `<p class="dempty">there is no content service here: this is a preview of the garden.</p>`; inkDesk(); return; }
   await PLACES[p]();
-  inkDesk();
+  inkDesk(); SCROLL.stir();
 }
 // what was saved, read again by the garden behind the desk
 const saved = (t) => { dsay(t || 'saved'); refresh(true); };

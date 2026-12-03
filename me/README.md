@@ -90,6 +90,17 @@ Phones get their own arrangement of the same meadow, the four one behind another
   last letter, about as high as the middle of the small letters, sized to the words. It breathes, and now and then a
   speck lifts off it on the wind. It rises in and sinks away; from one thing to the next it leaves the first and
   rises beside the next.
+- **The right click** opens a few words on a breath of mist where the pointer is, by what is under it: cut, copy,
+  paste and choose all in a field; copy the words chosen; open or copy a link (write to it, for an email); copy where
+  you are; back to the field (or leave the desk); silence the sound or let it sound. The arrow keys move along it,
+  Escape closes it, and what is copied is said in a whisper. Shift with the right click, or a touch, opens the
+  browser's own.
+- **The browser's other states** are the garden's too: words chosen are white on the deep of the grass (deep on a
+  breath of it, over the mist), never the system's blue; nothing scrolls with a bar, but a thin stroke beside a tall
+  room or the desk shows where you are while it moves or is pointed at, and can be dragged or clicked beside to page;
+  nothing is dragged out as a ghost picture; the focus is a stippled ring; the browser's autofill keeps the line's ink;
+  a word the desk cannot spell is stippled under. The link a pointer is over still shows in the browser's own corner:
+  only the browser draws that.
 - **The ink.** No shadow and no darkened patch behind the words. The page reads the picture under them: the ink is
   white over the meadow and the deep green of the grass only over the mist; under the words the painting goes softly
   out of focus (the veil).

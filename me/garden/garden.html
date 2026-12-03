@@ -30,7 +30,7 @@ a { color: inherit; text-decoration: none; background: linear-gradient(currentCo
 a:hover { background-size: 100% 2px; }
 a { transition: background-size .45s cubic-bezier(.4, 0, .2, 1); }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
-:focus-visible { outline: 1px dashed currentColor; outline-offset: 4px; }
+:focus-visible { outline: 1px dotted currentColor; outline-offset: 5px; }   /* stippled, as the icons are */
 svg.i { width: 1.3em; height: 1.3em; fill: currentColor; vertical-align: -0.3em; flex: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -43,6 +43,47 @@ svg.i { width: 1.3em; height: 1.3em; fill: currentColor; vertical-align: -0.3em;
 .room .w { color: var(--white); }
 .room .w.dk { color: var(--deep); }
 .room a { color: var(--white); transition: background-size .45s cubic-bezier(.4, 0, .2, 1), var(--inkt); } .room a.dk { color: var(--deep); }
+
+/* ---------- the browser's own states, in the garden's ---------- */
+/* words chosen: the deep of the grass under white ink, a breath of it under deep ink (never the system's blue) */
+::selection { background: rgba(29, 58, 29, .52); color: var(--white); }
+.dk::selection, .dk ::selection, #menu ::selection, #whisper::selection { background: rgba(29, 58, 29, .17); color: var(--deep); }
+::target-text { background: rgba(29, 58, 29, .52); color: var(--white); }
+/* a word the desk cannot spell: stippled under, in its own ink */
+::spelling-error, ::grammar-error { text-decoration: underline dotted 1.5px; text-underline-offset: 3px; }
+/* what the browser fills in keeps the line's ink and the sky behind it */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill {
+  -webkit-text-fill-color: currentColor; -webkit-box-shadow: 0 0 0 60px transparent inset; caret-color: currentColor; transition: background-color 9e6s 0s, color 9e6s 0s; }
+input:autofill { background: transparent; }
+input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+/* nothing is dragged out as a ghost picture; only words can be chosen, not the names on the field, the buttons or the marks */
+img, a, svg, canvas { -webkit-user-drag: none; }
+canvas, .door, .leaf, button, label, #back, #music, #ear, #seed, #cue, #menu, #scroll, #whisper, .prints, .rule { -webkit-user-select: none; user-select: none; }
+/* the right click: a few words written on a breath of mist where the pointer is (shift with it: the browser's own) */
+#menu { position: fixed; left: 0; top: 0; z-index: 19; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 9.5em; padding: 15px 24px 14px;
+  color: var(--deep); font: 13px/1.4 "Special Elite", monospace; letter-spacing: .02em; opacity: 0; filter: blur(3px);
+  transform: translate(var(--mx, 0), calc(var(--my, 0) + 5px)); transition: opacity .18s ease, filter .22s ease, transform .32s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
+#menu.on { opacity: 1; filter: none; transform: translate(var(--mx, 0), var(--my, 0)); pointer-events: auto; }
+#menu[hidden], #whisper[hidden], #scroll[hidden] { display: none; }
+#menu::before, #whisper::before { content: ""; position: absolute; inset: -26px -38px; z-index: -1; background: rgba(236, 240, 230, .7); -webkit-backdrop-filter: blur(14px) saturate(.85); backdrop-filter: blur(14px) saturate(.85);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent), linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent), linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-composite: intersect; }
+#menu button { font: inherit; color: inherit; background: linear-gradient(currentColor, currentColor) 100% 100% / 0 1px no-repeat; border: 0; padding: 0 0 2px; text-align: left; letter-spacing: inherit;
+  transition: background-size .4s cubic-bezier(.4, 0, .2, 1); }
+#menu button:hover, #menu button:focus-visible { background-position: 0 100%; background-size: 100% 1px; outline: 0; }
+#menu hr { width: 2.4em; height: 1px; margin: 3px 0; border: 0; background: currentColor; opacity: .28; }
+html:has(#menu.on:hover) #seed { color: var(--deep) !important; }   /* the seed over the mist takes the deep ink */
+#whisper { position: fixed; left: 0; top: 0; z-index: 19; padding: 6px 14px; color: var(--deep); font: 12px/1.3 "Special Elite", monospace; letter-spacing: .04em; pointer-events: none;
+  transform: translate(var(--wx, 0), var(--wy, 0)); opacity: 0; transition: opacity .3s ease, transform 1.4s cubic-bezier(.2, .7, .2, 1); }
+#whisper.on { opacity: 1; transform: translate(var(--wx, 0), calc(var(--wy, 0) - 10px)); }
+/* the scroll: no bar, but a stroke beside what scrolls, its length what can be seen of it, there while it moves or is
+   pointed at; it can be dragged, and a click beside it pages */
+#scroll { position: fixed; left: 0; top: 0; z-index: 7; width: 14px; color: var(--white); opacity: 0; transition: opacity .5s ease, color .6s ease; touch-action: none; }
+#scroll.on, #scroll:hover, #scroll.drag { opacity: 1; }
+#scroll.dk { color: var(--deep); }
+#scroll::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 1px; background: currentColor; opacity: .16; }
+#scroll i { position: absolute; left: 5px; width: 3px; border-radius: 2px; background: currentColor; opacity: .72; transition: opacity .3s ease, width .3s ease, left .3s ease; }
+#scroll:hover i, #scroll.drag i { opacity: .95; width: 4px; left: 4.5px; }
 
 #phi {
   position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(22px + env(safe-area-inset-right, 0px)); z-index: 4;
@@ -313,6 +354,8 @@ html.seed, html.seed *, html.seed ::-webkit-calendar-picker-indicator { cursor: 
 /* without the garden (no script, or no canvas) the rooms are simply the page */
 html.plain canvas, html.plain .door, html.plain #back, html.plain #cue, html.plain #music, html.plain #ear, html.plain #gate { display: none; }
 html.plain, html.plain body { overflow: auto; height: auto; background: #3c5a34; }
+html.plain { scrollbar-width: thin; scrollbar-color: rgba(251, 252, 246, .45) transparent; }
+html.plain::-webkit-scrollbar { width: 8px; } html.plain::-webkit-scrollbar-thumb { background: rgba(251, 252, 246, .4); border-radius: 4px; border: 2px solid #3c5a34; }
 html.plain .room { position: static; visibility: visible; width: auto; max-width: 64ch; margin: 8vh auto; max-height: none; overflow: visible; padding: 0 6vw; }
 html.plain .room > *, html.plain .room .w { opacity: 1; filter: none; transform: none; }
 html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: auto; }
@@ -339,6 +382,7 @@ html.plain .room { -webkit-mask-image: none; mask-image: none; pointer-events: a
   <span id="mu-line" aria-hidden="true"></span>
 </div>
 <div id="cue" class="idle" aria-hidden="true"><div class="m"><i class="halo"></i><i class="core"></i><i class="sp"></i><i class="sp"></i></div></div>
+<div id="menu" role="menu" aria-label="the garden" hidden></div><div id="whisper" aria-hidden="true" hidden></div><div id="scroll" aria-hidden="true" hidden><i></i></div>
 <div id="seed" aria-hidden="true" data-pose="rest"><div class="lean"><div class="pose"><svg viewBox="0 0 34 34"><path class="body"></path><g class="hairs"><path class="shut"></path><path class="open"></path><path class="fold"></path><path class="whirl"></path></g></svg></div></div></div>
 <div id="gate" class="ink" role="dialog" aria-label="φ">
   <form id="g1" autocomplete="on" novalidate><input id="gkey" name="password" type="password" autocomplete="current-password" enterkeyhint="go" spellcheck="false" autocapitalize="none" aria-label="φ"><span class="base" aria-hidden="true"><svg viewBox="0 0 120 7" preserveAspectRatio="none" data-icon="line"></svg></span></form>
@@ -1904,13 +1948,13 @@ function roomIn(el) {
   void el.offsetWidth;                                                  // let the words start from where they are
   el.classList.add('on'); fades(el); veilKick();
   // once the words are in place the ink is judged again where they now are (they came in from a little lower)
-  el._t = setTimeout(() => { el.classList.add('settled'); if (gpx) inkAll(); }, Math.max(last + 300, 2900));
+  el._t = setTimeout(() => { el.classList.add('settled'); if (gpx) inkAll(); SCROLL.stir(); }, Math.max(last + 300, 2900));   // a tall room shows that it scrolls
 }
 function roomOut(el) {
   if (!el || !(el.classList.contains('on') || el.classList.contains('leaving'))) return;
   clearTimeout(el._t);
   const end = el.classList.contains('on') ? paceWords(el, false) : 1400;
-  el.classList.remove('on', 'settled'); el.classList.add('leaving'); veilKick();
+  el.classList.remove('on', 'settled'); el.classList.add('leaving'); veilKick(); SCROLL.place();
   el._t = setTimeout(() => { el.classList.remove('leaving'); if (el.dataset.gone) el.remove(); }, end + 150);
 }
 function leaveRoom() {
@@ -2623,6 +2667,128 @@ rooms.addEventListener('click', (e) => {
   const f = e.target.closest('.prints figure');
   if (f) { const was = f.classList.contains('near'); for (const x of f.parentElement.children) x.classList.remove('near'); f.classList.toggle('near', !was); }
 });
+
+/* ---------- the right click, the scroll, the drags: the browser's own states, in the garden's ---------- */
+// The right click opens a few words on a breath of mist where the pointer is, by what is under it: cut, copy, paste and
+// choose all in a field; copy what is chosen; open or copy a link; copy where you are; back to the field; the sound.
+// Shift with the right click, or a touch, opens the browser's own.
+const MENU = (() => {
+  const el = document.getElementById('menu'), wh = document.getElementById('whisper');
+  let shownAt = null, whT = 0, hideT = 0;
+  function whisper(t) {
+    if (!shownAt) return;
+    clearTimeout(whT); wh.textContent = t; wh.hidden = false; wh.classList.remove('on');
+    wh.style.setProperty('--wx', Math.round(shownAt.x + 8) + 'px'); wh.style.setProperty('--wy', Math.round(shownAt.y - 10) + 'px');
+    void wh.offsetWidth; wh.classList.add('on');
+    document.getElementById('say').textContent = t;
+    whT = setTimeout(() => { wh.classList.remove('on'); whT = setTimeout(() => { wh.hidden = true; }, 320); }, 1300);
+  }
+  async function clip(t, said = 'copied') {
+    try { await navigator.clipboard.writeText(t); whisper(said); }
+    catch { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); whisper(said); } catch { whisper("it couldn't be copied"); } ta.remove(); }
+  }
+  const typed = (f) => f.dispatchEvent(new Event('input', { bubbles: true }));
+  function words(t) {
+    const out = [], g = [];
+    const field = t.closest('textarea, input:not([type=file]):not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=date])');
+    const a = t.closest('a[href]'), chosen = String(getSelection() || '').trim();
+    if (field && !field.disabled) {
+      const s0 = field.selectionStart, s1 = field.selectionEnd, some = s0 != null && s1 > s0 && field.type !== 'password';
+      if (some && !field.readOnly) out.push(['cut', () => { clip(field.value.slice(s0, s1), 'cut'); field.setRangeText('', s0, s1, 'end'); typed(field); }]);
+      if (some) out.push(['copy', () => clip(field.value.slice(s0, s1))]);
+      if (!field.readOnly) out.push(['paste', async () => {
+        try { const v = await navigator.clipboard.readText(); field.focus(); field.setRangeText(v, field.selectionStart, field.selectionEnd, 'end'); typed(field); }
+        catch { whisper('paste with ctrl+v'); field.focus(); }
+      }]);
+      if (field.value) out.push(['choose all of it', () => { field.focus(); field.select(); }]);
+    } else if (chosen) out.push(['copy', () => clip(chosen)]);
+    if (a) {
+      const mail = a.protocol === 'mailto:';
+      if (out.length) out.push(null);
+      out.push([mail ? 'write to it' : 'open it', () => { if (mail) location.href = a.href; else window.open(a.href, '_blank', 'noopener'); }]);
+      out.push([mail ? 'copy the address' : 'copy the link', () => clip(mail ? decodeURIComponent(a.href.slice(7)) : a.href)]);
+    }
+    if (active !== DESK) g.push([active ? 'copy where you are' : "copy the garden's address", () => clip(active ? location.href : location.origin + location.pathname)]);
+    if (active && !tr) g.push([active === DESK ? 'leave the desk' : 'back to the field', () => (active === DESK ? gdesk.querySelector('.places .leave').click() : shut())]);
+    g.push([SOUND.muted ? 'let it sound' : 'silence it', () => SOUND.mute()]);
+    if (out.length) out.push(null);
+    return [...out, ...g];
+  }
+  function show(e) {
+    const list = words(e.target.nodeType === 1 ? e.target : e.target.parentElement || document.body);
+    const back = document.activeElement;
+    clearTimeout(hideT);
+    el.innerHTML = list.map((w, i) => (w ? `<button type="button" role="menuitem" tabindex="-1" data-i="${i}">${esc(w[0])}</button>` : '<hr>')).join('');
+    el.hidden = false; el.classList.remove('on');
+    const kb = !e.clientX && !e.clientY, r = kb && back && back !== document.body ? back.getBoundingClientRect() : null;
+    const x0 = r ? r.left : e.clientX, y0 = r ? r.bottom + 6 : e.clientY;
+    const w = el.offsetWidth, h = el.offsetHeight, pad = 12;
+    const x = clamp(x0 + 6, pad, innerWidth - w - pad), y = y0 + h + pad > innerHeight ? Math.max(pad, y0 - h - 4) : y0 + 4;
+    shownAt = { x: x0, y: y0 };
+    el.style.setProperty('--mx', Math.round(x) + 'px'); el.style.setProperty('--my', Math.round(y) + 'px');
+    void el.offsetWidth; el.classList.add('on');
+    el.onclick = (ev) => { const b = ev.target.closest('button[data-i]'); if (!b) return; const f = list[+b.dataset.i][1]; hide(back); f(); };
+    if (kb) el.querySelector('button').focus({ preventScroll: true });
+    SOUND.event('key');
+  }
+  function hide(back) {
+    if (el.hidden || !el.classList.contains('on')) return;
+    el.classList.remove('on');
+    hideT = setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 260);
+    if (back && el.contains(document.activeElement) && back.focus) back.focus({ preventScroll: true });
+  }
+  addEventListener('contextmenu', (e) => {
+    if (e.shiftKey || e.pointerType === 'touch' || document.documentElement.classList.contains('plain')) { hide(); return; }
+    e.preventDefault(); show(e);
+  });
+  addEventListener('pointerdown', (e) => { if (!el.contains(e.target)) hide(); }, true);
+  addEventListener('wheel', () => hide(), { passive: true, capture: true });
+  addEventListener('resize', () => hide()); addEventListener('blur', () => hide());
+  el.addEventListener('keydown', (e) => {
+    const bs = [...el.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); hide(document.body); return; }
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: bs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); bs[(to + bs.length) % bs.length].focus({ preventScroll: true });
+  });
+  // nothing is dragged out of the garden as a ghost of itself (words chosen in a field still can be)
+  addEventListener('dragstart', (e) => { const t = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!t || !t.closest('input, textarea')) e.preventDefault(); });
+  return { hide, whisper };
+})();
+// the scroll: a stroke beside the room or the desk while it is taller than what can be seen
+const SCROLL = (() => {
+  const bar = document.getElementById('scroll'), thumb = bar.firstElementChild;
+  let on = null, idleT = 0, drag = null;
+  const target = () => (!gdesk.hidden && gate.classList.contains('desk') ? gdesk : document.querySelector('.room.on:not(.leaving)'));
+  function place() {
+    const s = target();
+    if (!s || s.scrollHeight <= s.clientHeight + 2) { bar.hidden = true; on = null; return; }
+    on = s;
+    const r = s.getBoundingClientRect(), top = Math.max(r.top, 8), h = Math.min(r.bottom, innerHeight - 8) - top;
+    const k = s.clientHeight / s.scrollHeight, th = Math.max(26, h * k), y = (h - th) * (s.scrollTop / (s.scrollHeight - s.clientHeight || 1));
+    bar.hidden = false;
+    bar.style.transform = `translate(${Math.round(Math.min(r.right + 6, innerWidth - 16))}px, ${Math.round(top)}px)`; bar.style.height = Math.round(h) + 'px';
+    thumb.style.top = y.toFixed(1) + 'px'; thumb.style.height = th.toFixed(1) + 'px';
+    if (typeof inkEl === 'function') inkEl(bar);
+  }
+  function stir() { place(); if (bar.hidden) return; bar.classList.add('on'); clearTimeout(idleT); idleT = setTimeout(() => bar.classList.remove('on'), 1100); }
+  addEventListener('scroll', (e) => { if (e.target === gdesk || (e.target.classList && e.target.classList.contains('room'))) stir(); }, { capture: true, passive: true });
+  addEventListener('resize', place);
+  setInterval(() => { if (!drag && (!bar.hidden || target())) place(); }, 600);   // a room opened or shut, the desk come or gone
+  bar.addEventListener('pointerdown', (e) => {
+    if (!on) return;
+    e.preventDefault(); bar.setPointerCapture(e.pointerId);
+    const tr_ = thumb.getBoundingClientRect();
+    if (e.clientY < tr_.top || e.clientY > tr_.bottom) { on.scrollBy({ top: (e.clientY < tr_.top ? -1 : 1) * on.clientHeight * 0.85, behavior: CUT ? 'auto' : 'smooth' }); return; }
+    drag = { y: e.clientY, top: on.scrollTop, k: (on.scrollHeight - on.clientHeight) / Math.max(1, bar.clientHeight - tr_.height) };
+    bar.classList.add('drag');
+  });
+  bar.addEventListener('pointermove', (e) => { if (drag && on) on.scrollTop = drag.top + (e.clientY - drag.y) * drag.k; });
+  const end = () => { drag = null; bar.classList.remove('drag'); };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  return { place, stir };
+})();
 
 /* ---------- the sound: wind over the meadow, and the ether ---------- */
 // Made the way aphes.ist sounds (Aphesis.Sound): synthesized in Web Audio with no files; one fixed graph built once,
