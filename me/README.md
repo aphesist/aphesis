@@ -90,11 +90,13 @@ Phones get their own arrangement of the same meadow, the four one behind another
   last letter, about as high as the middle of the small letters, sized to the words. It breathes, and now and then a
   speck lifts off it on the wind. It rises in and sinks away; from one thing to the next it leaves the first and
   rises beside the next.
-- **The right click** opens a few words on a breath of mist where the pointer is, by what is under it: cut, copy,
-  paste and choose all in a field; copy the words chosen; open or copy a link (write to it, for an email); copy where
-  you are; back to the field (or leave the desk); silence the sound or let it sound. The arrow keys move along it,
-  Escape closes it, and what is copied is said in a whisper. Shift with the right click, or a touch, opens the
-  browser's own.
+- **The right click** writes a few words on the meadow where the pointer is, by what is under it: cut, copy, paste
+  and choose all in a field; copy the words chosen; open or copy a link (write to it, for an email); copy where you
+  are; back to the field (or leave the desk); silence the sound or let it sound. They come out of the air one after
+  another in the ink of what is behind them, the painting goes out of focus under them (the veil), whatever was
+  written there steps back while they are there, and they go on the wind. The reading mark floats beside the one
+  pointed at; the arrow keys move along them, Escape closes them, and what is copied is said in a word that rises and
+  goes. Shift with the right click, or a touch, opens the browser's own.
 - **The browser's other states** are the garden's too: words chosen are white on the deep of the grass (deep on a
   breath of it, over the mist), never the system's blue; nothing scrolls with a bar, but a thin stroke beside a tall
   room or the desk shows where you are while it moves or is pointed at, and can be dragged or clicked beside to page;

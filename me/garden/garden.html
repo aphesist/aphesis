@@ -47,7 +47,7 @@ svg.i { width: 1.3em; height: 1.3em; fill: currentColor; vertical-align: -0.3em;
 /* ---------- the browser's own states, in the garden's ---------- */
 /* words chosen: the deep of the grass under white ink, a breath of it under deep ink (never the system's blue) */
 ::selection { background: rgba(29, 58, 29, .52); color: var(--white); }
-.dk::selection, .dk ::selection, #menu ::selection, #whisper::selection { background: rgba(29, 58, 29, .17); color: var(--deep); }
+.dk::selection, .dk ::selection { background: rgba(29, 58, 29, .17); color: var(--deep); }
 ::target-text { background: rgba(29, 58, 29, .52); color: var(--white); }
 /* a word the desk cannot spell: stippled under, in its own ink */
 ::spelling-error, ::grammar-error { text-decoration: underline dotted 1.5px; text-underline-offset: 3px; }
@@ -59,23 +59,26 @@ input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-se
 /* nothing is dragged out as a ghost picture; only words can be chosen, not the names on the field, the buttons or the marks */
 img, a, svg, canvas { -webkit-user-drag: none; }
 canvas, .door, .leaf, button, label, #back, #music, #ear, #seed, #cue, #menu, #scroll, #whisper, .prints, .rule { -webkit-user-select: none; user-select: none; }
-/* the right click: a few words written on a breath of mist where the pointer is (shift with it: the browser's own) */
-#menu { position: fixed; left: 0; top: 0; z-index: 19; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 9.5em; padding: 15px 24px 14px;
-  color: var(--deep); font: 13px/1.4 "Special Elite", monospace; letter-spacing: .02em; opacity: 0; filter: blur(3px);
-  transform: translate(var(--mx, 0), calc(var(--my, 0) + 5px)); transition: opacity .18s ease, filter .22s ease, transform .32s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
-#menu.on { opacity: 1; filter: none; transform: translate(var(--mx, 0), var(--my, 0)); pointer-events: auto; }
+/* the right click: a few words written on the meadow where the pointer is, out of the air one after another, in the
+   ink of what is behind them; the painting goes out of focus under them (the veil) and whatever was written there steps
+   back while they are there. Shift with it: the browser's own */
+#menu { position: fixed; left: 0; top: 0; z-index: 19; display: flex; flex-direction: column; align-items: flex-start; gap: .5em;
+  color: var(--white); font: 15px/1.35 "Special Elite", monospace; letter-spacing: .02em; transform: translate(var(--mx, 0), var(--my, 0)); pointer-events: none; transition: color .6s ease; }
+#menu.on { pointer-events: auto; }
+#menu.dk, #whisper.dk { color: var(--deep); }
 #menu[hidden], #whisper[hidden], #scroll[hidden] { display: none; }
-#menu::before, #whisper::before { content: ""; position: absolute; inset: -26px -38px; z-index: -1; background: rgba(236, 240, 230, .7); -webkit-backdrop-filter: blur(14px) saturate(.85); backdrop-filter: blur(14px) saturate(.85);
-  -webkit-mask: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent), linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent);
-  -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent), linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-composite: intersect; }
-#menu button { font: inherit; color: inherit; background: linear-gradient(currentColor, currentColor) 100% 100% / 0 1px no-repeat; border: 0; padding: 0 0 2px; text-align: left; letter-spacing: inherit;
-  transition: background-size .4s cubic-bezier(.4, 0, .2, 1); }
+#menu button { font: inherit; color: inherit; border: 0; padding: 0 0 2px; text-align: left; letter-spacing: inherit;
+  background: linear-gradient(currentColor, currentColor) 100% 100% / 0 1px no-repeat; opacity: 0; filter: blur(5px); transform: translate(-5px, 7px);
+  transition: opacity .55s cubic-bezier(.35, 0, .25, 1) var(--d, 0s), filter .6s ease var(--d, 0s), transform .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s), background-size .4s cubic-bezier(.4, 0, .2, 1); }
+#menu.on button { opacity: 1; filter: none; transform: none; }
+#menu.going button { opacity: 0; filter: blur(4px); transform: translate(16px, -5px);
+  transition: opacity .35s ease-in var(--e, 0s), filter .4s ease-in var(--e, 0s), transform .7s cubic-bezier(.4, 0, .6, 1) var(--e, 0s), background-size .4s ease; }
 #menu button:hover, #menu button:focus-visible { background-position: 0 100%; background-size: 100% 1px; outline: 0; }
-#menu hr { width: 2.4em; height: 1px; margin: 3px 0; border: 0; background: currentColor; opacity: .28; }
-html:has(#menu.on:hover) #seed { color: var(--deep) !important; }   /* the seed over the mist takes the deep ink */
-#whisper { position: fixed; left: 0; top: 0; z-index: 19; padding: 6px 14px; color: var(--deep); font: 12px/1.3 "Special Elite", monospace; letter-spacing: .04em; pointer-events: none;
-  transform: translate(var(--wx, 0), var(--wy, 0)); opacity: 0; transition: opacity .3s ease, transform 1.4s cubic-bezier(.2, .7, .2, 1); }
-#whisper.on { opacity: 1; transform: translate(var(--wx, 0), calc(var(--wy, 0) - 10px)); }
+#menu .gap { height: .4em; }
+.hush, .room .w.hush { opacity: .14 !important; filter: blur(2.5px) !important; transition: opacity .35s ease, filter .4s ease !important; }
+#whisper { position: fixed; left: 0; top: 0; z-index: 19; color: var(--white); font: 13px/1.3 "Special Elite", monospace; letter-spacing: .04em; pointer-events: none;
+  transform: translate(var(--wx, 0), var(--wy, 0)); opacity: 0; filter: blur(4px); transition: opacity .4s ease, filter .5s ease, transform 1.6s cubic-bezier(.2, .7, .2, 1), color .6s ease; }
+#whisper.on { opacity: 1; filter: none; transform: translate(var(--wx, 0), calc(var(--wy, 0) - 12px)); }
 /* the scroll: no bar, but a stroke beside what scrolls, its length what can be seen of it, there while it moves or is
    pointed at; it can be dragged, and a click beside it pages */
 #scroll { position: fixed; left: 0; top: 0; z-index: 7; width: 14px; color: var(--white); opacity: 0; transition: opacity .5s ease, color .6s ease; touch-action: none; }
@@ -2409,7 +2412,12 @@ function fades(el) {
    there. Each piece of writing fades its veil in as its words come and out as they go. */
 const VC = document.createElement('canvas'), vx = VC.getContext('2d', { alpha: false });
 const VEIL = new Map();
-const VK = { door: 0.5, leaf: 0.5, ui: 0.3, room: 0.8, gate: 0.55 };
+// the right click's words and the whisper, each with whether it is there now
+function menuVeiled() {
+  const m = document.getElementById('menu'), w = document.getElementById('whisper'), on = m.classList.contains('on');
+  return [...[...m.querySelectorAll('button')].map((b) => [b, on]), [w, w.classList.contains('on')]];
+}
+const VK = { door: 0.5, leaf: 0.5, ui: 0.3, room: 0.8, gate: 0.55, menu: 0.75 };
 let veilDirty = true, veilMoving = false, veilT = 0;
 const veilKick = () => { veilDirty = true; inkWant = true; kick(); };
 const veilBusy = () => veilDirty || veilMoving;
@@ -2423,7 +2431,7 @@ function veilFrame() {
   // what is written now; what is going keeps its veil while it fades, and follows its words as they blow away
   const put = (el, kind, pad, on, clip) => {
     let v = VEIL.get(el);
-    if (!v) { if (!on) return; v = { a: 0, t: 0, r: null, k: VK[kind], pad }; VEIL.set(el, v); }
+    if (!v) { if (!on) return; v = { a: 0, t: 0, r: null, k: VK[kind], pad, fast: kind === 'menu' }; VEIL.set(el, v); }
     const r = el.getBoundingClientRect();
     if (r.width > 1 && r.height > 1) {
       let l = r.left, t = r.top, rr = r.right, b = r.bottom;
@@ -2446,6 +2454,7 @@ function veilFrame() {
     for (const k of room.children) put(k, 'room', pad, on, box);
   }
   if (gate.classList.contains('on')) for (const el of gate.querySelectorAll('form:not([hidden]), #gdesk:not([hidden]) > *')) put(el, 'gate', 14, 1);
+  for (const [el, on] of menuVeiled()) put(el, 'menu', 12, on);
   // draw it: each piece a few nested soft shapes, added up
   const vw = 128, vh = clamp(Math.round(128 * innerHeight / innerWidth), 48, 288), sx = vw / innerWidth, sy = vh / innerHeight;
   if (VC.width !== vw || VC.height !== vh) { VC.width = vw; VC.height = vh; }
@@ -2453,7 +2462,7 @@ function veilFrame() {
   vx.globalCompositeOperation = 'lighter';
   let moving = false;
   for (const [el, v] of VEIL) {
-    v.a = v.t > v.a ? Math.min(v.t, v.a + dt / 1.2) : Math.max(v.t, v.a - dt / 0.95);
+    v.a = v.t > v.a ? Math.min(v.t, v.a + dt / (v.fast ? 0.3 : 1.2)) : Math.max(v.t, v.a - dt / (v.fast ? 0.4 : 0.95));
     if (v.a !== v.t) moving = true;
     if (v.a <= 0) { if (!v.t) VEIL.delete(el); continue; }
     if (!v.r) continue;
@@ -2674,15 +2683,24 @@ rooms.addEventListener('click', (e) => {
 // Shift with the right click, or a touch, opens the browser's own.
 const MENU = (() => {
   const el = document.getElementById('menu'), wh = document.getElementById('whisper');
-  let shownAt = null, whT = 0, hideT = 0;
+  let shownAt = null, whT = 0, hideT = 0, hushed = [];
+  // what is copied, said in a word that rises where the menu was and goes
   function whisper(t) {
     if (!shownAt) return;
     clearTimeout(whT); wh.textContent = t; wh.hidden = false; wh.classList.remove('on');
     wh.style.setProperty('--wx', Math.round(shownAt.x + 8) + 'px'); wh.style.setProperty('--wy', Math.round(shownAt.y - 10) + 'px');
-    void wh.offsetWidth; wh.classList.add('on');
+    inkEl(wh); void wh.offsetWidth; wh.classList.add('on'); veilKick();
     document.getElementById('say').textContent = t;
-    whT = setTimeout(() => { wh.classList.remove('on'); whT = setTimeout(() => { wh.hidden = true; }, 320); }, 1300);
+    whT = setTimeout(() => { wh.classList.remove('on'); veilKick(); whT = setTimeout(() => { wh.hidden = true; }, 520); }, 1300);
   }
+  // whatever was written where the menu opens steps back while it is there
+  const UNDER = '.room.on .w, .room.on a, .room.on .rule, .room.on .prints, .door, .leaf, #back, #music li, #mu-toggle, #ear, #phi, #gate form:not([hidden]) > *, #gdesk .places, #gdesk h3, #gdesk label, #gdesk input, #gdesk textarea, #gdesk .dt, #gdesk .dacts, #gdesk li > b, #gdesk p';
+  function hush() {
+    const m = el.getBoundingClientRect(), pad = 14;
+    hushed = [...document.querySelectorAll(UNDER)].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.right > m.left - pad && r.left < m.right + pad && r.bottom > m.top - pad && r.top < m.bottom + pad; });
+    for (const x of hushed) x.classList.add('hush');
+  }
+  const unhush = () => { for (const x of hushed) x.classList.remove('hush'); hushed = []; };
   async function clip(t, said = 'copied') {
     try { await navigator.clipboard.writeText(t); whisper(said); }
     catch { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
@@ -2719,23 +2737,25 @@ const MENU = (() => {
     const list = words(e.target.nodeType === 1 ? e.target : e.target.parentElement || document.body);
     const back = document.activeElement;
     clearTimeout(hideT);
-    el.innerHTML = list.map((w, i) => (w ? `<button type="button" role="menuitem" tabindex="-1" data-i="${i}">${esc(w[0])}</button>` : '<hr>')).join('');
-    el.hidden = false; el.classList.remove('on');
+    unhush(); cueOff();
+    let k = 0;
+    el.innerHTML = list.map((w, i) => (w ? `<button type="button" role="menuitem" tabindex="-1" data-i="${i}" style="--d:${(0.04 * k).toFixed(2)}s;--e:${(0.03 * k++).toFixed(2)}s">${esc(w[0])}</button>` : '<i class="gap"></i>')).join('');
+    el.hidden = false; el.classList.remove('on', 'going');
     const kb = !e.clientX && !e.clientY, r = kb && back && back !== document.body ? back.getBoundingClientRect() : null;
     const x0 = r ? r.left : e.clientX, y0 = r ? r.bottom + 6 : e.clientY;
     const w = el.offsetWidth, h = el.offsetHeight, pad = 12;
     const x = clamp(x0 + 6, pad, innerWidth - w - pad), y = y0 + h + pad > innerHeight ? Math.max(pad, y0 - h - 4) : y0 + 4;
     shownAt = { x: x0, y: y0 };
     el.style.setProperty('--mx', Math.round(x) + 'px'); el.style.setProperty('--my', Math.round(y) + 'px');
-    void el.offsetWidth; el.classList.add('on');
+    inkEl(el); hush(); void el.offsetWidth; el.classList.add('on'); veilKick();
     el.onclick = (ev) => { const b = ev.target.closest('button[data-i]'); if (!b) return; const f = list[+b.dataset.i][1]; hide(back); f(); };
     if (kb) el.querySelector('button').focus({ preventScroll: true });
     SOUND.event('key');
   }
   function hide(back) {
     if (el.hidden || !el.classList.contains('on')) return;
-    el.classList.remove('on');
-    hideT = setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 260);
+    el.classList.remove('on'); el.classList.add('going'); unhush(); cueOff(); veilKick();
+    hideT = setTimeout(() => { el.hidden = true; el.innerHTML = ''; el.classList.remove('going'); }, 700);
     if (back && el.contains(document.activeElement) && back.focus) back.focus({ preventScroll: true });
   }
   addEventListener('contextmenu', (e) => {
@@ -2752,6 +2772,10 @@ const MENU = (() => {
     if (to === undefined) return;
     e.preventDefault(); bs[(to + bs.length) % bs.length].focus({ preventScroll: true });
   });
+  // the reading mark beside the word pointed at or with the focus, as beside any other
+  el.addEventListener('pointerover', (e) => { const b = e.target.closest('button'); if (b && el.classList.contains('on')) cueAt(b); });
+  el.addEventListener('focusin', (e) => { const b = e.target.closest('button'); if (b) cueAt(b); });
+  el.addEventListener('pointerleave', () => cueOff());
   // nothing is dragged out of the garden as a ghost of itself (words chosen in a field still can be)
   addEventListener('dragstart', (e) => { const t = e.target.nodeType === 1 ? e.target : e.target.parentElement; if (!t || !t.closest('input, textarea')) e.preventDefault(); });
   return { hide, whisper };
