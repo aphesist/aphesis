@@ -1104,7 +1104,21 @@ float shade(vec2 v, vec2 a){
 uniform sampler2D uS, uD, uB, uV;
 uniform vec2 uTex, uRes, uSun, uWeave;
 uniform float uSeed, uK, uExp, uRays, uTime, uIdle, uHz;
-uniform vec4 uHov; uniform float uHovS; uniform vec3 uShade;
+uniform vec4 uHov, uHov2; uniform vec3 uHovT, uHovT2; uniform vec3 uShade;
+// the few seeds a dandelion lets go while it is pointed at, toward the side its words are on: each one that sets off
+// while it is pointed at (t.xy: from when to when; t.z: the side) makes its whole flight, coming into the light and
+// going out of it, so they begin one by one and the last ones drift on after the pointer has gone
+float seeds(vec4 o, vec3 t){
+  float mo = 0.;
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), life = fract(uTime * 0.14 + fi / 6.), t0 = uTime - life / 0.14;
+    if (t0 < t.x || t0 > t.y) continue;
+    vec2 dir = vec2((0.5 + h(vec2(fi, 9.1))) * t.z, 0.3 + 0.55 * h(vec2(fi, 2.2)));
+    vec2 mp = o.xy + (dir * life * 13. + vec2(0., sin(life * 6. + fi) * 0.8)) * o.z * vec2(uRes.y / uRes.x, 1.);
+    mo += smoothstep(2.4, 0.4, length((v - mp) * uRes)) * o.w * sin(3.1416 * life) * 0.85;
+  }
+  return mo;
+}
 void main(){
   vec2 p = v + uWeave;
   // brush patches: a smooth Kuwahara (four quadrants, weighted by how even each is)
@@ -1150,13 +1164,9 @@ void main(){
     float rr = 0.8 + 1.7 * h(vec2(fi, 3.3));
     mo += smoothstep(rr + 1.2, rr * 0.25, length((v - mp) * uRes)) * (0.2 + 0.3 * h(vec2(fi, 5.7)));
   }
-  // and the few seeds the dandelion pointed at lets go, toward the side its words are on
-  for (int i = 0; i < 6; i++) {
-    float fi = float(i), life = fract(uTime * 0.14 + fi / 6.);
-    vec2 dir = vec2((0.5 + h(vec2(fi, 9.1))) * uHovS, 0.3 + 0.55 * h(vec2(fi, 2.2)));
-    vec2 mp = uHov.xy + (dir * life * 13. + vec2(0., sin(life * 6. + fi) * 0.8)) * uHov.z * vec2(uRes.y / uRes.x, 1.);
-    mo += smoothstep(2.4, 0.4, length((v - mp) * uRes)) * uHov.w * sin(3.1416 * life) * 0.85;
-  }
+  // and the seeds of the dandelion pointed at, and of the one pointed at before it, still on their way
+  if (uHov.w > 0.) mo += seeds(uHov, uHovT);
+  if (uHov2.w > 0.) mo += seeds(uHov2, uHovT2);
   col += mo * vec3(1., .99, .95);
   // the veil: where words are written the painting goes out of focus, as if the eye had moved from it to them. Its
   // wash is uneven, like thinned paint, and drifts with the air
@@ -1391,7 +1401,7 @@ function initGL() {
     return pr;
   };
   progG = program(FS_LIGHT, ['uS', 'uD', 'uTex'], UG);
-  progM = program(FS_MAIN, ['uS', 'uD', 'uB', 'uV', 'uTex', 'uRes', 'uSeed', 'uK', 'uExp', 'uRays', 'uSun', 'uWeave', 'uTime', 'uIdle', 'uHz', 'uHov', 'uHovS', 'uShade'], U);
+  progM = program(FS_MAIN, ['uS', 'uD', 'uB', 'uV', 'uTex', 'uRes', 'uSeed', 'uK', 'uExp', 'uRays', 'uSun', 'uWeave', 'uTime', 'uIdle', 'uHz', 'uHov', 'uHovT', 'uHov2', 'uHovT2', 'uShade'], U);
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -1690,9 +1700,11 @@ function print(frame) {
   gl.uniform1f(U.uRays, rays); gl.uniform2f(U.uSun, sx, sy);
   gl.uniform2f(U.uWeave, weave ? (hash(frame, 3) - 0.5) * weave / W : 0, weave ? (hash(frame, 7) - 0.5) * weave / H : 0);
   gl.uniform1f(U.uTime, IDLE ? clockNow() % 1000 : 0); gl.uniform1f(U.uIdle, IDLE ? idleAmp : 0); gl.uniform1f(U.uHz, HZ);
-  const hv = hovD && hovD.sr && mode === 'home' ? hovD : null;
-  gl.uniform4f(U.uHov, hv ? hv.sx / W : 0, hv ? 1 - hv.sy / H : 0, hv ? hv.sr / H : 0.01, hv && IDLE ? 0.75 * clamp(hv.pl / HOVER_PART, 0, 1) : 0);
-  gl.uniform1f(U.uHovS, hv ? hv.side : 1);
+  for (const [m, a, b] of [[MOTES, U.uHov, U.uHovT], [MOTES.was, U.uHov2, U.uHovT2]]) {
+    const d = m.d && m.d.sr && mode === 'home' && IDLE && seedsFlying(m) ? m.d : null;
+    gl.uniform4f(a, d ? d.sx / W : 0, d ? 1 - d.sy / H : 0, d ? d.sr / H : 0.01, d ? 0.75 : 0);
+    gl.uniform3f(b, m.on, m.off, d ? d.side : 1);
+  }
   gl.uniform3f(U.uShade, SHADE.x, SHADE.y, SHADE.k);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
@@ -2126,11 +2138,23 @@ view.addEventListener('click', (e) => {
 // breath through the grass, not a path cut in it; the camera's move parts it the rest of the way), a few seeds let go,
 // the reading mark waits beside its name
 const HOVER_PART = 0.34;
+// the seeds that let go: from which dandelion, from when and until when (on the shader's clock); and the ones of the
+// dandelion pointed at before, which finish their flight while the next one begins
+const MOTES = { d: null, on: 0, off: -1e3, was: { d: null, on: 0, off: -1e3 } };
+const SEED_FLIGHT = 1 / 0.14;                                            // seconds, as in seeds() in the shader
+const seedsFlying = (m) => { const t = clockNow() % 1000; return t >= m.on - 1 && t - m.off < SEED_FLIGHT + 0.2; };
 function setHover(d) {
   if (mode !== 'home') d = null;
   if (d === hovD) return;
   if (!partsMoving()) lastF = Math.floor(clockNow() * FPS) - 1;
   hovD = d;
+  const now = clockNow() % 1000;
+  if (MOTES.off > now) MOTES.off = now;
+  if (d) {
+    // the seeds still on their way keep going in the second slot while the new ones begin, even from the same dandelion
+    if (MOTES.d && seedsFlying(MOTES)) Object.assign(MOTES.was, { d: MOTES.d, on: MOTES.on, off: MOTES.off });
+    Object.assign(MOTES, { d, on: now, off: 1e4 });
+  }
   for (const o of DANDS) { o.pt = o === active ? 1 : o === d ? HOVER_PART : 0; o.door.classList.toggle('hover', o === d); }
   if (d) { cueAt(d.door.querySelector('.nm')); SOUND.event('hover', d.id); } else cueOff();
   kick();

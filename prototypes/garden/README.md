@@ -30,9 +30,11 @@ lets it breathe (see *Idle*).
   Their names float above them in white, one ink for the row.
 - **Hover.** Pointing at a dandelion or its name moves the grass in front of it a little: the blades between the
   camera and the head lean aside, only a third of the way they go when it opens (a breath through the grass, not a
-  path cut in it), and the head lets go of a few seeds. The name's underline draws in from its first letter, and the
-  small animated dandelion rises into place beside it and comes into focus. When the pointer leaves, the grass
-  closes again, the underline goes on toward the last letter, and the mark sinks and blurs away. Once a dandelion is opened its grass stays parted for as long as
+  path cut in it), and the head lets go of a few seeds, one at a time, each brightening as it rises and fading as it
+  drifts off. The name's underline draws in from its first letter, and the small animated dandelion rises into place
+  beside it and comes into focus. When the pointer leaves, the grass closes again, the underline goes on toward the
+  last letter, and the mark sinks and blurs away. No new seed sets off, but the ones already in the air finish their
+  flight, even when the pointer has moved on to the next dandelion. Once a dandelion is opened its grass stays parted for as long as
   its room is open, and closes as the camera pulls back. It runs on held frames like everything else; each one is painted
   again on the GPU in a few milliseconds (see *Grass that makes way*).
 - **Opening (3.75 s).** One move with no cut. The camera drops into the grass, banks into the turn and pushes through,
@@ -132,7 +134,7 @@ The sound uses the same design as aphes.ist's own (`Aphesis.Sound` on `design-sy
   - drifts the mist;
   - floats a few motes;
   - lets the light breathe;
-  - lifts seeds off the hovered head.
+  - lifts seeds off the hovered head (and lets the last ones finish their flight after it).
 
   If a machine takes too long over it, the idle turns itself off.
 - **Light buffer.** The glow, the rays and the reading of the picture all come from a small buffer made on the GPU. It is
