@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>enzo vasconcelos</title>
+<meta name="description" content="enzo vasconcelos, software engineer in applied ai. a garden prototype for me.aphes.ist.">
+<style>
+@font-face { font-family: "Aphesis Script"; src: url(data:font/woff2;base64,/*__SCRIPT__*/) format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Special Elite"; src: url(data:font/woff2;base64,/*__ELITE__*/) format("woff2"); font-display: block; }
+:root {
+  --ink: #23271f;
+  --ink-soft: rgba(35, 39, 31, .6);
+  --veil: rgba(246, 247, 241, .62);
+  --step: steps(7, end);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe3dc; }
+body { font-family: "Special Elite", ui-monospace, monospace; color: var(--ink); -webkit-font-smoothing: antialiased; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+canvas#fine { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 1; }
+a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+a:hover { background-size: 100% 2px; }
+:focus-visible { outline: 1px dashed var(--ink); outline-offset: 4px; }
+
+#phi { position: fixed; top: 18px; right: 22px; font: 400 34px/1 "Aphesis Script", serif; background: none; z-index: 3; }
+
+/* the doors: one per dandelion, a label that follows its head */
+.door {
+  position: fixed; left: 0; top: 0; z-index: 2; border: 0; background: none; padding: 6px 10px; cursor: pointer;
+  color: var(--ink); font: inherit; text-align: center; white-space: nowrap; transform: translate(-50%, -100%);
+  transition: opacity .5s var(--step); text-shadow: 0 0 10px rgba(250, 250, 244, .9);
+}
+.door .gl { display: block; font: italic 300 15px/1 "Aphesis Script", serif; color: var(--ink-soft); margin-bottom: 3px; }
+.door .nm { font-size: 14px; letter-spacing: .03em; }
+.door:hover .nm { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; }
+body.away .door { opacity: 0; pointer-events: none; }
+
+/* the rooms: what a dandelion holds, set in the sky beside it */
+.room {
+  position: fixed; top: 50%; z-index: 2; width: min(44ch, 42vw); max-height: 78vh; transform: translateY(-50%);
+  opacity: 0; visibility: hidden; filter: blur(10px);
+  transition: opacity .6s var(--step), filter .6s var(--step), visibility 0s .6s;
+  background: radial-gradient(closest-side, var(--veil), rgba(246, 247, 241, .38) 62%, rgba(246, 247, 241, 0));
+  padding: 4vh 3.2vw;
+}
+.room.on { opacity: 1; visibility: visible; filter: none; transition: opacity 1.1s var(--step) .15s, filter 1.1s var(--step) .15s, visibility 0s; }
+.room.right { right: 6vw; }
+.room.left { left: 6vw; }
+.room .scroll {
+  max-height: calc(78vh - 8vh); overflow: auto; padding-right: 8px; scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 28px), transparent);
+}
+.room .scroll::-webkit-scrollbar { display: none; }
+.room h2 { margin: 0 0 2px; font: 400 40px/1.05 "Aphesis Script", serif; letter-spacing: .01em; }
+.room .gloss { font: italic 300 17px/1 "Aphesis Script", serif; color: var(--ink-soft); margin: 18px 0 2px; }
+.room p { font-size: 15px; line-height: 1.62; margin: 0 0 14px; }
+.room .meta { color: var(--ink-soft); font-size: 14px; margin-bottom: 18px; }
+.room ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.room li { font-size: 15px; line-height: 1.55; margin: 0 0 14px; }
+.room li .tag { color: var(--ink-soft); font-size: 13px; margin-left: 6px; }
+.room li .name { font-size: 16px; }
+.room .row { display: flex; gap: 12px; font-size: 14px; line-height: 1.55; margin-bottom: 6px; }
+.room .row b { font-weight: 400; color: var(--ink-soft); min-width: 7ch; }
+.room .note-date { color: var(--ink-soft); font-size: 13px; display: block; }
+.room .sample { color: var(--ink-soft); font-size: 12px; margin: 0 0 16px; }
+.prints { display: flex; gap: 12px; margin: 6px 0 18px; }
+.prints span {
+  flex: 1; aspect-ratio: 4 / 5; display: grid; place-items: end start; padding: 6px; font-size: 11px; color: var(--ink-soft);
+  border: 1px solid rgba(35, 39, 31, .25); background: rgba(255, 255, 250, .35);
+}
+.prints span:nth-child(1) { transform: rotate(-2.5deg); }
+.prints span:nth-child(2) { transform: rotate(1.5deg) translateY(6px); }
+.prints span:nth-child(3) { transform: rotate(-1deg); }
+
+#back {
+  position: fixed; left: 22px; bottom: 20px; z-index: 3; border: 0; background: none; padding: 8px 6px; cursor: pointer;
+  font: 14px "Special Elite", monospace; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .5s var(--step);
+  text-shadow: 0 0 10px rgba(250, 250, 244, .9);
+}
+body.away #back { opacity: 1; pointer-events: auto; }
+#hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2; font-size: 12px; color: var(--ink-soft);
+  text-shadow: 0 0 10px rgba(250, 250, 244, .9); transition: opacity .5s var(--step); pointer-events: none; }
+body.away #hint { opacity: 0; }
+
+@media (max-width: 700px) {
+  .room, .room.left, .room.right { left: 4vw; right: 4vw; width: auto; top: auto; bottom: 6vh; transform: none; max-height: 54vh; padding: 3vh 5vw; }
+  .room .scroll { max-height: calc(54vh - 6vh); }
+  .room h2 { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room, .room.on, .door, #back { transition: none; }
+}
+/* without the garden (no script or no canvas) the rooms are simply the page */
+html.plain canvas, html.plain #fine, html.plain .door, html.plain #back, html.plain #hint { display: none; }
+html.plain, html.plain body { overflow: auto; background: #eef0ea; }
+html.plain .room { position: static; transform: none; opacity: 1; visibility: visible; filter: none; width: auto; max-width: 64ch; margin: 6vh auto; background: none; max-height: none; }
+html.plain .room .scroll { max-height: none; mask-image: none; }
+</style>
+<noscript><style>canvas, .door, #back, #hint { display: none; } html, body { overflow: auto; } .room { position: static !important; transform: none !important; opacity: 1 !important; visibility: visible !important; filter: none !important; width: auto !important; max-width: 64ch; margin: 6vh auto; max-height: none !important; } .room .scroll { max-height: none !important; mask-image: none !important; }</style></noscript>
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+<canvas id="fine" aria-hidden="true"></canvas>
+<a id="phi" href="https://aphes.ist/" aria-label="aphes.ist">φ</a>
+<nav id="doors" aria-label="the garden"></nav>
+<main id="rooms"></main>
+<button id="back" type="button">← back to the field</button>
+<div id="hint" aria-hidden="true">pick a dandelion</div>
+<script>
+(() => {
+'use strict';
+const DATA = /*__DATA__*/;
+const Q = new URLSearchParams(location.search);
+const FPS = Math.max(4, Math.min(60, +Q.get('fps') || 12));          // the garden moves on held frames
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- words ---------- */
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const link = (href, text) => `<a href="${esc(href)}"${href.startsWith('mailto:') ? '' : ' target="_blank" rel="noopener"'}>${esc(text)}</a>`;
+const ROOMS = {
+  nomen: {
+    name: 'about', gloss: 'nomen',
+    html: () => `
+      <h2>${esc(DATA.name)}</h2>
+      <p class="meta">${esc(DATA.meta)}</p>
+      <p>${esc(DATA.lede)}</p>
+      <p>${esc(DATA.bio)}</p>
+      <div class="prints" aria-hidden="true"><span>photo</span><span>photo</span><span>photo</span></div>
+      <div class="gloss">${esc(DATA.education.gloss)}</div>
+      <ul>${DATA.education.items.map((e) => `<li>${esc(e.title)}<span class="tag">${esc(e.note || '')}</span></li>`).join('')}</ul>
+      <div class="gloss">${esc(DATA.awards.gloss)}</div>
+      <ul>${DATA.awards.items.map((e) => `<li><span class="name">${esc(e.title)}</span>${e.note ? `<span class="tag">${esc(e.note)}</span>` : ''}<br>${esc(e.line)}</li>`).join('')}</ul>
+      <div class="gloss">${esc(DATA.tools.gloss)}</div>
+      ${DATA.tools.rows.map((r) => `<div class="row"><b>${esc(r.label)}</b><span>${esc(r.text)}</span></div>`).join('')}
+      <div class="row"><b>${esc(DATA.tools.languages.label)}</b><span>${esc(DATA.tools.languages.text)}</span></div>`,
+  },
+  notes: {
+    name: 'notes', gloss: 'folia',
+    html: () => `
+      <h2>notes</h2>
+      <p class="sample">sample notes: short messages will be written here from the desk.</p>
+      <ul>
+        <li><span class="note-date">dec 3</span>a sample note, a line or two long, the way a postcard is.</li>
+        <li><span class="note-date">nov 27</span>another sample: what i'm reading, a photo, something that went well.</li>
+        <li><span class="note-date">nov 12</span>and an older one, further down the stem.</li>
+      </ul>`,
+  },
+  opera: {
+    name: DATA.works.heading, gloss: DATA.works.gloss,
+    html: () => `
+      <h2>${esc(DATA.works.heading)}</h2>
+      <ul>${DATA.works.items.map((w) => `<li><span class="name">${link(w.href, w.name)}</span>${w.tag ? `<span class="tag">${esc(w.tag)}</span>` : ''}<br>${esc(w.line)}</li>`).join('')}</ul>`,
+  },
+  scribe: {
+    name: 'work with me', gloss: DATA.contact.gloss,
+    html: () => `
+      <h2>work with me</h2>
+      <p>${esc(DATA.looking.text)}</p>
+      <p>${esc(DATA.contact.lede)}</p>
+      <div class="row"><b>email</b><span>${link('mailto:' + DATA.contact.email, DATA.contact.email)}</span></div>
+      <div class="row"><b>github</b><span>${link(DATA.contact.github, DATA.contact.github.replace('https://', ''))}</span></div>`,
+  },
+};
+
+/* ---------- the garden's plan (metres; x right, y up, z away from the first view) ---------- */
+const DANDS = [
+  { id: 'nomen', x: -0.02, z: 0.66, h: 0.25, r: 0.034, side: 1 },
+  { id: 'notes', x: 0.72, z: 1.9, h: 0.3, r: 0.027, side: -1 },
+  { id: 'opera', x: 0.92, z: 2.25, h: 0.34, r: 0.026, side: -1 },
+  { id: 'scribe', x: -0.95, z: 2.8, h: 0.33, r: 0.028, side: 1 },
+];
+const HOME = { x: 0, y: 0.42, z: 0, yaw: 0.02, pitch: -0.22, roll: -0.022, zf: 2.1 };
+const SUN = (() => { const yaw = -0.33, el = 0.07; return [Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)]; })();
+const APERTURE = 0.0048;                                                 // how soft what is off focus gets
+
+/* ---------- noise ---------- */
+const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const vn = (x, y) => {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+};
+const rng = (seed) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const jerk = (p) => p * p * p * (10 + p * (-15 + 6 * p));                // minimum jerk
+const ground = (x, z) => 0.075 * (vn(x * 0.55 + 3.1, z * 0.55 - 1.7) - 0.5) + 0.035 * (vn(x * 1.7, z * 1.7 + 9.2) - 0.5);
+const wind = (x, z, t) => 0.55 * Math.sin(t * 1.15 + x * 0.9 + z * 0.35) + 1.3 * (vn(x * 0.32 - t * 0.5, z * 0.32) - 0.5);
+
+/* ---------- the field: tufts at real places, denser near where the camera goes ---------- */
+const R = rng(7);
+const TUFTS = [];
+function addTuft(x, z, cell) {
+  const n = 0.5 + 0.5 * vn(x * 0.4 + 11, z * 0.4);
+  TUFTS.push({ x, z, y: ground(x, z), cell, hgt: (0.045 + 0.085 * R()) * (0.75 + 0.5 * n), seed: (R() * 1e9) | 0, lit: 0 });
+}
+for (let z = 0.12; z < 34;) {
+  const cell = 0.05 + 0.045 * z, w = 0.9 + 0.82 * z;
+  for (let x = -w; x < w; x += cell) addTuft(x + (R() - 0.5) * cell, z + (R() - 0.5) * cell, cell);
+  z += cell;
+}
+for (const d of DANDS) {                                                 // the camera comes close to each dandelion
+  for (let z = d.z - 1.0; z < d.z + 1.1; z += 0.06)
+    for (let x = d.x - 0.9; x < d.x + 0.9; x += 0.06) {
+      const k = Math.hypot((x - d.x) / 0.9, (z - d.z) / 1.05);
+      if (k < 1 && R() < 0.85 - 0.45 * k) addTuft(x + (R() - 0.5) * 0.06, z + (R() - 0.5) * 0.06, 0.06);
+    }
+}
+for (const d of DANDS) d.y = ground(d.x, d.z);
+for (const d of DANDS) {
+  const p = poseFor(d, false), q = poseFor(d, true);
+  for (const u of TUFTS) {
+    const near = Math.hypot(u.x - d.x, u.z - d.z);
+    if (near < 0.35) u.hgt *= 0.55 + 0.45 * (near / 0.35);
+    for (const c of [p, q]) {
+      const sx = d.x - c.x, sz = d.z - c.z, L2 = sx * sx + sz * sz;
+      const k = clamp(((u.x - c.x) * sx + (u.z - c.z) * sz) / L2, 0, 1);
+      const off = Math.hypot(u.x - c.x - sx * k, u.z - c.z - sz * k);
+      if (k > 0.02 && k < 0.92 && off < 0.05 + 0.1 * k) { u.hgt *= 0.3; break; }
+    }
+  }
+}
+for (const t of TUFTS) t.lit = clamp(0.5 + ground(t.x, t.z) * 11 + (vn(t.x * 3.1, t.z * 3.1) - 0.5) * 0.45, 0, 1);
+const DABS = [];                                                         // the far field, as short level strokes
+for (let i = 0; i < 2600; i++) {
+  const z = 1 / mix(1 / 26, 1 / 420, R()), x = (R() - 0.5) * 2 * (0.95 * z + 2);
+  DABS.push({ x, z, y: ground(x, z), lit: clamp(0.5 + ground(x, z) * 8 + (R() - 0.5) * 0.3, 0, 1), len: 0.25 + R() * 0.5 });
+}
+const AIR = [];                                                          // loose seeds drifting over the field
+for (let i = 0; i < 22; i++) AIR.push({ x: (R() - 0.5) * 6, y: 0.2 + R() * 0.9, z: 0.4 + R() * 5, ph: R() * 6.28, sp: 0.6 + R() * 0.6 });
+
+/* each dandelion's seeds: a direction on the head, and the path it takes when it is blown */
+for (const d of DANDS) {
+  const r = rng(d.id.charCodeAt(0) * 131 + d.id.length), n = 150;
+  d.seeds = [];
+  for (let i = 0; i < n; i++) {
+    const yy = 1 - (2 * (i + 0.5)) / n, rad = Math.sqrt(1 - yy * yy), th = i * 2.39996 + r() * 0.3;
+    d.seeds.push({ dx: Math.cos(th) * rad, dy: yy, dz: Math.sin(th) * rad, rel: r() * 0.5, vx: 0.9 + r() * 0.9, vy: 0.15 + r() * 0.35, vz: -0.35 + r() * 0.55, ph: r() * 6.28, tw: r() });
+  }
+  d.o = 0; d.want = 0; d.from = 0;
+}
+
+/* ---------- canvases ---------- */
+const view = document.getElementById('view');
+const paint = document.createElement('canvas');
+const ctx = paint.getContext('2d');
+const tmp = document.createElement('canvas');
+const tctx = tmp.getContext('2d');
+const fine = document.getElementById('fine');                           // the seed heads, sharp, over the paint
+const fctx = fine.getContext('2d');
+const ftmp = document.createElement('canvas');
+const ftctx = ftmp.getContext('2d');
+let FS = 1;
+const glow = document.createElement('canvas');
+const gctx = glow.getContext('2d');
+let W = 0, H = 0, F = 0, PR = 1, narrow = false;
+
+/* ---------- camera ---------- */
+const cam = { ...HOME };
+let B = null;
+function basis(c) {
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+  B = { fx: sy * cp, fy: sp, fz: cy * cp, rx: cy, ry: 0, rz: -sy, ux: -sp * sy, uy: cp, uz: -sp * cy, cr: Math.cos(c.roll), sr: Math.sin(c.roll) };
+}
+const P = { x: 0, y: 0, s: 0, z: 0 };
+function project(x, y, z) {
+  const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
+  const cz = dx * B.fx + dy * B.fy + dz * B.fz;
+  if (cz < 0.035) return false;
+  const px = ((dx * B.rx + dz * B.rz) / cz) * F, py = (-(dx * B.ux + dy * B.uy + dz * B.uz) / cz) * F;
+  P.x = W / 2 + px * B.cr - py * B.sr; P.y = H / 2 + px * B.sr + py * B.cr; P.s = F / cz; P.z = cz;
+  return true;
+}
+const coc = (z) => APERTURE * F * Math.abs(1 / z - 1 / cam.zf);          // blur, in paint pixels
+
+function poseFor(d, nar = narrow) {
+  const hy = d.y + d.h, back = nar ? 0.46 : 0.37;
+  const pos = { x: d.x - 0.04 * d.side, y: hy + 0.06, z: d.z - back };   // a little above the head: the field behind it, the sky higher up
+  const look = nar ? { x: d.x, y: hy - 0.15, z: d.z } : { x: d.x + 0.15 * d.side, y: hy - 0.05, z: d.z };
+  const vx = look.x - pos.x, vy = look.y - pos.y, vz = look.z - pos.z;
+  return { ...pos, yaw: Math.atan2(vx, vz), pitch: Math.atan2(vy, Math.hypot(vx, vz)), roll: -0.012 * d.side, zf: Math.hypot(d.x - pos.x, hy - pos.y, d.z - pos.z) };
+}
+let move = null, active = null;
+function go(to, t) {
+  move = { a: { ...cam }, b: to, t0: t, dur: RM ? 0 : 2.4 };
+}
+function step(t) {
+  if (!move) return;
+  const p = move.dur ? clamp((t - move.t0) / move.dur, 0, 1) : 1, e = jerk(p), a = move.a, b = move.b;
+  for (const k of ['x', 'z', 'yaw', 'pitch', 'roll']) cam[k] = mix(a[k], b[k], e);
+  cam.y = Math.max(0.05, mix(a.y, b.y, e) - Math.sin(Math.PI * e) * 0.07); // the camera dips into the grass on the way
+  cam.zf = 1 / mix(1 / a.zf, 1 / b.zf, smooth(0.15, 0.95, p));            // the focus is pulled in the second half
+  if (p >= 1) move = null;
+}
+
+/* ---------- painting ---------- */
+const rgb = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+const HAZE = [222, 228, 216], DEEP = [22, 52, 20], MID = [66, 120, 40], LIGHT = [128, 176, 66], RIM = [214, 230, 140];
+const SLICES = [0.035, 0.12, 0.22, 0.36, 0.58, 0.95, 1.5, 2.4, 3.8, 6, 10, 18, 40, 1e9];
+const NB = 6;
+const paths = () => Array.from({ length: NB }, () => new Path2D());
+
+function sky() {
+  // the sky is painted toward a point far away, so it turns with the camera but never moves closer
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  const hz = horizonY();
+  g.addColorStop(0, '#aab7bf');
+  g.addColorStop(clamp(hz / H - 0.25, 0.01, 0.9), '#cfd7d8');
+  g.addColorStop(clamp(hz / H, 0.02, 0.98), '#f1f2ec');
+  g.addColorStop(1, '#f1f2ec');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // clouds: broad, soft, level strokes
+  for (let i = 0; i < 9; i++) {
+    const yaw = -0.9 + i * 0.24 + Math.sin(i * 7.1) * 0.08, el = 0.12 + (i % 3) * 0.06 + Math.cos(i * 3.3) * 0.02;
+    if (!project(cam.x + Math.sin(yaw) * 900, cam.y + Math.sin(el) * 900, cam.z + Math.cos(yaw) * 900)) continue;
+    const rw = W * (0.16 + 0.08 * Math.sin(i * 1.7)), rh = rw * 0.13;
+    const cg = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, rw);
+    cg.addColorStop(0, 'rgba(250,251,248,.55)'); cg.addColorStop(1, 'rgba(250,251,248,0)');
+    ctx.save(); ctx.translate(P.x, P.y); ctx.scale(1, rh / rw); ctx.translate(-P.x, -P.y);
+    ctx.fillStyle = cg; ctx.fillRect(P.x - rw, P.y - rw, rw * 2, rw * 2); ctx.restore();
+  }
+  // the sun, low and veiled
+  if (project(cam.x + SUN[0] * 900, cam.y + SUN[1] * 900, cam.z + SUN[2] * 900)) {
+    const s = H * 0.5, sg = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, s);
+    sg.addColorStop(0, 'rgba(255,255,250,1)'); sg.addColorStop(0.035, 'rgba(255,253,240,.95)');
+    sg.addColorStop(0.12, 'rgba(255,248,226,.45)'); sg.addColorStop(1, 'rgba(255,248,226,0)');
+    ctx.fillStyle = sg; ctx.fillRect(P.x - s, P.y - s, s * 2, s * 2);
+  }
+}
+function horizonY() {
+  return project(cam.x, cam.y, cam.z + 5000) ? P.y : H * 0.3;
+}
+function groundBase() {
+  // under the grass, the ground as one painted gradient from the haze to the deep green under the camera
+  const pts = [];
+  for (let i = -6; i <= 6; i++) if (project(cam.x + i * 900, 0, cam.z + 1200)) pts.push([P.x, P.y]);
+  if (pts.length < 2) return;
+  const hz = horizonY();
+  const g = ctx.createLinearGradient(0, hz, 0, H);
+  g.addColorStop(0, rgb(HAZE)); g.addColorStop(0.07, '#9fb68a'); g.addColorStop(0.25, '#5d8c3c'); g.addColorStop(1, '#1f4119');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(pts[0][0] - W, pts[0][1]);
+  for (const p of pts) ctx.lineTo(p[0], p[1]);
+  ctx.lineTo(pts[pts.length - 1][0] + W, pts[pts.length - 1][1]); ctx.lineTo(W * 3, H * 3); ctx.lineTo(-W * 3, H * 3); ctx.closePath(); ctx.fill();
+}
+
+// one depth slice of grass, drawn into `c` (the paint, or a small buffer when it is to be soft)
+function grassSlice(c, list, t, zm) {
+  const fog = 0.85 * (1 - Math.exp(-zm / 15));
+  const body = paths(), tip = paths();
+  let wsum = 0, n = 0;
+  for (const u of list) {
+    const blades = clamp(Math.round(u.px / 5), 2, 11);
+    const r = rng(u.seed);
+    const w0 = wind(u.x, u.z, t);
+    for (let i = 0; i < blades; i++) {
+      const bx = u.sx + (r() - 0.5) * u.px * 1.6, by = u.sy + (r() - 0.35) * u.px * 0.35;
+      const hp = u.hgt * u.s * (0.55 + 0.6 * r());
+      const a = 0.16 + (r() - 0.5) * 0.7 + w0 * (0.22 + 0.12 * r());
+      const sa = Math.sin(a), ca = Math.cos(a);
+      const tx = bx + sa * hp, ty = by - ca * hp, cx = bx + sa * hp * 0.28, cy = by - hp * 0.62;
+      const k = clamp((u.lit * NB + (r() - 0.5) * 1.6) | 0, 0, NB - 1);
+      body[k].moveTo(bx, by); body[k].quadraticCurveTo(cx, cy, tx, ty);
+      const mx = mix(cx, tx, 0.45), my = mix(cy, ty, 0.45);
+      tip[k].moveTo(mx, my); tip[k].lineTo(tx, ty);
+    }
+    wsum += u.s; n++;
+  }
+  if (!n) return;
+  const lw = Math.max(0.7, 0.0034 * (wsum / n));
+  c.lineCap = 'round';
+  for (let k = 0; k < NB; k++) {
+    const l = (k + 0.5) / NB;
+    const base = l < 0.5 ? lerp3(DEEP, MID, l * 2) : lerp3(MID, LIGHT, (l - 0.5) * 2);
+    c.strokeStyle = rgb(lerp3(base, HAZE, fog)); c.lineWidth = lw; c.stroke(body[k]);
+    c.strokeStyle = rgba(lerp3(lerp3(LIGHT, RIM, l), HAZE, fog * 0.8), 0.55 + 0.35 * l); c.lineWidth = lw * 0.8; c.stroke(tip[k]);
+  }
+}
+function dabsSlice(c, list, zm) {
+  const fog = 1 - Math.exp(-zm / 26);
+  const ps = paths();
+  for (const u of list) {
+    const k = clamp((u.lit * NB) | 0, 0, NB - 1), half = u.len * u.s * 0.5;
+    ps[k].moveTo(u.sx - half, u.sy); ps[k].lineTo(u.sx + half, u.sy - half * 0.08);
+  }
+  c.lineCap = 'round'; c.lineWidth = Math.max(1, Math.min(3, H / 300));
+  for (let k = 0; k < NB; k++) {
+    const l = (k + 0.5) / NB;
+    c.strokeStyle = rgb(lerp3(lerp3(MID, LIGHT, l), HAZE, 0.35 + fog * 0.6)); c.stroke(ps[k]);
+  }
+}
+
+// a seed: its achene below, the pappus opening above like a small umbrella
+function seedPath(p, q, x, y, s, rot) {
+  const L = s * 0.9, ex = x + Math.sin(rot) * L, ey = y + Math.cos(rot) * L;
+  q.moveTo(x, y); q.lineTo(ex, ey);
+  for (let i = 0; i < 7; i++) {
+    const a = rot + Math.PI + (i - 3) * 0.32;
+    p.moveTo(x, y); p.lineTo(x + Math.sin(a) * s * 0.55, y + Math.cos(a) * s * 0.55);
+  }
+}
+function dandelion(c, d, t, sc, part) {
+  // sc maps paint coordinates into `c`; the stem is painted, the head is drawn on the fine layer
+  const X = (v) => v * sc, Y = (v) => v * sc;
+  if (!project(d.x, d.y, d.z)) return;
+  const bx = P.x, by = P.y;
+  const sway = wind(d.x, d.z, t) * 0.035 * d.h + (d.hover ? Math.sin(t * 9) * 0.004 : 0);
+  if (!project(d.x + sway, d.y + d.h, d.z)) return;
+  const hx = P.x, hy = P.y, Rp = d.r * P.s;
+  d.sx = hx; d.sy = hy; d.sr = Rp;
+  if (part === 'stem') {
+    c.lineCap = 'round';
+    c.strokeStyle = 'rgb(176,186,120)'; c.lineWidth = Math.max(0.8, 0.0019 * P.s) * sc;
+    c.beginPath(); c.moveTo(X(bx), Y(by)); c.quadraticCurveTo(X(mix(bx, hx, 0.15)), Y(mix(by, hy, 0.6)), X(hx), Y(hy + Rp * 0.1)); c.stroke();
+    return;
+  }
+  // the light through the head
+  const g = c.createRadialGradient(X(hx), Y(hy), 0, X(hx), Y(hy), Rp * 1.7 * sc);
+  g.addColorStop(0, `rgba(255,255,250,${0.45 * (1 - d.o * 0.85)})`); g.addColorStop(1, 'rgba(255,255,250,0)');
+  c.fillStyle = g; c.fillRect(X(hx - Rp * 2), Y(hy - Rp * 2), Rp * 4 * sc, Rp * 4 * sc);
+  const ball = c.createRadialGradient(X(hx), Y(hy), 0, X(hx), Y(hy), Rp * 0.92 * sc);
+  ball.addColorStop(0, `rgba(244,244,236,${0.42 * (1 - d.o)})`); ball.addColorStop(0.75, `rgba(246,246,240,${0.3 * (1 - d.o)})`); ball.addColorStop(1, 'rgba(246,246,240,0)');
+  c.fillStyle = ball; c.beginPath(); c.arc(X(hx), Y(hy), Rp * 0.95 * sc, 0, 6.283); c.fill();
+  // seeds still on the head
+  const back = new Path2D(), front = new Path2D(), pap = new Path2D();
+  const spin = t * 0.05;
+  for (const s of d.seeds) {
+    if (local(d, s) > 0) continue;
+    const cs = Math.cos(spin), sn = Math.sin(spin), dx = s.dx * cs - s.dz * sn, dz = s.dx * sn + s.dz * cs;
+    const ex = hx + dx * Rp, ey = hy - s.dy * Rp;
+    const q = dz < 0 ? back : front;
+    q.moveTo(X(hx + dx * Rp * 0.14), Y(hy - s.dy * Rp * 0.14)); q.lineTo(X(hx + dx * Rp * 0.8), Y(hy - s.dy * Rp * 0.8));
+    const a = Math.atan2(dx, -s.dy);
+    for (let i = 0; i < 6; i++) {
+      const b = a + (i - 2.5) * 0.36;
+      pap.moveTo(X(ex), Y(ey)); pap.lineTo(X(ex + Math.sin(b) * Rp * 0.24), Y(ey - Math.cos(b) * Rp * 0.24));
+    }
+  }
+  const lw = Math.max(0.6 / FS, Rp * 0.012) * sc;
+  c.lineWidth = lw * 2; c.strokeStyle = 'rgba(96,104,92,.12)'; c.stroke(front);
+  c.lineWidth = lw; c.strokeStyle = 'rgba(236,236,226,.28)'; c.stroke(back);
+  c.strokeStyle = 'rgba(246,246,238,.55)'; c.stroke(front);
+  c.lineWidth = lw * 0.8; c.strokeStyle = 'rgba(252,252,247,.5)'; c.stroke(pap);
+  // the bare receptacle shows once the seeds have gone
+  c.fillStyle = `rgba(168,150,108,${0.25 + 0.6 * d.o})`;
+  c.beginPath(); c.arc(X(hx), Y(hy), Math.max(1, Rp * 0.12) * sc, 0, 6.283); c.fill();
+}
+// how far along its flight a seed is (0 on the head, 1 gone)
+function local(d, s) { return clamp((d.o - s.rel) / (1 - 0.5), 0, 1); }
+function flying(c, S, t) {
+  c.setTransform(S, 0, 0, S, 0, 0);
+  const p = new Path2D(), q = new Path2D(), soft = [];
+  for (const d of DANDS) {
+    if (d.o <= 0) continue;
+    for (const s of d.seeds) {
+      const f = local(d, s);
+      if (f <= 0 || f >= 1) continue;
+      const e = Math.pow(f, 1.5), k = 1.5;
+      const x = d.x + s.dx * d.r + d.side * s.vx * e * k + Math.sin(f * 7 + s.ph) * 0.02;
+      const y = d.y + d.h + s.dy * d.r + s.vy * e * k + 0.04 * Math.sin(f * 5 + s.ph);
+      const z = d.z + s.dz * d.r + s.vz * e * k;
+      if (!project(x, y, z)) continue;
+      const size = 0.012 * P.s, blur = coc(P.z);
+      const a = 1 - smooth(0.7, 1, f);
+      if (blur > 3 || size > 18) soft.push([P.x, P.y, size, blur, a]);
+      else seedPath(p, q, P.x, P.y, size, Math.sin(t * 2 + s.ph) * 0.5 + 0.2 * d.side);
+    }
+  }
+  for (const s of AIR) {
+    const x = s.x + ((t * 0.12 * s.sp + 6) % 12) - 6, y = s.y + Math.sin(t * 0.7 + s.ph) * 0.05, z = s.z;
+    if (!project(x, y, z)) continue;
+    const size = 0.011 * P.s, blur = coc(P.z);
+    if (blur > 3 || size > 18) soft.push([P.x, P.y, size, blur, 0.7]);
+    else seedPath(p, q, P.x, P.y, size, Math.sin(t + s.ph) * 0.4);
+  }
+  c.lineCap = 'round';
+  const lw = Math.max(0.8, H / 800) / S;
+  c.lineWidth = lw * 2.4; c.strokeStyle = 'rgba(96,104,92,.2)'; c.stroke(p);
+  c.lineWidth = lw; c.strokeStyle = 'rgba(252,252,247,.88)'; c.stroke(p);
+  c.strokeStyle = 'rgba(190,178,140,.75)'; c.stroke(q);
+  for (const [x, y, size, blur, a] of soft) {                             // close or out of focus: a soft light
+    const r = Math.max(size * 0.7, blur * 0.8);
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(252,252,246,${0.5 * a})`); g.addColorStop(1, 'rgba(252,252,246,0)');
+    c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+
+// draw something soft: paint it small, then lay it back up over the paint (a cheap, even blur)
+function softOn(dst, dw, dh, tc, base, blur, draw) {
+  const k = clamp(blur / 1.6, 1, 14);
+  if (k <= 1.15) { draw(dst, base); return; }
+  const w = Math.ceil(dw / k), h = Math.ceil(dh / k);
+  tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, w + 2, h + 2);
+  draw(tc, base / k);
+  dst.setTransform(1, 0, 0, 1, 0, 0); dst.imageSmoothingEnabled = true; dst.imageSmoothingQuality = 'high';
+  dst.drawImage(tc.canvas, 0, 0, w, h, 0, 0, w * k, h * k);
+}
+const soft = (blur, draw) => softOn(ctx, W, H, tctx, 1, blur, (c, sc) => draw(c, 0, 0, sc));
+
+let heads = [];
+function render(t) {
+  heads = [];
+  basis(cam);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  sky();
+  groundBase();
+  // sort everything on the ground into depth slices
+  const bins = SLICES.slice(1).map(() => ({ g: [], d: [], dands: [] }));
+  const bin = (z) => { let i = 0; while (i < SLICES.length - 2 && z >= SLICES[i + 1]) i++; return bins[i]; };
+  for (const u of TUFTS) {
+    if (!project(u.x, u.y, u.z)) continue;
+    const reach = u.hgt * P.s;
+    if (P.x < -reach - 40 || P.x > W + reach + 40 || P.y - reach > H + 10 || P.y < -reach) continue;
+    u.sx = P.x; u.sy = P.y; u.s = P.s; u.px = u.cell * P.s * 0.75;
+    bin(P.z).g.push(u);
+  }
+  for (const u of DABS) {
+    if (!project(u.x, u.y, u.z) || P.x < -50 || P.x > W + 50 || P.y > H) continue;
+    u.sx = P.x; u.sy = P.y; u.s = P.s; bin(P.z).d.push(u);
+  }
+  for (const d of DANDS) { if (project(d.x, d.y + d.h, d.z)) bin(P.z).dands.push({ d, z: P.z }); else d.sr = 0; }
+  const hz = horizonY();
+  for (let i = bins.length - 1; i >= 0; i--) {
+    const b = bins[i], zm = Math.min(Math.sqrt(SLICES[i] * Math.min(SLICES[i + 1], 400)), 300);
+    const blur = coc(zm);
+    if (b.d.length) soft(blur, (c, ox, oy, sc) => { c.setTransform(sc, 0, 0, sc, 0, 0); dabsSlice(c, b.d, zm); });
+    if (i === bins.length - 3) {                                          // mist lying on the far field
+      const g = ctx.createLinearGradient(0, hz - H * 0.07, 0, hz + H * 0.16);
+      g.addColorStop(0, 'rgba(240,242,236,0)'); g.addColorStop(0.35, 'rgba(240,242,236,.55)'); g.addColorStop(1, 'rgba(240,242,236,0)');
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g; ctx.fillRect(0, hz - H * 0.07, W, H * 0.23);
+    }
+    if (b.g.length) soft(blur, (c, ox, oy, sc) => { c.setTransform(sc, 0, 0, sc, 0, 0); grassSlice(c, b.g, t, zm); });
+    for (const it of b.dands.sort((p, q) => q.z - p.z)) {
+      soft(coc(it.z), (c, ox, oy, sc) => { c.setTransform(1, 0, 0, 1, 0, 0); dandelion(c, it.d, t, sc, 'stem'); });
+      heads.push(it);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // the glow buffer: the paint, small
+  gctx.drawImage(paint, 0, 0, glow.width, glow.height);
+}
+
+// the fine layer: heads and seeds in the air, drawn at the screen's own resolution
+function drawFine(t) {
+  fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, fine.width, fine.height);
+  for (const it of heads)
+    softOn(fctx, fine.width, fine.height, ftctx, FS, coc(it.z) * FS, (c, sc) => { c.setTransform(1, 0, 0, 1, 0, 0); dandelion(c, it.d, t, sc, 'head'); });
+  flying(fctx, FS, t);
+}
+
+/* ---------- the paint pass (WebGL): smoothing into brush patches, glow, the film ---------- */
+let gl = null, prog = null, texS = null, texB = null, U = {};
+function initGL() {
+  gl = view.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false });
+  if (!gl) return false;
+  const vs = 'attribute vec2 a; varying vec2 v; void main(){ v = a*0.5+0.5; gl_Position = vec4(a,0.,1.); }';
+  const fs = `precision mediump float;
+varying vec2 v;
+uniform sampler2D uS, uB;
+uniform vec2 uTex, uRes;
+uniform float uSeed, uK;
+float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+float n2(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),u.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x), u.y); }
+void main(){
+  // brush patches: a smooth Kuwahara (four quadrants, weighted by how even each is)
+  vec3 m0=vec3(0.), m1=vec3(0.), m2=vec3(0.), m3=vec3(0.), q0=vec3(0.), q1=vec3(0.), q2=vec3(0.), q3=vec3(0.);
+  vec2 w = (vec2(n2(v*uRes*0.02), n2(v*uRes*0.02+7.3))-0.5)*uTex*1.5;   // the patches lean a little, unevenly
+  for (int j=0;j<4;j++) for (int i=0;i<4;i++){
+    vec2 o = vec2(float(i), float(j))*uTex*uK;
+    vec3 a = texture2D(uS, v+w+vec2(-o.x,-o.y)).rgb; m0+=a; q0+=a*a;
+    vec3 b = texture2D(uS, v+w+vec2( o.x,-o.y)).rgb; m1+=b; q1+=b*b;
+    vec3 c = texture2D(uS, v+w+vec2(-o.x, o.y)).rgb; m2+=c; q2+=c*c;
+    vec3 d = texture2D(uS, v+w+vec2( o.x, o.y)).rgb; m3+=d; q3+=d*d;
+  }
+  m0/=16.; m1/=16.; m2/=16.; m3/=16.;
+  float s0=dot(q0/16.-m0*m0,vec3(1.)), s1=dot(q1/16.-m1*m1,vec3(1.)), s2=dot(q2/16.-m2*m2,vec3(1.)), s3=dot(q3/16.-m3*m3,vec3(1.));
+  float w0=1./(1.+pow(s0*900.,4.)), w1=1./(1.+pow(s1*900.,4.)), w2=1./(1.+pow(s2*900.,4.)), w3=1./(1.+pow(s3*900.,4.));
+  vec3 col = (m0*w0+m1*w1+m2*w2+m3*w3)/(w0+w1+w2+w3);
+  // glow: what is bright bleeds into what is around it
+  vec3 g = texture2D(uB, v).rgb*0.4 + (texture2D(uB, v+vec2(uTex.x*9.,0.)).rgb + texture2D(uB, v-vec2(uTex.x*9.,0.)).rgb + texture2D(uB, v+vec2(0.,uTex.y*9.)).rgb + texture2D(uB, v-vec2(0.,uTex.y*9.)).rgb)*0.15;
+  vec3 bl = max(g-0.78, 0.)*3.2;
+  col += bl*bl*vec3(1.,.97,.9)*0.7 + g*0.045;
+  // the film: a soft shoulder, lifted shadows, colours washed toward the haze
+  col = (1.-exp(-col*1.4))/(1.-exp(-1.4));
+  float l = dot(col, vec3(.299,.587,.114));
+  col = mix(vec3(l), col, 0.92);
+  col = col*0.94 + vec3(.028,.04,.036);
+  col += vec3(.025,.012,-.02)*smoothstep(.55,1.,l) + vec3(-.01,.0,.012)*(1.-smoothstep(0.,.45,l));
+  // canvas tooth and grain (the grain changes with every held frame)
+  col *= 1. + (n2(v*uRes*vec2(0.9,0.35))-0.5)*0.035;
+  col += (h(gl_FragCoord.xy + uSeed)-0.5)*0.05*(1.-l*0.6);
+  vec2 c = v-0.5; col *= 1. - 0.32*dot(c,c);
+  gl_FragColor = vec4(col, 1.);
+}`;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = (unit) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  texS = tex(0); texB = tex(1);
+  for (const k of ['uS', 'uB', 'uTex', 'uRes', 'uSeed', 'uK']) U[k] = gl.getUniformLocation(prog, k);
+  gl.uniform1i(U.uS, 0); gl.uniform1i(U.uB, 1);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  return true;
+}
+function present(frame) {
+  if (!gl) return;
+  gl.viewport(0, 0, view.width, view.height);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texS); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, paint);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, glow);
+  gl.uniform2f(U.uTex, 1 / paint.width, 1 / paint.height); gl.uniform2f(U.uRes, paint.width, paint.height);
+  gl.uniform1f(U.uSeed, (frame % 97) * 13.7); gl.uniform1f(U.uK, Math.max(0.8, paint.height / 620));
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+/* ---------- the page around it ---------- */
+const doors = document.getElementById('doors'), rooms = document.getElementById('rooms');
+for (const d of DANDS) {
+  const room = ROOMS[d.id];
+  const b = document.createElement('button');
+  b.className = 'door'; b.type = 'button'; b.innerHTML = `<span class="gl">${esc(room.gloss)}</span><span class="nm">${esc(room.name)}</span>`;
+  b.addEventListener('click', () => open(d));
+  b.addEventListener('pointerenter', () => (d.hover = true)); b.addEventListener('pointerleave', () => (d.hover = false));
+  doors.appendChild(b); d.door = b;
+  const s = document.createElement('section');
+  s.className = 'room ' + (d.side > 0 ? 'right' : 'left'); s.id = 'room-' + d.id; s.setAttribute('aria-label', room.name);
+  s.innerHTML = `<div class="scroll">${room.html()}</div>`;
+  rooms.appendChild(s); d.room = s;
+}
+const back = document.getElementById('back');
+let now = 0, frame = -1, dirty = true, manual = null;
+
+function open(d, instant) {
+  if (active === d) return;
+  if (active) shut(active, true);
+  active = d; d.want = 1; d.from = now + (RM ? 0 : instant ? -2.6 : 2.9) - d.o * 2.6;   // the camera lands, a beat, then the wind
+  if (instant || RM) { d.o = 1; Object.assign(cam, poseFor(d)); move = null; } else go(poseFor(d), now);
+  document.body.classList.add('away');
+  if (location.hash !== '#' + d.id) history.pushState(null, '', '#' + d.id);
+  dirty = true;
+}
+function shut(d, toAnother) {
+  d.want = 0; d.room.classList.remove('on'); d.shutAt = now; d.oShut = d.o;
+  if (RM) d.o = 0;
+  if (!toAnother) { active = null; go({ ...HOME }, now); document.body.classList.remove('away'); if (location.hash) history.pushState(null, '', location.pathname + location.search); d.door.focus({ preventScroll: true }); }
+  dirty = true;
+}
+back.addEventListener('click', () => active && shut(active));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) shut(active); });
+addEventListener('popstate', () => {
+  const d = DANDS.find((x) => '#' + x.id === location.hash);
+  if (d) open(d); else if (active) shut(active);
+});
+view.addEventListener('click', (e) => {
+  const x = e.clientX * PR, y = e.clientY * PR;
+  if (active) { shut(active); return; }
+  const d = hit(x, y); if (d) open(d);
+});
+view.addEventListener('pointermove', (e) => {
+  const d = active ? null : hit(e.clientX * PR, e.clientY * PR);
+  for (const x of DANDS) x.hover = x === d;
+  view.style.cursor = d || active ? 'pointer' : 'default';
+});
+function hit(x, y) {
+  let best = null, bd = 1e9;
+  for (const d of DANDS) {
+    if (!d.sr) continue;
+    const r = Math.max(d.sr * 1.7, 26 * PR), dist = Math.hypot(x - d.sx, y - d.sy);
+    if (dist < r && dist < bd) { best = d; bd = dist; }
+  }
+  return best;
+}
+function placeDoors() {
+  for (const d of DANDS) {
+    const show = d.sr && d.sy > 0 && d.sy < H && d.sx > 0 && d.sx < W;
+    d.door.style.visibility = show ? '' : 'hidden';
+    if (show) d.door.style.transform = `translate(${(d.sx / PR).toFixed(1)}px, ${((d.sy - d.sr * 1.25) / PR - 4).toFixed(1)}px) translate(-50%, -100%)`;
+  }
+}
+
+function resize() {
+  const cw = innerWidth, ch = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  narrow = cw < 700;
+  PR = Math.min(dpr * 0.62, 1300 / Math.max(cw, ch));                  // painted small: the brush pass hides it
+  W = Math.round(cw * PR); H = Math.round(ch * PR);
+  paint.width = view.width = W; paint.height = view.height = H;
+  tmp.width = W; tmp.height = H;
+  const q = Math.min(dpr, 2);
+  fine.width = ftmp.width = Math.round(cw * q); fine.height = ftmp.height = Math.round(ch * q); FS = q / PR;
+  glow.width = Math.max(8, Math.round(W / 10)); glow.height = Math.max(8, Math.round(H / 10));
+  F = H * 0.9;
+  if (active && !move) Object.assign(cam, poseFor(active));
+  dirty = true;
+}
+
+function tick(ms) {
+  requestAnimationFrame(tick);
+  if (document.hidden) return;
+  const f = manual != null ? Math.round(manual * FPS) : Math.floor((ms / 1000) * FPS);
+  if (f === frame && !dirty) return;
+  frame = f; now = f / FPS; dirty = false;
+  step(now);
+  for (const d of DANDS) {
+    if (RM) continue;
+    d.o = d.want ? clamp((now - d.from) / 2.6, 0, 1) : clamp((d.oShut || 0) - (now - (d.shutAt || 0)) / 1.5, 0, 1);
+  }
+  render(RM ? 0 : now);
+  present(f);
+  drawFine(RM ? 0 : now);
+  placeDoors();
+  if (active && !active.room.classList.contains('on') && (RM || now >= active.from + 0.45)) active.room.classList.add('on');
+}
+
+try {
+  if (!initGL()) { view.replaceWith(paint); paint.id = 'view'; paint.setAttribute('aria-hidden', 'true'); gl = null; }
+} catch (err) { console.warn(err); document.documentElement.classList.add('plain'); return; }
+resize();
+addEventListener('resize', resize);
+const first = DANDS.find((x) => '#' + x.id === location.hash);
+if (first) open(first, true);
+requestAnimationFrame(tick);
+window.__garden = { cam, DANDS, open, shut: () => active && shut(active), at: (t) => { manual = t; dirty = true; }, get now() { return now; } };
+})();
+</script>
+</body>
+</html>
