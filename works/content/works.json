@@ -40,7 +40,7 @@
       "flags": {
         "needs_owner_review": false
       },
-      "line": "a company's tools in one place (a dashboard, a crm with WhatsApp, a timesheet, finance, files, an app for the client), with a team of ai members, one for each area: they prepare the work, and a person approves it.",
+      "line": "one as everything, everything as one. agentic system mainly directed for the brazilian accounting crowd, with the purpose of combining most of the other systems into a single, coherent system, which can be operated through a simple agent.",
       "status": "not launched yet"
     },
     {
@@ -74,7 +74,7 @@
       "flags": {
         "needs_owner_review": false
       },
-      "line": "my experimental site: one page of stippled fog, a hand-drawn φ and typewriter text, with its own design system, a typeface drawn with the φ's brush, and Rust workers on Cloudflare."
+      "line": "my other experimental, more artistic site: one page of stippled fog. whereof one cannot speak, thereof one must be silent."
     },
     {
       "id": "contraprova",
@@ -101,7 +101,7 @@
           "scatter": 0.7,
           "erosion": 0.5,
           "ceiling": 0.78,
-          "gain": 1
+          "gain": 1.0
         }
       },
       "sources": {
@@ -111,7 +111,7 @@
       "flags": {
         "needs_owner_review": false
       },
-      "line": "a governed orchestrator. in a pre-registered study on 88 fresh SWE-bench Pro tasks, a Haiku-first cascade matched single Opus within a 10-point margin (83 vs 85 solved) at about 61% less cost per solved task."
+      "line": "a governed orchestrator flow/method. a Haiku-first cascade matched single Opus within a 10-point margin (83 vs 85 solved) at about 61% less cost per solved task."
     },
     {
       "id": "anamnesis",

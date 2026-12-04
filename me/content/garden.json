@@ -1,0 +1,246 @@
+{
+  "notes": [
+    {
+      "id": "2026-12-03",
+      "date": "2026-12-03",
+      "text": "ate a really yummy burger today. fries were good also."
+    }
+  ],
+  "photos": [
+    {
+      "id": "pmx78lhkzi0",
+      "alt": "me at home, my hair everywhere",
+      "file": "https://content-api.aphes.ist/media/m/dce2b7388eb28584d9be1ccb.jpg"
+    },
+    {
+      "id": "pmx78lji0fq",
+      "alt": "me in the mountains, the wind in my hair",
+      "file": "https://content-api.aphes.ist/media/m/7731ec14e712a13710d051e7.jpg"
+    },
+    {
+      "id": "pmx78llh2mx",
+      "alt": "me on a train, by the window",
+      "file": "https://content-api.aphes.ist/media/m/c411d35fc815b8a60174de8c.jpg"
+    },
+    {
+      "id": "pmx78lng4x3",
+      "alt": "me on a ski lift, in goggles",
+      "file": "https://content-api.aphes.ist/media/m/ed437faeb506a4a914445073.jpg"
+    }
+  ],
+  "songs": [
+    {
+      "id": "a913ba8f46",
+      "title": "Easter Lily",
+      "artist": "Ichiko Aoba",
+      "src": "stream/ichiko-aoba/ichiko-aoba-windswept-adan-concert-at-bunkamura-orchard-hall-2021-live/05-easter-lily.m4a?v=02c945"
+    },
+    {
+      "id": "d1dd19fabf",
+      "title": "Remove",
+      "artist": "clichexxx",
+      "src": "stream/clichexxx/clichexxx-rus_02/01-remove.m4a?v=4418cb"
+    },
+    {
+      "id": "4e25043b0e",
+      "title": "Take Me Somewhere Nice",
+      "artist": "Mogwai",
+      "src": "stream/mogwai/rock-action-2001/mogwai-rock-action-02-take-me-somewhere-nice.m4a?v=bbf58b"
+    },
+    {
+      "id": "2aba262ac7",
+      "title": "Beauty Is In the Way We Live",
+      "artist": "Sun Vessel",
+      "src": "flac/sun-vessel/sun-vessel-2022-etched-in-eternity/sun-vessel-2022-etched-in-eternity-01-beauty-is-in-the-way-we-live.mp3?v=7af43f"
+    },
+    {
+      "id": "a4e1333e01",
+      "title": "The Good Kind of Tomorrow",
+      "artist": "Fleeting Joys",
+      "src": "stream/occult-radiance/occult-radiance-05-the-good-kind-of-tomorrow.m4a?v=cb9791"
+    }
+  ],
+  "sections": [
+    {
+      "id": "about-meta",
+      "page": "nomen",
+      "kind": "words",
+      "heading": "",
+      "body": {
+        "look": "meta",
+        "text": "software engineer and sensitive young man. AI, agentification, interference."
+      }
+    },
+    {
+      "id": "about-lede",
+      "page": "nomen",
+      "kind": "words",
+      "heading": "",
+      "body": {
+        "look": "lede",
+        "text": "i'm a software engineer in São Paulo, Brazil. i turn real operational pain into agents and automations, and i measure them by their results. working with interference and quantization."
+      }
+    },
+    {
+      "id": "about-bio",
+      "page": "nomen",
+      "kind": "words",
+      "heading": "",
+      "body": {
+        "look": "plain",
+        "text": "i work end to end: discovery with the people who know the domain, the architecture, orchestrating teams of agents, evaluating them on benchmarks, and improving them with a human approving each step."
+      }
+    },
+    {
+      "id": "about-photos",
+      "page": "nomen",
+      "kind": "photos",
+      "heading": "",
+      "body": {
+        "photos": [
+          "pmx78lhkzi0",
+          "pmx78lji0fq",
+          "pmx78llh2mx",
+          "pmx78lng4x3"
+        ]
+      }
+    },
+    {
+      "id": "about-education",
+      "page": "nomen",
+      "kind": "list",
+      "heading": "education",
+      "body": {
+        "look": "items",
+        "items": [
+          {
+            "title": "bsc in software engineering",
+            "note": "FIAP · 2023–2026",
+            "line": "",
+            "href": "",
+            "source": ""
+          },
+          {
+            "title": "technical diploma in systems development",
+            "note": "ETEC · 2020–2022",
+            "line": "",
+            "href": "",
+            "source": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "about-awards",
+      "page": "nomen",
+      "kind": "list",
+      "heading": "awards",
+      "body": {
+        "look": "items",
+        "items": [
+          {
+            "title": "second place, FIAP Startup One 2026",
+            "note": "",
+            "line": "second among 550+ startups, with Bethunter: a social-impact startup against betting addiction that i co-founded and built, from the problem to an app in the stores.",
+            "href": "https://instagram.com/bethunter.app",
+            "source": ""
+          },
+          {
+            "title": "finalist, FIAP NEXT 2025",
+            "note": "with XP Investimentos",
+            "line": "a financial education solution for compulsive bettors.",
+            "href": "",
+            "source": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "about-tools",
+      "page": "nomen",
+      "kind": "rows",
+      "heading": "tools",
+      "body": {
+        "rows": [
+          {
+            "label": "code",
+            "text": "TypeScript, Python, Go, Rust, Java"
+          },
+          {
+            "label": "ai",
+            "text": "agent orchestration, RAG (BM25, ColBERT, HippoRAG 2, rerankers), LLM evaluation, MCP, Claude Code (and other Harnesses, like my own, boopis [boopis]{github.com/aphesist/boopis}), interference and quantization."
+          },
+          {
+            "label": "web",
+            "text": "React, Next.js, Node, Postgres and pgvector"
+          },
+          {
+            "label": "infra",
+            "text": "Cloudflare, AWS, Docker, Supabase, Railway"
+          },
+          {
+            "label": "design",
+            "text": "ui and ux, Figma, design systems"
+          },
+          {
+            "label": "i speak",
+            "text": "Portuguese (native), English (fluent), Spanish (intermediate); learning Japanese and German"
+          }
+        ]
+      }
+    },
+    {
+      "id": "work-works",
+      "page": "opera",
+      "kind": "list",
+      "heading": "",
+      "body": {
+        "look": "works",
+        "items": [
+          {
+            "title": "heild",
+            "note": "not launched yet",
+            "line": "one as everything, everything as one. agentic system mainly directed for the brazilian accounting crowd, with the purpose of combining most of the other systems into a single, coherent system, which can be operated through a simple agent.",
+            "href": "https://aphesist.github.io/heild/",
+            "source": "https://github.com/aphesist/heild"
+          },
+          {
+            "title": "aphes.ist",
+            "note": "",
+            "line": "my other experimental, more artistic site: one page of stippled fog. whereof one cannot speak, thereof one must be silent.",
+            "href": "https://aphes.ist/",
+            "source": "https://github.com/aphesist/aphesis"
+          },
+          {
+            "title": "contraprova",
+            "note": "",
+            "line": "a governed orchestrator flow/method. a Haiku-first cascade matched single Opus within a 10-point margin (83 vs 85 solved) at about 61% less cost per solved task.",
+            "href": "https://contraprova.aphes.ist/",
+            "source": "https://github.com/aphesist/contraprova"
+          },
+          {
+            "title": "heuresis",
+            "note": "in progress",
+            "line": "a retrieval engine for corpora that change over time. it cites its sources, and abstains when it can't.",
+            "href": "https://github.com/aphesist/heuresis",
+            "source": "https://github.com/aphesist/heuresis"
+          },
+          {
+            "title": "anamnesis",
+            "note": "in progress",
+            "line": "an open-source, local-first second brain that measures itself.",
+            "href": "https://anamnesis.aphes.ist/",
+            "source": "https://github.com/aphesist/anamnesis"
+          },
+          {
+            "title": "autopoiesis",
+            "note": "in progress",
+            "line": "a self-improving code agent, with planted flaws and hidden tests to catch it gaming its own benchmark.",
+            "href": "https://github.com/aphesist/autopoiesis",
+            "source": "https://github.com/aphesist/autopoiesis"
+          }
+        ]
+      }
+    }
+  ]
+}
