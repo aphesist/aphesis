@@ -1680,19 +1680,30 @@
     ICONS.music = sectionIcon(strokes, [[strings, 297, 3600, 0.44]], [12, 12.6], 0.9);
   })();
 
-  /* me (cogito): a dandelion's seed, the way out to me.aphes.ist, the garden, where they drift: the seed and its beak, the
-     hairs of its parachute fanning out from the top and curving open as they go, and their tips in stipple, the crown
-     of fluff that catches the wind. Chosen, the crown draws in toward the hairs' root, as a parachute folds. It is not
-     a section of the site but a door out of it, standing among the sections in the inscription */
+  /* me (cogito): the seed of me.aphes.ist's own tab icon, the garden's dandelion seed, drawn again with the brush at the
+     sections' weight: leaning as it is carried, its seed and its beak, seven hairs fanning open from the beak's tip and
+     bowing a little as they go, and at each tip a tuft of fluff in stipple, which trembles on hover as in a breath of
+     wind. Chosen, the tufts draw in toward the hairs' root, as the seed folds. It is not a section of the site but a
+     door out of it, standing among the sections in the inscription */
   (function () {
-    var H = [12, 10.4], strokes = brush(line(12, 22.2, 12.1, 17.2, 12), 1.55, 271, 0.4, 0.04) + brush(line(12.1, 17.9, 12, 10.6, 16), 0.75, 272, 0.12, 0.03);
-    for (var i = 0; i < 9; i++) {
-      var a0 = (-72 + i * 18) * Math.PI / 180, hair = [];
-      for (var j = 0; j <= 10; j++) { var t = j / 10, r = 0.7 + 6.3 * t, a = a0 * (0.94 + 0.06 * t); hair.push([H[0] + Math.sin(a) * r, H[1] - Math.cos(a) * r]); }
-      strokes += brush(hair, 0.5, 273 + i, 0.45, 0.02);
+    /* the tab icon's points (a 32-unit grid), brought to the 24-unit grid and set in its middle */
+    function at(x, y) { return [12 + (x - 17.65) * 0.72, 12.5 + (y - 16) * 0.72]; }
+    var R = at(16.82, 13.1), A0 = at(12.71, 29.6), A1 = at(14.07, 24.17);
+    var TIPS = [[8.41, 7.01], [11.285, 3.81], [15.235, 2.115], [19.53, 2.235], [23.38, 4.15], [26.075, 7.5], [27.11, 11.67]].map(function (p) { return at(p[0], p[1]); });
+    var B = [A1[0] + (A0[0] - A1[0]) * 0.25, A1[1] + (A0[1] - A1[1]) * 0.25];
+    var strokes = brush(line(A0[0], A0[1], A1[0], A1[1], 16), 2.7, 271, 0.36, 0.03) + brush(line(B[0], B[1], R[0], R[1], 20), 1.3, 272, 0.1, 0.04);
+    var tufts = TIPS.map(function (t, i) {
+      var dx = t[0] - R[0], dy = t[1] - R[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, s = i < 3 ? -1 : 1;
+      /* each hair bows outward a little toward its tip, as the hairs of a parachute open */
+      var hair = bez(R, [R[0] + dx * 0.35, R[1] + dy * 0.35], [R[0] + dx * 0.72 - uy * 0.28 * s, R[1] + dy * 0.72 + ux * 0.28 * s], t, 16);
+      strokes += brush(hair, 1.1, 273 + i, 0.42, 0.04);
+      return [t[0] + ux * 0.75, t[1] + uy * 0.75];
+    });
+    function fluff(x, y) {
+      for (var i = 0; i < tufts.length; i++) { var d = Math.hypot(x - tufts[i][0], y - tufts[i][1]); if (d < 1.25) return speck(x, y) < 0.86 - d * 0.3; }
+      return false;
     }
-    function crown(x, y) { var dx = x - H[0], dy = y - H[1], r = Math.sqrt(dx * dx + dy * dy), a = Math.abs(Math.atan2(dx, -dy)) * 180 / Math.PI; return r > 6.1 && r < 8.1 && a < 78 && speck(x, y) < 0.62 - (r - 6.1) * 0.12; }
-    ICONS.me = sectionIcon(strokes, [[crown, 283, 2600, 0.5]], [12, 9], 0.74);
+    ICONS.me = sectionIcon(strokes, [[fluff, 283, 4200, 0.5]], R, 0.74);
   })();
 
   /* ================= PROJECT ICONS ================= */
