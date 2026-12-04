@@ -1512,10 +1512,10 @@
   /* note: state 0 is listening, 1 muted (as the eye: 0 open, 1 closed) */
 
   /* ================= SECTION ICONS ================= */
-  /* the eight sections as marks, for where their names would crowd (the home's inscription on a phone). Each is one to
-     three brush strokes and a little stipple on the 24-unit grid. State 0 is at rest; state 1 is chosen (the first tap):
-     the same cells gather toward the mark's heart, closer and a little denser. Hovering or focusing stirs the stipple
-     (CSS: .aph-icon). Seeds 201 to 299 belong to them. */
+  /* the sections as marks, and me, the door out to the garden, for where their names would crowd (the home's
+     inscription on a phone). Each is one to three brush strokes and a little stipple on the 24-unit grid. State 0 is
+     at rest; state 1 is chosen (the first tap): the same cells gather toward the mark's heart, closer and a little
+     denser. Hovering or focusing stirs the stipple (CSS: .aph-icon). Seeds 201 to 299 belong to them. */
   /* speck(x, y): a fixed value 0..1 per point, so a stipple can thin with a gradient and stay the same on every visit.
      Not grain: the masked-text grain(i) further down shares this scope, and as the later declaration it is the one
      every call to grain reaches. */
@@ -1544,7 +1544,7 @@
       return memo[st];
     };
   }
-  var SECTIONS = ['book', 'descent', 'archive', 'laboratory', 'works', 'wall', 'forum', 'music'];
+  var SECTIONS = ['book', 'descent', 'archive', 'laboratory', 'works', 'wall', 'forum', 'music', 'me'];
 
   /* book (liber): a closed grimoire, as an emblem book would engrave it: the cover, the band of the spine, two clasps
      over the fore-edge, and an eight-rayed star on the cover in stipple */
@@ -1678,6 +1678,21 @@
       brush(line(3.6, 7.3, 20.4, 7.1, 26), 1.25, 295, 0.2, 0.05);
     function strings(x, y) { return y > 7.9 && y < 17.6 && (Math.abs(x - 9.7) < 0.34 || Math.abs(x - 12) < 0.34 || Math.abs(x - 14.3) < 0.34); }
     ICONS.music = sectionIcon(strokes, [[strings, 297, 3600, 0.44]], [12, 12.6], 0.9);
+  })();
+
+  /* me (ergo): a dandelion's seed, the way out to me.aphes.ist, the garden, where they drift: the seed and its beak, the
+     hairs of its parachute fanning out from the top and curving open as they go, and their tips in stipple, the crown
+     of fluff that catches the wind. Chosen, the crown draws in toward the hairs' root, as a parachute folds. It is not
+     a section of the site but a door out of it, standing among the sections in the inscription */
+  (function () {
+    var H = [12, 10.4], strokes = brush(line(12, 22.2, 12.1, 17.2, 12), 1.55, 271, 0.4, 0.04) + brush(line(12.1, 17.9, 12, 10.6, 16), 0.75, 272, 0.12, 0.03);
+    for (var i = 0; i < 9; i++) {
+      var a0 = (-72 + i * 18) * Math.PI / 180, hair = [];
+      for (var j = 0; j <= 10; j++) { var t = j / 10, r = 0.7 + 6.3 * t, a = a0 * (0.94 + 0.06 * t); hair.push([H[0] + Math.sin(a) * r, H[1] - Math.cos(a) * r]); }
+      strokes += brush(hair, 0.5, 273 + i, 0.45, 0.02);
+    }
+    function crown(x, y) { var dx = x - H[0], dy = y - H[1], r = Math.sqrt(dx * dx + dy * dy), a = Math.abs(Math.atan2(dx, -dy)) * 180 / Math.PI; return r > 6.1 && r < 8.1 && a < 78 && speck(x, y) < 0.62 - (r - 6.1) * 0.12; }
+    ICONS.me = sectionIcon(strokes, [[crown, 283, 2600, 0.5]], [12, 9], 0.74);
   })();
 
   /* ================= PROJECT ICONS ================= */
