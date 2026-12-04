@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync the vault with the content service (aphes.ist)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env node %h/repos/aphesis/tools/vault-sync/sync.mjs
