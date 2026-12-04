@@ -98,13 +98,14 @@
       return { strokes: d, dots: st ? stipple(function (x, y) { return (y > 10.5 && x > 7.6 && x < 16.4 && y < 20.4) || (inC(12, 10.5, 4.4)(x, y) && y <= 10.5); }, 66, 1600) : '' };
     }
   };
-  /* icon(name, state) -> inline SVG markup. Size it with CSS; color it with `color`. The stipple comes as one group
-     (.aph-st) of two interleaved paths, so a hover can stir them against each other (CSS: .aph-icon); the group's origin
-     is the point the cells gather toward. */
-  function icon(name, st) {
+  /* icon(name, state, still) -> inline SVG markup. Size it with CSS; color it with `color`. The stipple comes as one
+     group (.aph-st) of two interleaved paths, so a hover can stir them against each other (CSS: .aph-icon); the group's
+     origin is the point the cells gather toward. A section icon at rest comes as its film instead (see "films" below):
+     still = true asks for its rest drawing alone, as the stirring icons are drawn. */
+  function icon(name, st, still) {
     var g = ICONS[name](st || 0), o = g.gather || [12, 12], a = '', b = '';
-    /* an icon that moves in drawings (the forum's eyes) brings its own film */
-    if (g.film) return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="overflow:visible">' + g.film() + '</svg>';
+    /* an icon that moves in drawings (every section icon) brings its own film, unless it is asked for still */
+    if (g.film && !still) return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="overflow:visible">' + g.film() + '</svg>';
     if (g.dots) g.dots.split('M').slice(1).forEach(function (q, j) { if (j % 2) b += 'M' + q; else a += 'M' + q; });
     return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="overflow:visible"><path d="' + g.strokes + '" fill="currentColor"/>' +
       (g.dots ? '<g class="aph-st" opacity=".85" style="transform-origin:' + o[0] + 'px ' + o[1] + 'px"><path d="' + a + '" fill="currentColor"/>' + (b ? '<path d="' + b + '" fill="currentColor"/>' : '') + '</g>' : '') + '</svg>';
@@ -1514,8 +1515,9 @@
   /* ================= SECTION ICONS ================= */
   /* the sections as marks, and me, the door out to the garden, for where their names would crowd (the home's
      inscription on a phone). Each is one to three brush strokes and a little stipple on the 24-unit grid. State 0 is
-     at rest; state 1 is chosen (the first tap): the same cells gather toward the mark's heart, closer and a little
-     denser. Hovering or focusing stirs the stipple (CSS: .aph-icon). Seeds 201 to 299 belong to them. */
+     at rest; state 1 is chosen (the first tap). Each moves in drawings, as the forum's eyes first did (films, below):
+     hovering or focusing runs its loop, the first tap its gather, which ends on state 1. Seeds 201 to 299 belong to
+     them, and 1000 more to each drawing after the first. */
   /* speck(x, y): a fixed value 0..1 per point, so a stipple can thin with a gradient and stay the same on every visit.
      Not grain: the masked-text grain(i) further down shares this scope, and as the later declaration it is the one
      every call to grain reaches. */
@@ -1534,7 +1536,8 @@
   }
   function chain() { var p = arguments[0].slice(); for (var i = 1; i < arguments.length; i++) p = p.concat(arguments[i].slice(1)); return p; }
   function inE(cx, cy, rx, ry) { return function (x, y) { var u = (x - cx) / rx, v = (y - cy) / ry; return u * u + v * v < 1; }; }
-  /* a section icon: strokes drawn once; fields [test, seed, tries, size], sown loose (0) or gathered (1) toward g by k */
+  /* an icon that stirs (the project icons): strokes drawn once; fields [test, seed, tries, size], sown loose (0) or
+     gathered (1) toward g by k */
   function sectionIcon(strokes, fields, g, k) {
     k = k || 0.72;
     var memo = {};
@@ -1546,82 +1549,299 @@
   }
   var SECTIONS = ['book', 'descent', 'archive', 'laboratory', 'works', 'wall', 'forum', 'music', 'me'];
 
+  /* ---------- films ---------- */
+  /* A section icon moves in drawings, as a cartoon is shot: each drawing is brushed and sown afresh, with seeds of its
+     own (drawing k adds 1000·k to the rest drawing's), so the ink boils from one to the next, and the CSS cuts between
+     them at 8 frames a second (FILM_FPS) with nothing tweened. A film has one or more parts (the forum's three eyes are
+     three), each a strip of drawings laid side by side `w` units apart (40 unless given) behind a clip of its own, so
+     only the drawing in place shows. A part has a loop, run while the icon is hovered or focused (.aph-icon), and a
+     gather, run once as the press begins (.aph-gather) and held on its last drawing: the icon chosen. Each is a list
+     of [drawing, frames to hold it]. Drawing 0 is the icon at rest, as it was drawn before it moved; icon(name, 1) is
+     the gather's last drawing, still. The keyframes travel with the icon, in a style element of its own; the part
+     names them and their lengths in --aph-loop, --aph-loop-t, --aph-gather and --aph-gather-t, and bundle.css (or a
+     README's own rule) runs them. The drawings are made the first time the icon is asked for. */
+  var FILM_FPS = 8, filmIds = 0;
+  /* slide(d, dx): path data moved dx along x (the brush and the stipple write absolute M and L points only) */
+  function slide(d, dx) { return d.replace(/([ML])(-?\d+(?:\.\d+)?) /g, function (m, c, x) { return c + (+x + dx).toFixed(2) + ' '; }); }
+  function filmKeys(id, seq, w) {
+    var T = 0, at = 0, k = '';
+    seq.forEach(function (s) { T += s[1]; });
+    seq.forEach(function (s) { k += +(at / T * 100).toFixed(2) + '%{transform:translateX(' + (-s[0] * w) + 'px)}'; at += s[1]; });
+    return { css: '@keyframes ' + id + '{' + k + '100%{transform:translateX(' + (-seq[seq.length - 1][0] * w) + 'px)}}', t: +(T / FILM_FPS).toFixed(3) + 's' };
+  }
+  function filmIcon(name, make, g) {
+    var F = null;
+    function build() {
+      var parts = make(), css = '';
+      parts.forEach(function (p, i) {
+        p.w = p.w || 40; p.clip = p.clip || [-8, -8, 40, 40];
+        var id = 'aph-' + name + '-' + i, a = filmKeys(id + '-loop', p.loop, p.w), b = filmKeys(id + '-gather', p.gather, p.w);
+        css += a.css + b.css;
+        p.vars = '--aph-loop:' + id + '-loop;--aph-loop-t:' + a.t + ';--aph-gather:' + id + '-gather;--aph-gather-t:' + b.t;
+        p.strip = p.frames.map(function (f, k) {
+          return '<path d="' + (k ? slide(f.strokes, k * p.w) : f.strokes) + '" fill="currentColor"/>' + (f.dots ? '<path d="' + (k ? slide(f.dots, k * p.w) : f.dots) + '" fill="currentColor" opacity=".85"/>' : '');
+        }).join('');
+      });
+      function pick(sel) { return { strokes: parts.map(function (p) { return sel(p).strokes; }).join(''), dots: parts.map(function (p) { return sel(p).dots || ''; }).join(''), gather: g }; }
+      F = { parts: parts, css: css, rest: pick(function (p) { return p.frames[0]; }), chosen: pick(function (p) { return p.frames[p.gather[p.gather.length - 1][0]]; }) };
+    }
+    return function (st) {
+      if (!F) build();
+      if (st) return F.chosen;
+      return { strokes: F.rest.strokes, dots: F.rest.dots, gather: g, film: function () {
+        var id = 'aph-film-' + (++filmIds);
+        return '<style>' + F.css + '</style>' + F.parts.map(function (p, i) {
+          var c = p.clip;
+          return '<clipPath id="' + id + '-' + i + '"><rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '"/></clipPath>' +
+            '<g clip-path="url(#' + id + '-' + i + ')"><g class="aph-film" style="' + p.vars + '">' + p.strip + '</g></g>';
+        }).join('');
+      } };
+    };
+  }
+  /* cells(test, seed, count, size): the cells sow() would place where they fell, as [x, y, size]; squares(list, map)
+     writes them as path data, each moved by map(x, y) if given. squares(cells(...)) is sow(..., g, 1), cell for cell. */
+  function cells(test, seed, count, size) {
+    var r = rng(seed), out = [];
+    for (var i = 0; i < count; i++) { var x = r() * 24, y = r() * 24; if (test(x, y)) out.push([x, y, size * (0.7 + r() * 0.6)]); }
+    return out;
+  }
+  function squares(list, map) {
+    var d = '';
+    list.forEach(function (c) { var p = map ? map(c[0], c[1]) : c, s = c[2]; d += 'M' + (p[0] - s / 2).toFixed(2) + ' ' + (p[1] - s / 2).toFixed(2) + 'h' + s.toFixed(2) + 'v' + s.toFixed(2) + 'h' + (-s).toFixed(2) + 'z'; });
+    return d;
+  }
+  /* turn(c, deg, dx, dy): a map that turns a point about c (clockwise on the screen for deg > 0), then moves it */
+  function turn(c, deg, dx, dy) {
+    var a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a); dx = dx || 0; dy = dy || 0;
+    return function (x, y) { var u = x - c[0], v = y - c[1]; return [c[0] + u * cs - v * sn + dx, c[1] + u * sn + v * cs + dy]; };
+  }
+  function mapPts(pts, f) { return f ? pts.map(function (p) { return f(p[0], p[1]); }) : pts; }
+  /* runs(pts, keep): the stretches of a centreline where keep(x, y) holds, each long enough to brush */
+  function runs(pts, keep) {
+    var out = [], cur = [];
+    pts.forEach(function (p) { if (keep(p[0], p[1])) cur.push(p); else { if (cur.length > 2) out.push(cur); cur = []; } });
+    if (cur.length > 2) out.push(cur);
+    return out;
+  }
+  function inPoly(P) {
+    return function (x, y) {
+      var c = false;
+      for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+      return c;
+    };
+  }
+  /* a polygon grown by m units outward from its centre */
+  function grow(P, m) {
+    var cx = 0, cy = 0; P.forEach(function (p) { cx += p[0] / P.length; cy += p[1] / P.length; });
+    return P.map(function (p) { var dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1; return [cx + dx * (1 + m / l), cy + dy * (1 + m / l)]; });
+  }
+
   /* book (liber): a closed grimoire, as an emblem book would engrave it: the cover, the band of the spine, two clasps
-     over the fore-edge, and an eight-rayed star on the cover in stipple */
+     over the fore-edge, and an eight-rayed star on the cover in stipple. Its film: the clasps come loose and the cover
+     swings open on the spine toward the eye (48, 80, 104 degrees), its free edge a little taller as it nears, its star
+     narrowing until it turns away, and the first leaf is written; held open, it closes again. Chosen, it opens. */
   (function () {
     var cover = chain(line(5, 3.6, 18.8, 3.8, 20), line(18.8, 3.8, 19, 20.4, 22), line(19, 20.4, 5.2, 20.6, 20), line(5.2, 20.6, 5, 3.6, 22));
-    var strokes = brush(cover, 1.6, 201, 0.04) + brush(line(7.6, 4.4, 7.7, 19.8, 20), 1.1, 203, 0.2, 0.05) +
-      brush(line(16.4, 7.4, 21, 7.3, 10), 1.35, 205, 0.3, 0.05) + brush(line(16.4, 16.8, 21, 16.9, 10), 1.35, 206, 0.3, 0.05);
     /* the star: a four-pointed astroid and a smaller one turned 45 degrees */
     function star(x, y) {
       var dx = Math.abs(x - 13.2), dy = Math.abs(y - 12.1), u = Math.abs(dx - dy) / 1.414, v = (dx + dy) / 1.414;
       return dx * dx + dy * dy < 1.4 || Math.sqrt(dx) + Math.sqrt(dy) < Math.sqrt(5.2) || Math.sqrt(u) + Math.sqrt(v) < Math.sqrt(3.2);
     }
-    ICONS.book = sectionIcon(strokes, [[star, 207, 3200, 0.58]], [13.2, 12.1]);
+    /* the clasps: hooked over the fore-edge, or loose, hanging from the back board */
+    function clasps(sd, loose) {
+      return loose ? brush(bez([18.9, 7.4], [19.9, 7.6], [20.5, 8.6], [20.7, 10.3], 10), 1.3, 205 + sd, 0.3, 0.05) + brush(bez([19.1, 16.8], [20.1, 17], [20.7, 18], [20.9, 19.7], 10), 1.3, 206 + sd, 0.3, 0.05)
+        : brush(line(16.4, 7.4, 21, 7.3, 10), 1.35, 205 + sd, 0.3, 0.05) + brush(line(16.4, 16.8, 21, 16.9, 10), 1.35, 206 + sd, 0.3, 0.05);
+    }
+    function shut(k, loose) {
+      var sd = k * 1000;
+      return { strokes: brush(cover, 1.6, 201 + sd, 0.04) + brush(line(7.6, 4.4, 7.7, 19.8, 20), 1.1, 203 + sd, 0.2, 0.05) + clasps(sd, loose), dots: squares(cells(star, 207 + sd, 3200, 0.58)) };
+    }
+    function open(k, deg) {
+      var sd = k * 1000, a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), xf = 5.1 + 13.8 * c, up = 0.6 * s, left = Math.max(xf, 5.2);
+      var board = chain(line(5, 3.6, xf, 3.7 - up, 14), line(xf, 3.7 - up, xf + 0.1, 20.5 + up, 22), line(xf + 0.1, 20.5 + up, 5.2, 20.6, 14), line(5.2, 20.6, 5, 3.6, 22));
+      var d = brush(board, 1.5, 201 + sd, 0.04) + clasps(sd, true);
+      if (c > 0.3) d += brush(line(5.1 + 2.5 * c, 4.4 - 0.2 * s, 5.2 + 2.5 * c, 19.8 + 0.2 * s, 20), 1.1, 203 + sd, 0.2, 0.05);
+      /* the leaves: their head, fore-edge and tail, from where the board stops hiding them */
+      d += brush(chain(line(left + 0.4, 4, 18.8, 3.8, 16), line(18.8, 3.8, 19, 20.4, 22), line(19, 20.4, left + 0.4, 20.5, 16)), 1.4, 204 + sd, 0.1);
+      var x0 = left + 1.5, rows = [6.6, 8.9, 11.2, 13.5, 15.8, 18.1];
+      function writing(x, y) {
+        if (x < x0 || x > 17.4) return false;
+        for (var j = 0; j < rows.length; j++) {
+          if (Math.abs(y - rows[j] - 0.18 * Math.sin(x * 2.3 + j * 1.7)) < 0.36) return (j < rows.length - 1 || x < 13.6) && speck(Math.floor(x * 0.8) + 0.5, j + 0.5) > 0.18;
+        }
+        return false;
+      }
+      var dots = squares(cells(writing, 208 + sd, 4200, 0.5));
+      if (c > 0.3) dots += squares(cells(star, 207 + sd, Math.round(3200 * c), 0.58), function (x, y) { return [5.1 + (x - 5.1) * c, y + (y - 12.1) * 0.05 * s]; });
+      return { strokes: d, dots: dots };
+    }
+    ICONS.book = filmIcon('book', function () {
+      return [{ frames: [shut(0, false), shut(1, true), open(2, 48), open(3, 80), open(4, 104)],
+        loop: [[0, 6], [1, 2], [2, 1], [3, 1], [4, 4], [3, 1], [2, 1], [1, 1]], gather: [[1, 1], [2, 1], [3, 1], [4, 1]] }];
+    }, [13.2, 12.1]);
   })();
 
-  /* descent (κατάβασις): the threshold's arch with steps going down inside it, and the night thickening below them */
+  /* descent (κατάβασις): the threshold's arch with steps going down inside it, and the night thickening below them.
+     Its film: a door hinged in the arch swings shut over the steps (planks, a ring), holds, and swings open again;
+     the steps and the night show only past its free edge. Chosen, the door stands wide and the night thickens. */
   (function () {
     var arch = chain(line(6.6, 21, 6.6, 10.6, 12), arc(12, 10.6, 5.4, 180, 360, 24), line(17.4, 10.6, 17.4, 21, 12));
     var steps = [[8, 12.6], [10.2, 12.6], [10.2, 15.2], [12.6, 15.2], [12.6, 17.8], [15, 17.8], [15, 20.6]], sp = [steps[0]];
     for (var i = 1; i < steps.length; i++) sp = sp.concat(line(steps[i - 1][0], steps[i - 1][1], steps[i][0], steps[i][1], 8).slice(1));
-    var strokes = brush(arch, 1.8, 211, 0.12) + brush(sp, 1.1, 213, 0.28, 0.05);
     function under(x) { return x < 10.2 ? 12.6 : x < 12.6 ? 15.2 : x < 15 ? 17.8 : 20.6; }
     function night(x, y) { return x > 7.6 && x < 16.4 && y < 20.8 && y > under(x) + 0.8 && speck(x, y) < 0.25 + (y - 12) / 9; }
-    ICONS.descent = sectionIcon(strokes, [[night, 217, 1500, 0.62]], [12, 18]);
+    function deep(x, y) { return x > 7.6 && x < 16.4 && y < 20.8 && y > under(x) + 0.6 && speck(x, y) < 0.45 + (y - 12) / 7; }
+    /* the door: hinged at x 7.6, 8.8 wide when shut, w its width as seen; turning away, its free edge stands a little
+       shorter. Its head follows the arch's inner curve. */
+    var HINGE = 7.6, SHUT = 8.8;
+    function head(X) { var dx = X - 12; return Math.abs(dx) < 4.3 ? 10.95 - Math.sqrt(4.3 * 4.3 - dx * dx) : 10.95; }
+    function frame(k, w, thick) {
+      var sd = k * 1000, edge = w ? HINGE + w + 0.5 : 0, d = brush(arch, 1.8, 211 + sd, 0.12);
+      runs(sp, function (x) { return x > edge; }).forEach(function (r, j) { d += brush(r, 1.1, 213 + sd + j, 0.28, 0.05); });
+      if (w) {
+        var sn = Math.sqrt(Math.max(0, 1 - w * w / (SHUT * SHUT)));
+        var at = function (u, y) { return [HINGE + w * u, 15.7 + (y - 15.7) * (1 - 0.09 * u * sn)]; };
+        var up = [], top = [], down = [];
+        for (var n = 0; n <= 10; n++) { up.push(at(0, 20.8 - (20.8 - head(HINGE)) * n / 10)); down.push(at(1, head(HINGE + SHUT) + (20.8 - head(HINGE + SHUT)) * n / 10)); }
+        for (n = 0; n <= 16; n++) top.push(at(n / 16, head(HINGE + SHUT * n / 16)));
+        d += brush(chain(up, top, down), 1.25, 215 + sd, 0.06);
+        if (w > 3) [1 / 3, 2 / 3].forEach(function (u, j) { var t = at(u, head(HINGE + SHUT * u) + 0.7), b = at(u, 20.4); d += brush(line(t[0], t[1], b[0], b[1], 10), 0.8, 216 + sd + j, 0.25, 0.05); });
+        if (w > 5) { var rc = at(0.82, 16.2); d += brush(arc(rc[0], rc[1], 0.5 * w / SHUT, -90, 270, 12, 0.55), 0.6, 218 + sd, 0, 0.04); }
+      }
+      return { strokes: d, dots: squares(cells(function (x, y) { return x > edge && (thick ? deep(x, y) : night(x, y)); }, 217 + sd, thick ? 2400 : 1500, 0.62)) };
+    }
+    ICONS.descent = filmIcon('descent', function () {
+      return [{ frames: [frame(0, 0), frame(1, 2.6), frame(2, 6.2), frame(3, SHUT), frame(4, 5.4), frame(5, 1.8), frame(6, 1, true)],
+        loop: [[0, 6], [1, 1], [2, 1], [3, 5], [4, 1], [5, 2]], gather: [[5, 1], [6, 1]] }];
+    }, [12, 18]);
   })();
 
-  /* archive (codex): a pile of leaves seen from above and aside, the top one written on */
+  /* archive (codex): a pile of leaves seen from above and aside, the top one written on. Its film: the top leaf is
+     lifted and turned, as a hand takes it up to read, and laid back; under it the next leaf shows, written too.
+     Chosen, the leaf is held up. */
   (function () {
-    var top = chain(line(3.6, 9.4, 13.4, 5.6, 14), line(13.4, 5.6, 20.6, 9.2, 12), line(20.6, 9.2, 10.8, 13.2, 14), line(10.8, 13.2, 3.6, 9.4, 12));
-    var strokes = brush(top, 1.6, 221, 0.06) +
-      brush(chain(line(3.6, 12.6, 10.8, 16.6, 12), line(10.8, 16.6, 20.6, 12.6, 14)), 1.5, 223, 0.25) +
-      brush(chain(line(3.6, 15.9, 10.8, 19.9, 12), line(10.8, 19.9, 20.6, 15.9, 14)), 1.5, 225, 0.25);
+    var C = [12.1, 9.35], TOP = [[3.6, 9.4], [13.4, 5.6], [20.6, 9.2], [10.8, 13.2]];
+    function quad(P) { return chain(line(P[0][0], P[0][1], P[1][0], P[1][1], 14), line(P[1][0], P[1][1], P[2][0], P[2][1], 12), line(P[2][0], P[2][1], P[3][0], P[3][1], 14), line(P[3][0], P[3][1], P[0][0], P[0][1], 12)); }
     /* the top leaf in its own coordinates: s along its long side (3.6,9.4 to 13.4,5.6), t along its short one (to 10.8,13.2) */
     function written(x, y) {
       var dx = x - 3.6, dy = y - 9.4, det = 9.8 * 3.8 + 3.8 * 7.2, s = (dx * 3.8 - dy * 7.2) / det, t = (9.8 * dy + 3.8 * dx) / det;
       return s > 0.2 && s < 0.86 && ((t > 0.24 && t < 0.36) || (t > 0.48 && t < 0.6) || (t > 0.72 && t < 0.83 && s < 0.6));
     }
-    ICONS.archive = sectionIcon(strokes, [[written, 227, 1500, 0.6]], [12.1, 9.4]);
+    /* the next leaf lies 3.2 lower; what of it the top leaf hid at rest shows where the lifted leaf no longer does */
+    var under = inPoly(TOP), far = chain(line(3.6, 12.6, 13.4, 8.8, 24), line(13.4, 8.8, 20.6, 12.4, 18));
+    function frame(k, a, lift, dx) {
+      var sd = k * 1000, T = k ? turn(C, a, dx, -lift) : null, P = k ? TOP.map(function (p) { return T(p[0], p[1]); }) : TOP;
+      var d = brush(quad(P), 1.6, 221 + sd, 0.06) +
+        brush(chain(line(3.6, 12.6, 10.8, 16.6, 12), line(10.8, 16.6, 20.6, 12.6, 14)), 1.5, 223 + sd, 0.25) +
+        brush(chain(line(3.6, 15.9, 10.8, 19.9, 12), line(10.8, 19.9, 20.6, 15.9, 14)), 1.5, 225 + sd, 0.25);
+      var dots = squares(cells(written, 227 + sd, 1500, 0.6), T);
+      if (k) {
+        var hid = inPoly(grow(P, 0.9)), near = inPoly(grow(P, 0.4)), open = function (x, y) { return under(x, y) && !hid(x, y); };
+        runs(far, open).forEach(function (r, j) { d += brush(r, 1.3, 226 + sd + j * 5, 0.2, 0.05); });
+        dots += squares(cells(function (x, y) { return under(x, y) && !near(x, y) && written(x, y - 3.2); }, 228 + sd, 1500, 0.56));
+      }
+      return { strokes: d, dots: dots };
+    }
+    ICONS.archive = filmIcon('archive', function () {
+      return [{ frames: [frame(0), frame(1, -3, 1.2, 0), frame(2, -7, 2.6, -0.3), frame(3, -4, 3, -0.2), frame(4, 2, 1.7, 0)],
+        loop: [[0, 7], [1, 1], [2, 2], [3, 2], [4, 1], [1, 1]], gather: [[1, 1], [2, 1], [3, 1]] }];
+    }, [12.1, 9.4]);
   })();
 
-  /* laboratory (officina): a flask with a rim, matter settled in its belly and two bubbles rising */
+  /* laboratory (officina): a flask with a rim, matter settled in its belly and two bubbles rising. Its film: the
+     matter simmers, the bubbles rise through the neck, the higher bursts into specks and a new one leaves the surface,
+     until each stands where the one above it stood. Chosen, the bubbles are on their way up. */
   (function () {
     var flask = chain(line(10.2, 4.4, 10.2, 9.4, 10), bez([10.2, 9.4], [8.4, 12.6], [4.6, 17.2], [5.2, 19], 16), bez([5.2, 19], [5.8, 20.6], [18.2, 20.6], [18.8, 19], 16), bez([18.8, 19], [19.4, 17.2], [15.6, 12.6], [13.8, 9.4], 16), line(13.8, 9.4, 13.8, 4.4, 10));
-    var strokes = brush(flask, 1.7, 231, 0.1) + brush(line(8.6, 4, 15.4, 4, 14), 1.15, 233, 0.32, 0.05);
-    function matter(x, y) {
-      var surf = 14.6 + 0.4 * Math.sin(x * 0.9); if (y < surf || y > 19.6) return false;
-      var half = 1.8 + (y - 9.4) * 0.62; return Math.abs(x - 12) < half - 1.1;
+    function glass(sd) { return brush(flask, 1.7, 231 + sd, 0.1) + brush(line(8.6, 4, 15.4, 4, 14), 1.15, 233 + sd, 0.32, 0.05); }
+    function matter(ph) {
+      return function (x, y) {
+        var surf = 14.6 + 0.4 * Math.sin(x * 0.9 + ph); if (y < surf || y > 19.6) return false;
+        var half = 1.8 + (y - 9.4) * 0.62; return Math.abs(x - 12) < half - 1.1;
+      };
     }
-    function bubbles(x, y) { return inC(12.8, 12, 0.85)(x, y) || inC(11.2, 9.4, 0.6)(x, y); }
-    ICONS.laboratory = sectionIcon(strokes, [[matter, 237, 1300, 0.62], [bubbles, 239, 700, 0.5]], [12, 16.4]);
+    /* a bubble's path: swaying across the neck, smaller as it rises (12.8, 12, r .85 and 11.2, 9.4, r .6 at rest); once
+       moving they are sown denser, to be seen going */
+    function bx(y) { return 12 + 0.8 * Math.sin((y - 10.7) * 1.2); }
+    function br(y) { return Math.min(0.85, Math.max(0.5, 0.6 + (y - 9.4) * 0.096)); }
+    function frame(k) {
+      var sd = k * 1000;
+      if (!k) return { strokes: glass(0), dots: squares(cells(matter(0), 237, 1300, 0.62)) + squares(cells(function (x, y) { return inC(12.8, 12, 0.85)(x, y) || inC(11.2, 9.4, 0.6)(x, y); }, 239, 700, 0.5)) };
+      var ys = [12 - 2.6 * k / 6, 9.4 - 2.6 * k / 6, 12 + 2.6 * (6 - k) / 6], burst = k === 5;
+      var bubbles = function (x, y) { for (var j = 0; j < 3; j++) if (!(j === 1 && burst) && inC(bx(ys[j]), ys[j], br(ys[j]))(x, y)) return true; return false; };
+      var dots = squares(cells(matter(k * Math.PI / 3), 237 + sd, 1300, 0.62)) + squares(cells(bubbles, 239 + sd, 2400, 0.5));
+      if (burst) { var list = []; for (var n = 0; n < 6; n++) { var a = n * Math.PI / 3 + 0.4; list.push([bx(ys[1]) + Math.cos(a) * 0.95, ys[1] + Math.sin(a) * 0.95, 0.42]); } dots += squares(list); }
+      return { strokes: glass(sd), dots: dots };
+    }
+    ICONS.laboratory = filmIcon('laboratory', function () {
+      return [{ frames: [0, 1, 2, 3, 4, 5].map(frame), loop: [[0, 2], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1]], gather: [[1, 1], [2, 1], [3, 1]] }];
+    }, [12, 16.4]);
   })();
 
-  /* works (opera): a pair of compasses, open, and the arc they have just drawn, still in stipple */
+  /* works (opera): a pair of compasses, open, and the arc they have just drawn, still in stipple. Its film: the
+     compasses swing on their hinge, one way and the other, their points running along the arc to its ends.
+     Chosen, they open wider. */
   (function () {
-    var strokes = brush(arc(12, 4.4, 1.35, -90, 270, 18), 1.05, 241, 0, 0.04) +
-      brush(line(11.3, 5.8, 6.3, 19.8, 24), 1.7, 243, 0.32) + brush(line(12.7, 5.8, 17.7, 19.8, 24), 1.7, 245, 0.32) +
-      brush(line(12, 1.6, 12, 3, 4), 1.1, 247, 0.3, 0.04);
-    var drawn = annulus(12, 4.4, 15.6, 16.6, 180); /* every angle, then kept to the span below */
+    var H = [12, 4.4], drawn = annulus(12, 4.4, 15.6, 16.6, 180); /* every angle, then kept to the span below */
     function trace(x, y) { var a = Math.atan2(y - 4.4, x - 12) * 180 / Math.PI; return a > 56 && a < 124 && drawn(x, y); }
-    ICONS.works = sectionIcon(strokes, [[trace, 249, 2000, 0.64]], [12, 14]);
+    function frame(k, a, open) {
+      var sd = k * 1000, T = a ? turn(H, a) : null;
+      function leg(x0, y0, x1, y1, spread) { return mapPts(mapPts(line(x0, y0, x1, y1, 24), spread ? turn(H, spread) : null), T); }
+      return { strokes: brush(arc(12, 4.4, 1.35, -90, 270, 18), 1.05, 241 + sd, 0, 0.04) +
+        brush(leg(11.3, 5.8, 6.3, 19.8, open / 2), 1.7, 243 + sd, 0.32) + brush(leg(12.7, 5.8, 17.7, 19.8, -open / 2), 1.7, 245 + sd, 0.32) +
+        brush(mapPts(line(12, 1.6, 12, 3, 4), T), 1.1, 247 + sd, 0.3, 0.04), dots: squares(cells(trace, 249 + sd, 2000, 0.64)) };
+    }
+    ICONS.works = filmIcon('works', function () {
+      return [{ frames: [frame(0, 0, 0), frame(1, -9, 0), frame(2, -15, 0), frame(3, 9, 0), frame(4, 15, 0), frame(5, 0, 6), frame(6, 0, 12)],
+        loop: [[0, 5], [1, 1], [2, 2], [1, 1], [0, 1], [3, 1], [4, 2], [3, 1]], gather: [[5, 1], [6, 1]] }];
+    }, [12, 14]);
   })();
 
-  /* wall (paries): courses of stone, the joints brushed, a few stones filled with stipple */
+  /* wall (paries): courses of stone, the joints brushed, a few stones filled with stipple. Its film: a hand writes two
+     lines on a bare stone, then two on another while the first fade away, and those fade in turn, as words on a wall
+     are written over and weather: ink at first, then fewer and fewer specks. Chosen, the first stone is written. */
   (function () {
-    var strokes = brush(line(3, 6, 21, 5.8, 24), 1.6, 251, 0.12) + brush(line(3.2, 12, 20.8, 12.2, 24), 1.6, 253, 0.12) + brush(line(3, 18, 21, 17.9, 24), 1.6, 255, 0.12) +
-      brush(line(10, 6.6, 10, 11.4, 6), 1.1, 257, 0.25, 0.04) + brush(line(16.6, 6.5, 16.6, 11.5, 6), 1.1, 258, 0.25, 0.04) +
-      brush(line(6.6, 12.7, 6.6, 17.4, 6), 1.1, 259, 0.25, 0.04) + brush(line(13.4, 12.8, 13.4, 17.3, 6), 1.1, 261, 0.25, 0.04);
+    function courses(sd) {
+      return brush(line(3, 6, 21, 5.8, 24), 1.6, 251 + sd, 0.12) + brush(line(3.2, 12, 20.8, 12.2, 24), 1.6, 253 + sd, 0.12) + brush(line(3, 18, 21, 17.9, 24), 1.6, 255 + sd, 0.12) +
+        brush(line(10, 6.6, 10, 11.4, 6), 1.1, 257 + sd, 0.25, 0.04) + brush(line(16.6, 6.5, 16.6, 11.5, 6), 1.1, 258 + sd, 0.25, 0.04) +
+        brush(line(6.6, 12.7, 6.6, 17.4, 6), 1.1, 259 + sd, 0.25, 0.04) + brush(line(13.4, 12.8, 13.4, 17.3, 6), 1.1, 261 + sd, 0.25, 0.04);
+    }
     function stones(x, y) { return (x > 10.9 && x < 15.8 && y > 7 && y < 11) || (x > 3.4 && x < 5.8 && y > 13 && y < 17) || (x > 14.3 && x < 20.6 && y > 13 && y < 17); }
-    ICONS.wall = sectionIcon(strokes, [[stones, 263, 1400, 0.62]], [12, 12], 0.94);
+    /* a message: two lines of a hand's scrawl on a bare stone ([from x, middle y, to x]), in words of its own lengths;
+       written as far as p (0 to 1) in ink, and weathering (fade below 1) into fewer and fewer specks along its lines */
+    var MSG = [[4.2, 9, 9.1], [7.6, 15, 12.6]];
+    function message(j, p, fade, sd) {
+      var m = MSG[j], x0 = m[0], lens = [m[2] - x0, (m[2] - x0) * 0.62], reach = p * (lens[0] + lens[1]), d = '', specks = [];
+      lens.forEach(function (len, row) {
+        var ly = m[1] + (row ? 0.85 : -0.85), before = row ? lens[0] : 0, x = x0;
+        for (var w = 0; x < x0 + len - 0.4 && before + x - x0 < reach; w++) {
+          var e = Math.min(x0 + len, x + 1.4 + speck(j + 0.5, row * 7 + w + 0.5) * 1.2, x0 + reach - before), pts = [];
+          for (var X = x; X <= e + 1e-6; X += 0.08) pts.push([X, ly + 0.24 * Math.sin(X * 6.2 + j * 2 + row) + 0.07 * Math.sin(X * 2.3 + w)]);
+          if (pts.length > 2) {
+            if (fade >= 1) d += brush(pts, 0.55, 267 + sd + j * 20 + row * 10 + w, 0.2, 0.06);
+            else pts.forEach(function (q, i) { if (i % 3 === 0 && speck(q[0] * 7.1 + sd, q[1] + j) < fade) specks.push([q[0] + (speck(q[0], q[1] * 3) - 0.5) * 0.3, q[1] + (speck(q[1], q[0] * 3) - 0.5) * 0.3, 0.42 + speck(q[0] * 2, q[1]) * 0.18]); });
+          }
+          x = e + 0.4;
+        }
+      });
+      return { strokes: d, dots: squares(specks) };
+    }
+    function frame(k, pa, fa, pb, fb) {
+      var sd = k * 1000, strokes = courses(sd), dots = squares(cells(stones, 263 + sd, 1400, 0.62));
+      [[pa, fa], [pb, fb]].forEach(function (q, j) { if (q[0]) { var g = message(j, q[0], q[1], sd); strokes += g.strokes; dots += g.dots; } });
+      return { strokes: strokes, dots: dots };
+    }
+    ICONS.wall = filmIcon('wall', function () {
+      return [{ frames: [frame(0), frame(1, 0.35, 1), frame(2, 0.7, 1), frame(3, 1, 1), frame(4, 1, 0.55, 0.4, 1), frame(5, 1, 0.22, 0.8, 1), frame(6, 0, 0, 1, 1), frame(7, 0, 0, 1, 0.5), frame(8, 0, 0, 1, 0.18)],
+        loop: [[0, 4], [1, 1], [2, 1], [3, 3], [4, 1], [5, 1], [6, 3], [7, 1], [8, 1]], gather: [[1, 1], [2, 1], [3, 1]] }];
+    }, [12, 12]);
   })();
 
   /* forum (ἀγορά): three eyes, the gate's eye simplified to icon size: many voices, watching. One larger above, two
-     smaller below, each looking its own way. Seeds 301 to 360. Each eye is a film of six drawings laid side by side 24 units apart and
-     seen through its own clip: 0 at rest, 1 and 2 two other gazes, 3 half shut, 4 closed, 5 looking at the centre of
-     the three. At rest the film shows drawing 0; hovering runs each film on its own rhythm at 8 fps in hard cuts
-     (CSS: aph-eyes-a, -b, -c), so they blink at different moments and look different ways; .aph-gather closes them
-     and opens them on the centre, together. icon('forum', 1) is that last drawing, still. */
+     smaller below, each looking its own way. Seeds 301 to 360. Each eye is a part of its own, six drawings 24 units
+     apart behind a clip around it: 0 at rest, 1 and 2 two other gazes, 3 half shut, 4 closed, 5 looking at the centre
+     of the three. Each eye loops on a rhythm of its own (2, 1.625 and 1.375 s), so they blink at different moments and
+     look different ways; the gather closes them and opens them on the centre, together. */
   (function () {
     var C = [12, 12.4]; /* the centre they turn to */
     /* x, y, scale (of the eye's own 24-unit drawing), lid width, gaze at rest, gazes 1 and 2 (in the eye's own units) */
@@ -1630,10 +1850,10 @@
       [6.6, 15.8, 0.55, 1.3, [0.9, -0.3], [-1.8, 0.4], [1.4, 1]],
       [17.4, 15.8, 0.55, 1.3, [-0.2, 0.8], [1.8, -0.5], [-1.9, 0.2]]
     ];
-    var W = 24;
-    function drawing(e, i, k, dx) {
+    var LOOPS = [[[0, 5], [1, 3], [3, 1], [4, 1], [3, 1], [1, 3], [2, 2]], [[0, 3], [2, 3], [1, 3], [3, 1], [4, 1], [3, 1], [0, 1]], [[0, 2], [3, 1], [4, 1], [3, 1], [1, 3], [2, 3]]];
+    function drawing(e, i, k) {
       var x = e[0], y = e[1], s = e[2], seed = 301 + i * 20 + k * 3, d = '', top, bot;
-      function lid(cy, ry, a0, a1, w, sd) { return brush(arc(x + dx, y + cy * s, 9 * s, a0, a1, 22, ry * s), w, sd, 0.22, 0.06); }
+      function lid(cy, ry, a0, a1, w, sd) { return brush(arc(x, y + cy * s, 9 * s, a0, a1, 22, ry * s), w, sd, 0.22, 0.06); }
       if (k === 4) { d = lid(-4, 6, 25, 155, e[3] * 1.05, seed); top = function () { return 99; }; bot = function () { return -99; }; }
       else {
         var ru = k === 3 ? 3.4 : 7;
@@ -1646,64 +1866,94 @@
       if (k !== 4) for (var gy = -ir; gy <= ir; gy += st) for (var gx = -ir; gx <= ir; gx += st) {
         var px = cx + gx + (r() - 0.5) * 0.22, py = cy + gy + (r() - 0.5) * 0.22, q = Math.hypot(gx, gy);
         if (q > ir || py < top(px) + 0.55 || py > bot(px) - 0.55 || r() > (q < 1.3 * s ? 0.95 : 0.68)) continue;
-        var z = q < 1.3 * s ? 0.7 + r() * 0.15 : 0.5 + r() * 0.15; cells += 'M' + (px + dx - z / 2).toFixed(2) + ' ' + (py - z / 2).toFixed(2) + 'h' + z.toFixed(2) + 'v' + z.toFixed(2) + 'h' + (-z).toFixed(2) + 'z';
+        var z = q < 1.3 * s ? 0.7 + r() * 0.15 : 0.5 + r() * 0.15; cells += 'M' + (px - z / 2).toFixed(2) + ' ' + (py - z / 2).toFixed(2) + 'h' + z.toFixed(2) + 'v' + z.toFixed(2) + 'h' + (-z).toFixed(2) + 'z';
       }
       return { strokes: d, dots: cells };
     }
-    /* six drawings per eye, drawn once: strip[e] holds them side by side, still[k] gathers one drawing of all three */
-    var films = EYES.map(function (e, i) { var f = []; for (var k = 0; k < 6; k++) f.push(drawing(e, i, k, k * W)); return f; });
-    var still = [0, 5].map(function (k) { var e3 = EYES.map(function (e, i) { return drawing(e, i, k, 0); }); return { strokes: e3.map(function (g) { return g.strokes; }).join(''), dots: e3.map(function (g) { return g.dots; }).join(''), gather: C }; });
-    var ids = 0;
-    ICONS.forum = function (st) {
-      var g = still[st ? 1 : 0];
-      if (st) return g;
-      return { strokes: g.strokes, dots: g.dots, gather: C, film: function () {
-        var id = 'aph-eyes-' + (++ids);
-        return EYES.map(function (e, i) {
-          var x0 = e[0] - 9 * e[2] - 1.2, y0 = e[1] - 6 * e[2] - 1.2;
-          return '<clipPath id="' + id + '-' + i + '"><rect x="' + x0.toFixed(2) + '" y="' + y0.toFixed(2) + '" width="' + (18 * e[2] + 2.4).toFixed(2) + '" height="' + (12 * e[2] + 2.4).toFixed(2) + '"/></clipPath>' +
-            '<g clip-path="url(#' + id + '-' + i + ')"><g class="aph-film aph-film-' + 'abc'[i] + '"><path d="' + films[i].map(function (f) { return f.strokes; }).join('') + '" fill="currentColor"/><path d="' + films[i].map(function (f) { return f.dots; }).join('') + '" fill="currentColor" opacity=".85"/></g></g>';
-        }).join('');
-      } };
-    };
+    ICONS.forum = filmIcon('forum', function () {
+      return EYES.map(function (e, i) {
+        var f = []; for (var k = 0; k < 6; k++) f.push(drawing(e, i, k));
+        return { frames: f, loop: LOOPS[i], gather: [[4, 2], [5, 1]], w: 24,
+          clip: [+(e[0] - 9 * e[2] - 1.2).toFixed(2), +(e[1] - 6 * e[2] - 1.2).toFixed(2), +(18 * e[2] + 2.4).toFixed(2), +(12 * e[2] + 2.4).toFixed(2)] };
+      });
+    }, C);
   })();
 
   /* music (phonotheca): Apollo's lyre: the sounding bowl, two arms rising from it and curling out at the tips, the yoke
-     across them, and the strings in stipple, so a hover sets them trembling */
+     across them, and the strings in stipple. Its film: a hand strums the three strings, one after another, each
+     bowing out and back as it dies away; a rest; then the middle one alone. Chosen, all three sound, each a blur
+     widest at its middle. */
   (function () {
     var bowl = chain(arc(12, 18.2, 3.8, 0, 180, 24, 3), line(8.2, 18.2, 15.8, 18.2, 14));
-    var strokes = brush(bowl, 1.5, 291, 0.06) +
-      brush(chain(bez([8.6, 17.8], [6, 15.6], [4.6, 11.8], [6, 8.4], 22), bez([6, 8.4], [7.4, 6], [6.8, 3.4], [4.4, 2.6], 14)), 1.6, 293, 0.24) +
-      brush(chain(bez([15.4, 17.8], [18, 15.6], [19.4, 11.8], [18, 8.4], 22), bez([18, 8.4], [16.6, 6], [17.2, 3.4], [19.6, 2.6], 14)), 1.6, 294, 0.24) +
-      brush(line(3.6, 7.3, 20.4, 7.1, 26), 1.25, 295, 0.2, 0.05);
-    function strings(x, y) { return y > 7.9 && y < 17.6 && (Math.abs(x - 9.7) < 0.34 || Math.abs(x - 12) < 0.34 || Math.abs(x - 14.3) < 0.34); }
-    ICONS.music = sectionIcon(strokes, [[strings, 297, 3600, 0.44]], [12, 12.6], 0.9);
+    function lyre(sd) {
+      return brush(bowl, 1.5, 291 + sd, 0.06) +
+        brush(chain(bez([8.6, 17.8], [6, 15.6], [4.6, 11.8], [6, 8.4], 22), bez([6, 8.4], [7.4, 6], [6.8, 3.4], [4.4, 2.6], 14)), 1.6, 293 + sd, 0.24) +
+        brush(chain(bez([15.4, 17.8], [18, 15.6], [19.4, 11.8], [18, 8.4], 22), bez([18, 8.4], [16.6, 6], [17.2, 3.4], [19.6, 2.6], 14)), 1.6, 294 + sd, 0.24) +
+        brush(line(3.6, 7.3, 20.4, 7.1, 26), 1.25, 295 + sd, 0.2, 0.05);
+    }
+    /* each string bowed by its amplitude (units at its middle), or sounding: a blur as wide as its swing */
+    var X = [9.7, 12, 14.3];
+    function strings(amp, blur) {
+      return function (x, y) {
+        if (y <= 7.9 || y >= 17.6) return false;
+        var sw = Math.sin(Math.PI * (y - 7.9) / 9.7);
+        for (var j = 0; j < 3; j++) {
+          if (blur) { var half = 0.34 + 0.6 * sw; if (Math.abs(x - X[j]) < half) return speck(x, y) < 0.3 + 0.7 * 0.34 / half; }
+          else if (Math.abs(x - X[j] - amp[j] * sw) < 0.34) return true;
+        }
+        return false;
+      };
+    }
+    var AMPS = [[0, 0, 0], [1.05, 0, 0], [-0.7, 1.05, 0], [0.45, -0.7, 1.05], [-0.25, 0.45, -0.7], [0, -0.25, 0.45], [0, 0, -0.25], [0, 1, 0], [0, -0.65, 0], [0, 0.3, 0]];
+    ICONS.music = filmIcon('music', function () {
+      var frames = AMPS.map(function (a, k) { return { strokes: lyre(k * 1000), dots: squares(cells(strings(a), 297 + k * 1000, 3600, 0.44)) }; });
+      frames.push({ strokes: lyre(10000), dots: squares(cells(strings(null, true), 10297, 4200, 0.44)) });
+      return [{ frames: frames, loop: [[0, 5], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [0, 4], [7, 1], [8, 1], [9, 1]], gather: [[1, 1], [2, 1], [3, 1], [10, 1]] }];
+    }, [12, 12.6]);
   })();
 
   /* me (cogito): the seed of me.aphes.ist's own tab icon, the garden's dandelion seed, drawn again with the brush at the
      sections' weight: leaning as it is carried, its seed and its beak, seven hairs fanning open from the beak's tip and
-     bowing a little as they go, and at each tip a tuft of fluff in stipple, which trembles on hover as in a breath of
-     wind. Chosen, the tufts draw in toward the hairs' root, as the seed folds. It is not a section of the site but a
-     door out of it, standing among the sections in the inscription */
+     bowing a little as they go, and at each tip a tuft of fluff in stipple. It is not a section of the site but a door
+     out of it, standing among the sections in the inscription. Its film: a breath of wind takes it; it leans further and
+     rises a little, its hairs spread, a few specks of fluff blow off the far tufts, and it settles, swaying back past
+     where it stood. Chosen, it is lifted on the wind. */
   (function () {
     /* the tab icon's points (a 32-unit grid), brought to the 24-unit grid and set in its middle */
     function at(x, y) { return [12 + (x - 17.65) * 0.72, 12.5 + (y - 16) * 0.72]; }
     var R = at(16.82, 13.1), A0 = at(12.71, 29.6), A1 = at(14.07, 24.17);
     var TIPS = [[8.41, 7.01], [11.285, 3.81], [15.235, 2.115], [19.53, 2.235], [23.38, 4.15], [26.075, 7.5], [27.11, 11.67]].map(function (p) { return at(p[0], p[1]); });
     var B = [A1[0] + (A0[0] - A1[0]) * 0.25, A1[1] + (A0[1] - A1[1]) * 0.25];
-    var strokes = brush(line(A0[0], A0[1], A1[0], A1[1], 16), 2.7, 271, 0.36, 0.03) + brush(line(B[0], B[1], R[0], R[1], 20), 1.3, 272, 0.1, 0.04);
-    var tufts = TIPS.map(function (t, i) {
-      var dx = t[0] - R[0], dy = t[1] - R[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, s = i < 3 ? -1 : 1;
-      /* each hair bows outward a little toward its tip, as the hairs of a parachute open */
-      var hair = bez(R, [R[0] + dx * 0.35, R[1] + dy * 0.35], [R[0] + dx * 0.72 - uy * 0.28 * s, R[1] + dy * 0.72 + ux * 0.28 * s], t, 16);
-      strokes += brush(hair, 1.1, 273 + i, 0.42, 0.04);
-      return [t[0] + ux * 0.75, t[1] + uy * 0.75];
-    });
-    function fluff(x, y) {
-      for (var i = 0; i < tufts.length; i++) { var d = Math.hypot(x - tufts[i][0], y - tufts[i][1]); if (d < 1.25) return speck(x, y) < 0.86 - d * 0.3; }
-      return false;
+    var M = [(B[0] + R[0]) / 2, (B[1] + R[1]) / 2], AXIS = Math.atan2(R[1] - B[1], R[0] - B[0]);
+    /* turned by deg about the beak's middle, lifted, the hairs spread about the beak by spread, fluff blown drift away */
+    function frame(k, deg, lift, spread, drift) {
+      var sd = k * 1000, T = k ? turn(M, deg, 0, -lift) : null, P = function (p) { return T ? T(p[0], p[1]) : p; };
+      var a0 = P(A0), a1 = P(A1), b = P(B), r = P(R);
+      var d = brush(line(a0[0], a0[1], a1[0], a1[1], 16), 2.7, 271 + sd, 0.36, 0.03) + brush(line(b[0], b[1], r[0], r[1], 20), 1.3, 272 + sd, 0.1, 0.04);
+      var tufts = TIPS.map(function (t0, i) {
+        var t = t0;
+        if (spread !== 1) { var l0 = Math.hypot(t0[0] - R[0], t0[1] - R[1]), an = AXIS + (Math.atan2(t0[1] - R[1], t0[0] - R[0]) - AXIS) * spread; t = [R[0] + Math.cos(an) * l0, R[1] + Math.sin(an) * l0]; }
+        var dx = t[0] - R[0], dy = t[1] - R[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, s = i < 3 ? -1 : 1;
+        /* each hair bows outward a little toward its tip, as the hairs of a parachute open */
+        var hair = bez(R, [R[0] + dx * 0.35, R[1] + dy * 0.35], [R[0] + dx * 0.72 - uy * 0.28 * s, R[1] + dy * 0.72 + ux * 0.28 * s], t, 16);
+        d += brush(mapPts(hair, T), 1.1, 273 + i + sd, 0.42, 0.04);
+        return [t[0] + ux * 0.75, t[1] + uy * 0.75];
+      });
+      function fluff(x, y) {
+        for (var i = 0; i < tufts.length; i++) { var q = Math.hypot(x - tufts[i][0], y - tufts[i][1]); if (q < 1.25) return speck(x, y) < 0.86 - q * 0.3; }
+        return false;
+      }
+      var dots = squares(cells(fluff, 283 + sd, 4200, 0.5), T);
+      if (drift) {
+        var far = [P(tufts[6]), P(tufts[6]), P(tufts[5]), P(tufts[6])], off = [[0.3, -0.5], [0.9, 0.4], [-0.2, 0.2], [1.4, -0.1]];
+        dots += squares(far.map(function (p, j) { var go = drift * 1.2 + j * 0.25; return [p[0] + off[j][0] + go * 0.94, p[1] + off[j][1] - go * 0.34, 0.5 - drift * 0.05]; }));
+      }
+      return { strokes: d, dots: dots };
     }
-    ICONS.me = sectionIcon(strokes, [[fluff, 283, 4200, 0.5]], R, 0.74);
+    ICONS.me = filmIcon('me', function () {
+      return [{ frames: [frame(0, 0, 0, 1), frame(1, 5, 0.3, 1.06), frame(2, 10, 0.7, 1.14, 1), frame(3, 7, 0.6, 1.1, 2), frame(4, 1.5, 0.2, 1.03, 3), frame(5, -3, 0, 0.97), frame(6, 13, 1.5, 1.18, 1)],
+        loop: [[0, 7], [1, 1], [2, 2], [3, 1], [4, 1], [5, 2]], gather: [[1, 1], [2, 1], [6, 1]] }];
+    }, R);
   })();
 
   /* ================= PROJECT ICONS ================= */

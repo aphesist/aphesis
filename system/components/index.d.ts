@@ -76,8 +76,9 @@ interface Aphesis {
   arc(cx: number, cy: number, r: number, a0: number, a1: number, n?: number, ry?: number): Pt[];
   line(x0: number, y0: number, x1: number, y1: number, n?: number): Pt[];
   stipple(test: (x: number, y: number) => boolean, seed: number, count: number, size?: number, box?: number): string;
-  icon(name: IconsProps['name'], state?: 0 | 1): string;
-  /** the eight sections in the home's order, each also an icon name */
+  /** state 0 at rest, 1 chosen; a section icon at rest comes as its film (hover runs it inside .aph-icon), unless still */
+  icon(name: IconsProps['name'], state?: 0 | 1, still?: boolean): string;
+  /** the sections in the home's order, and me (the door out to the garden), each also an icon name */
   SECTIONS: SectionIcon[];
   /** the owner's projects (each a repository), drawn as the sections are; not sections of the site */
   PROJECTS: ProjectIcon[];

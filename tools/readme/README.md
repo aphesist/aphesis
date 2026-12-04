@@ -77,7 +77,7 @@ readme.py card   OUT --title contraprova --gloss "probatio contraria" --icon con
                      --line "on 88 fresh swe-bench pro tasks, on par with a single opus" \
                      --line2 "at ~61% less cost per solved task." --number 61% --number-meta "less cost per solved task" \
                      --href https://contraprova.aphes.ist/
-readme.py icons  OUT [name ...]      # each icon alone, 64px, stirring: OUT/<name>-{dark,light}.svg
+readme.py icons  OUT [name ...]      # each icon alone, 64px, moving: OUT/<name>-{dark,light}.svg
 readme.py phi    OUT [--height 160]  # the φ, boiling
 readme.py ring   OUT --item book=https://aphes.ist/#book ... [--names]
 readme.py static OUT [name ...]      # the still icon files of system/assets/Icons
@@ -99,7 +99,7 @@ clockwise from the top.
 
 These need no build; link them, or copy them into the repository:
 
-- `system/assets/Icons/animated/<name>-{dark,light}.svg`: every section and project icon (64px, stirring).
+- `system/assets/Icons/animated/<name>-{dark,light}.svg`: every section and project icon (64px; a section icon runs its film's loop, a project icon stirs).
 - `system/assets/Logos/phi-boil-{dark,light}.svg`: the φ, boiling.
 
 ```html

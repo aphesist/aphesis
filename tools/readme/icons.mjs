@@ -1,7 +1,8 @@
 // icons.mjs: the icon set as the runtime draws it, without a browser.
 // Loads system/components/bundle.js in a bare VM (a stand-in for the few DOM objects it touches while it loads) and
-// prints JSON: { sections, projects, icons: { name: { "0": svg, "1": svg } } } for the names given (default: every
-// section and project icon). readme.py calls it; nothing else needs it.
+// prints JSON: { sections, projects, icons: { name: { "0": svg, "1": svg, "s": svg } } } for the names given (default:
+// every section and project icon): at rest (a section icon's film), chosen, and at rest still. readme.py calls it;
+// nothing else needs it.
 //   node tools/readme/icons.mjs [name ...]
 import vm from 'node:vm';
 import fs from 'node:fs';
@@ -39,6 +40,6 @@ const names = process.argv.slice(2).length ? process.argv.slice(2) : [...A.SECTI
 const icons = {};
 for (const n of names) {
   if (!A.ICONS[n]) { console.error('no icon named ' + n); process.exit(1); }
-  icons[n] = { 0: A.icon(n, 0), 1: A.icon(n, 1) };
+  icons[n] = { 0: A.icon(n, 0), 1: A.icon(n, 1), s: A.icon(n, 0, true) };
 }
 process.stdout.write(JSON.stringify({ sections: [...A.SECTIONS], projects: [...A.PROJECTS], icons }));

@@ -11,7 +11,7 @@ Needs Python 3.9+, fonttools and brotli (`pip install fonttools brotli`), and No
 the design system's own runtime, so an icon here is exactly Aphesis.icon(name, state)). Colours come from
 system/tokens.json, the fonts from system/fonts and system/lab-kit; nothing is downloaded.
 
-    python3 tools/readme/readme.py icons  OUT [name ...]       one animated SVG per icon (64px, stirring)
+    python3 tools/readme/readme.py icons  OUT [name ...]       one animated SVG per icon (64px, moving)
     python3 tools/readme/readme.py static OUT [name ...]       the still icon files (system/assets/Icons)
     python3 tools/readme/readme.py phi    OUT [--height 160]   the φ, boiling
     python3 tools/readme/readme.py header OUT --title anamnesis --gloss ἀνάμνησις --icon anamnesis \\
@@ -228,21 +228,18 @@ def icons():
         _ICONS = json.loads(subprocess.run(['node', os.path.join(HERE, 'icons.mjs')], check=True, capture_output=True, text=True).stdout)
     return _ICONS
 
-# the runtime's hover motion (bundle.css: .aph-icon), here always on: the stipple's two halves stir against each other;
-# the forum's eyes run their films at 8 fps in hard cuts
+# the runtime's hover motion (bundle.css: .aph-icon), here always on: a section icon runs its film's loop (the
+# keyframes come inside the icon), a project icon's stipple stirs, its two halves against each other
 STIR = ('@keyframes aph-stir{0%{transform:translate(0,0)}30%{transform:translate(.45px,-.3px)}65%{transform:translate(-.3px,.35px)}100%{transform:translate(.25px,.15px)}}'
         '.aph-st path{transform-box:fill-box;animation:aph-stir 1.7s ease-in-out infinite alternate}'
         '.aph-st path+path{animation-direction:alternate-reverse;animation-duration:1.45s}')
-EYES = ('.aph-film-a{animation:aph-eyes-a 2s step-end infinite}.aph-film-b{animation:aph-eyes-b 1.625s step-end infinite}.aph-film-c{animation:aph-eyes-c 1.375s step-end infinite}'
-        '@keyframes aph-eyes-a{0%{transform:translateX(0)}31.25%{transform:translateX(-24px)}50%{transform:translateX(-72px)}56.25%{transform:translateX(-96px)}62.5%{transform:translateX(-72px)}68.75%{transform:translateX(-24px)}87.5%{transform:translateX(-48px)}100%{transform:translateX(-48px)}}'
-        '@keyframes aph-eyes-b{0%{transform:translateX(0)}23.08%{transform:translateX(-48px)}46.15%{transform:translateX(-24px)}69.23%{transform:translateX(-72px)}76.92%{transform:translateX(-96px)}84.62%{transform:translateX(-72px)}92.31%{transform:translateX(0)}100%{transform:translateX(0)}}'
-        '@keyframes aph-eyes-c{0%{transform:translateX(0)}18.18%{transform:translateX(-72px)}27.27%{transform:translateX(-96px)}36.36%{transform:translateX(-72px)}45.45%{transform:translateX(-24px)}72.73%{transform:translateX(-48px)}100%{transform:translateX(-48px)}}')
+FILM = '.aph-film{animation:var(--aph-loop) var(--aph-loop-t) step-end infinite}'
 
 def icon_group(name, x, y, size, color, state=0):
     """the icon as the runtime draws it, placed at (x, y), size px square, in color; returns css, body"""
     svg = icons()['icons'][name][str(state)]
     inner = svg[svg.index('>') + 1: svg.rindex('</svg>')]
-    return (EYES if 'aph-film' in inner else STIR), '<g transform="translate(%s %s) scale(%s)" color="%s">%s</g>' % (num(x), num(y), '%.4f' % (size / 24), color, inner)
+    return (FILM if 'aph-film' in inner else STIR), '<g transform="translate(%s %s) scale(%s)" color="%s">%s</g>' % (num(x), num(y), '%.4f' % (size / 24), color, inner)
 
 # ------------------------------------------------------------------ the typist (the site's Typist.plan, made deterministic)
 def typist(text, seed=7, typo=None, start=1.2, hold=7.2, rest=1.3, pace=58):
@@ -346,10 +343,9 @@ def cmd_static(a):
     light-theme rubedo, for places that cannot run the script"""
     import itertools
     color = THEMES['light']['accent']
-    # default: the project icons. The section files were made earlier and stay as they are: forum.svg holds the eyes'
-    # still drawing where icon('forum', 0) brings its film, and descent's night is missing from the runtime today
-    for n in a.names or icons()['projects']:
-        for st, suf in (('0', ''), ('1', '-chosen')):
+    # default: every section and project icon; a section icon at rest is its film's first drawing, still (icons.mjs: 's')
+    for n in a.names or icons()['sections'] + icons()['projects']:
+        for st, suf in (('s', ''), ('1', '-chosen')):
             paths = re.findall(r'<path d="([^"]*)"', icons()['icons'][n][st])
             half = [re.findall(r'M[^M]+', p) for p in paths[1:3]] + [[], []]
             dots = ''.join(x for pair in itertools.zip_longest(half[0], half[1]) for x in pair if x)   # undo icon()'s two halves

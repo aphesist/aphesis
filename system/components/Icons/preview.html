@@ -1,4 +1,4 @@
-<!-- @dsCard group="Marks" height=640 subtitle="brush strokes and stipple, two states each; click one to switch. The eight sections and the four projects at 24, 32 and 48px: hover stirs (the forum's eyes blink and glance), a tap gathers" -->
+<!-- @dsCard group="Marks" height=640 subtitle="brush strokes and stipple, two states each; click one to switch. The sections, me and the projects at 24, 32 and 48px: hover runs a section's film (a project stirs), a tap plays it to its chosen drawing" -->
 <div class="g" id="g"></div>
 <div class="s">
   <p class="aph-meta head">sections, then projects · at rest 24 · 32 · 48, then chosen at 32</p>
@@ -26,8 +26,9 @@ var g=document.getElementById('g');
 I.forEach(function(it){var b=document.createElement('button');b.type='button';var st=0;
   function r(){b.innerHTML=Aphesis.icon(it[0],st)+'<span class="aph-meta">'+it[1]+(it[2]?' · '+(st?it[3]:it[2]):'')+'</span>';b.setAttribute('aria-label',it[0]+(it[2]?', '+(st?it[3]:it[2]):''));}
   r();if(it[2])b.onclick=function(){st=1-st;r();};g.appendChild(b);});
-/* the eight sections: three sizes at rest (hover or focus stirs them; a click gathers and lets go), and the still chosen state */
-var GL={book:'liber',descent:'κατάβασις',archive:'codex',laboratory:'officina',works:'opera',wall:'paries',forum:'ἀγορά',music:'phonotheca',contraprova:'probatio contraria',heuresis:'εὕρεσις',anamnesis:'ἀνάμνησις',autopoiesis:'αὐτοποίησις'};
+/* the sections, me and the projects: three sizes at rest (hover or focus runs a section's film or stirs a project; a click
+   gathers and lets go), and the still chosen state */
+var GL={book:'liber',descent:'κατάβασις',archive:'codex',laboratory:'officina',works:'opera',wall:'paries',forum:'ἀγορά',music:'phonotheca',me:'cogito',contraprova:'probatio contraria',heuresis:'εὕρεσις',anamnesis:'ἀνάμνησις',autopoiesis:'αὐτοποίησις',parataxis:'παράταξις'};
 var t=document.getElementById('t');
 Aphesis.SECTIONS.concat(Aphesis.PROJECTS).forEach(function(n){var d=document.createElement('div');d.className='sec';var row='<div class="row">';
   [24,32,48].forEach(function(px){row+='<button type="button" class="aph-icon s'+px+'" aria-label="'+n+'" data-tip="'+n+' · '+GL[n]+'">'+Aphesis.icon(n,0)+'</button>';});
