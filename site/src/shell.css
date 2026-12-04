@@ -27,7 +27,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font-tex
   html:root::-webkit-scrollbar{display:none}
   html:root body{height:calc(100% + var(--run) + var(--runb))!important;overflow:visible!important}
   #aph-fog{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
-  #aph-ring,#aph-ray{position:absolute;inset:var(--run) auto auto 0;width:100%;height:100%}
+  /* weighted to outlast the ring's and the ray's own rules further down, and the ring's place during the eye's wave
+     (.aph-blend), when it gives up its z-index */
+  html:root #aph-ring,html:root #aph-ray{position:absolute;inset:var(--run) auto auto 0;width:100%;height:100%}
   /* the section's host stands where the screen does, down by the run and one screen tall, so every layer a section
      places against the page (absolute: the music's and the wall's columns, the archive's) lands where it would on any
      other screen; its fixed layers stay fixed. A position without a z-index makes no stacking context, so the eye's
