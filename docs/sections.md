@@ -32,12 +32,16 @@ albedo, citrinitas, rubedo: four stages of the stipple filling a ring). A post i
 **Data:** markdown/MDX in a content collection; stage in front matter. RSS feed.
 
 ## laboratory · *officina*
+(Left the site: the experiments now live among the works in the garden, me.aphes.ist, the owner's own site, so
+aphes.ist keeps its artistic sections. The old addresses lead there. Kept below as it was scoped.)
 **What:** measured experiments: machines that rewrite themselves, the DGM work, generative studies.
 **Screen:** each experiment has a hypothesis, a method, a result and a live piece (canvas or embedded run). Numbers are
 set in the text face with tabular figures; charts are drawn with the brush and stipple, never with library defaults.
 **Data:** content collection plus per-experiment components.
 
 ## works · *opera*
+(Left the site for the garden, me.aphes.ist, where the works are a room, *opera*. The old addresses lead there. Kept
+below as it was scoped.)
 **What:** finished projects.
 **Screen:** one work at a time, its name in the display face, a simulacrum of it (screens and photos become density
 maps), a short description, links out. The list is an inscription like the home's, not a grid of cards.
@@ -57,6 +61,10 @@ density maps server-side or in the browser before upload), with the original a c
 sigil drawn with the brush from a hash, instead of a name.
 **Data:** Worker + Durable Objects (one per thread), R2 for images, Turnstile, rate limits, report and removal.
 Text-only fallback when images are off.
+
+## me · *ergo*
+Not a section: the last name in the inscription is a door out to the garden, https://me.aphes.ist/, a site of its
+own (the owner, the notes, the works). It carries a dandelion's seed for its icon and is followed as a plain link.
 
 ## Later
 Further sections from the research survey, scoped once these exist.

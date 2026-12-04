@@ -15,3 +15,4 @@ which stays a hub.
 Sections get their own branches when work on them starts, cut from `site`:
 `section/book`, `section/experimental` (the descent section; the branch keeps its first name), `section/archive`, `section/laboratory`, `section/works`, `section/wall`, `section/forum`.
 They merge back into `site` when finished.
+`section/laboratory` and `section/works` are no longer built into the site: both moved to the garden, me.aphes.ist (the `me` branch).
