@@ -1680,7 +1680,7 @@
     ICONS.music = sectionIcon(strokes, [[strings, 297, 3600, 0.44]], [12, 12.6], 0.9);
   })();
 
-  /* me (ergo): a dandelion's seed, the way out to me.aphes.ist, the garden, where they drift: the seed and its beak, the
+  /* me (cogito): a dandelion's seed, the way out to me.aphes.ist, the garden, where they drift: the seed and its beak, the
      hairs of its parachute fanning out from the top and curving open as they go, and their tips in stipple, the crown
      of fluff that catches the wind. Chosen, the crown draws in toward the hairs' root, as a parachute folds. It is not
      a section of the site but a door out of it, standing among the sections in the inscription */
