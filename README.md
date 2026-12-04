@@ -103,9 +103,11 @@ An iPhone (all its browsers are Safari underneath) lets no page have the whole s
 under its bars, fills them with the colour of a fixed layer that touches the edge (black, for the fog's canvas), and
 draws the page itself behind the status bar only once the page is scrolled away from its top. So there the page runs
 on 62 px past the top of the screen and 140 px past its foot (`--run`, `--runb` in `site/src/shell.css`) and stands
-scrolled down by those 62 px: the fog stands in the page, not fixed over it, and goes on under the glass of both bars;
-the ring and a section's own layers (the descent's doorway, the archive's and the forum's columns, the forum's viewer)
-move down by the run and keep their places and heights. A finger never moves the page: a swipe goes only to something
+scrolled down by those 62 px: the fog stands in the page, not fixed over it, and goes on under the glass of both bars.
+The ring and the section's host move down by the run; the host is one screen tall, so every layer a section places
+against the page (the music's and the wall's columns, the archive's) lands where it would on any other screen, and
+the layers that would touch the screen's edges fixed (the descent's doorway, the forum's columns and viewer) stand in
+it too. A finger never moves the page: a swipe goes only to something
 under it that can still move that way (a list with more to show), and a list at its end keeps the rest of the swipe
 rather than handing it to the page, which would fold Safari's bar and shift the fog. Whatever else moves the page (a
 focus, a turn of the phone, the first layout) is undone, except while something is being typed, when Safari moves it
