@@ -139,8 +139,13 @@ the music player resumes a track the system paused the same way. `?sounddebug` i
 ## The inscription and its icons
 
 Each name carries its section's icon (`Aphesis.icon`, drawn with the brush). On a wide screen the icon stands to the
-left of the name, about twice its cap height, and moves with it as one unit; it stirs with the letter wave on hover
-and focus (`.aph-icon`) and gathers (`.aph-gather`) as the press begins, before the section comes in. On a phone
+left of the name, about twice its cap height, and moves with it as one unit; it moves with the letter wave on hover
+and focus (`.aph-icon`): each icon is a film, drawings cut at 8 frames a second as the forum's eyes are, and runs
+its loop (the book opens and shuts, a door swings shut in the descent's arch and open again, the archive's top leaf is
+lifted and laid back, a hand writes on the wall and the words weather, the eyes blink and glance, the lyre is
+strummed, the wind leans the seed and it settles). As the press begins (`.aph-gather`) it plays to its chosen drawing
+and holds it, before the section comes in; on a phone the named icon keeps running its loop until it is entered or
+dismissed. On a phone
 (600 px wide or less, or a small touch screen on its side) the icons alone stand around the φ, 40 px with 44 px
 targets: the first tap gathers an icon and condenses its name and gloss beside it, the second enters, a tap elsewhere
 dismisses the name. A key enters at once, and keyboard focus shows the name. Back at the home, by any way (the seal,

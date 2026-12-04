@@ -216,8 +216,9 @@ function placeInscription() {
   });
 }
 /* each name carries its section's icon (the design system's, drawn with the brush; data-icon names it, so the door
-   out carries the garden's seed): beside the name on a wide screen, in place of it on a phone. The icon is decorative (the link is named by its words); it stirs with the
-   letter wave on hover and focus (.aph-icon) and gathers (.aph-gather) as the section is chosen. */
+   out carries the garden's seed): beside the name on a wide screen, in place of it on a phone. The icon is decorative
+   (the link is named by its words); it runs its film's loop with the letter wave on hover and focus (.aph-icon) and
+   plays to its chosen drawing (.aph-gather) as the section is chosen. */
 links.forEach((a) => {
   const name = a.firstChild, w = document.createElement('span'); w.className = 'nm'; w.textContent = name.textContent;
   const tx = document.createElement('span'); tx.className = 'tx aph-ink'; a.replaceChild(tx, name); tx.appendChild(w); tx.appendChild(a.querySelector('.gl')); A.letters(w);
