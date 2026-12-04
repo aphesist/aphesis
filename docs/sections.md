@@ -62,7 +62,7 @@ sigil drawn with the brush from a hash, instead of a name.
 **Data:** Worker + Durable Objects (one per thread), R2 for images, Turnstile, rate limits, report and removal.
 Text-only fallback when images are off.
 
-## me · *ergo*
+## me · *cogito*
 Not a section: the last name in the inscription is a door out to the garden, https://me.aphes.ist/, a site of its
 own (the owner, the notes, the works). It carries a dandelion's seed for its icon and is followed as a plain link.
 
