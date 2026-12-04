@@ -134,7 +134,7 @@ Back, the address, Escape), the ring is as it was before it was touched: no name
 dimmed, and it turns again; only a visitor who entered by keyboard finds the focus (and so the name) on the section
 they left. The icons are decorative: each link is named by its words.
 
-The last name is not a section: **me** (*ergo*), a door out to the garden, https://me.aphes.ist/, a site of its own
+The last name is not a section: **me** (*cogito*), a door out to the garden, https://me.aphes.ist/, a site of its own
 where the owner, the notes and the works are. It stands in the ring with its icon (a dandelion's seed, the design
 system's `me`) and is chosen as the names are, the phone's first tap included, and then followed as any link is. In
 `SECTIONS` it is the entry with an `href`: the build writes that address in the inscription, builds nothing for it

@@ -98,7 +98,7 @@ SECTIONS = [
     dict(id='music', name='music', gl='phonotheca', desc='my music folder. mostly lossless.'),
     # not a section: a door out to the garden, me.aphes.ist, a site of its own (the owner, the notes, the works). It
     # stands in the inscription with its icon as the sections do, and the shell neither builds nor routes it
-    dict(id='me', name='me', gl='ergo', desc='the garden, where I am: my name, my notes, my works.', href='https://me.aphes.ist/'),
+    dict(id='me', name='me', gl='cogito', desc='the garden, where I am: my name, my notes, my works.', href='https://me.aphes.ist/'),
     # the owner's gate and desk: no name in the inscription, no route; the shell opens it on an `aph:entrance` event
     dict(id='gate', name='', gl='', desc='', hidden=True),
 ]

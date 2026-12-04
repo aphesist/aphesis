@@ -11,7 +11,7 @@
    #archive/<slug>. The laboratory and the works left for the garden (me.aphes.ist): their old addresses
    (#works, #works-<id>, #laboratory, #laboratory/<slug>) lead there. Any other hash is the home.
 
-   The inscription also holds a door out: me (ergo), a link to me.aphes.ist with its own icon, which is no section
+   The inscription also holds a door out: me (cogito), a link to me.aphes.ist with its own icon, which is no section
    (the build leaves it out of SECTIONS) and is followed as any link is, after the phone's first tap names it.
 
    Mount, rest and wake. A section's script runs once, inside a sandbox: its window, document, location, history,
