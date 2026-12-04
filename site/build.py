@@ -93,11 +93,12 @@ SECTIONS = [
     # the section lives on section/experimental; on the site it is the descent, at #descent (#experimental redirects)
     dict(id='experimental', route='descent', name='descent', gl='κατάβασις', desc='chambers discovered through gestures. symbols, motion, no explanation.'),
     dict(id='archive', name='archive', gl='codex', desc='writing about anything, from draft (nigredo) to finished (rubedo).'),
-    dict(id='laboratory', name='laboratory', gl='officina', desc='measured experiments: machines that rewrite themselves, metrics that lie, the cost of a truth.'),
-    dict(id='works', name='works', gl='opera', desc='things I have built.'),
     dict(id='wall', name='wall', gl='paries', desc='anonymous messages that drift in the fog and fade with time.'),
     dict(id='forum', name='forum', gl='ἀγορά', desc='a plain anonymous forum, in threads.'),
     dict(id='music', name='music', gl='phonotheca', desc='my music folder. mostly lossless.'),
+    # not a section: a door out to the garden, me.aphes.ist, a site of its own (the owner, the notes, the works). It
+    # stands in the inscription with its icon as the sections do, and the shell neither builds nor routes it
+    dict(id='me', name='me', gl='ergo', desc='the garden, where I am: my name, my notes, my works.', href='https://me.aphes.ist/'),
     # the owner's gate and desk: no name in the inscription, no route; the shell opens it on an `aph:entrance` event
     dict(id='gate', name='', gl='', desc='', hidden=True),
 ]
@@ -254,6 +255,8 @@ def section_modules(refs):
     tpl, styles, js, info = [], [], [], {}
 
     for s in SECTIONS:
+        if s.get('href'):
+            continue   # a door out (me): nothing to build
         n = s['id']
         markup, css, script, commit = build_section(n, refs.get(n) or f'section/{n}')
         check(n, script)
@@ -296,14 +299,16 @@ def build(fragment, refs):
     tok = json.loads(show('design-system', 'system/tokens.json'))
     bcss = re.sub(r'@import url\([^)]*\);\s*', '', show('design-system', 'system/components/bundle.css'))
     css = faces() + tokens_css(tok) + bcss + open(os.path.join(D, 'src', 'shell.css'), encoding='utf-8').read()
-    nav = ''.join(f'<a href="#{s.get("route", s["id"])}">{html.escape(s["name"])}<span class="gl" lang="{lang(s["gl"])}">{html.escape(s["gl"])}</span></a>'
+    # each name with its icon's name (a section's route; the door's own); a door leads out, so its href is the address
+    nav = ''.join(f'<a href="{html.escape(s.get("href") or "#" + s.get("route", s["id"]), quote=True)}" data-icon="{s.get("route", s["id"])}"'
+                  f'{" data-out" if s.get("href") else ""}>{html.escape(s["name"])}<span class="gl" lang="{lang(s["gl"])}">{html.escape(s["gl"])}</span></a>'
                   for s in SECTIONS if not s.get('hidden'))
     tpl, styles, secjs, info = section_modules(refs)
     red = {'light': T.color('rubedo', 'light', tok), 'dark': T.color('rubedo', 'dark', tok)}
     fav_open = favicon_open(red)
     shell = open(os.path.join(D, 'src', 'shell.js'), encoding='utf-8').read()
     shell = (shell.replace('/*__ENGINE__*/', show('mark', 'engine/model.js') + '\n' + show('mark', 'engine/core.js'))
-             .replace('/*__SECTIONSJS__*/', json.dumps([dict(id=s['id'], route=s.get('route', s['id']), name=s['name'], hidden=bool(s.get('hidden'))) for s in SECTIONS], ensure_ascii=False))
+             .replace('/*__SECTIONSJS__*/', json.dumps([dict(id=s['id'], route=s.get('route', s['id']), name=s['name'], hidden=bool(s.get('hidden'))) for s in SECTIONS if not s.get('href')], ensure_ascii=False))
              .replace('/*__PASSAGES__*/', json.dumps(PASSAGES, ensure_ascii=False))
              .replace('/*__FAVICON__*/', open(os.path.join(D, 'src', 'favicon.js'), encoding='utf-8').read())
              .replace('/*__ICONRED__*/', json.dumps(red))
@@ -377,7 +382,7 @@ if __name__ == '__main__':
     api = os.environ.get('APHESIS_CONTENT_API', '')
     if api and not re.match(r'^https?://[^\s"\'<>]+$', api):
         sys.exit('--content-api is an http(s) URL')
-    print('  content api: ' + (api or 'none: archive, book and works use what they carry, and the gate cannot sign in'), file=sys.stderr)
+    print('  content api: ' + (api or 'none: archive and book use what they carry, and the gate cannot sign in'), file=sys.stderr)
     print('  wall and forum: ' + ('live, at ' + WALL_API + ' and ' + FORUM_API if SITEKEY else
           'preview mode (no TURNSTILE_SITEKEY): empty, nothing is sent'), file=sys.stderr)
     page = build(frag, refs)

@@ -2,13 +2,17 @@
    the whole visit; the home is the shell itself, and each section is mounted into #aph-host when its route opens and
    unmounted when it closes. Entering or leaving a section is a hash change, never a page load.
 
-   Routes. The home is '' or #home. A section owns its name and everything after it with '/' (or '-' for works):
-     #book, #book/<slug>          #laboratory, #laboratory/<slug>      #forum, #forum/<id>[/<n>]
-     #works, #works-<id>          #wall                                #descent (the old #experimental redirects)
+   Routes. The home is '' or #home. A section owns its name and everything after it with '/':
+     #book, #book/<slug>          #forum, #forum/<id>[/<n>]            #wall
+     #descent (the old #experimental redirects)
      #music, #music/folders/…, #music/artists/…, #music/albums/<artist>/<album>
      #archive, #archive/<slug>    (inside the archive script the post is still #<slug>: the shell translates)
    A bare archive slug (#how-the-fog-is-made, the archive's own links before the merge) is redirected to
-   #archive/<slug>. Any other hash is the home.
+   #archive/<slug>. The laboratory and the works left for the garden (me.aphes.ist): their old addresses
+   (#works, #works-<id>, #laboratory, #laboratory/<slug>) lead there. Any other hash is the home.
+
+   The inscription also holds a door out: me (ergo), a link to me.aphes.ist with its own icon, which is no section
+   (the build leaves it out of SECTIONS) and is followed as any link is, after the phone's first tap names it.
 
    Mount, rest and wake. A section's script runs once, inside a sandbox: its window, document, location, history,
    timers, animation frames, observers and listeners are the shell's stand-ins, so the shell knows everything it
@@ -175,13 +179,13 @@ function placeInscription() {
     const left = x > vw / 2; if (a._left !== left) { a.classList.toggle('left', left); a._left = left; }
   });
 }
-/* each name carries its section's icon (the design system's, drawn with the brush): beside the name on a wide
-   screen, in place of it on a phone. The icon is decorative (the link is named by its words); it stirs with the
+/* each name carries its section's icon (the design system's, drawn with the brush; data-icon names it, so the door
+   out carries the garden's seed): beside the name on a wide screen, in place of it on a phone. The icon is decorative (the link is named by its words); it stirs with the
    letter wave on hover and focus (.aph-icon) and gathers (.aph-gather) as the section is chosen. */
 links.forEach((a) => {
   const name = a.firstChild, w = document.createElement('span'); w.className = 'nm'; w.textContent = name.textContent;
   const tx = document.createElement('span'); tx.className = 'tx aph-ink'; a.replaceChild(tx, name); tx.appendChild(w); tx.appendChild(a.querySelector('.gl')); A.letters(w);
-  const ic = document.createElement('span'); ic.className = 'ico aph-red'; ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = A.icon(a.getAttribute('href').slice(1));
+  const ic = document.createElement('span'); ic.className = 'ico aph-red'; ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = A.icon(a.dataset.icon);
   a.insertBefore(ic, tx); a.classList.add('aph-icon');
 });
 const ring = $('aph-ring');
@@ -239,6 +243,8 @@ links.forEach((a) => {
   });
 });
 document.addEventListener('pointerdown', (e) => { if (named && !(e.target.closest && e.target.closest('#aph-ring a'))) unname(); }, true);
+/* back from the garden (the door out), the browser may hand the page back as it was left, its door still chosen */
+addEventListener('pageshow', (e) => { if (e.persisted && route === '') untouch(); });
 phoneQ.addEventListener('change', phoneMode);
 phoneMode();
 
@@ -385,11 +391,20 @@ const ROUTE = Object.fromEntries(SECTIONS.map((s) => [s.id, s.route || s.id]));
 const routeOf = (id) => '#' + ROUTE[id];
 const RENAMED = { experimental: 'descent' };   /* old addresses that still lead to the section */
 const ARCHIVE_SLUGS = APH_SECTIONS.archive ? APH_SECTIONS.archive.slugs : [];
+/* sections that left the site, and where their old addresses lead now: the works are a room in the garden, and the
+   laboratory's experiments are among them */
+const MOVED = { works: 'https://me.aphes.ist/#opera', laboratory: 'https://me.aphes.ist/#opera' };
+function movedTo(hash) {
+  let h; try { h = decodeURIComponent((hash || '').replace(/^#/, '')); } catch (_) { return null; }
+  if (ARCHIVE_SLUGS.includes(h)) return null;
+  const m = /^(works|laboratory)(?:$|[\/-])/.exec(h);
+  return m ? MOVED[m[1]] : null;
+}
 /* the section a global hash belongs to ('' for the home) */
 function sectionOf(hash) {
   const h = decodeURIComponent((hash || '').replace(/^#/, ''));
   if (!h || h === 'home') return '';
-  for (const n of NAMES) { const r = ROUTE[n]; if (h === r || h.startsWith(r + '/') || (n === 'works' && h.startsWith('works-'))) return n; }
+  for (const n of NAMES) { const r = ROUTE[n]; if (h === r || h.startsWith(r + '/')) return n; }
   for (const [old, now] of Object.entries(RENAMED)) if (h === old || h.startsWith(old + '/')) return NAMES.find((n) => ROUTE[n] === now);
   if (ARCHIVE_SLUGS.includes(h)) return 'archive';
   return '';
@@ -919,6 +934,7 @@ let here = location.hash;       /* the address as the shell last saw it */
 let prevHash = location.hash;   /* the address just before a route change: where a leaving section was */
 let stray = null;               /* a hash that named nothing, put back while the gate's entrance reads it */
 function sync() {
+  const gone = movedTo(location.hash); if (gone) { location.replace(gone); return; }
   if (stray) {
     /* the echo of putting a stray hash back (popstate and hashchange both come for one change) */
     if (location.hash === stray.back && !history.state) return;
@@ -976,7 +992,7 @@ document.addEventListener('click', (e) => {
   if (h.length > 1 && g !== h) { e.preventDefault(); location.hash = g; }
 });
 /* Escape goes up: from a section's own page to its index, from an index to the home (when the section did not use it) */
-const INDEX = { works: '#works', archive: '#archive', laboratory: '#laboratory', forum: '#forum', music: '#music' };
+const INDEX = { archive: '#archive', forum: '#forum', music: '#music' };
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !route || !cur) return;
   const t = e.target, open = !!host.querySelector('[aria-expanded="true"]'), name = cur.name;
@@ -1008,7 +1024,9 @@ Object.defineProperty(window, 'aphesis', { value: Object.freeze({ get route() { 
 /* ---------- opening ---------- */
 addEventListener('resize', () => { if (route === '') placeSeal(centerBox()); else placeSeal(cornerBox()); });
 /* a hash that names nothing at load is the home's (#home); the secret route is read once the entrances are there */
-const strayAtLoad = !isGate() && !known(location.hash) ? location.hash : null;
+const goneAtLoad = movedTo(location.hash);
+if (goneAtLoad) location.replace(goneAtLoad);
+const strayAtLoad = !goneAtLoad && !isGate() && !known(location.hash) ? location.hash : null;
 if (strayAtLoad) rewrite('#home');
 const initial = readRoute();
 here = prevHash = location.hash;

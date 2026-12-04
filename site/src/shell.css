@@ -7,7 +7,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font-text);
   transition:background-color var(--duration-theme) ease,color var(--duration-theme) ease}
-/* the home never scrolls; a section's own stylesheet decides for itself (the laboratory scrolls the page) */
+/* the home never scrolls; a section's own stylesheet decides for itself */
 :root:not([data-sec]) body{overflow:hidden}
 .aph-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* carries the safe-area insets, so the script can keep the seal clear of a notch */

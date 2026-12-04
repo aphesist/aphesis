@@ -22,7 +22,7 @@ python3 site/build.py --fragment OUT     # the same page without <!doctype>/<htm
 python3 site/build.py experimental=REF   # build one section from another ref (a commit, origin/section/...)
 python3 site/build.py --local           # the sections from the local branches (by default: what origin has)
 python3 site/build.py --out FILE         # write the page elsewhere (the deploy writes dist/index.html)
-python3 site/build.py --content-api URL  # the content service for archive, book, works and the gate (or APHESIS_CONTENT_API)
+python3 site/build.py --content-api URL  # the content service for archive, book and the gate (or APHESIS_CONTENT_API)
 python3 site/build.py --turnstile-sitekey KEY   # the wall and the forum go live (or TURNSTILE_SITEKEY)
 python3 site/build.py --require-gate     # stop if APHESIS_GATE_PHRASE or APHESIS_GATE_ROUTE is missing (the deploy sets it)
 python3 site/build.py --worker FILE      # also write the Pages worker (src/worker.js: one address, the link preview) with the content api
@@ -79,10 +79,10 @@ A section's script runs once, on its first visit; after that the section rests a
 - **Waking**, everything is put back; contexts that were given back are restored (the runtime's fields rebuild
   themselves; a canvas the section drew on by itself is redrawn by routing the section to where it was), while
   contexts it kept need nothing. Its pictures coalesce again and its pieces condense in. Coming back by the section's
-  own name (`#book`, `#works`) lands where it was left; an address that names another sub-route (`#book/faust`) is
+  own name (`#book`, `#archive`) lands where it was left; an address that names another sub-route (`#book/faust`) is
   followed.
 
-So book returns to its leaf, the archive to its post and scroll, works to its work, the descent to its chamber.
+So book returns to its leaf, the archive to its post and scroll, the descent to its chamber.
 Only the mounted section draws or listens, and the page never holds more than the fog and one section's contexts
 (two simulacrum canvases at most). Going home and straight back into the same section costs no context, shader or
 picture upload at all; giving the contexts back is done on the way into the next section, not on the way home.
@@ -132,7 +132,14 @@ targets: the first tap gathers an icon and condenses its name and gloss beside i
 dismisses the name. A key enters at once, and keyboard focus shows the name. Back at the home, by any way (the seal,
 Back, the address, Escape), the ring is as it was before it was touched: no name chosen, hovered or gathered, nothing
 dimmed, and it turns again; only a visitor who entered by keyboard finds the focus (and so the name) on the section
-they left. The icons are decorative: each link is named by its words. The names sit on an ellipse, spaced along its
+they left. The icons are decorative: each link is named by its words.
+
+The last name is not a section: **me** (*ergo*), a door out to the garden, https://me.aphes.ist/, a site of its own
+where the owner, the notes and the works are. It stands in the ring with its icon (a dandelion's seed, the design
+system's `me`) and is chosen as the names are, the phone's first tap included, and then followed as any link is. In
+`SECTIONS` it is the entry with an `href`: the build writes that address in the inscription, builds nothing for it
+and keeps it out of the shell's routes. Each link carries its icon's name in `data-icon`; the door's carries
+`data-out`. Back from the garden, a page the browser hands back as it was left (`pageshow`) has its ring untouched. The names sit on an ellipse, spaced along its
 length, each pushed out just as far as it takes to stay 12 px from the φ's glyph, the push easing in a little before
 the name comes that close and out the same way: a name that meets the φ bends away, slides along its edge and rounds
 its corners, never stepping out and back. Their sizes are measured once (again on resize, when the fonts arrive or
@@ -229,7 +236,7 @@ next day.
 
 ## Backends
 
-- **Content** (`https://content-api.aphes.ist`): archive, book and works read their entries from it and fall back
+- **Content** (`https://content-api.aphes.ist`): archive and book read their entries from it and fall back
   to what they carry when it does not answer; the shell reads the site's texts from it; the gate signs in through it.
 - **Wall and forum** (`https://wall-api.aphes.ist`, `https://forum-api.aphes.ist`): they go live only with a
   Turnstile site key, which the build writes into the page's head with both backends' addresses. Without one they
@@ -243,17 +250,19 @@ next day.
 | `#book`, `#book/<slug>` | book, one leaf |
 | `#descent` | the descent (κατάβασις), built from `section/experimental`; `#experimental` redirects here |
 | `#archive`, `#archive/<slug>` | the archive, one post (inside the archive script the post is still `#<slug>`; a bare `#<slug>` is redirected) |
-| `#laboratory`, `#laboratory/<slug>` | the laboratory, one experiment |
-| `#works`, `#works-<id>` | works, one work |
 | `#wall` | the wall |
 | `#forum`, `#forum/<id>[/<n>]` | the forum, one thread |
 | `#music`, `#music/folders/…`, `#music/artists/…`, `#music/albums/<artist>/<album>` | music, a folder, an artist, an album |
+
+The laboratory and the works have left the site for the garden: their old addresses (`#works`, `#works-<id>`,
+`#laboratory`, `#laboratory/<slug>`) lead to https://me.aphes.ist/#opera, at load or from a link inside the page,
+replacing the entry so Back does not land on them again.
 
 Escape goes up: from a section's own page to its index, from an index to the home, whenever the section itself
 did not use the key. The seal always leads home.
 
 The address always names the screen on show, and Back and Forward walk the screens seen, one entry each: a name in
-the inscription, the seal, a post, a thread, a folder, a work. Turning the book's leaves rewrites its entry instead
+the inscription, the seal, a post, a thread, a folder. Turning the book's leaves rewrites its entry instead
 (`#book/<slug>`), as scrolling writes nothing. The screen follows from the address alone (and the gate's entry, above):
 the shell listens to `hashchange` and `popstate` and follows any `history.replaceState` a section makes, so a change
 made while the φ travels or a section dissolves, rests or wakes lands where the last one says. A hash that names
