@@ -33,6 +33,42 @@ const SECTIONS = /*__SECTIONSJS__*/;
 const ROOT = document.documentElement;
 const W = window, D = document;
 
+/* ---------- an iPhone: the page held scrolled down by the run (shell.css), whatever moves it ---------- */
+/* Safari draws the page behind its status bar only while the page is scrolled away from its top, so the page stands
+   --run down; a focus, a turn of the phone, a fragment or a section's own scrollTo is undone at once (not while
+   something is being typed: Safari moves the page itself to keep the field above the keyboard). A finger never moves
+   the page: only something under it that can still move that way (the forum's column, a music pane, the book's leaf,
+   the desk), and at its end that one keeps the swipe rather than handing it on, which would fold Safari's bar and
+   shift the fog. Safari settles a swipe on its first move, so that move settles it here too. A field keeps its own
+   drags, and two fingers still zoom. */
+const RUN = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--run')) || 0;
+if (RUN) {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const FIELD = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+  const typing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches(FIELD)); };
+  const pin = () => { if (!typing() && (Math.abs(scrollY - RUN) > 0.5 || scrollX)) scrollTo(0, RUN); };
+  pin(); requestAnimationFrame(pin); addEventListener('load', pin);
+  addEventListener('focusout', () => setTimeout(pin, 350));
+  addEventListener('resize', () => requestAnimationFrame(pin));
+  addEventListener('scroll', () => requestAnimationFrame(pin), { passive: true });
+  const moves = (el, dx, dy) => {
+    const across = Math.abs(dx) > Math.abs(dy);
+    for (; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (across ? el.scrollWidth - el.clientWidth > 1 && /auto|scroll/.test(cs.overflowX) && (dx > 0 ? el.scrollLeft > 0.5 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+        : el.scrollHeight - el.clientHeight > 1 && /auto|scroll/.test(cs.overflowY) && (dy > 0 ? el.scrollTop > 0.5 : el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true;
+    }
+    return false;
+  };
+  let fx = 0, fy = 0;
+  addEventListener('touchstart', (e) => { fx = e.touches[0].clientX; fy = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (!e.cancelable || e.touches.length > 1) return;
+    const t = e.target; if (t.closest && t.closest(FIELD)) return;
+    if (!moves(t, e.touches[0].clientX - fx, e.touches[0].clientY - fy)) e.preventDefault();
+  }, { passive: false });
+}
+
 /* ---------- WebGL contexts: who made each one, so a section's are released with it ---------- */
 let OWNER = null, RUNTIME = false;   /* RUNTIME: a context the runtime makes, which rebuilds itself when it is given back */
 const GL = [];

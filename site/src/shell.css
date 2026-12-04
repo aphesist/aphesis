@@ -1,5 +1,5 @@
 /* aphes.ist: the shell of the one page. Its marks carry ids of their own (aph-*), so no section's stylesheet ever
-   touches them and none of these rules touches a section. Layout: the fog on a fixed canvas, the φ seal in the
+   touches them and none of these rules touches a section (but the iPhone's, below). Layout: the fog on a fixed canvas, the φ seal in the
    center (in the corner inside a section), the sections as an inscription around the seal, the passage in the
    bottom-right corner, the eye in the bottom-left. The mounted section lives in #aph-host, a plain block with no
    position, filter, opacity or z-index, so its .aph-ink text blends straight with the fog during the eye's wave. */
@@ -13,6 +13,28 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font-tex
 /* carries the safe-area insets, so the script can keep the seal clear of a notch */
 #aph-safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #aph-fog{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:var(--z-fog)}
+/* An iPhone (every browser there is Safari underneath, hence the test). Safari from 26 draws nothing fixed under its
+   floating bars, fills them with the colour of a fixed layer that touches the screen's edge (black, for a canvas), and
+   draws the page itself behind the status bar only once the page is scrolled away from its top. So there the page runs
+   on --run past the top of the screen and --runb past its foot and stands scrolled down by --run (shell.js keeps it
+   there), the fog covers all of it, and the layers that filled the screen stand in the page, --run down, instead of
+   fixed: the ring and the ray, and in the sections the descent's doorway, the archive's and the forum's columns and
+   the forum's viewer. So the fog
+   goes on under the glass of both bars, as the meadow does on me.aphes.ist. A section's own rules on html and body come
+   after these, hence their weight; nothing here applies anywhere else. */
+@supports (-webkit-touch-callout:none){
+  :root{--run:62px;--runb:140px}
+  html:root{overflow:hidden scroll!important;overscroll-behavior:none;scrollbar-width:none}
+  html:root::-webkit-scrollbar{display:none}
+  html:root body{height:calc(100% + var(--run) + var(--runb))!important;overflow:visible!important}
+  #aph-fog{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
+  #aph-ring,#aph-ray{position:absolute;inset:var(--run) auto auto 0;width:100%;height:100%}
+  /* a section's layer keeps its own place: in the page it only moves down by the run, and keeps its height */
+  #aph-host #doorway,#aph-host #scroller,#aph-host #viewer{position:absolute!important;margin-top:var(--run)!important;margin-bottom:calc(-1 * var(--run))!important}
+  #aph-host #viewer .layer,#aph-host #viewer .vstill{position:absolute!important}
+  /* a list that reaches its end mid-swipe keeps the rest of the swipe instead of handing it to the page */
+  #aph-host *{overscroll-behavior:contain}
+}
 /* a section's own fog, seal and eye are the shell's: its copies stay in its markup (its script finds them) but never show */
 #aph-host #fog,#aph-host #seal,#aph-host #controls{display:none!important}
 /* a section waiting for its data shows only its title and gloss (see WAITS in shell.js) */

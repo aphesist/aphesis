@@ -97,6 +97,20 @@ The fog never changes in one frame. Calm zones carry a weight that travels to 1 
 (the zone grows from its centre with it), keep their place among the fog's twelve until they have shrunk away, and
 follow a block's change of size gently; density and light move to their targets in minimum-jerk segments of 1.8 s.
 
+## On an iPhone
+
+An iPhone (all its browsers are Safari underneath) lets no page have the whole screen. Safari 26 draws nothing fixed
+under its bars, fills them with the colour of a fixed layer that touches the edge (black, for the fog's canvas), and
+draws the page itself behind the status bar only once the page is scrolled away from its top. So there the page runs
+on 62 px past the top of the screen and 140 px past its foot (`--run`, `--runb` in `site/src/shell.css`) and stands
+scrolled down by those 62 px: the fog stands in the page, not fixed over it, and goes on under the glass of both bars;
+the ring and a section's own layers (the descent's doorway, the archive's and the forum's columns, the forum's viewer)
+move down by the run and keep their places and heights. A finger never moves the page: a swipe goes only to something
+under it that can still move that way (a list with more to show), and a list at its end keeps the rest of the swipe
+rather than handing it to the page, which would fold Safari's bar and shift the fog. Whatever else moves the page (a
+focus, a turn of the phone, the first layout) is undone, except while something is being typed, when Safari moves it
+to keep the field above the keyboard. None of this applies anywhere but an iPhone or an iPad (`site/src/shell.js`).
+
 ## Music
 
 The music section reads its library from R2 (`https://music.aphes.ist/index.json`; `--music-index URL` builds against
