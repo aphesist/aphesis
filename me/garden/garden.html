@@ -11,6 +11,8 @@
 <meta property="og:url" content="https://me.aphes.ist/">
 <meta property="og:type" content="profile">
 <meta name="theme-color" content="#c4c9c0">
+<meta name="color-scheme" content="dark">
+<meta name="darkreader-lock">
 <link rel="canonical" href="https://me.aphes.ist/">
 <link rel="icon" href="__FAVICON__" type="image/svg+xml">
 <style>
@@ -22,6 +24,12 @@
   --inkt: color 1.8s cubic-bezier(.4, 0, .2, 1) var(--cd, 0s);
   --step: steps(6, end);
 }
+/* The garden is dark already, in its own way: white words on the painting, the deep green only over the mist. It
+   says so in each of the ways a browser or an extension that darkens pages looks for (the color-scheme meta and the
+   property, a rule for dark mode, and Dark Reader's lock in the head), so that it is left as it is: an extension on
+   a phone that had taken it for a light page turned the deep green into a pale grey, unreadable over the mist. */
+:root { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #c4c9c0; }   /* the mist at the top of the painting (EDGE, in the script) */
 body { font-family: "Special Elite", ui-monospace, monospace; color: var(--white); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
@@ -2742,7 +2750,7 @@ const shadeAt = (vx, vy) => {                                              // th
 };
 let gpx = null, gpxW = 0, gpxH = 0, gpxFlip = true, gpxShown = false, inkWant = false, inkRead = null, pbo = null, inkLast = 0;
 // How it is read: the copy asked for and picked up later (WebGL2); read at once; or, last, off the picture as it shows.
-// A browser that hands back an empty copy (Safari on a phone has: every word stayed white) moves down one. A copy is
+// A browser that hands back an empty copy moves down one (else every word would stay white over the mist). A copy is
 // empty when not one of its pixels has any alpha: the light buffer is written opaque.
 let inkWay = 0, inkMiss = 0;                                             // (twice empty in a row, to be sure)
 const readGood = (a) => { for (let i = 3; i < a.length; i += 4 * 37) if (a[i]) { inkMiss = 0; return true; } return false; };

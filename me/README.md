@@ -146,8 +146,11 @@ browsers that paint their bars with that. None of this applies anywhere but an i
 - **The ink.** No shadow and no darkened patch behind the words. The page reads the picture under them: the ink is
   white over the meadow and the deep green of the grass only over the mist; under the words the painting goes softly
   out of focus (the veil). The φ is the exception: white always, kept read by the veil alone. The picture is read off
-  the GPU without waiting on it; a browser that hands back an empty copy twice (Safari on a phone has, and the desk
-  stayed white over the mist) is read at once instead, and failing that, off the picture as it shows.
+  the GPU without waiting on it; a browser that hands back an empty copy twice is read at once instead, and failing
+  that, off the picture as it shows. The page says it is dark already (`color-scheme: dark`, in the head and the
+  style, a rule for dark mode, and Dark Reader's `darkreader-lock`), so that an extension that darkens pages leaves it
+  as it is: one on an iPhone had taken it for a light page and turned the deep green into a pale grey, which over the
+  mist could not be read (the notes, the desk).
 - **The songs** are one line at the foot, on the right, words and two marks: the mark at its left plays and pauses,
   and *songs* (once one is chosen, its title, underlined as far as it has played, fading out at its end if it is too
   long for the line) with the seed beside it opens the list. The list pushes nothing: it rises out of the air above
