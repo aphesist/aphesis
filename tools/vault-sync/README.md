@@ -83,6 +83,20 @@ Publishing needs no site rebuild: the archive, the book and the garden read the 
 The garden's build also bakes a snapshot of the notes; the page prefers the live service, so the snapshot only matters
 when the service does not answer.
 
+## On Windows (the always-on desktop)
+
+The sync should run on one machine only, the one that stays on. On Windows:
+
+- the checkout: `git clone --branch vault-sync https://github.com/aphesist/aphesis.git %USERPROFILE%\repos\aphesis`;
+- the token: `%USERPROFILE%\.config\aphesis-vault\token`, kept private by its ACL instead of a mode:
+  `icacls token /inheritance:r /grant:r "%USERNAME%:F"`;
+- the state: `%USERPROFILE%\.local\state\aphesis-vault\state.json`, and the log next to it, `sync.log`;
+- the schedule: a task, `aphesis vault-sync`, every 15 minutes while you are signed in, started through
+  `%USERPROFILE%\.config\aphesis-vault\run.vbs` so no window opens.
+
+Stop it with `Disable-ScheduledTask -TaskName 'aphesis vault-sync'`, remove it with
+`Unregister-ScheduledTask -TaskName 'aphesis vault-sync'`.
+
 ## Tests
 
 ```bash

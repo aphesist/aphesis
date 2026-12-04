@@ -71,7 +71,8 @@ async function readToken(file) {
   const st = await stat(file).catch(() => {
     throw new Error(`no token file at ${file}: see tools/vault-sync/README.md (or use --public)`);
   });
-  if (st.mode & 0o077) throw new Error(`${file} must be mode 600 (chmod 600 ${file})`);
+  // Windows has no mode bits (Node reports 666): there the file's ACL keeps it private (see README.md)
+  if (process.platform !== 'win32' && st.mode & 0o077) throw new Error(`${file} must be mode 600 (chmod 600 ${file})`);
   const t = (await readFile(file, 'utf8')).trim();
   if (!t) throw new Error(`${file} is empty`);
   return t;
