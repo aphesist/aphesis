@@ -44,9 +44,11 @@ The build copies nothing from other branches; it reads them with git:
 - `site/src/shell.css`: the shell's marks, all under `aph-*` ids, so no section stylesheet touches them and they touch no section.
 - `site/src/shell.js`: the home (seal, inscription, passage, eye), the routes, and the mount and unmount of sections.
 - `site/src/worker.js`: the Pages worker: it sends every other host to `https://aphes.ist` and writes the link preview's words into the served page (below).
-- `site/tools/make_icons.py`: the static icons in `site/public/` (apple-touch-icon, icon-512, og-card, favicon.ico, site.webmanifest),
-  made from the closed Φ as the seal engine draws it. The tab icon is the eye, drawn live by the shell: open while the
-  page is seen, closed while it is hidden or the window is left.
+- `site/tools/make_icons.py`: the static icons in `site/public/` (apple-touch-icon, icon-512, og-card, favicon.ico, site.webmanifest).
+  The tab icon is the eye, drawn live by the shell: open while the page is seen, closed while it is hidden or the
+  window is left. So the icons a browser keeps for when the page is not open (apple-touch-icon and icon-512: its tiles,
+  favourites and the home screen) are the closed eye in red on the dark ground, and favicon.ico, the tab's icon where a
+  browser takes no SVG, is the open one. The link preview's og-card is the closed Φ, as the seal engine draws it.
 - `prototype/`: the home as it was built before the merge, kept for reference.
 
 ## How the sections mount
@@ -221,8 +223,8 @@ or says nothing for a key.
 
 What Discord, iMessage, WhatsApp, Slack, X and the rest show under a link to aphes.ist: the head of
 `site/src/shell.html` carries the meta description and the `og:` tags (type, url, site name, title, description, the
-image) and `twitter:card` (`summary_large_image`). The image is `og-card.png`, 1200 x 630: the closed Φ of the icons
-on the dark ground, from `site/tools/make_icons.py`. The title and description in `shell.html` are the defaults.
+image) and `twitter:card` (`summary_large_image`). The image is `og-card.png`, 1200 x 630: the closed Φ, as the seal
+engine draws it, on the dark ground, from `site/tools/make_icons.py`. The title and description in `shell.html` are the defaults.
 
 The owner changes the title and the description from the desk (texts, `link preview`: `meta.title` and
 `meta.description` in the content service). Crawlers run no script, so the words must be in the HTML as served:

@@ -1,20 +1,24 @@
-"""Make the site's static icons from the closed Φ, the corner seal's form, as the seal engine draws it.
+"""Make the site's static icons: the tab's eye for the browser, the closed Φ for the link preview.
 
   python3 site/tools/make_icons.py
 
 Writes into site/public/:
-  apple-touch-icon.png  180 x 180, the Φ in red on the dark ground (n-975), with a margin
+  apple-touch-icon.png  180 x 180, the closed eye in red on the dark ground (n-975), with a margin: what a browser
+                        shows for the site where the page is not open (its tiles, favourites, the home screen)
   icon-512.png          512 x 512, the same, for the manifest
-  og-card.png           1200 x 630, the same Φ on the same ground, centred: the image of a link preview (og:image)
-  favicon.ico           16, 32 and 48, the Φ in red on a transparent ground (the fallback for browsers without SVG icons)
+  favicon.ico           16, 32 and 48, the open eye in red on a transparent ground: the tab's icon in a browser
+                        without SVG icons, where the shell cannot swap it
+  og-card.png           1200 x 630, the closed Φ on the same ground, centred: the image of a link preview (og:image)
   site.webmanifest      the name and the two colours, from the tokens
 
-The Φ comes from the `mark` branch (engine/model.js and engine/core.js, run with node), in its closed state: the same
-geometry the shell paints in the corner. The engine's path is polygons (M, L, Z), filled with the nonzero rule at 8x and
-brought down, so the edges are soft at every size. Red is rubedo in the dark theme, which reads on light and dark grounds.
-The tab icon itself is the eye, drawn live by the shell (src/shell.js, favicon).
+The eye is the tab's own (src/favicon.js, with the design system's brush, run with node): open while the page is seen,
+closed while it is not, so the icons a browser keeps for when the page is not open are the closed eye. The Φ comes from
+the `mark` branch (engine/model.js and engine/core.js), in its closed state: the same geometry the shell paints in the
+corner. Both paths are polygons (M, L, h, v, Z), filled with the nonzero rule at 8x and brought down, so the edges are
+soft at every size. Red is rubedo in the dark theme, which reads on light and dark grounds.
 """
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
+from urllib.parse import unquote
 import numpy as np
 from PIL import Image
 
@@ -34,19 +38,53 @@ process.stdout.write(d);
 """
 
 
-def phi_polygons():
-    d = subprocess.run(['node', '-e', JS, WT], capture_output=True, check=True, text=True).stdout
-    polys, cur = [], None
-    for tok in d.replace('M', ' M ').replace('L', ' L ').replace('Z', ' Z ').split():
-        if tok == 'M':
-            cur = []; polys.append(cur); mode = 'x'
-        elif tok in ('L', 'Z'):
-            mode = 'x'
-        elif mode == 'x':
-            x = float(tok); mode = 'y'
+EYE = r"""
+const {execSync} = require('child_process');
+global.window = global;
+new Function(execSync('git -C ' + JSON.stringify(process.argv[1]) + ' show design-system:system/components/bundle.js').toString())();
+const f = new Function(require('fs').readFileSync(process.argv[2], 'utf8') + '\nreturn favicons;')()(window.Aphesis, {light: '#000', dark: '#000'});
+process.stdout.write(JSON.stringify({open: f.open, closed: f.closed}));
+"""
+
+
+def polygons(d):
+    """a path of polygons (M, L, h, v, Z) as lists of points"""
+    polys, cur, x, y = [], None, 0.0, 0.0
+    toks = re.findall(r'[MLhvZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?', d)
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        if t in ('M', 'L'):
+            if t == 'M':
+                cur = []; polys.append(cur)
+            i += 1
+            while i + 1 < len(toks) and toks[i] not in 'MLhvZz':   # more points after one L, as the engine writes them
+                x, y = float(toks[i]), float(toks[i + 1]); i += 2
+                cur.append((x, y))
+            continue
+        elif t in ('h', 'v'):
+            if t == 'h':
+                x += float(toks[i + 1])
+            else:
+                y += float(toks[i + 1])
+            i += 2
+        elif t in ('Z', 'z'):
+            i += 1; continue
         else:
-            cur.append((x, float(tok))); mode = 'x'
+            raise ValueError('unexpected token %r in a path' % t)
+        cur.append((x, y))
     return [p for p in polys if len(p) > 2]
+
+
+def phi_polygons():
+    return polygons(subprocess.run(['node', '-e', JS, WT], capture_output=True, check=True, text=True).stdout)
+
+
+def eye_polygons():
+    """the tab's two eyes, {open, closed}, as src/favicon.js draws them"""
+    uris = json.loads(subprocess.run(['node', '-e', EYE, WT, os.path.join(D, 'src', 'favicon.js')],
+                                     capture_output=True, check=True, text=True).stdout)
+    return {k: polygons(re.search(r' d="([^"]+)"', unquote(v)).group(1)) for k, v in uris.items()}
 
 
 def fill_nonzero(polys, S):
@@ -78,10 +116,11 @@ def fill_nonzero(polys, S):
     return Image.fromarray(m, 'L')
 
 
-def mask(polys, size, margin, ss=8):
-    """the Φ as an alpha mask, size x size, fitted inside the margin (a share of the size)"""
+def mask(polys, size, margin, ss=8, box=None):
+    """a mark as an alpha mask, size x size, fitted inside the margin (a share of the size); its own bounds, or a box
+    (x0, x1, y0, y1) to frame it as an SVG's viewBox does"""
     xs = [x for p in polys for x, _ in p]; ys = [y for p in polys for _, y in p]
-    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    x0, x1, y0, y1 = box or (min(xs), max(xs), min(ys), max(ys))
     S = size * ss; box = S * (1 - 2 * margin); k = box / max(x1 - x0, y1 - y0)
     ox, oy = (S - (x1 - x0) * k) / 2 - x0 * k, (S - (y1 - y0) * k) / 2 - y0 * k
     return fill_nonzero([[(ox + x * k, oy + y * k) for x, y in p] for p in polys], S).resize((size, size), Image.LANCZOS)
@@ -94,22 +133,23 @@ def hexrgb(h):
 def main():
     tok = T.tokens()
     red, ground = hexrgb(T.color('rubedo', 'dark', tok)), hexrgb(T.color('n-975', 'dark', tok))
-    polys = phi_polygons()
+    phi, eye = phi_polygons(), eye_polygons()
     os.makedirs(OUT, exist_ok=True)
 
-    def tile(size, margin, bg):
-        m = mask(polys, size, margin)
+    def tile(polys, size, margin, bg, box=None):
+        m = mask(polys, size, margin, box=box)
         im = Image.new('RGBA', (size, size), bg + (255,) if bg else (0, 0, 0, 0))
         im.paste(Image.new('RGBA', (size, size), red + (255,)), (0, 0), m)
         return im
 
-    tile(180, 0.17, ground).convert('RGB').save(os.path.join(OUT, 'apple-touch-icon.png'), optimize=True)
-    tile(512, 0.17, ground).convert('RGB').save(os.path.join(OUT, 'icon-512.png'), optimize=True)
-    # the link preview's card: the 512 icon's Φ, at the card's height with the same margin, centred on the ground
+    tile(eye['closed'], 180, 0.17, ground).convert('RGB').save(os.path.join(OUT, 'apple-touch-icon.png'), optimize=True)
+    tile(eye['closed'], 512, 0.17, ground).convert('RGB').save(os.path.join(OUT, 'icon-512.png'), optimize=True)
+    # the link preview's card: the Φ at the card's height with the same margin, centred on the ground
     card = Image.new('RGB', (1200, 630), ground)
-    card.paste(tile(630, 0.17, ground).convert('RGB'), ((1200 - 630) // 2, 0))
+    card.paste(tile(phi, 630, 0.17, ground).convert('RGB'), ((1200 - 630) // 2, 0))
     card.save(os.path.join(OUT, 'og-card.png'), optimize=True)
-    ico = [tile(s, 0.04, None) for s in (16, 32, 48)]
+    # framed as the tab's SVG is (viewBox 1 1 22 22), so that the fallback is the same icon
+    ico = [tile(eye['open'], s, 0, None, box=(1, 23, 1, 23)) for s in (16, 32, 48)]
     ico[2].save(os.path.join(OUT, 'favicon.ico'), sizes=[(16, 16), (32, 32), (48, 48)], append_images=ico[:2])
     manifest = {
         'name': 'aphes.ist', 'short_name': 'aphes.ist', 'start_url': '/', 'display': 'standalone',
