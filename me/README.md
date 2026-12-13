@@ -19,7 +19,8 @@ stipple). Proper nouns keep their capitals.
 | `garden/seed.svg` | the favicon: a dandelion seed drawn with the garden's pen, deep green, and white where the browser is dark |
 | `garden/imagines/` | the prints the page is built with, shown while the content service has no photos (`imagines.json` lists them with their words; a page names them `print-1`…); `develop.py` is the desk's grade outside the browser, for these |
 | `garden/mail/` | `clavis.html`, the draft the gate's email was made from, and the dandelion it shows (the content service sends it, see `backend/README.md`) |
-| `public/` | `_headers` (security headers and the CSP) and `robots.txt`, copied as they are |
+| `public/` | `_headers` (security headers and the CSP), `robots.txt` and `apple-touch-icon.png`, copied as they are |
+| `tools/make_icons.py` | makes `public/apple-touch-icon.png` from the favicon: the seed in the garden's white on its deep green, 180 × 180. A phone's browser fills its tiles and the home screen with it; without it, it drew the favicon as if it were light, a deep green seed on a dark tile |
 | `build.py` | builds the page and writes `dist/` |
 
 ## The parts
@@ -227,7 +228,7 @@ A link in any field of words: select the words, press *link them* and give the a
 ## Build
 
 ```bash
-python3 me/build.py                          # dist/: index.html, seed.svg, _headers, robots.txt, _worker.js, _routes.json (samples)
+python3 me/build.py                          # dist/: index.html, seed.svg, _headers, robots.txt, apple-touch-icon.png, _worker.js, _routes.json (samples)
 python3 me/build.py --out DIR                # somewhere else
 python3 me/build.py --content-api URL        # the content service (or APHESIS_CONTENT_API)
 python3 me/build.py --fragment FILE          # also the page without doctype/html/head/body, for a preview host

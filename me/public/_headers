@@ -8,6 +8,8 @@
 /
   Cache-Control: public, max-age=0, must-revalidate
 
-# the favicon changes only with a rebuild; an hour, as on aphes.ist
+# the favicon and the home-screen icon change only with a rebuild; an hour, as on aphes.ist
 /seed.svg
+  Cache-Control: public, max-age=3600
+/apple-touch-icon.png
   Cache-Control: public, max-age=3600
