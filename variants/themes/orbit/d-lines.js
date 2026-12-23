@@ -35,12 +35,12 @@ function Lines(box) {
   return E;
 }
 /* which colour a line has over the first landscape: ink over the sky and the snow, cream over the land. A small picture of the
-   answer, by day and at night. The light is taken from a very small copy, so that a line does not change with every stone */
-function landField(im, r, w, h, inks) {
+   answer, by day and at night (foot: how much darker the shader inks the foot of the sheet). The light is taken from a very small copy, so that a line does not change with every stone */
+function landField(im, r, w, h, inks, foot) {
   const W = Math.ceil(w / 6), H = Math.ceil(h / 6), n = 5, s = U.canvas(W / n, H / n), y = U.ctx(s); y.imageSmoothingQuality = 'high'; y.scale(1 / 6 / n, 1 / 6 / n); y.drawImage(im, r[0], r[1], r[2], r[3]); [r[0], r[0] + 2 * r[2]].forEach((e) => { y.save(); y.translate(e, 0); y.scale(-1, 1); y.drawImage(im, 0, r[1], r[2], r[3]); y.restore(); });
   const c = U.canvas(W, H), x = U.ctx(c, { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, W, H); const p = x.getImageData(0, 0, W, H).data, lum = [0, 1, 2, 3].map((i) => { const k = inks[i]; return Math.log(Math.pow((k[0] * 0.3 + k[1] * 0.56 + k[2] * 0.14) / 255, 2.2)); });
   const day = x.createImageData(W, H), night = x.createImageData(W, H);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = (j * W + i) * 4, land = (j * 6 - r[1]) / r[3] > skyline(1 - Math.abs(SKY.mod((i * 6 - r[0]) / r[2], 2) - 1)), v = Math.exp((lum[0] + p[a] / 255 * lum[1] + p[a + 1] / 255 * lum[2] + p[a + 2] / 255 * lum[3]) / 2.2), k = land && v < 0.62 ? LINE.cream : LINE.ink, q = land && v > 0.74 ? LINE.deep : LINE.pale; for (let z = 0; z < 3; z++) { day.data[a + z] = k[z]; night.data[a + z] = q[z]; } day.data[a + 3] = night.data[a + 3] = 255; }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = (j * W + i) * 4, land = (j * 6 - r[1]) / r[3] > skyline(1 - Math.abs(SKY.mod((i * 6 - r[0]) / r[2], 2) - 1)), t = foot ? U.clamp((j * 6 - h + 158) / 96) : 0, e = foot ? U.clamp((Math.abs(i * 6 / w - 0.5) - 0.09) / 0.15) : 0, v = Math.exp((lum[0] + p[a] / 255 * lum[1] + p[a + 1] / 255 * lum[2] + (p[a + 2] / 255 + (foot || 0) * t * t * (3 - 2 * t) * (0.3 + 0.7 * e * e * (3 - 2 * e))) * lum[3]) / 2.2), k = land && v < 0.62 ? LINE.cream : LINE.ink, q = land && v > 0.74 ? LINE.deep : LINE.pale; for (let z = 0; z < 3; z++) { day.data[a + z] = k[z]; night.data[a + z] = q[z]; } day.data[a + 3] = night.data[a + 3] = 255; }
   return [day, night].map((d) => { const o = U.canvas(W, H); U.ctx(o).putImageData(d, 0, 0); return o; });
 }
 

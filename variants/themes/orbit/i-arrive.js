@@ -74,4 +74,4 @@ function eclipse(x, a) {
 }
 /* where nothing should move, the last world only pales */
 function dissolve(x, a) { comeOut(a.S, a.k >= 1 ? null : a.k); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1 - U.smooth(0, 1, a.k); x.drawImage(a.old, 0, 0); x.globalAlpha = 1; if (a.k >= 1) x.clearRect(0, 0, x.canvas.width, x.canvas.height); }
-const arrive = (x, a) => (matchMedia('(prefers-reduced-motion: reduce)').matches ? dissolve : eclipse)(x, a);
+const arrive = (x, a) => (V.calm ? dissolve : eclipse)(x, a);

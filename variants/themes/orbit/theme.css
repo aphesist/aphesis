@@ -8,12 +8,12 @@
 @font-face{font-family:"orbit";src:url(asset:../../fonts/orbit-italic.woff2) format("woff2");font-style:italic;font-display:swap;unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-2BFF,U+FB00-FB06,U+FEFF,U+FFFD}
 &{
   --bg:#f3e9cf;--ink:#111314;--ink-soft:#35393a;--line:#111314;--fog:#5b83b4;--accent:#111314;--accent-text:#111314;--seal:#111314;--rubedo:#111314;--rubedo-text:#111314;--font-text:"orbit","Aphesis Script",Georgia,serif;--font-gloss:"Aphesis Script";
-  --o-ink:#111314;--o-paper:#f8f1dc;--mark:#fcf6e4;--slip:#f3e8c8;--slip-ink:#111314;--sun:#f0b23e;--v-ico:66px;--v-ico-s:44px;--v-gap:14px;--v-dim:.45;color-scheme:light}
-&.is-dark{--bg:#0c1636;--ink:#f2edda;--ink-soft:#c9ccd2;--line:#f2edda;--fog:#8ea2c4;--accent:#f2edda;--accent-text:#f2edda;--seal:#f2edda;--rubedo:#f2edda;--rubedo-text:#f2edda;--o-ink:#0a1024;--o-paper:#efe9d6;--mark:#f2edda;--slip:#efe9d6;--slip-ink:#0b1128;--sun:#f2edda;color-scheme:dark}
+  --o-ink:#111314;--o-paper:#f8f1dc;--mark:#fcf6e4;--o-in:#f8f1dc;--slip:#f3e8c8;--slip-ink:#111314;--sun:#f0b23e;--v-ico:66px;--v-ico-s:44px;--v-gap:14px;--v-dim:.45;color-scheme:light}
+&.is-dark{--bg:#0c1636;--ink:#f2edda;--ink-soft:#c9ccd2;--line:#f2edda;--fog:#8ea2c4;--accent:#f2edda;--accent-text:#f2edda;--seal:#f2edda;--rubedo:#f2edda;--rubedo-text:#f2edda;--o-ink:#0a1024;--o-paper:#efe9d6;--o-in:#0a1024;--mark:#f2edda;--slip:#efe9d6;--slip-ink:#0b1128;--sun:#f2edda;color-scheme:dark}
 
 /* the φ: black and full of stars by day, pale at night */
-#aph-seal{.o-scan{fill:#f8f1dc;opacity:.16}.o-star{fill:#f8f1dc}.o-lines-in{fill:none;stroke:#f8f1dc;stroke-width:1.7;opacity:.42}}
-&.is-dark #aph-seal{.o-scan{fill:#0a1024;opacity:.22}.o-star{fill:#0a1024}.o-lines-in{stroke:#0a1024;opacity:.5}}
+#aph-seal{.o-scan{fill:var(--o-in);opacity:.16}.o-star{fill:var(--o-in)}.o-lines-in{fill:none;stroke:var(--o-in);stroke-width:1.7;opacity:.42}}
+&.is-dark #aph-seal{.o-scan{opacity:.22}.o-lines-in{opacity:.5}}
 &[data-sec] #aph-seal .o-in{opacity:0}
 /* while the moon stands on it */
 &[data-p="shade"]{--seal:#fcf6e4}
@@ -26,7 +26,7 @@
   .nm{font:400 34px/1 "orbit",Georgia,serif;letter-spacing:.01em;color:var(--at,var(--ink))}
   .gl{color:var(--at,var(--ink));margin-top:5px}
 }
-#v-hands{.nm{font:400 25px/1 "orbit",Georgia,serif;letter-spacing:.01em}.gl{color:var(--ink)}}
+#v-hands{.nm{font:400 25px/1 "orbit",Georgia,serif;letter-spacing:.01em}.nm,.gl{color:var(--at,var(--ink))}}
 #aph-controls{color:var(--mark);svg{color:var(--mark)}}
 #aph-passage{color:var(--mark);font-size:16px;line-height:1.35;letter-spacing:.02em}
 #aph-np{color:var(--mark);text-shadow:none}
@@ -44,7 +44,7 @@
 /* ---------- what every screen shares ---------- */
 &[data-sec] #aph-host{
   &,*{text-shadow:none!important}
-  body,&{font-size:19px;line-height:1.5;letter-spacing:0}
+  body,&{font-size:19px;line-height:1.5;letter-spacing:0;--type-label-tracking:.01em;--type-meta-tracking:.01em}
   .title,h1,.m-title,.post-title{font-family:"orbit",Georgia,serif;font-weight:400;font-variation-settings:normal;letter-spacing:-.022em;line-height:.82;color:var(--ink);text-shadow:none}
   .title,h1,.m-title{font-size:clamp(76px,10vw,146px)}
   .post-title{font-size:clamp(46px,5.6vw,80px);line-height:.96}
@@ -61,6 +61,8 @@
 &[data-sec="experimental"]{--bg:#0d1a33;--ink:#fcf6e4;--ink-soft:#d8d6cb;--line:#fcf6e4;--accent:#fcf6e4;--accent-text:#fcf6e4;--seal:#fcf6e4;--rubedo:#fcf6e4;--rubedo-text:#fcf6e4;--mark:#fcf6e4;
   #aph-host #caption{font-size:18px;font-style:italic}}
 &[data-sec="experimental"][data-o="light"]{--bg:#f3e9cf;--ink:#111314;--ink-soft:#26292a;--line:#111314;--accent:#111314;--accent-text:#111314;--seal:#111314;--rubedo:#111314;--rubedo-text:#111314;--mark:#111314}
+/* the last line has closed over the corners */
+&[data-sec="experimental"][data-o="light"][data-shut]{--mark:#fcf6e4}
 &.is-dark[data-sec="experimental"]{--bg:#0a1024;--ink:#f2edda;--accent:#f2edda;--accent-text:#f2edda;--seal:#f2edda;--mark:#f2edda}
 
 /* ---------- book: a table of the sky with paper discs; the words are on the sheet that lies over them ---------- */
@@ -94,6 +96,8 @@
   .entry-link{padding-top:20px;padding-bottom:20px;transition:none}
   .entry + .entry{margin-top:6px}
   .uline{height:5px}
+  /* what stands at the end lies on the sand that has run down */
+  .foot .aph-meta,.notes,.notes li::marker{color:var(--ink)}
   .prose{h2{font-size:clamp(34px,3.6vw,48px)}h3{font-size:29px}blockquote p{font-size:25px;line-height:1.3;font-style:italic}.code,pre,code{font-size:15px}}
   .sim-canvas{inset:0;width:100%;height:100%}
 }
@@ -153,6 +157,14 @@
   .m-cover{background:none;border:0;box-shadow:none}
   .n-title{font:400 32px/1.06 "orbit",Georgia,serif}
 }
+/* what is chosen: the ink here is the only colour, so the sun says it (by night the moon), a bead on its line */
+&{--bead:radial-gradient(circle,var(--sun) 0 3.4px,var(--ink) 3.9px 4.6px,transparent 5.1px) 50% 50% no-repeat}
+#aph-host :is(.place[aria-selected="true"],.m-modes button[aria-pressed="true"],#index [aria-current] .no){position:relative;&::after{content:"";position:absolute;pointer-events:none;background:var(--bead)}}
+#aph-host .place[aria-selected="true"]::after{left:0;right:0;bottom:-10px;height:12px;background:var(--bead),linear-gradient(var(--ink),var(--ink)) 0 50%/100% 1px no-repeat}
+#aph-host .m-modes button[aria-pressed="true"]::after{left:50%;bottom:-5px;width:12px;height:12px;margin-left:-6px}
+#aph-host #index [aria-current] .no::after{left:-19px;top:.42em;width:12px;height:12px}
+#aph-host .opt[aria-checked="true"]:not(.switch) .aph-gloss{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+
 &[data-sec="gate"]{--mark:#111314}
 &.is-dark[data-sec="gate"]{--mark:#f2edda}
 &[data-sec="gate"] #aph-host{#eye svg{visibility:hidden}.gate-line .baseline,.gate-line:focus-within .baseline,.caret,.marks{color:var(--ink)}}
@@ -161,7 +173,27 @@
   &[data-sec] #aph-host{body,&{font-size:18px}.title,h1,.m-title{font-size:clamp(66px,20vw,92px)}}
   #aph-ring a .nm{font-size:27px}
   &[data-sec="book"] #aph-host #head .title{font-size:58px}
-  /* the talk fades along the edge of the glass, a little before it */
-  &[data-sec="forum"] #aph-host #scroller{top:calc(96px + env(safe-area-inset-top,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));--limb:linear-gradient(transparent,#000 16px),radial-gradient(circle at 50% calc(var(--o-lo,-900px) - 96px),#000 calc(var(--o-r,1600px) - 46px),transparent calc(var(--o-r,1600px) - 16px)),radial-gradient(circle at 50% calc(var(--o-hi,1500px) - 96px),#000 calc(var(--o-r,1600px) - 14px),transparent calc(var(--o-r,1600px) - 2px));-webkit-mask-image:var(--limb);-webkit-mask-composite:source-in;mask-image:var(--limb);mask-composite:intersect}
-  &[data-sec="gate"]:not(.is-dark):not([data-o="light"]){--mark:#fcf6e4}
+  &[data-sec="gate"]:not(.is-dark,.v-flat):not([data-o="light"]){--mark:#fcf6e4}
 }
+
+/* where the glass lies across the page the words fade before they come to the land (the same width as `slim` in f-rooms.js) */
+@media (max-width:1239.98px),(max-aspect-ratio:1/1){
+  &{--o-sb:env(safe-area-inset-bottom,0px);--o-fade:34px}
+  /* the talk fades along the edge of the glass, a little before it */
+  &[data-sec="forum"] #aph-host #scroller{top:calc(96px + env(safe-area-inset-top,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));--limb:linear-gradient(transparent,#000 16px),radial-gradient(circle at 50% calc(var(--o-lo,-900px) - 96px - env(safe-area-inset-top,0px)),#000 calc(var(--o-r,1600px) - 46px),transparent calc(var(--o-r,1600px) - 16px)),radial-gradient(circle at 50% calc(var(--o-hi,1500px) - 96px - env(safe-area-inset-top,0px)),#000 calc(var(--o-r,1600px) - 14px),transparent calc(var(--o-r,1600px) - 2px));-webkit-mask-image:var(--limb);-webkit-mask-composite:source-in;mask-image:var(--limb);mask-composite:intersect}
+  &[data-sec="archive"] #aph-host{
+    #scroller{--limb:linear-gradient(transparent var(--o-a,98px),#000 calc(var(--o-a,98px) + var(--o-fade)),#000 calc(100% - var(--o-b,98px) - var(--o-fade)),transparent calc(100% - var(--o-b,98px)));-webkit-mask-image:var(--limb);mask-image:var(--limb)}
+    .col{padding-bottom:calc(var(--o-b,98px) + 56px)}
+  }
+}
+@media (max-height:520px){&{--o-fade:14px}}
+&.v-calm{&[data-sec="wall"] #aph-host .line::before,&[data-sec="forum"] #aph-host .row::before,&[data-sec="forum"] #aph-host .row::after{transition:none}}
+
+/* while the shadow of the earth goes over the page the letter keeps the colour it had until the edge has come to it */
+&:not(.is-dark)[data-phi="night"]{--seal:#f2edda;--o-in:#0a1024}
+&.is-dark[data-phi="day"]{--seal:#111314;--o-in:#f8f1dc}
+&.is-dark[data-phi="day"]:is([data-sec="archive"],[data-sec="forum"],[data-sec="experimental"]){--seal:#fcf6e4}
+
+/* without webgl the sheet is bare paper by day, and everything on it is ink; only the descent stays dark until the light comes back */
+&.v-flat:not(.is-dark){--mark:#111314;--seal:#111314}
+&.v-flat:not(.is-dark)[data-sec="experimental"]:not([data-o="light"]){--mark:#fcf6e4;--seal:#fcf6e4}

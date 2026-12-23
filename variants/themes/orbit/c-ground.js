@@ -53,9 +53,9 @@ float edge(float x){x=1.-abs(mod(x,2.)-1.);float f=clamp(x,0.,1.)*219.;int i=int
 float inland(vec2 u){return clamp((u.y-edge(u.x))*LA.w*D*.8+.5,0.,1.);}
 `;
 const PLACES = {
-  /* the volcano. A round thing stands behind it like a great moon, or takes the whole field. PL: the crater x, y, the size and how much it smokes; DR how far the sky has drifted */
+  /* the volcano. A round thing stands behind it like a great moon, or takes the whole field. PL: the crater x, y, the size and how much it smokes; DR how far the sky has drifted; FT the foot of the sheet inked darker, in a low window, where the marks would stand on bright land (less under the φ) */
   land: { ink: 'land', maps: ['home'], glsl: LANDS + `
-uniform sampler2D A,B;uniform vec4 RB,RK,PL;uniform float DR;
+uniform sampler2D A,B;uniform vec4 RB,RK,PL;uniform float DR,FT;
 /* the smoke of the crater: round heads with creases between them, that grow on the way up and lean with the wind */
 float fb3(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*n1(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 float heads(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*abs(2.*n1(p)-1.);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.52;}return s;}
@@ -65,7 +65,7 @@ vec3 paint(vec2 p){
   float n=night(p);vec2 u=(p-LA.xy)/LA.zw;float q=quiet(p,46.),l=inland(u);vec2 v=vec2(u.x+DR,min(u.y,edge(u.x+DR)-.002));vec3 a=l>=1.?texture(A,lap(u)).rgb:l<=0.?texture(A,lap(v)).rgb:mix(texture(A,lap(v)).rgb,texture(A,lap(u)).rgb,l);
   a+=(a-textureLod(A,lap(l>.5?u:v),4.5).rgb)*.30;float c=corner(p),up=1.-clamp(p.y/R.y*1.5,0.,1.);
   if(PL.w>0.){vec2 s=(p-PL.xy)/(PL.z*PL.w);if(s.y<.05&&s.y>-2.2&&s.x>-.6&&s.x<1.7){float m=puff(s);if(m>0.){float t=clamp(.46+(m-puff(s-vec2(.040,.050)))*.75+(m-puff(s-vec2(.018,.022)))*.9,0.,1.),o=smoothstep(0.,.22,m)*(1.-.9*smoothstep(1.12,2.16,-s.y))*(1.-l*step(0.,s.y));a=mix(a,mix(mix(vec3(.38,.10,.13),vec3(.03,.045,.0),t),mix(vec3(.50,.1,.10),vec3(.10,.0,.0),t),n),o*.88);}}}
-  a.y*=mix(1.-.62*(1.-l)*smoothstep(.58,.30,u.y),1.,n);a*=mix(vec3(.80,1.02,.88),vec3(1.18),n);a=mix(a,textureLod(A,lap(u),5.).rgb*mix(.62,1.2,n),q*.86);a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05;
+  a.y*=mix(1.-.62*(1.-l)*smoothstep(.58,.30,u.y),1.,n);a*=mix(vec3(.80,1.02,.88),vec3(1.18),n);a=mix(a,textureLod(A,lap(u),5.).rgb*mix(.62,1.2,n),q*.86);a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05+FT*(1.-n)*smoothstep(R.y-158.,R.y-62.,p.y)*mix(.3,1.,smoothstep(.09,.24,abs(p.x/R.x-.5)));
   float s=0.,on=0.;
   if(RK.x>.5){vec2 d=(p-RB.xy)/RB.z;float r=length(d);
     if(RK.x<1.5){float t=lamp(B,.5+d*RK.z*vec2(1.,1./RK.w));on=clamp((1.-r)*RB.z*D+.5,0.,1.)*(1.-l);vec3 k=roundInk(t,RK.y);a=mix(a,k*mix(1.,1.1,n),on);a.z+=.10*(1.-on)*(1.-l)*exp(-max(r-1.,0.)*22.);}
@@ -124,11 +124,11 @@ vec3 paint(vec2 p){
   if(n>0.&&r<1.4){vec4 h=screen(vec4(.5));vec3 m=texture(M2,.5+d*.4818).rgb;m=pow(m,vec3(.92))*(.90+.22*h.y);float s=clamp((1.-r)*DK.z*D+.5,0.,1.)*DH.w*n*(1.-TN.z);o=mix(o+m*.0,m,s);o+=vec3(.20,.10,.07)*exp(-max(r-1.,0.)*7.)*(1.-s)*DH.z*n*(1.-l);}
   return o;}` },
 
-  /* the canyon, and the glass the page is in. HG the glass: middle, neck, half its width there, its reach; SD how much has run down, how much is running, top and bottom of the sheet.
+  /* the canyon, and the glass the page is in. HG the glass: middle, neck, half its width there, its reach; FL how much it opens over the neck and under it; SD how much has run down, how much is running, top and bottom of the sheet.
      On a narrow sheet the sand fills it from side to side, and the canyon is seen over it (LA) and under it (LB); BD where the sand begins and ends; LC the canyon as it is seen through the sand */
   canyon: { ink: 'land', maps: ['canyon'], glsl: `
-uniform sampler2D A;uniform vec4 LA,LB,LC,HG,SD;uniform vec2 BD;
-float waist(float y){float t=(y-HG.y)/HG.w;return HG.z*(1.+.60*t*t);}
+uniform sampler2D A;uniform vec4 LA,LB,LC,HG,SD;uniform vec2 BD,FL;
+float waist(float y){float t=(y-HG.y)/HG.w;return HG.z*(1.+(y>HG.y?FL.y:FL.x)*t*t);}
 vec3 paint(vec2 p){
   float n=night(p),w=waist(p.y),x=p.x-HG.x,e0=abs(x)-w,e=e0,c=corner(p),q=quiet(p,40.);
   if(BD.x>0.)e=max(e,max(BD.x+7.*sin(p.x*.0135+1.1)+3.*n1(vec2(p.x*.035,3.))-p.y,p.y-BD.y-10.*(n1(vec2(p.x*.017,5.))-.5)-4.*(n1(vec2(p.x*.09,8.))-.5)));
@@ -161,7 +161,7 @@ vec3 paint(vec2 p){
   a=mix(day,ng,n);a.z+=mix(.20,.12,n)*exp(-max(e,0.)/26.);
   vec3 b=textureLod(A,clamp((p-LC.xy)/LC.zw,0.,1.),2.2).rgb;float far1=b.z+.5*b.x;b=b*vec3(.08,.10,.05)+vec3(.015,.03,.0)+vec3(.05,.0,.0)*smoothstep(.6,.0,y);
   a=mix(a,b,in1);a=LO.z>.5?a+mix(vec3(.06,.05,.13),vec3(.08,0.,.04),n)*q*(1.-in1):mix(a,mix(a*.5,a+vec3(.12,0.,.10),n),q*.7*(1.-in1));
-  float s=0.;if(n>0.&&in1<1.&&y<.62){vec2 pc=(floor(p/3.)+.5)*3.;vec3 b2=seen(pc,2.5);s=step(.9976,h1(floor(p/3.)+9.))*(1.-smoothstep(.40,.50,b2.x*.4+b2.y*.65+b2.z*.95))*smoothstep(.62,.15,y)*(1.-in1)*n*.8;}float k=dust(p);a.z=max(a.z,-k*.7);vec3 r=printed(vec4(a,max(s,k*.4)),n);
+  float s=0.;if(n>0.&&in1<1.&&y<.62){vec2 pc=(floor(p/4.)+.5)*4.;vec3 b2=seen(pc,2.5);float sh=h1(floor(p/4.)+9.);s=step(.9966,sh)*clamp((.7+.9*fract(sh*7919.)-distance(p,pc))*D+.5,0.,1.)*(1.-smoothstep(.40,.50,b2.x*.4+b2.y*.65+b2.z*.95))*smoothstep(.62,.15,y)*(1.-in1)*n*.8;}float k=dust(p);a.z=max(a.z,-k*.7);vec3 r=printed(vec4(a,max(s,k*.4)),n);
   if(n>0.&&in1>0.)r=mix(r,shade(indigo(p,.84+.24*exp(-sq((y-.62)/.34)))*(1.12-.34*far1)*(.72+.28*clamp(-e/60.,0.,1.)),n)+max(k,0.)*.3,in1*n);return r;}` },
 
   /* the sea, and what plays is the sun coming out of it. SU the sun x, y, r and how much light there is on the water; HZ the horizon; LB where the picture of the night lies; WQ how much of the water is taken away under the words */
@@ -289,6 +289,19 @@ function Ground(cv) {
   E.forget = (i) => targets.forEach((t, j) => { if (t && (i === undefined || i === j)) t.sig = ''; });
   E.end = () => { off = true; G.end(); };
   return E;
+}
+/* where there is no webgl nothing is printed: the sheet stays bare, the instrument is drawn on it in ink, and by night the stars are on it */
+let bare = false;
+function Bare(cv) {
+  const no = () => {}, never = () => false, x = U.ctx(cv), charts = {}; let shown = '', n = 0;
+  return { D: 1, W: 0, has: never, map: no, hasRound: never, round: no, want: no, need: () => Promise.resolve(), placed: () => true, ready: () => true, paint: never, show: no, swap: no, end: no,
+    resize(w, h, D) { this.D = D; this.W = Math.round(w * D); cv.width = this.W; cv.height = Math.round(h * D); shown = ''; },
+    plate(name, c) { charts[name] = c; n++; },
+    /* the stars over a land, or those round the pole, turned as far as they are */
+    sky(name, P, turn) {
+      const c = charts[name], sig = name + n + (name === 'SP' ? turn.toFixed(2) : ''); cv.style.visibility = c ? '' : 'hidden'; if (!c || sig === shown) return; shown = sig; const D = this.D; x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = '#0c1636'; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'screen';
+      if (name === 'SP') { x.setTransform(D, 0, 0, D, P.x * D, P.y * D); x.rotate(turn); x.drawImage(c, -2 * P.R, -2 * P.R, 4 * P.R, 4 * P.R); } else x.drawImage(c, 0, 0, cv.width, cv.height);
+    } };
 }
 /* what a round thing needs to be sampled: is it a body or a field, how warm, how large its circle is in it, its proportions */
 const roundK = (name) => { const r = name && ROUND[name]; return r ? [r[1] + 1, r[2], CUT[r[1]].r, CUT[r[1]].a] : [0, 0, 1, 1]; };
