@@ -252,7 +252,7 @@ void main(){
   if(BEAM.w>0.&&NIGHT>.001){
    vec4 fw=IVP*vec4(p/R*2.-1.,1.,1.);vec3 dir=normalize(fw.xyz/fw.w-EYE),V=BC-EYE,N=normalize(V-dot(V,SUN)*SUN),X=cross(SUN,N);float dn=dot(dir,N),t=dot(V,N)/(abs(dn)<1e-3?1e-3:dn),far2=sky?1e6:z/max(.2,dot(dir,normalize((IVP*vec4(0.,0.,1.,1.)).xyz/(IVP*vec4(0.,0.,1.,1.)).w-EYE)));
    if(t>0.&&t<far2){vec3 Q=EYE+dir*t-BC;float s=dot(Q,X)/BEAM.x,h=dot(Q,SUN)/BEAM.x;vec2 l=s*vec2(dot(X,BA),dot(X,BB));l+=.21*vec2(-dot(X,BB),dot(X,BA));
-    float a=opening(l,.05)*smoothstep(-.7,.25,h)*(1.-smoothstep(3.2,7.,h))*BEAM.w*cut;
+    float a=opening(l,.05)*smoothstep(-.7,.25,h)*(1.-smoothstep(3.2,7.,h))*BEAM.w*mix(.36,1.,cut);   /* in front of the dark round the words, only fainter */
     float ry=strokes(vec2(s*BEAM.x,h*BEAM.x),t*PX/max(.2,abs(dn)),4.4*D,.34*a,7.,.3);ngt=mix(ngt,NLIT,max(ry*.56,a*.09)*a*(1.-acc));}
    if(!sky){vec4 w=IVP*vec4(c/R*2.-1.,dz*2.-1.,1.);vec3 P=w.xyz/w.w-BC;float a=opening(vec2(dot(P,BA),dot(P,BB))/BEAM.x,.05)*min(1.,lit*2.4),g2=fb(sp/D*.06),sk=strokes(abs(n.y)>.6?w.xz/w.w:abs(n.x)>abs(n.z)?w.zy/w.w:w.xy/w.w,z*PX,3.6*D,.3,2.,.2);
     a=smoothstep(.26,.42,a+(g2-.5)*.16-sk*.3*(1.-smoothstep(.55,.95,a)))*cut*BEAM.w*(1.-smoothstep(.35,.95,mist)*.7);
