@@ -28,7 +28,7 @@ if(r<RB+4.*u){vec4 b=blades(d,ra,Q1.x,u);float o=smoothstep(-1.,1.,r-ra);
  k+=vec3(.62,.65,.72)*smoothstep(1.7,0.,abs(b.x-1.2))*(.28+.72*exp(-(r-ra)/(120.*u)));
  k+=(now*.9+.12)*exp(-max(r-ra,0.)/(46.*u))*(.35+.65*smoothstep(26.,0.,b.x));
  k*=1.-.72*smoothstep(8.*u,0.,abs(r-RB));
- f.light=mix(back*1.2+now*.10,k+f.light*.10,o);f.ghost*=1.-.85*o;f.base*=1.-.7*o;f.wear=mix(1.,.6,o);}
+ f.light=mix(back*1.2+now*.10,k+f.light*.10*step(CLO,.5),o);f.ghost*=1.-.85*o;f.base*=1.-.7*o;f.wear=mix(1.,.6,o);}
 else{float q=r/u,at=atan(d.x,-d.y),a=at+Q1.y;vec3 k=vec3(.026,.028,.032)*(.7+.6*fb(vec2(at*3.,q*.05)));
  /* the times, engraved */
  vec2 e=vec2(fract(a/6.2831853),(q-338.)/58.);float t=e.y>0.&&e.y<1.?textureGrad(X0,vec2(a/6.2831853,1.-e.y),vec2(1./(6.2831853*r),0.),vec2(0.,1./(58.*u))).r:0.;
@@ -55,7 +55,7 @@ else{float q=r/u,at=atan(d.x,-d.y),a=at+Q1.y;vec3 k=vec3(.026,.028,.032)*(.7+.6*
     return {
       unit: un, dk: this.near, keep: pics.length ? 0.935 : 0.88, habit: 0.05, trail: 1, letter: now.map((v) => v * 0.5 * st.lit), dust: 0.9, words: V.words(), ap: [cx, cy, this.z, this.ap], turn: [t * 0.012 + this.ap * 1.9, (this.turn + 0.5) / 14 * 6.2831853],
       /* the lid is in the middle of the opening */
-      things: inside ? [{ of: sl[0], yaw: sl[1] + breath * 0.4, pitch: sl[2] + breath * 0.8, roll: sl[3], x: S.w * sl[4], y: S.oy + S.vh * sl[5], s: sl[6] * un * (S.tall ? 0.72 : 1) }] : [{ of: 'head', yaw: 200, pitch: 4 + breath * 0.5, roll: 0, x: cx + 0.35 * s, y: cy - (0.60 - 0.012 * breath) * s, s }],
+      things: inside ? [{ of: sl[0], yaw: sl[1] + breath * 0.4, pitch: sl[2] + breath * 0.8, roll: sl[3], x: S.w * sl[4], y: S.oy + S.vh * sl[5], s: sl[6] * un * (S.tall ? 0.72 : 1), iron: sl[0] === 'head' ? 0.13 : 0.6 }] : [{ of: 'head', yaw: 200, pitch: 4 + breath * 0.5, roll: 0, x: cx + 0.35 * s, y: cy - (0.60 - 0.012 * breath) * s, s }],
       lamp: inside ? { rim: [-0.7, 0.5, 0.05], rimC: LATE.map((v) => v * 0.58), rim2: [0.9, -0.1, -0.1], rim2C: LATE.map((v) => v * 0.30), fill: [-0.5, 0.6, 0.6], fillC: LATE.map((v) => v * 0.20), at: [cx, cy, 200 * un], atC: [0, 0, 0], reach: 100 } : { rim: [-0.7, 0.62, 0.22], rimC: [0.95, 0.98, 1.04], fill: [-0.66, 0.62, 0.42], fillC: [0.50, 0.52, 0.56].map((v) => v * (1 + 0.5 * this.near)), at: [cx - 60 * un, cy + 90 * un, 170 * un], atC: now.map((v) => v * (0.60 + 0.5 * this.near)), reach: 240 * un },
       draw(api) {
         pics.forEach((q) => {

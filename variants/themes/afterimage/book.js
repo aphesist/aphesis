@@ -27,8 +27,8 @@ vec4 b=Q1;if(b.z>1.){vec2 h=b.zw*.5,d=p-b.xy-h;float a=Q2.z;d=vec2(d.x*cos(a)-d.
   k*=1.-.22*smoothstep(12.*UN,0.,-e);k+=vec3(.25)*smoothstep(3.*UN,0.,abs(e+2.*UN));float cu=q.x-q.y;k*=1.-.35*smoothstep(1.46,1.62,cu)*smoothstep(1.78,1.62,cu);k+=vec3(.30,.32,.36)*smoothstep(1.66,1.78,cu);
   f.light=mix(f.light,k,in0);f.base*=1.-in0;f.ghost*=1.-in0;f.wear=mix(1.,.35,in0);f.grain=mix(1.,.55,in0);}}}`,
   cue(S, st, f, api) {
-    const ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), leaf = V.find('#leaf')[0], r = leaf && rectOf(leaf), pics = V.pictures.filter((q) => q.kind === 'leaf'), now = lightOf(clock.p), t = st.time;
-    const sheet = !r ? [0, 0, 0, 0] : ph ? [10, r.top - 8, S.w - 20, S.h - r.top - 92 * un] : [S.w / 2 + 24 * un, S.oy + 46 * un, Math.min(S.w / 2 - 92 * un, 640 * un), S.vh - 122 * un];
+    const ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), leaf = V.find('#leaf')[0], r = leaf && rectOf(leaf), foot = ph && V.find('#foot').map(rectOf)[0], pics = V.pictures.filter((q) => q.kind === 'leaf'), now = lightOf(clock.p), t = st.time;
+    const sheet = !r ? [0, 0, 0, 0] : ph ? [10, r.top - 8, S.w - 20, (foot ? foot.top + foot.height + 12 : S.h - 92 * un) - r.top + 8] : [S.w / 2 + 24 * un, S.oy + 46 * un, Math.min(S.w / 2 - 92 * un, 640 * un), S.vh - 122 * un];
     /* the hand of whoever is here stirs it, and it takes a while to lie still again */
     const p = S.ptr, a = this.p || (this.p = [p.x, p.y]), v = p.seen && !V.hold ? Math.hypot(p.x - a[0], p.y - a[1]) : 0; this.p = [p.x, p.y]; this.k = Math.min(1, (this.k || 0) * Math.pow(0.93, f) + Math.min(0.35, v / (420 * un))); if (v > 2) this.s = [p.x, p.y]; const stir = [...(this.s || [0, 0]), 130 * un, this.k];
     pics.forEach((q) => { if (q.going < 0 && !q.cut && !V.hold) { q.cut = true; api.burnIn(S, 1.0, 2.6, true); } if (q.going > 0) q.cut = false; });

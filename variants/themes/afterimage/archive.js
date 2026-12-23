@@ -37,7 +37,7 @@ if(in0>0.){float lamp=.40+.75*exp(-sq((p.y-gate)/(R.y*.42))),u=H-ax;
  /* the frames */
  float iw=H-pb;for(int i=0;i<14;i++){if(float(i)>=WN)break;vec4 q=W[i],d=WD[i];float cy=q.y+q.w*.5,rr=rb(vec2(p.x-xc,p.y-cy),vec2(iw,q.w*.5),9.*UN);if(rr>14.*UN)continue;
   vec2 z=vec2(ax*sign(p.x-xc)/iw,(p.y-cy)/iw);vec2 iu=(vec2(mod(d.z,8.),mod(d.z,2.)>.5?0.:1.)+clamp(vec2(.5+z.x*.5,.5+z.y*.62),.03,.97))/vec2(8.,5.);float im=textureLod(X0,vec2(iu.x,1.-iu.y),2.).r,un1=.82+.36*fb(p*.006/UN+d.z*9.),vg=1.-.22*dot(z,z);
-  vec3 den=d.x<.5?vec3(.030,.031,.036)+vec3(.10,.11,.13)*im*(.35+d.y):d.x<1.5?vec3(1.18,1.22,1.27)*(1.-(.10+.30*d.y)*im):d.x<2.5?flight(.92)*vec3(1.05,.98,1.5)*(1.-(.10+.30*d.y)*im):vec3(.300,.082,.105)*(1.+(.3+.8*d.y)*im);
+  vec3 den=d.x<.5?vec3(.030,.031,.036)+vec3(.10,.11,.13)*im*(.35+d.y):d.x<1.5?vec3(1.18,1.22,1.27)*(1.-(.10+.30*d.y)*im):d.x<2.5?flight(.92)*vec3(1.05,.98,1.5)*(1.-(.10+.30*d.y)*im):(CLO>.5?vec3(.135,.036,.060):vec3(.300,.082,.105))*(1.+(.3+.8*d.y)*im);
   l=mix(l,den*un1*vg*(d.x<.5?1.:(.62+.42*lamp))*(1.+.16*d.y),smoothstep(1.,-1.,rr));l+=vec3(.5,.55,.65)*lamp*.10*exp(-abs(rr)/(3.*UN))*step(0.,rr);}
  f.light=mix(f.light,l+li*post,in0);f.base*=1.-in0;f.wear=mix(1.,1.25-.45*post,in0);f.grain=mix(1.,.75,in0);}
 }`,

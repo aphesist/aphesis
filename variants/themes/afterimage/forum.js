@@ -11,7 +11,7 @@ vec2 bend(vec2 p){return vec2(p.x,Q0.y+(p.y-Q0.y)/max(abs(Q0.w),.045));}
 /* the cord, two strands wound round one another: tighter when the card has been turned */
 vec3 cord(vec2 q,float tw){float u=q.x/UN,A=mix(15.,3.1,smoothstep(-8.,46.,u))*smoothstep(-22.,-6.,u),w=.115+.05*Q1.z;vec3 c=vec3(0.);
 for(int i=0;i<2;i++){float s=float(i)*3.14159,a=u*w+tw+s,y=A*sin(a),sl=A*cos(a)*w,d=abs(q.y/UN-y)/sqrt(1.+sl*sl),z=.5+.5*cos(a);c+=vec3(.86,.89,.95)*smoothstep(1.9,.7,d)*(.16+.60*z)*(.7+.3*sin(u*1.9+a*2.))*step(-20.,u);}return c;}
-void set(inout Film f){vec2 p=f.p;float q=0.;float g=fb(p*.012/UN+3.),g2=fb(p*vec2(.05,.006)/UN+9.);for(int i=0;i<14;i++){if(float(i)>=WN)break;q=max(q,box(p+vec2((g-.5)*150.+(g2-.5)*90.,0.)*UN*(1.-Q1.w),W[i],mix(78.,14.,Q1.w)*UN));}
+void set(inout Film f){vec2 p=f.p;float q=0.;float g=fb(p*.012/UN+3.),g2=fb(p*vec2(.05,.006)/UN+9.);for(int i=0;i<14;i++){if(float(i)>=WN)break;q=max(q,box(p+vec2((g-.5)*150.+(g2-.5)*90.,0.)*UN*(1.-Q1.w),W[i],mix(78.,Q2.x>0.?44.:14.,Q1.w)*UN));}
 q=smoothstep(.0,.80,q);vec3 now=flight(PH);
 /* the card of a picture: what is beside it stays where it is, and all the places it goes through as it turns are in the air */
 vec3 by=vec3(0.),be=lightAt(p)*Q2.x;if(Q2.x>0.){for(int i=0;i<5;i++){float c=cos((float(i)+fract(Q2.y))*.314);vec2 b=vec2(p.x-Q0.x,(p.y-Q0.y)/max(c,.02));float r=length(b),g2=length(vec2(b.x,b.y/max(c,.02)))/max(r,1.);by+=vec3(.55,.58,.66)*smoothstep(1.5,0.,abs(r-Q0.z)/g2)*(.10+.16*c)*Q2.x;}}

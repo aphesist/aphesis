@@ -142,7 +142,7 @@ function Sheet(box) {
     gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
     if (thick) {
       /* there is something in both of them */
-      const r = rods[b.of], v = prog('rod', FILM.rodV, FILM.rodF).use().u; gl.uniformMatrix3fv(v.M, false, M); gl.uniform3fv(v.C, MID[b.of]); gl.uniform1f(v.S, b.s); gl.uniform1f(v.PS, 1 / 60); gl.uniform2f(v.AT, b.x, b.y); gl.uniform2f(v.R, S.w, S.h); gl.bindVertexArray(r.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, r.n);
+      const r = rods[b.of], v = prog('rod', FILM.rodV, FILM.rodF).use().u; gl.uniformMatrix3fv(v.M, false, M); gl.uniform3fv(v.C, MID[b.of]); gl.uniform1f(v.S, b.s); gl.uniform1f(v.WG, b.iron === undefined ? 1 : b.iron); gl.uniform1f(v.PS, 1 / 60); gl.uniform2f(v.AT, b.x, b.y); gl.uniform2f(v.R, S.w, S.h); gl.bindVertexArray(r.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, r.n);
     }
     gl.bindVertexArray(null);
   }

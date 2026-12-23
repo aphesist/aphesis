@@ -8,7 +8,8 @@ const WALL = {
 /* how much of each lantern the hand keeps off this place: a sharp shadow with a soft one round it */
 vec3 cover(vec2 p){vec2 q=un(p);vec3 a=texture(E,q).rgb,b=texture(D1T,q).rgb,c=texture(B,q).rgb;return clamp(vec3(mix(a.r,b.r,.35)*1.05,mix(b.g,c.g,.35)*1.08,mix(b.b,c.b,.8)*1.14),0.,1.);}
 void set(inout Film f){vec2 p=f.p,w=p/UN;
-if(CLO>.5){float pl=fb(w*.05)*.5+fb(w*.011+4.)*.7;f.light=f.light*1.1+vec3(.07)*pl;f.ghost*=.6;return;}
+/* closed: the hand itself, seen through. Where something is written the plate has been wiped, unevenly, so that it can be read */
+if(CLO>.5){float pl=fb(w*.05)*.5+fb(w*.011+4.)*.7,wq=quiet(p,40.*UN);wq=smoothstep(.12,.62,wq+(fb(w*vec2(.012,.05)+2.)-.5)*.5*step(.001,wq));f.light=f.light*1.1*(1.-.93*wq)+vec3(.07)*pl*(1.-.5*wq);f.ghost*=.6*(1.-.9*wq);return;}
 /* thrown plaster: every lantern stands somewhere else, so each finds other sides of it */
 vec2 e=vec2(1.6,0.);
 #define HT(v) (fb((v)*vec2(.013,.021)+3.)*1.5+.42*fb((v)*.062+7.)+.10*n1((v)*.55))

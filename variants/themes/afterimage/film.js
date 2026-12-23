@@ -63,11 +63,11 @@ vec3 pr(vec3 o){vec3 v=M*(o-C);float g=1./(1.-v.z*PS);return vec3(AT+vec2(v.x,-v
 void main(){vec2 q=vec2(float(gl_VertexID&1)*2.-1.,float(gl_VertexID>>1)*2.-1.);vec3 A=pr(a.xyz),B=pr(b.xyz);vec2 d=B.xy-A.xy;float l=max(length(d),.01);d/=l;vec2 m=vec2(-d.y,d.x);float ra=a.w*A.z,rb=b.w*B.z,mx=max(ra,rb)*1.05;
 vec2 s=mix(A.xy,B.xy,q.y*.5+.5)+d*q.y*mx+m*q.x*mx;u=vec2(q.x*mx,dot(s-A.xy,d));w=vec3(l,ra,rb);vec2 c=s/R*2.-1.;gl_Position=vec4(c.x,-c.y,0.,1.);vK=k;vS=S;}`,
   rodF: `
-in vec2 u; in vec3 w; in vec2 vK; in float vS; out vec4 o;
+in vec2 u; in vec3 w; in vec2 vK; in float vS; out vec4 o; uniform float WG;
 void main(){float l=w.x,t=clamp(u.y/l,0.,1.),r=mix(w.y,w.z,t);if(vK.x>.5)r*=mix(1.,.60,smoothstep(0.,.27,t)*smoothstep(1.,.73,t));
 float e=max(max(-u.y,u.y-l),0.),d=length(vec2(u.x,e));if(d>r)discard;float h=2.*sqrt(max(r*r-d*d,0.));
 if(vK.x>.5){float i=r*.66*smoothstep(.02,.24,t)*smoothstep(.98,.76,t);h-=.66*2.*sqrt(max(i*i-d*d,0.));h*=.86+.28*n1(u*.5/max(vS/60.,.3));}
-o=vec4(0.,h/vS*vK.y,0.,0.);}`,
+o=vec4(0.,h/vS*vK.y*WG,0.,0.);}`,
   /* thickness to light: what lets the ray through stays dark */
   rayF: `
 in vec2 uv; out vec4 o; uniform sampler2D I; uniform vec3 C0,C1; uniform vec4 PTR; uniform vec2 R;
