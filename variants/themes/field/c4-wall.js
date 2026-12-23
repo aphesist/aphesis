@@ -79,7 +79,7 @@ PLACES.wall = (m, env) => {
     veil(S, words) {
       const n = S.night, out = [], h = boxOf('#wallHead', -10), c = boxOf('#composer', 0); if (h) out.push(Object.assign(h, { k: 0.62, o: { wash: mix(0.45, 0.3, n), r: 120 * m.PR } })); if (c) out.push(Object.assign(c, { k: 0.86, o: { wash: mix(0.72, 0.5, n), r: 110 * m.PR } }));
       for (const el of lines) { const t = el.lastElementChild; if (!t || !el.isConnected) continue; const r = el.getBoundingClientRect(), on = +el.style.opacity || 0; if (on > 0.05 && r.width) out.push({ left: r.left + 4, top: r.top + S.oy + 2, width: r.width - 8, height: r.height - 4, k: 0.7 * on, o: { wash: mix(0.5, 0.22, n), r: 64 * m.PR } }); }
-      for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.72, o: { dark: true, wash: 0.42, r: 84 * m.PR } })); return out;
+      for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: mix(0.55, 0.72, n), o: { dark: n > 0.5, wash: 0.42, r: 84 * m.PR } })); return out;
     },
     end() { for (const el of V.find('#lines .line-text, #lines .line-owner')) el.style.rotate = ''; },
   };

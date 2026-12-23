@@ -47,7 +47,10 @@ PLACES.archive = (m, env) => {
       for (const i in slot) { const l = slot[i].sort((a, b) => b[0] - a[0]), z = l.reduce((s, q) => s + q[0], 0) / l.length; m.stand(z, (p) => { for (const q of l) draw1(p, Object.assign({}, q[1], { h: q[1].h * mix(0.25, 1, k) }), clk, gust); }, { blur: m.coc(z) * (z < 1 ? 0.8 : 1) }); }
       for (const [z0, z1] of [[14, 40], [4, 14]]) m.stand(z0 * 1.15, (p) => { for (const q of far) { if (q.b < z0 || q.b >= z1 || !m.project(q.x, q.y, q.z)) continue; const g = m.fogAt(q.b) * 0.85, c = two(q.d < 0.86 ? [206, 44, 26] : [248, 246, 232], m.pal.haze, g), r = Math.max(0.8, q.r * m.P.s); p.disc(m.P.x, m.P.y, r, c[0], c[1], c[2], 0.95 * k, 0.9 * k, 0.8); if (r > 2) p.disc(m.P.x - r * 0.3, m.P.y - r * 0.35, r * 0.55, Math.min(255, c[0] + 34), c[1] + 26, c[2] + 14, 0.5 * k, 0, 0.3); } }, { blur: m.coc(z0 * 1.4) * 0.6 });
       /* petals the wind has taken */
-      m.stand(0.9, (p) => { for (const q of petals) { const u = (clk / q.T + q.t) % 1, [x, z] = at(walk - 1.5 + u * 3.4, q.z), y = q.h + Math.sin(u * 9 + q.p) * 0.05 - u * 0.12; if (!m.project(x, y + ground(x, z), z)) continue; const L = 0.045 * m.P.s, t = u * 14 + q.p, a = Math.sin(t) * 0.9 + 0.4, w = L * (0.35 + 0.6 * Math.abs(Math.cos(t * 0.8))), dx = Math.sin(a) * L * 0.6, dy = -Math.cos(a) * L * 0.6; p.ribbon(m.P.x - dx, m.P.y - dy, m.P.x + dy * 0.3, m.P.y - dx * 0.3, m.P.x + dx, m.P.y + dy, w, w, [150, 22, 14], [236, 92, 58], k * smooth(0, 0.08, u) * smooth(1, 0.92, u), 0.8, 1, 1, 0.45); } }, { blur: 0.8 });
+      { const c = [[[116, 10, 12], [190, 34, 22], [238, 100, 62], [255, 212, 178]], [[22, 18, 50], [52, 54, 98], [126, 148, 180], [230, 240, 242]]], n = S.night, tone = c[0].map((t, i) => two(t, c[1][i], n)), vein = two([255, 176, 140], [170, 196, 220], n), side = two([88, 6, 8], [12, 14, 36], n); m.stand(0.9, (p) => { for (const q of petals) {
+        const u = (clk / q.T + q.t) % 1, [x, z] = at(walk - 1.5 + u * 3.4, q.z), y = q.h + Math.sin(u * 9 + q.p) * 0.05 - u * 0.12; if (!m.project(x, y + ground(x, z), z)) continue; const L = 0.024 * m.P.s, t = u * 14 + q.p, turn = Math.cos(t * 0.8); if (m.P.x < -L * 2 || m.P.x > m.W + L * 2) continue;
+        p.own({ kind: 'print', shape: 1, x: m.P.x, y: m.P.y, a: L * (0.22 + 0.66 * Math.abs(turn)), b: L * (0.94 + 0.10 * Math.sin(t)), axis: 0, pin: [m.P.x, m.P.y, Math.sin(t) * 0.9 + 0.4 + (turn < 0 ? 0.5 : 0)], fit: null, tex: null, k: 0, gain: 1, ceil: 1, seed: 1 + q.p * 3, tone, vein, side, rest: 0.52 + 0.16 * turn, alpha: k * smooth(0, 0.08, u) * smooth(1, 0.92, u) });
+      } }, { blur: 0, fine: true }); }
       m.stand(0.86, (p) => list(p, S, k, clk, gust), { blur: 0 });
       figures(S, k, clk, gust);
     },
@@ -56,8 +59,9 @@ PLACES.archive = (m, env) => {
       /* mist behind what is read, and none over a petal */
       const y0 = Math.max(c.top - 10, -80), y1 = Math.min(c.top + c.height + 30, S.h + 80), cuts = V.pictures.filter((q) => q.kind === 'figure').map((q) => [q.frame.y + q.frame.h * 0.02, q.frame.y + q.frame.h * 0.93]).sort((a, b) => a[0] - b[0]), R = c.left + c.width + (ph ? 8 : -30);
       const bar = (a, b) => { if (b - a > 24) out.push({ left: L, top: a, width: R - L, height: b - a, k: 0.95, o: { wash: w, r: (ph ? 90 : 130) * m.PR, rx: (ph ? 90 : 380) * m.PR } }); }; let y = y0; for (const [a, b] of cuts) { if (b < y0 || a > y1) continue; bar(y, a - (ph ? 24 : 80)); y = Math.max(y, b + (ph ? 14 : 44)); } bar(y, y1);
-      for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.7, o: { dark: true, wash: 0.42, r: 84 * m.PR } })); return out;
+      for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.7, o: { dark: !ph || n > 0.5, wash: 0.42, r: 84 * m.PR } })); return out;
     },
+    end() { for (const el of stems) el.style.rotate = ''; },
   };
   /* a picture of a post: one petal. The box of the picture lies in its wide end; its claw goes down into the text */
   function figures(S, k, clk, gust) {

@@ -61,8 +61,9 @@
 }
 &.is-dark[data-sec="book"] #aph-host{#head{.title{color:#e4f0ee}.gloss-title{color:#a9d4e4}}#caption,.edge{color:#d5e7e6}}
 
-/* on a phone the sheet lies under the marks too */
-@media (max-width:759px){&[data-sec="book"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#33452a}}}
+/* by day the wall is a white sky, and on a phone the sheet of the book and the mist of the archive lie under the marks too */
+&[data-sec="wall"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#22401c}}
+@media (max-width:759px){&:is([data-sec="book"],[data-sec="archive"]):not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#33452a}}}
 
 /* ---------- descent: the burrow is the door ---------- */
 &[data-sec="experimental"]{--ink:#f6f8e4;--ink-soft:#eef2d2;--accent:var(--pollen);--accent-text:#f3e29a}

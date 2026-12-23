@@ -186,7 +186,7 @@ void main(){
   float f = n2(vP * vec2(.021, .017) + uSeedP) * .6 + n2(vP * vec2(.09, .4)) * .25 + n2(vP * .9) * .15, edge = smoothstep(-26., 0., d);
   vec3 c = mix(uPaper, uPaper2, clamp(f * .75 + edge * .55 - .18, 0., 1.));
   if (uInk > 0.) {   // the sheet that was brushed with the blue: its strokes stop short of the edge
-    float br = d + 9. + (n2(vec2(vP.x * .018, vP.y * .3)) - .5) * 11. + (n2(vP * vec2(.3, .02)) - .5) * 7.;
+    float words = smoothstep(70., 25., vP.x + b.x), br = d + mix(9., 3., words) + ((n2(vec2(vP.x * .018, vP.y * .3)) - .5) * 11. + (n2(vP * vec2(.3, .02)) - .5) * 7.) * mix(1., .45, words);   // less far on the side where the numbers of the index stand
     c = mix(c, uShade * (.8 + .45 * n2(vP * vec2(.012, .07) + 3.)), uInk * smoothstep(2., -5., br));
   }
   o = vec4(c * a + vec3(0.), a + (1. - a) * sh * (1. - uInk * .3)) * uA;

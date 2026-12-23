@@ -4,6 +4,8 @@
    earth grows grass that was sown under a picture: pale where the light fell on it, deep where it did not. */
 PLACES.descent = (m, env) => {
   const { mix, smooth, clamp, rng } = M, PITCH = -1.5, hx = 0.3, hz = 2.2, gy = M.ground(hx, hz), fy = Math.sin(PITCH), fz = Math.cos(PITCH), HIGH = 1.15, END = 1.7;
+  /* what single pictures need: how much of what is small in them is brought out, how bright, how much of their half-light, how long the blades are */
+  const OWN = { veil: { sharp: 1.7 }, hands: { sharp: 1.45 }, tablet: { sharp: 2, blade: 14.5 }, alchemist: { sharp: 1.9, gain: 1.18, gam: 0.6, blade: 15.5 } };
   const dive = U.mover(0, 2700), bold = U.mover(0, 900), html = document.documentElement; let dv = 0, R0 = 0.14, key = '', wet = null, eyes = { t: 2, k: 1, x: 0, y: 0 };
   /* how far above the rim one is: from as high as a person looks down, to a hand's breadth from the end of it */
   const above = () => mix(HIGH, -END + R0 * 0.86, dv);
@@ -36,6 +38,22 @@ PLACES.descent = (m, env) => {
   /* where the picture is, for what settles on it: dew and fireflies by night, poppies where it burns */
   const SPOTS = Array.from({ length: 620 }, (_, i) => { const R = rng(i * 91 + 7); return { u: R(), v: R(), h: R(), p: R() * 6.28, s: 0.6 + R() * 0.8, f: 0.5 + R() * 1.4 }; });
   function read(pic) { const w = wet = wet || { cv: U.canvas(96, 96), t: 0, v: -1, id: 0, a: null }, now = performance.now(); if (w.id === pic.id && (w.v === pic.version || now - w.t < 350)) return w.a; Object.assign(w, { id: pic.id, v: pic.version, t: now }); const x = w.cv.getContext('2d', { willReadFrequently: true }); x.drawImage(pic.img, 0, 0, 96, 96); try { w.a = x.getImageData(0, 0, 96, 96).data; } catch (_) { w.a = null; } return w.a; }
+  /* the last one: nothing is shown, the field goes to seed. The dry grass closes in from all sides, a dandelion's head
+     stands up wherever it has come, and when there is no green left the wind takes them all at once, and one with them */
+  let ripe = null, wind = -1, ripeKey = '';
+  function sowRipe(A) {
+    const R = rng(83), u = clamp(Math.min(S.w * 1.25, S.vh) / 900, 0.5, 1.25), out = [], most = S.w < 700 ? 30 : 58; for (let i = 0; i < 1400 && out.length < most; i++) {
+      const x = R() * S.w, y = S.oy + R() * S.vh, e = Math.hypot(((x - A.x) / A.w - 0.5) * 320, ((y - A.y) / A.h - 0.5) * 200) / 190, r = mix(24, 50, clamp(e * 1.15, 0, 1)) * (0.62 + 0.72 * R()) * u; if (out.some((q) => Math.hypot(q.x - x, q.y - y) < (q.r + r) * 0.98)) continue;
+      const d = m.clock(0, 0, 0, 1, 300 + i, {}); d.seeds = d.seeds.filter((_, j) => j % 2 === 0); out.push({ x, y, r, v: e < 0.45 ? mix(0.165, 0.55, e / 0.45) : mix(0.55, 1, clamp((e - 0.45) / 0.55, 0, 1)), d, on: null, ph: R() * 6.28, late: R() * 0.10, off: d.seeds.map((q) => 0.08 + 0.62 * x / S.w + 0.42 * q.tw) });
+    } return out;
+  }
+  function goneToSeed(a, A, dt, clk, k, there, n) {
+    const last = S.chamber === 'ending' && a; if (last) { const w = [S.w, S.vh, S.oy].join(); if (!ripe || w !== ripeKey) { ripe = sowRipe(A); ripeKey = w; wind = -1; } if (wind < 0 && a.gain > 1.27) { wind = 0; env.weather.breath(hx - 2, hz - 1, hx + 2, hz + 1, 1.3); } } if (!ripe) return; if (wind >= 0) wind += dt; if (!last && (wind < 0 || wind > 3.4)) { ripe = null; return; }
+    const K = m.PR, g = env.weather.now, cx = S.w / 2, cy = S.oy + S.vh / 2, L = last ? a.gain * 1.36 : 2, heads = ripe.map((q) => { const up = smooth(0.15 + q.late, 0.40 + q.late, q.v * L); if (!q.on) q.on = m.seedsOnHead(q.d); const on = wind < 0 ? q.on : q.on.filter((_, i) => q.off[i] > wind); return { q, on, up, R: q.r * up * (1 + 0.16 * Math.sin(up * Math.PI)) * K, x: (q.x + Math.sin(clk * 1.1 + q.ph) * 1.8 + g * 9) * K, y: (q.y + Math.cos(clk * 0.9 + q.ph) * 1.4) * K, gone: 1 - on.length / q.on.length }; }).filter((h) => h.up > 0.03);
+    m.stand(0.0405, (p) => { for (const h of heads) { p.disc(h.x + h.R * 0.30, h.y + h.R * 0.42, h.R * 1.15, 14, 34, 14, 0.42 * k * (1 - 0.7 * h.gone), 0, 0.1); if (h.gone < 0.999) m.headBody(p, h.x, h.y, h.R, h.on, h.gone); else p.disc(h.x, h.y, h.R * 0.10, 122, 116, 80, k, k, 0.6); } }, { blur: 0, last: true, fine: true });
+    m.stand(0.0404, (p) => { for (const h of heads) m.headDetail(p, h.x, h.y, h.R, h.on); }, { dst: 'D', blur: 0, last: true });
+    if (wind >= 0) m.stand(0.033, (p) => { for (const h of heads) for (let i = 0; i < h.q.on.length; i += 3) { const t = (wind - h.q.off[i]) / 1.7; if (t <= 0 || t >= 1) continue; const e = h.q.on[i], w = 1 + 1.5 * t * t, x = cx + (h.q.x + e.x * h.q.r * 0.9 - cx) * w + S.w * 0.34 * t * t + Math.sin(t * 8 + h.q.ph + i) * 9 * t, y = cy + (h.q.y + e.y * h.q.r * 0.9 - cy) * w - S.vh * 0.20 * t * t; if (x < -60 || y < -60 || x > S.w + 60 || y > S.h + 60) continue; m.seedMark(p, x * K, y * K, h.q.r * (0.42 + 1.1 * t * t) * K, Math.sin(t * 5 + i) * 0.7 - 0.5, (1 - smooth(0.6, 1, t)) * there, 0.12 * (1 - n)); } }, { dst: 'D', blur: 0, last: true });
+  }
   return {
     pose, ms: 2600, few: 0.4, sky: 0, fields: [field],
     tick(S, dt, here) { const st = html.dataset.step, inside = here && /opening|gathering|chamber|closing/.test(st || ''); dv = V.hold || calm.matches ? (inside ? 1 : 0) : dive.at(inside ? 1 : 0, dt); field.k = this.k * (above() > 0.05 ? 1 : 0); },
@@ -48,12 +66,14 @@ PLACES.descent = (m, env) => {
       const earth = two([104, 76, 50], [44, 48, 50], n), pale = two([206, 184, 142], [132, 160, 160], n), light = smooth(0.35, 1, far);
       m.stand(h > 0.1 ? h : 0.05, (p) => p.own({ kind: 'earth', x: m.P0.x, y: m.P0.y, turn: m.cam.roll, r: R0, h, end: END, a: k, light: light * mix(1, 0.8, n), earth, pale }), { blur: 0, last: h <= 0.1 });
       if (far < 0.3) animal(S, dt, clk, k, far); if (far < 0.9) falling(clk, k);
+      if ((!a || h > 0) && ripe) goneToSeed(null, null, dt, clk, 0, k, n);
       if (!a || pk < 0.004 || h > 0) return;
       /* the two hands are looked at closely: their gap is the middle of the stage, and both come nearer about it */
       const Z = S.chamber === 'hands' && S.w >= 700 ? 1.85 : 1, X0 = S.w / 2, Y0 = S.oy + S.vh / 2, box = (q) => ({ x: X0 + (q.box.x - X0) * Z, y: Y0 + (q.box.y - Y0) * Z, w: q.box.w * Z, h: q.box.h * Z }), A = box(a), fit = (q) => { const o = q === a ? A : box(q); return { fx: o.x * K, fy: o.y * K, fw: o.w * K, fh: o.h * K }; };
-      const T = m.G.picture(a, 5), T2 = b ? m.G.picture(b, 4) : null, down = (q) => clamp(q.erosion * 0.25, 0, 0.5), blade = 17.5 * K / 0.62, cols = Math.round(m.W / (blade * 0.2)), rows = Math.round((m.H + 50) / (m.W / cols) / 0.5), veiled = S.chamber === 'veil';
-      m.stand(0.045, (p) => p.own(Object.assign({ kind: 'bank', tex: T, x: -8, y: -6, w: m.W + 16, h: m.H + 50, up: smooth(0, 0.7, pk), k: smooth(0.08, 0.92, pk), a: k, t: clk, blade, cols, rows, gain: a.gain * 1.36, down: down(a), ceil: a.ceiling, loose: clamp((a.scatter - 0.36) * 1.3, 0, 1), flow: 0.75 + env.weather.now * 0.7, sharp: veiled ? 1.7 : S.chamber === 'hands' ? 1.45 : 1.15, gam: mix(0.74, 0.58, n),
-        ramp: [two([18, 44, 18], [5, 21, 27], n), two([60, 110, 38], [16, 54, 62], n), two([142, 188, 72], [96, 150, 154], n), two([226, 222, 126], [198, 228, 226], n), two([255, 251, 212], [253, 255, 253], n)], two: b && T2 ? Object.assign({ tex: T2, gain: b.gain * 1.36, down: down(b), k: b.k }, fit(b)) : null }, fit(a))), { blur: 0, last: true });
+      const T = m.G.picture(a, 5), T2 = b ? m.G.picture(b, 4) : null, down = (q) => clamp(q.erosion * 0.25, 0, 0.5), own = OWN[S.chamber] || {}, blade = (own.blade || 17.5) * K / 0.62, cols = Math.round(m.W / (blade * 0.2)), rows = Math.round((m.H + 50) / (m.W / cols) / 0.5);
+      m.stand(0.045, (p) => p.own(Object.assign({ kind: 'bank', tex: T, x: -8, y: -6, w: m.W + 16, h: m.H + 50, up: smooth(0, 0.7, pk), k: smooth(0.08, 0.92, pk), a: k, t: clk, blade, cols, rows, gain: a.gain * (own.gain || 1.36), down: down(a), ceil: a.ceiling, loose: clamp((a.scatter - 0.36) * 1.3, 0, 1), flow: 0.75 + env.weather.now * 0.7, sharp: own.sharp || 1.15, gam: mix(own.gam || 0.74, own.gam ? own.gam - 0.08 : 0.58, n),
+        ramp: [two([18, 44, 18], [5, 21, 27], n), two([60, 110, 38], [16, 54, 62], n), two([142, 188, 72], [96, 150, 154], n), two([226, 222, 126], [198, 228, 226], n), two([255, 251, 212], [253, 255, 253], n)], two: b && T2 ? Object.assign({ tex: T2, gain: b.gain * (own.gain || 1.36), down: down(b), k: b.k }, fit(b)) : null }, fit(a))), { blur: 0, last: true });
+      if (S.chamber === 'ending' || ripe) goneToSeed(a, A, dt, clk, k * smooth(0, 0.5, pk), k, n);
       const d = read(a); if (!d) return; const at = (q) => d[((q.v * 95.99) | 0) * 384 + ((q.u * 95.99) | 0) * 4] / 255, place = (q) => [(A.x + q.u * A.w) * K, (A.y + q.v * A.h) * K];
       const acc = a.accent || 0, edge = (q) => { const v = at(q), o = (x, y) => at({ u: clamp(q.u + x, 0, 1), v: clamp(q.v + y, 0, 1) }); return Math.max(v, o(0.03, 0), o(-0.03, 0), o(0, 0.03), o(0, -0.03)) - Math.min(v, o(0.03, 0), o(-0.03, 0), o(0, 0.03), o(0, -0.03)); };
       if (acc > 0.002 && n < 0.9) m.stand(0.04, (p) => { for (const q of SPOTS) { const g = smooth(q.h * 0.05, q.h * 0.05 + 0.006, acc); if (g < 0.02 || edge(q) < 0.36) continue; const [x, y] = place(q), L = 40 * K * g * q.s, f = q.p > 2.2 ? FLORA.redC : FLORA.redA, t = Math.sin(clk * 1.3 + q.p) * 0.12 + (q.p - 3.1) * 0.12; p.flora(x - Math.sin(t) * L / 2, y + Math.cos(t) * L / 2, Math.sin(t) * L, -Math.cos(t) * L, L * f.r / 2, 0, f.uv, { a: smooth(0, 0.2, g) * (1 - n) * smooth(0.3, 0.6, pk) }); } }, { blur: 0, last: true });
