@@ -67,6 +67,16 @@ HOOKS = [
     # one frame for the page: the world is drawn after the doors are placed
     ("  placeInscription();\n  requestAnimationFrame(loop);\n}",
      "  placeInscription();\n  APHV.frame(now, dt);\n  requestAnimationFrame(loop);\n}"),
+    # in a world the doors are placed as often as there is a way for them to go, however fast the screen is
+    ("  const at = spin + ' ' + vw", "  const at = APHV.spun(spin) + ' ' + vw"),
+    # the fog's calm zones are measured only for the fog; a world measures what it needs at the same moment, before anything is written
+    ("  fog.zones(zones(dt));\n", "  if (APHV.T) APHV.read(now); else fog.zones(zones(dt));\n"),
+    # in a world the φ is carried between the middle and the corner, not inked again on each frame, and may keep its tremble as a film
+    ("function placeSeal(c) { sealBox = c; const e", "function placeSeal(c) { sealBox = c; if (APHV.seal(c)) return; const e"),
+    ("function paint(st) { $('aph-ink').setAttribute('d', caminho(geometria(st))); }", "function paint(st) { APHV.ink(() => $('aph-ink').setAttribute('d', caminho(geometria(st)))); }"),
+    ("setInterval(() => { if (!document.hidden) $('aph-turb')", "setInterval(() => { if (!document.hidden && APHV.boils()) $('aph-turb')"),
+    # a section first opened on a world that is still being made waits for it: its pictures are that world's to make
+    ("  const n = pendingMount; pendingMount = null;\n", "  if (APHV.late(tryMount)) return;\n  const n = pendingMount; pendingMount = null;\n"),
     # the shell hands itself over before it opens
     ("/* ---------- opening ---------- */\n",
      """/* ---------- the variants (variants/core/core.js) ---------- */
@@ -257,6 +267,7 @@ def main():
             os.makedirs(os.path.join(a.out, 'v', w['id']), exist_ok=True)
             shutil.copyfile(path, os.path.join(a.out, 'v', w['id'], name))
         print(f'  v/{w["id"]}.js {len(js.encode()) // 1024} KB' + (f' and {len(beside)} files, {sum(os.path.getsize(p) for p in beside.values()) // 1024} KB' if beside else ''))
+    shutil.copyfile(os.path.join(D, 'core', 'perf.js'), os.path.join(a.out, 'v', 'perf.js'))   # asked for with ?perf only
     if a.worlds_only:
         return
     if a.sample and '--content-api' not in extra:
@@ -269,7 +280,7 @@ def main():
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
     chips = [dict(id=w['id'], at=at.get(w['id'], ''), name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
     head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'
-    core = '<script>\n' + head + '\n' + read('core', 'core.js') + read('core', 'plate.js') + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
+    core = '<script>\n' + head + '\n' + read('core', 'core.js') + read('core', 'plate.js') + read('core', 'sound.js') + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
     if a.sample:
         import sample
         core = '<script>\n' + sample.script(git) + '</script>\n' + core

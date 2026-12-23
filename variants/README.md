@@ -48,7 +48,9 @@ The page that is published is made the other way round: `python3 site/build.py` 
 
 For looking at it: `?eye=open|closed`, `?hold` (every movement is already over), `?calm` (a world that stands still),
 `?fps=2` (fewer held drawings), `?scale=.6` (a world's canvas at less than its size). `APHV.go('shaft', { hold: .4 })` stops
-the change of worlds on its way.
+the change of worlds on its way. `?perf` says in a corner how it runs on this very machine, writes down every change, screen,
+picture and turn of the eye with its longest frame (and, where the browser tells, what the graphics card needed), and has a
+button that copies all of it.
 
 ## folders
 
@@ -57,10 +59,14 @@ the change of worlds on its way.
                                          the doors, the plates, the ground and the eye. Also the ring of φs and the way
                                          from one world to the next
     core/core.css                        the layers a world paints on, doors without words, the ring
-    core/plate.js                        how a world shows a picture (V.plate), and WebGL2 for a world's own canvas (V.gl)
+    core/plate.js                        how a world shows a picture (V.plate), WebGL2 for a world's own canvas (V.gl), and
+                                         the canvas on which a world draws its own coming (V.veil)
+    core/sound.js                        the workshop the worlds make their sound in, and the door through which it is heard
+                                         instead of the site's (see "sound")
+    core/perf.js                         what ?perf shows; goes to v/perf.js, fetched only then
     core/kit/ink.js                      built geometry, drawn by a hand in a second pass: Ink(box, cfg)
     core/kit/pen.js                      other hands for the site's marks: Pen.ruled, Pen.hatch, Pen.cells
-    themes/<id>/                         a world: theme.js, theme.css, icons/, assets/, chip.webp; SOURCES.md says where
+    themes/<id>/                         a world: theme.js, theme.css, sound.js, icons/, assets/, chip.webp; SOURCES.md says where
                                          every picture in it comes from (city and shaft have none: all of it is drawn)
     fonts/  licenses/                    open fonts (SIL OFL), cut to what is set; made by tools/fonts.py
     tools/                               what made the icons and the fonts
@@ -90,10 +96,10 @@ the change of worlds on its way.
 | field | what |
 |---|---|
 | `css`, `icons` | `CSS`, `ICONS`. An icon may also be a function `(state) => svg` |
-| `world(V, box)` | paints the ground in `box` (a div the size of the stage). Returns `{ frame(S, dt, now), resize(S), destroy(), still(x, w, h, S), eye(dark, origin), press(e, S) }`. `still` copies the world into a 2D context at stage size, for the change of worlds |
+| `world(V, box)` | paints the ground in `box` (a div the size of the stage). A function or a generator (see "what is made when") that returns `{ frame(S, dt, now), read(S, now), resize(S), destroy(), still(x, w, h, S), eye(dark, origin), press(e, S), ready(S), later(S) }`. `still` copies the world into a 2D context at stage size, for the change of worlds |
 | `brush(pts, w, seed, taper, amp)` | a stroke along points, as path data. Every line the site draws comes here |
 | `stipple(test, seed, count, size, box)` | a filled patch (`test(x, y)` says where, in a box of 24), as path data |
-| `seal: { defs, under, over }` | the φ's material: svg markup under and over the shell's own `#aph-ink`, made of `<use href="#aph-ink"/>` so that every layer follows it while it is drawn and while φ closes into Φ. Units: the seal's own, viewBox `-45 -90 1090 1090` |
+| `seal: { defs, under, over, film, boil }` | the φ's material: svg markup under and over the shell's own `#aph-ink`, made of `<use href="#aph-ink"/>` so that every layer follows it while it is drawn and while φ closes into Φ. Units: the seal's own, viewBox `-45 -90 1090 1090`. Its edge trembles eight times a second, and each time the browser inks all of it again: `film: 6` keeps that many drawings and shows one at a time (when all that trembles is in `under` and in the φ itself), `boil: false` (or a function of `S`) leaves the edge alone where it is not seen |
 | `plate: { glsl, head, fps, scale, dpr, textures, inMs, outMs, over }` | how a picture is shown on its own canvas: `vec4 plate(vec2 p)`. See the head of `core/plate.js`. A canvas of the descent that lies on another is cut out along its picture, unless `over: true` |
 | `takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer']` | the pictures the world makes itself, out of its own scene. See "pictures" below |
 | `pictureMs: { chamber: [in, out], leaf: [in, out] }` | how long those take to come and to go |
@@ -101,9 +107,45 @@ the change of worlds on its way.
 | `senses: { eye: [open, iris, closed], ear }`, `eyeIcon(state)`, `handIcon()` | the three signs in the corner, if the hand alone is not enough |
 | `dressDoor(a, key, i)` | the door's link, when the world is put on |
 | `passages(own)` | the passages typed in the corner: a list of `{ o: text, l: language, t: translation or '—', a: attribution }`. Return `own` with yours before it |
-| `arrive(x, a)`, `arriveMs`, `arriveFps` | how this world comes in: `x` is the 2D context of a still picture of the world that leaves, above the new one; what is filled is taken away from it (`destination-out`), or set another way of drawing and put `a.old`, the same picture untouched, where it should go. `a` = `{ k, n, box, dpr, w, h, holes, paths, S, from, old }`, `k` from 0 to 1, `n` the held frame. At `k = 1` nothing of the last world may be left |
+| `veil: { ms, make(G) }` | how this world comes in, drawn by the graphics card on every frame of the screen in front of the new world: see the comment over `V.veil` in `core/plate.js`. A world without it says `arrive` |
+| `arrive(x, a)`, `arriveMs`, `arriveFps` | the same with a 2D canvas: `x` is the 2D context of a still picture of the world that leaves, above the new one; what is filled is taken away from it (`destination-out`), or set another way of drawing and put `a.old`, the same picture untouched, where it should go. `a` = `{ k, n, box, dpr, w, h, holes, paths, S, from, old }`, `k` from 0 to 1, `n` the number of the drawing (one for every frame of the screen, or `arriveFps` a second). At `k = 1` nothing of the last world may be left |
 | `nightMs` | how long the eye takes |
+| `sound` | `SOUND`, a function of the workshop `K` that gives `{ bakes, rooms, always, scenes, events }`. See "sound" below. A world without it sounds like the site |
 | `ready()` | a promise the change of worlds waits for |
+
+### what is made when
+
+Nothing is made at the moment it is wanted. A world is made ready while the last one is still on show and goes on moving; the
+change begins when it can stand from its first frame. So its `world`, `ready` and `later` are generators, cut into pieces that
+take a few milliseconds of a frame each (`V.work`):
+
+    world: function* (V, box) {
+      const G = V.gl(cv), a = G.prog(VS, FS), b = G.prog(VS, FS2);     // asked for all at once, made on the side by the browser
+      const table = bake(); yield;                                     // `yield` after every piece of more than two milliseconds
+      const im = yield U.image(asset('wood.webp'));                    // a promise: it goes on with the answer
+      yield G.compiled;                                                // a function: asked once a frame until it says yes
+      gl.drawArrays(...); yield 0;                                     // 0: go on in the next frame (one heavy drawing for each)
+      return { frame, resize, *ready(S) { ... }, *later(S) { ... } };
+    }
+
+`ready` is what has to be there for the first frame: the place one stands in, one drawing of it. `later` is everything else (the
+programs, shapes and textures of every other screen): it runs once the world stands, and only while nothing on the page moves. A
+screen that is entered before it is ready is made on the spot. While a world is being made `V.T`, `V.id` and `V.front` are
+already its own, but the page does not wear its stylesheet yet. A program that is used before `G.compiled` stops the page until
+it is there.
+
+### how it runs
+
+- What travels moves on every frame of the screen, by time and not by frames: journeys, scrolling, the lean to the pointer,
+  pictures that come and go, the eye, an arrival. What shivers in its place keeps its held rate (a line that is drawn again, grain,
+  a flicker): `U.held(12)`. The two never share a clock.
+- What does not change is drawn once: into a texture, a cached canvas, a vertex buffer. Nothing is drawn when nothing has moved.
+- Everything is measured in `V.read`, before anything is written; in its frame a world asks `V.words()`, `V.marks()`, `V.ellipse()`,
+  `S.scroll` and the pictures' boxes, never the page. What else it has to know of the page it asks in its own `read`, a few times a second.
+- On the page only `transform` and `opacity` move. Whatever else would be painted again on each frame (a filter, a shadow, a mask, a
+  variable on the root) stands still, or is a picture on a layer of its own.
+- A 2D canvas is sent to the graphics card as a whole each time it is touched: none is touched on every frame.
+- In a shader's loops and branches textures are read with `texelFetch` or `textureLod`; each variant is a program of its own.
 
 ### the state, `S`
 
@@ -121,7 +163,11 @@ for. `ptr` the pointer (`x y`, `sx sy` eased, `down`). `dark` and `night` (0–1
   the corner signs, the passage, the φ in its corner, the name of a door reached for. A world that draws behind words
   should know both.
 - `V.stretches(gap)`: the seven stretches of the ring between neighbouring doors. `V.lines(draw)`: the ring's own canvas,
-  faded in and out for you; call it from `frame`. `V.ellipse()`.
+  faded in and out for you; call it from `frame`. It is there only while something is drawn on it. `V.ellipse()`.
+- `V.work(generator, { calm, now })`: long work in slices, as above; `calm` waits until nothing on the page moves. `V.beat.ms` is how
+  long the screen's own frame is.
+- `U.bitmap(src, { flip, pre })`: a picture for a texture, decoded beside the page's thread. An `<img>` is decoded again, on the page's own
+  thread, each time it is sent to one, however long ago it was loaded; `U.image` is for what is drawn in 2D.
 - `V.phi`: `open` (path data), `mask(n)`, `holes()` (the two counters, `.d` their path), `place(ctx, box, dpr)`.
 - `V.find(selector)` inside the screen on show. `V.front`: a layer over the φ, under the doors.
 - `V.gate`: what the site's own eye is doing at the gate, for a world that makes that eye itself: `at()` where it is and how
@@ -170,8 +216,8 @@ now. The site goes on calling as it always did; the canvas it calls for stays em
 | `key`, `id` | a number that is always the same for the same picture, for a seed; and this one appearance of it |
 
 `S.chamber` is the name of the chamber (`ouroboros hands scholar tablet fortune veil alchemist sky ending`) and `S.gesture` how
-far its gesture has gone. `G.picture(p, unit)` of a world's `V.gl` is the picture as a texture with its smaller sizes made, sent
-again only when its version has changed. A picture that is not taken goes to `plate`, as before.
+far its gesture has gone. `G.picture(p, unit, { mono: true })` of a world's `V.gl` is the picture as a texture with its smaller
+sizes made, sent again only when its version has changed (`mono`: in one channel, for a world that reads only `.r`). A picture that is not taken goes to `plate`, as before.
 
 A picture opened in the forum (`viewer`) has the whole screen: while it is there the thread counts as gone, `V.words()` gives only
 the viewer's own bar (`k: 'note'`), and a world may leave the forum for it (`place`). Once it is closed it has 1.3 seconds to go.

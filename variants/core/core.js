@@ -42,6 +42,9 @@
        moves, whatever the system's motion setting: the owner's rule. A world asks here, never the browser, so this is the
        one line that would change it; ?calm shows it */
     list: window.APH_VARIANTS || [], q: Q, hold: Q.has('hold'), calm: Q.has('calm'), getContext0,
+    /* going: the world that is being made ready to be put on; moving: the change itself, while it runs; waiting: how much long work
+       waits for an answer from outside (a file, a font) */
+    going: '', moving: null, waiting: 0,
   };
   document.documentElement.classList.toggle('v-calm', V.calm);
 
@@ -59,6 +62,14 @@
     canvas(w, h) { const c = D.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; },
     ctx(c, o) { return getContext0.call(c, '2d', o); },
     image(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('image')); im.src = src; }); },
+    /* a picture for the graphics card, decoded beside the page's thread. An <img> that is sent to a texture is decoded once more then
+       and there, and the page stands still for it, however long ago it was loaded; a bitmap has only to be copied. Its colours are those
+       of an <img>; `pre`: its alpha is multiplied in, `flip`: its first row is the lowest (say so to G.tex as well: the two flags do
+       nothing to a bitmap, and what cannot be had as one, an svg for instance, comes as an <img>) */
+    bitmap(src, o) {
+      o = o || {}; if (!window.createImageBitmap) return U.image(src);
+      return fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('image')))).then((b) => createImageBitmap(b, { premultiplyAlpha: o.pre ? 'premultiply' : 'none', ...(o.flip ? { imageOrientation: 'flipY' } : null) })).catch(() => U.image(src));
+    },
     /* a value that travels to its target in minimum-jerk segments: nothing in a world ever jumps */
     mover(v, ms) { let from = v, to = v, t = 1, cur = v; return { get v() { return cur; }, set(x) { from = to = cur = x; t = 1; }, at(target, dt, m) { if (V.hold) return (from = to = cur = target); if (Math.abs(target - to) > 1e-4) { from = cur; to = target; t = 0; } t = Math.min(1, t + dt * 1000 / (m || ms)); cur = from + (to - from) * MJ(t); return cur; } }; },
     /* held frames: true when it is time for the next drawing at `fps` */
@@ -69,6 +80,45 @@
     css(c, a) { return 'rgba(' + c.map((v) => Math.round(clamp(v) * 255)).join(',') + ',' + (a === undefined ? 1 : a) + ')'; },
   };
 
+  /* ---------- long work, in slices ---------- */
+  /* What takes long (a world being raised, a screen being made ready) is written as a generator, and gets a few milliseconds of
+     each frame, after the frame on show has been drawn: nobody ever waits for it. `yield` says that it can be interrupted here.
+     What is yielded may be a promise (it goes on with the answer, which is what that `yield` returns), a function (asked once a
+     frame until it says yes: G.compiled), or 0 (go on in the next frame).
+       V.work(gen, { calm, now, as }) -> { done, stop() }      calm: only while nothing on the page moves; now: somebody waits for it */
+  const jobs = [], BEAT = V.beat = { ms: 16.7, l: [], n: 0 };   /* BEAT.ms: how long the screen's own frame is */
+  const quit = (j) => { j.dead = true; const i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1); if (j.wait) { j.wait = null; V.waiting--; } };
+  V.work = function (gen, o) {
+    const j = { gen, o: o || {}, wait: null, ask: null, send: undefined, fail: null, dead: false };
+    j.done = new Promise((ok, no) => { j.ok = ok; j.no = no; }); j.done.catch(() => {});
+    j.stop = () => { if (j.dead) return; quit(j); try { gen.return(); } catch (_) { /* it was running */ } j.ok(undefined); };
+    jobs.push(j); return j;
+  };
+  function goOn(j, until) {
+    while (!j.dead && !j.wait) {
+      if (j.ask) { let y; try { y = j.ask(); } catch (e) { y = true; j.fail = e; } if (!y) return; j.ask = null; }
+      let r; const f = () => { if (j.fail) { const e = j.fail; j.fail = null; return j.gen.throw(e); } const v = j.send; j.send = undefined; return j.gen.next(v); };
+      try { r = j.o.as ? j.o.as(f) : f(); } catch (e) { quit(j); j.no(e); return; }
+      if (r.done) { quit(j); j.ok(r.value); return; }
+      const v = r.value;
+      if (v && typeof v.then === 'function') { j.wait = v; V.waiting++; const got = (g) => (x) => { if (j.wait !== v) return; j.wait = null; V.waiting--; g(x); }; v.then(got((x) => { j.send = x; }), got((e) => { j.fail = e; })); return; }
+      if (typeof v === 'function') { j.ask = v; continue; }
+      if (v === 0 || performance.now() >= until) return;
+    }
+  }
+  let stirred = 0;   /* when something on the page last moved */
+  function slices(now) {
+    if (V.moving || V.turning || (S.secK > 0 && S.secK < 1) || V.pictures.some((q) => q.going) || (V.chooser && V.chooser.on)) stirred = now;
+    if (!jobs.length) return;
+    /* what is left of this frame, but never more than a part of it, and always a little: a frame that is late already must not stop the work */
+    const t0 = performance.now(), ms = clamp(BEAT.ms * 0.4, 2.2, 7), end = now + BEAT.ms * 0.8;
+    for (const j of jobs.slice()) {
+      if (j.o.calm && !V.hold && now - stirred < 700) continue;
+      const w = j.o.now, until = V.hold ? t0 + 1e5 : Math.max(t0 + (w ? 3 : 1.5), Math.min(t0 + ms * (w ? 1.7 : 1), end));
+      if (performance.now() >= until) break; goOn(j, until);
+    }
+  }
+
   /* ---------- the stage: a world's layers, in the shell's own order ---------- */
   const mk = (tag, id, before) => { const e = D.createElement(tag); e.id = id; e.setAttribute('aria-hidden', 'true'); before.parentNode.insertBefore(e, before); return e; };
   const seal = $('aph-seal'), ringEl = $('aph-ring');
@@ -76,7 +126,7 @@
   V.line = mk('canvas', 'v-line', $('aph-ray'));        /* what joins the doors */
   V.front = mk('div', 'v-front', ringEl);               /* what stands in front of the φ */
   V.curtain = mk('canvas', 'v-curtain', seal);          /* the world that is leaving */
-  V.lineCtx = U.ctx(V.line);
+  V.lineCtx = U.ctx(V.line); V.line.style.display = 'none';
 
   /* ---------- the runtime, answered by the world on show ---------- */
   A.brush = function (pts, w, seed, taper, amp) { const T = V.T; return T && T.brush ? T.brush(pts, w, seed, taper, amp) : B.brush(pts, w, seed, taper, amp); };
@@ -108,8 +158,8 @@
   A.themeShift = function (apply, o) {
     if (!V.T) return B.themeShift(apply, o);
     if (shifting || V.moving) return false;
-    shifting = true; o = o || {};
-    const done = () => { shifting = false; if (o.done) o.done(); };
+    shifting = V.turning = true; o = o || {};
+    const done = () => { shifting = V.turning = false; if (o.done) o.done(); };
     ROOT.classList.add('v-turning');
     apply(); S.dark = isDark();
     if (A.Sound) try { A.Sound.event('shift'); } catch (_) { /* silent */ }
@@ -138,14 +188,18 @@
     const palm = (x, y) => { const u = (x - 11.4) / 3.4, v = (y - 16) / 3.7; return u * u + v * v < 1; };
     return U.svg('0 0 24 24', (V.T && V.T.handIcon) ? V.T.handIcon() : '<path d="' + st + '"/><path class="palm" d="' + A.stipple(palm, 611, 420, 0.8) + '"/>');
   }
-  let EAR0 = null;
-  function drawSenses() {
-    const T = V.T, eye = [$('aph-iopen'), $('aph-iris'), $('aph-iclosed')];
-    const e0 = (T && T.senses && T.senses.eye) || null;
+  /* the marks a world draws in the corner, as text: made while it is being raised, put on the page when it is put on */
+  function senses() {
+    const T = V.T, e0 = (T && T.senses && T.senses.eye) || null; if (e0) return { eye: e0, hand: handSvg() };
     const open = A.brush(A.arc(12, 15.5, 9, -160, -20, 40, 7), 1.7, 31) + A.brush(A.arc(12, 8.5, 9, 20, 160, 40, 7), 1.7, 33);
     let shut = A.brush(A.arc(12, 8, 9, 25, 155, 40, 6), 1.8, 37);
     [-0.55, 0, 0.55].forEach((k, i) => { const x = 12 + k * 9.5; shut += A.brush(A.line(x, 14.2 + Math.abs(k) * -1.2, x + k * 1.8, 17.2 + Math.abs(k) * -1, 10), 1.2, 41 + i, 0.35, 0.05); });
-    if (eye[0]) { eye[0].setAttribute('d', e0 ? e0[0] : open); eye[1].setAttribute('d', e0 ? e0[1] : A.stipple(A.inC(12, 12, 3.1), 36, 260, 0.95)); eye[2].setAttribute('d', e0 ? e0[2] : shut); }
+    return { eye: [open, A.stipple(A.inC(12, 12, 3.1), 36, 260, 0.95), shut], hand: handSvg() };
+  }
+  let EAR0 = null;
+  function drawSenses(l) {
+    const T = V.T, eye = [$('aph-iopen'), $('aph-iris'), $('aph-iclosed')]; l = l || senses();
+    if (eye[0]) eye.forEach((e, i) => e.setAttribute('d', l.eye[i]));
     /* the ear keeps the runtime's drawing (its waves follow the sound's level); a world can bring its own */
     const ear = $('aph-ear'), svg = ear && ear.querySelector('svg');
     if (svg) {
@@ -154,7 +208,7 @@
       const want = own ? (typeof own === 'function' ? own() : own) : EAR0;
       if (svg.__v !== want) { svg.innerHTML = want; svg.__v = want; }
     }
-    const h = $('v-hand'); if (h) h.innerHTML = handSvg();
+    const h = $('v-hand'); if (h) h.innerHTML = l.hand;
   }
 
   /* ---------- the φ's material ---------- */
@@ -165,11 +219,42 @@
   const under = D.createElementNS(NS, 'g'), over = D.createElementNS(NS, 'g'), defs = D.createElementNS(NS, 'defs');
   under.setAttribute('class', 'v-under'); over.setAttribute('class', 'v-over');
   sealSvg.insertBefore(defs, inkG); sealSvg.insertBefore(under, inkG); sealSvg.appendChild(over);
+  /* the ink boils: eight times a second a filter gives its edge another tremble, and each time the browser inks every layer of
+     the φ again. A skin says `film: 6` when all that trembles is in `under` and in the φ itself: these are then kept as that many
+     drawings, each with a tremble of its own, and shown one at a time in no order; once each has been seen nothing is inked any
+     more. A world where that edge is not seen says `boil: false` (or a function, asked each time) */
+  let film = [], shot = -1;
   function skin() {
-    const k = (V.T && V.T.seal) || {};
-    defs.innerHTML = k.defs || ''; under.innerHTML = k.under || ''; over.innerHTML = k.over || '';
+    const k = (V.T && V.T.seal) || {}, n = V.hold ? 0 : k.film || 0, f0 = $('aph-boil');
+    film.forEach((e) => e.remove()); film = []; shot = -1; inkG.classList.toggle('v-inked', n > 0);
+    defs.innerHTML = k.defs || ''; under.innerHTML = n ? '' : k.under || ''; over.innerHTML = k.over || '';
+    for (let i = 0; i < n; i++) {
+      const e = D.createElementNS(NS, 'svg'), id = 'v-boil-' + i; e.setAttribute('viewBox', sealSvg.getAttribute('viewBox')); e.setAttribute('class', 'v-film'); e.setAttribute('aria-hidden', 'true');
+      const f = f0.cloneNode(true); f.id = id; f.querySelectorAll('[id]').forEach((q) => q.removeAttribute('id')); const t = f.querySelector('feTurbulence'); if (t) t.setAttribute('seed', 11 + i * 137);
+      e.innerHTML = ((k.under || '') + '<g filter="url(#aph-boil)"><use href="#aph-ink"/></g>').split('#aph-boil)').join('#' + id + ')'); e.insertBefore(f, e.firstChild);
+      sealSvg.parentNode.insertBefore(e, sealSvg); film.push(e);
+    }
+    if (n) boil();
   }
+  const boil = () => { let i = Math.floor(Math.random() * (film.length - 1)); if (i >= shot && shot >= 0) i++; if (film[shot]) film[shot].classList.remove('on'); shot = i; film[i].classList.add('on'); };
+  /* asked by the shell each time it would change the tremble: false, and it leaves it as it is */
+  V.boils = () => { const T = V.T; if (!T || V.hold) return true; if (film.length) { boil(); return false; } const b = T.seal && T.seal.boil !== undefined ? T.seal.boil : true; return typeof b === 'function' ? !!b(S) : b !== false; };
   V.sealSvg = sealSvg;
+
+  /* on its way between the middle and the corner the φ gets another size and another outline from the shell on every frame, and
+     each time all its layers would be inked again. In a world it is carried instead: its box keeps one of a few sizes, the next
+     above the one it is seen at, and is moved and scaled as it is; its outline is drawn thirty times a second */
+  const way = { on: false, size: 0, at: 0 };
+  V.seal = function (c) {
+    const e = $('aph-seal'), sh = V.shell; if (!V.T || !sh || V.hold) return false;
+    const a = sh.centerBox().s, b = sh.cornerBox().s;
+    if (Math.abs(c.s - a) < 0.02 || Math.abs(c.s - b) < 0.02) { if (way.on) { way.on = false; way.size = 0; e.style.willChange = ''; } return false; }
+    let n = a; while (n / 1.9 >= c.s && n / 1.9 > b) n /= 1.9;
+    if (!way.on) { way.on = true; way.at = 0; e.style.willChange = 'transform'; }
+    if (way.size !== n) { way.size = n; e.style.width = e.style.height = n.toFixed(2) + 'px'; }
+    e.style.transform = 'translate(' + c.x.toFixed(2) + 'px,' + c.y.toFixed(2) + 'px) scale(' + (c.s / n).toFixed(5) + ')'; return true;
+  };
+  V.ink = (draw) => { const n = performance.now(); if (way.on && n - way.at < 31) return; way.at = n; draw(); };
 
   /* ---------- the φ as geometry: its outline, and the windows it holds ---------- */
   /* the seal's drawing units are 1090 wide from (-45, -90), the box the shell calls s */
@@ -217,57 +302,115 @@
   PH.place = function (x, box, dpr) { const k = box.s / 1090 * dpr; x.setTransform(k, 0, 0, k, (box.x + 45 * box.s / 1090) * dpr, (box.y + 90 * box.s / 1090) * dpr); };
 
   /* ---------- putting a world on ---------- */
-  let sheet = null, builtFor = null;
-  function dress() {
+  /* A world is made ready while another is on show, and put on when it can stand from its first frame: its marks and doors as text,
+     its canvases in a box nobody sees, its shaders. `world` is a function that gives the world, or a generator that does so in
+     slices (V.work above). While it runs, V.T, V.id and V.front are those of the world being made: what it draws with A.brush is
+     drawn by its own hand.
+       shelf   the worlds that are ready, or on their way to be: { id, T, box, front, world, looks, job } */
+  const shelf = {}; let sheet = null, standing = true;
+  /* (it is made for the screen's own density, whatever the one on show has had to do with: it will begin with that) */
+  function as(e, f) { const was = [V.T, V.id, V.front, V.making], d = S.dpr; V.T = e.T; V.id = e.id; V.front = e.front; V.making = e; if (!e.worn) S.dpr = S.px; try { return f(); } finally { [V.T, V.id, V.front, V.making] = was; S.dpr = d; } }
+  /* what its marks, its doors and its stylesheet are, before the page wears them */
+  function* looks(T, id) {
+    const l = { icons: [] };
+    if (T.css) { const q = l.sheet = D.createElement('style'); q.dataset.variantCss = id; q.media = 'not all'; q.textContent = T.css; D.head.appendChild(q); yield; }
+    l.senses = senses(); yield;
+    for (const a of V.shell ? V.shell.links : []) { const q = D.createElement('span'); q.innerHTML = A.icon(a.dataset.icon); l.icons.push(q); yield; }
+    return l;
+  }
+  function* raising(e) {
+    const T = e.T; if (!e.worn) e.looks = yield* looks(T, e.id);
+    let w = T.world ? T.world(V, e.box) : null; if (w && typeof w.next === 'function') w = yield* w;
+    e.world = w; if (!w) return e;
+    if (T.plate) e.press = yield* V.pressing(T.plate); if (T.veil && !e.worn) yield* V.veil.make(e.id, T.veil);
+    w.box = e.box; e.size = sized(); yield; if (w.resize) w.resize(S); yield;
+    /* `ready`: what is still to be done before its first frame can be shown (the shaders of the place one is in, a first drawing) */
+    if (w.ready) { const r = w.ready(S); if (r && typeof r.next === 'function') yield* r; else if (r) yield r; }
+    return e;
+  }
+  const sized = () => [S.w, S.h, S.px, S.dpr].join();
+  function make(id, now, worn) {
+    let e = shelf[id]; if (e) { if (now) e.job.o.now = true; return e; }
+    e = shelf[id] = { id, T: V.defs[id], box: D.createElement('div'), front: D.createElement('div'), world: null, looks: null, gls: [], worn };
+    e.box.className = 'v-world'; e.box.dataset.v = id; e.box.style.visibility = 'hidden'; V.stage.appendChild(e.box);
+    e.front.setAttribute('aria-hidden', 'true');
+    e.job = V.work(raising(e), { now, as: (f) => as(e, f) }); return e;
+  }
+  /* one that nobody put on after all */
+  function unmake(id) { const e = shelf[id]; if (!e) return; delete shelf[id]; e.job.stop(); if (e.press) e.press.end(); if (e.looks && e.looks.sheet) e.looks.sheet.remove(); as(e, () => fell(e.world, e.box)); if (!e.world) e.gls.forEach((g) => g.end()); }
+  /* a world is made ready as soon as one reaches for it; no more than one is kept that is not on show */
+  V.prepare = function (id) { if (id === 'fog' || id === V.id || V.moving || V.going || !V.defs[id]) return; Object.keys(shelf).forEach((k) => { if (k !== id) unmake(k); }); make(id); };
+
+  function dress(l) {
     const T = V.T;
     ROOT.dataset.variant = V.id;
-    if (sheet) { sheet.remove(); sheet = null; }
-    if (T && T.css) { sheet = D.createElement('style'); sheet.dataset.variantCss = V.id; sheet.textContent = T.css; D.head.appendChild(sheet); }
-    skin(); drawSenses();
+    const old = sheet; sheet = null;
+    if (l && l.sheet) { sheet = l.sheet; sheet.media = 'all'; }
+    else if (old && T && old.dataset.variantCss === V.id) sheet = old;
+    else if (T && T.css) { sheet = D.createElement('style'); sheet.dataset.variantCss = V.id; sheet.textContent = T.css; D.head.appendChild(sheet); }
+    if (old && old !== sheet) old.remove();
+    skin(); drawSenses(l && l.senses);
     if (V.shell) V.shell.links.forEach((a, i) => {
-      const ic = a.querySelector('.ico'); if (ic) ic.innerHTML = A.icon(a.dataset.icon);
+      const ic = a.querySelector('.ico'), q = l && l.icons[i]; if (ic) { if (q) ic.replaceChildren(...q.childNodes); else ic.innerHTML = A.icon(a.dataset.icon); }
       if (T && T.dressDoor) T.dressDoor(a, a.dataset.icon, i);
     });
     if (V.shell) V.shell.measure();
+    V.ellipse.w = 0; wordsAt = marksAt = -1e9;
     if (A.themeColor) A.themeColor();
   }
-  function raise() {
-    const T = V.T;
-    if (!T) { if (fog0) fog0.start(); return; }
-    if (fog0) fog0.stop();
-    const box = D.createElement('div'); box.className = 'v-world'; box.dataset.v = V.id; V.stage.appendChild(box);
-    S.night = isDark() ? 1 : 0; night.set(S.night);
-    try { V.world = T.world ? T.world(V, box) : null; } catch (err) { console.error(err); V.world = null; }
-    if (V.world) { V.world.box = box; if (V.world.resize) V.world.resize(S); }
-    builtFor = V.id;
+  /* the world that is ready takes the stage. What it can only do later (the other screens' shaders, their textures) is in its
+     `later`, a generator that goes on while nothing moves */
+  function stand(e) {
+    delete shelf[e.id]; if (fog0) fog0.stop(); standing = true;
+    V.front.replaceWith(e.front); V.front = e.front; e.front.id = 'v-front';
+    S.night = isDark() ? 1 : 0; night.set(S.night); V.world = e.world; V.press = e.press || null; e.box.style.visibility = '';
+    const w = V.world; if (!w) return heard();
+    if (w.resize && e.size !== sized()) w.resize(S);
+    if (w.later) { const g = w.later(S); if (g && g.next) w.job = V.work(g, { calm: true }); }
+    heard();
   }
-  function fell(w, box) { try { if (w && w.destroy) w.destroy(); } catch (err) { console.error(err); } if (box) box.remove(); V.front.replaceChildren(); clearLine(); }
-  function clearLine() { V.lineCtx.setTransform(1, 0, 0, 1, 0, 0); V.lineCtx.clearRect(0, 0, V.line.width, V.line.height); }
+  function fell(w, box) { if (w && w === V.world && V.press) { V.press.end(); V.press = null; } if (w && w.job) w.job.stop(); try { if (w && w.destroy) w.destroy(); } catch (err) { console.error(err); } if (box) box.remove(); }
+  /* the ring's canvas is as large as the page, and is only there while something is drawn on it */
+  let lined = false; const lineFits = () => { const w = Math.round(S.w * S.px), h = Math.round(S.h * S.px); if (V.line.width !== w || V.line.height !== h) { V.line.width = w; V.line.height = h; } };
+  function showLine() { if (lined) return; lined = true; lineFits(); V.line.style.display = 'block'; }
+  function clearLine() { lined = false; V.line.style.display = 'none'; V.line.width = V.line.height = 1; }
   function set(id) { V.T = V.defs[id] || null; V.id = V.T ? id : 'fog'; }
+  /* said on the window when a world has been put on (its sound listens): { id } */
+  const tell = () => { try { dispatchEvent(new CustomEvent('aph:world', { detail: { id: V.id } })); } catch (_) { /* nobody listens */ } };
+  /* the world of an opening page (or one that is made again): the page is there at once, and the world comes when it can stand */
+  function raise(soft) {
+    if (!V.T) { if (fog0) fog0.start(); return; }
+    if (fog0) fog0.stop(); standing = false; const id = V.id, e = make(id, true, true);
+    e.job.done.then(() => { if (shelf[id] !== e || V.id !== id) return; stand(e); if (soft && !V.hold) { e.box.classList.add('v-come'); setTimeout(() => e.box.classList.remove('v-come'), 1300); } },
+      (err) => { console.error(err); if (shelf[id] === e) { e.world = null; stand(e); } });
+  }
+  /* a section is entered for the first time when its world stands: its pictures are the world's to make. It waits no longer
+     than this */
+  const early = []; let patience = 0; const heard = () => { clearTimeout(patience); patience = 0; early.splice(0).forEach((f) => f()); };
+  V.late = (f) => { if (standing) return false; early.push(f); if (!patience) patience = setTimeout(() => { standing = true; heard(); }, 6000); return true; };
 
   /* a world whose context was taken by the browser and given back is raised again */
-  V.restart = function () { if (!V.world) return; const w = V.world; fell(w, w.box); V.world = null; raise(); };
+  V.restart = function (e) { if (e && e.world !== V.world) { if (shelf[e.id] === e) unmake(e.id); return; } if (!V.world || V.moving) return; const w = V.world; fell(w, w.box); V.world = null; V.front.replaceChildren(); clearLine(); raise(true); };
 
   /* ---------- the shell hands itself over (build.py puts the call at its end) ---------- */
+  let wordsAt = -1e9, words = [], wordsOf = '', marksAt = -1e9, marks = [], ellAt = -1e9, ell = null, ellOf = -1;
   const night = U.mover(0, 2200), secM = U.mover(0, 1800), focM = U.mover(0, 480);
   V.attach = function (shell) {
     V.shell = shell;
     PH.open = shell.phi(0); PH.shut = shell.phi(1);
     S.doors = shell.links.map((a) => ({ id: a.dataset.icon, a, x: 0, y: 0, on: false, name: (a.querySelector('.nm') || a).getAttribute('aria-label') || a.dataset.icon }));
     hand(); size(); pace.from = performance.now() + 4000;
-    /* raising a world keeps the page busy, and an answer that comes meanwhile is heard too late: a page that opens in a
-       section reads the owner's words first, and wears only the colours of its world until then */
-    if (V.T && location.hash.length > 1) { const id = V.id; dress(); if (fog0) fog0.stop(); shell.texts(() => { if (!V.world && !V.moving && V.id === id) raise(); }); }
-    else if (V.T) { dress(); raise(); }
+    if (V.T) { dress(); raise(true); } tell();
     ROOT.classList.add('v-on');
+    if (Q.has('perf')) { const s = D.createElement('script'); s.src = V.script('perf'); D.head.appendChild(s); }   /* perf.js: how it runs on this machine */
   };
 
   function size() {
     const cs = getComputedStyle(ROOT), run = parseFloat(cs.getPropertyValue('--run')) || 0, runb = parseFloat(cs.getPropertyValue('--runb')) || 0;
     S.w = innerWidth; S.vh = innerHeight; S.oy = run; S.h = innerHeight + run + runb; S.px = Math.min(2, window.devicePixelRatio || 1); S.dpr = Math.max(Math.min(S.px, 0.6), S.px * S.ease);
-    where();
+    where(); V.ellipse.w = 0; ell = null;
     S.phone = matchMedia('(max-width: 600px), (pointer: coarse) and (max-height: 600px)').matches; S.tall = S.vh > S.w * 1.15;
-    for (const c of [V.line, V.curtain]) { const w = Math.round(S.w * S.px), h = Math.round(S.h * S.px); if (c === V.curtain && !V.moving) continue; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
+    if (lined) lineFits(); if (V.moving && V.curtain.width > 1) { V.curtain.width = Math.round(S.w * S.px); V.curtain.height = Math.round(S.h * S.px); }
     if (V.world && V.world.resize) V.world.resize(S);
   }
   const down = (b) => ({ x: b.x, y: b.y + S.oy, s: b.s });
@@ -281,12 +424,41 @@
   /* a machine that cannot keep up gets fewer pixels, not fewer frames: when the screen's frames come late for two spells
      in a row, the world is drawn at less than the screen's own density (S.dpr below S.px), in three steps. It stays there
      until another world is put on. Off in the pictures taken for checking (?hold, ?scale) */
-  const pace = { at: 0, n: 0, sum: 0, bad: 0, from: 0 };
+  const pace = { at: 0, n: 0, sum: 0, late: 0, bad: 0, from: 0 };
   function keepUp(now) {
-    const d = now - pace.at; pace.at = now; if (!V.world || V.moving || D.hidden || V.hold || Q.has('scale') || d > 400 || d <= 0) { pace.n = pace.sum = 0; return; }
-    if (now < pace.from) return; pace.n++; pace.sum += d; if (pace.sum < 1500) return;
-    pace.bad = pace.sum / pace.n > 34 ? pace.bad + 1 : 0; pace.n = pace.sum = 0;
+    const d = now - pace.at; pace.at = now; if (d > 1 && d < 60) { BEAT.l[BEAT.n++ % 90] = d; if (BEAT.n % 45 === 0) { const l = BEAT.l.slice().sort((a, b) => a - b); BEAT.ms = clamp(l[l.length >> 2], 4, 34); } }
+    if (!V.world || V.moving || V.going || D.hidden || V.hold || Q.has('scale') || d > 400 || d <= 0) { pace.n = pace.sum = pace.late = 0; return; }
+    if (now < pace.from) return; pace.n++; pace.sum += d; if (d > BEAT.ms * 1.7) pace.late++; if (pace.sum < 1500) return;
+    /* late: slower than thirty a second, or every third frame lost and fewer than fifty left (a screen of 144 may well lose some) */
+    const mean = pace.sum / pace.n; pace.bad = mean > 34 || (pace.late / pace.n > 0.34 && mean > 19) ? pace.bad + 1 : 0; pace.n = pace.sum = pace.late = 0;
     if (pace.bad > 1 && S.ease > 0.5) { S.ease = S.ease > 0.9 ? 0.78 : S.ease > 0.7 ? 0.6 : 0.46; pace.bad = 0; pace.from = now + 1200; size(); }
+  }
+
+  /* everything that is measured on the page is measured here, once a frame and before anything is written (the shell calls it before
+     it places the doors): a measure taken after a write makes the browser lay the page out there and then */
+  let pane = null, asked = { words: -1e9, marks: -1e9 };
+  V.read = function (now) {
+    if (!V.shell || !V.T) return;
+    for (const q of V.pictures) if (q.read) q.read(); for (const q of V.plates) q.read();
+    const name = SCROLL[ROOT.dataset.sec]; pane = V.shell.route && name ? host$(name).find((e) => e.scrollHeight > e.clientHeight + 4) : null;
+    S.scroll = pane ? pane.scrollTop : 0; S.scrollK = pane ? pane.scrollTop / Math.max(1, pane.scrollHeight - pane.clientHeight) : 0;
+    if (now - asked.words < 1000 && now - wordsAt >= 180) readWords(now);
+    if (now - asked.marks < 1000) { if (now - marksAt > 240) readMarks(now); readDoor(now); }
+    V.gate.read(now);
+    if (now - ellAt > 1000 || !V.ellipse.w) { ellAt = now; V.ellipse.w = Math.min(...S.doors.map((d) => { d.box = [d.a.offsetWidth, d.a.offsetHeight]; return d.box[0] || 64; })); }
+    if (V.world && V.world.read) V.world.read(S, now);   /* what a world has to ask the page itself */
+  };
+
+  /* the ring turns once in nine minutes: its doors go three or four pixels a second, and are placed to a tenth of one. Thirty times a
+     second is as often as there is anything to write, on a screen that asks for a hundred and forty four as well */
+  V.spun = (a) => (V.T ? Math.floor(a / 0.0004) : a);
+
+  /* the caret of the passage. An animation of a stylesheet that never ends is worked out again on every frame of the page, even one that
+     changes twice a second: here it is changed twice a second */
+  const caret = $('aph-caret'); let lit = true, litAt = -1;
+  function blink(now) {
+    if (!V.T || !caret.classList.contains('blink')) { if (!lit) caret.style.opacity = ''; lit = true; litAt = -1; return; }
+    if (litAt < 0) litAt = now; const l = (now - litAt) % 1060 < 530; if (l !== lit) { lit = l; caret.style.opacity = l ? '' : '0'; }
   }
 
   /* once a frame, after the shell has placed the doors */
@@ -300,18 +472,28 @@
     let f = -1; const vis = ringEl.classList.contains('visible');
     S.doors.forEach((d, i) => { d.x = d.a._x || 0; d.y = (d.a._y || 0) + S.oy; d.on = vis && d.a.classList.contains('on'); if (d.on) f = i; });
     if (f >= 0) S.focus = f; S.focusK = focM.at(f >= 0 ? 1 : 0, dt); if (f < 0 && S.focusK < 1e-3) S.focus = -1;
-    S.ring = vis;
-    /* how far down the section has been read: pixels, and 0..1 */
-    const q = S.route && SCROLL[D.documentElement.dataset.sec] ? host$(SCROLL[D.documentElement.dataset.sec]).find((e) => e.scrollHeight > e.clientHeight + 4) : null;
-    S.scroll = q ? q.scrollTop : 0; S.scrollK = q ? q.scrollTop / Math.max(1, q.scrollHeight - q.clientHeight) : 0;
+    S.ring = vis;   /* S.scroll, S.scrollK (how far down the section has been read: pixels, and 0..1) come from V.read */
+    crisp(f >= 0 && vis && V.T);
     /* the pictures the world makes itself (plate.js), and the chamber they belong to */
     S.chamber = S.route === 'descent' ? D.documentElement.dataset.chamber || '' : ''; const cr = S.chamber && host$('.chamber-root')[0]; S.gesture = cr ? +(cr.dataset.shown || cr.dataset.progress || 0) || 0 : 0;
     for (const q of V.pictures.slice()) q.step(dt);
-    if (V.T && V.world && V.world.frame) V.world.frame(S, dt, now);
+    if (V.perf) V.perf.before(); if (V.T && V.world && V.world.frame) V.world.frame(S, dt, now); if (V.perf) V.perf.after();
     for (const q of V.pictures.slice()) q.drawn(); if (V.pictures.some((q) => q.gone)) V.pictures = V.pictures.filter((q) => !q.gone);
     if (V.moving) V.moving(now, dt);
     if (V.turnHand) V.turnHand(S, dt);
+    blink(now); slices(now);
   };
+
+  /* each door is a layer of its own, carried by the graphics card: while the ring turns it lies between the screen's pixels, and
+     its name is a trace softer for it. The ring stands still for whoever reaches for a door: then all of them are laid on whole pixels */
+  let laid = false;
+  function crisp(on) {
+    if (!on) { if (laid) { laid = false; for (const d of S.doors) { d.a.style.translate = ''; d.laid = ''; } } return; }
+    for (const d of S.doors) {
+      const at = d.x + ',' + d.y, z = d.box; if (!z || d.laid === at) continue; d.laid = at; laid = true;
+      const f = (v, half) => { v = Math.round(v * 10) / 10 - half; return ((Math.round(v * S.px) / S.px - v) || 0).toFixed(3) + 'px'; }; d.a.style.translate = f(d.x, z[0] / 2) + ' ' + f(d.y - S.oy, z[1] / 2);
+    }
+  }
 
   /* ---------- where the words are ---------- */
   /* the blocks of text of the section on show, as rectangles in stage pixels (padding left out), measured a few times a
@@ -322,24 +504,25 @@
     music: [['.m-head', 'title'], ['.m-bar', 'text'], ['.m-crumbs', 'text'], ['.m-here', 'text'], ['.m-cols', 'text'], ['.m-list', 'text'], ['.m-deck', 'deck'], ['.m-away', 'text']], experimental: [['#caption.on', 'note']], gate: [['#eye', 'eye'], ['.gate-line:not([hidden])', 'line'], ['#deskIn', 'column']],
   };
   const SCROLL = { book: '#leaf', archive: '#scroller', forum: '#scroller', music: '.m-pane,.music' };
-  let wordsAt = -1e9, words = [], wordsOf = '';
   /* the letters of a block and not the block, which may be as wide as the page */
   const letters = (el) => { const g = D.createRange(), q = [...el.children].map((c) => { g.selectNodeContents(c); return g.getBoundingClientRect(); }).filter((r) => r.width > 1); if (!q.length) return el.getBoundingClientRect(); const left = Math.min(...q.map((r) => r.left)), top = Math.min(...q.map((r) => r.top)), right = Math.max(...q.map((r) => r.right)), bottom = Math.max(...q.map((r) => r.bottom)); return { left, top, right, bottom, width: right - left, height: bottom - top }; };
-  V.words = function () {
-    const n = S.now || 0, name = D.documentElement.dataset.sec || '';
-    if (n - wordsAt < 180 && name === wordsOf) return words; wordsAt = n; wordsOf = name; words = [];
+  V.words = function () { asked.words = S.now || 0; if ((ROOT.dataset.sec || '') !== wordsOf || wordsAt < 0) readWords(S.now || 0); return words; };
+  function readWords(n) {
+    const name = ROOT.dataset.sec || ''; wordsAt = n; wordsOf = name; words = [];
     (WORDS[name] || []).forEach(([sel, k]) => host$(sel).forEach((el) => {
       const r = k === 'hush' ? letters(el) : el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const c = getComputedStyle(el), p = ['Left', 'Top', 'Right', 'Bottom'].map((s) => parseFloat(c['padding' + s]) || 0);
       let y0 = r.top + p[1], y1 = r.bottom - p[3]; const c2 = el.classList.contains('m-list') && el.closest('.m-pane').getBoundingClientRect(); if (c2) { y0 = Math.max(y0, c2.top); y1 = Math.min(y1, c2.bottom); if (y1 < y0 + 2) return; }
       words.push({ k, el, left: r.left + p[0], top: y0 + S.oy, width: r.width - p[0] - p[2], height: y1 - y0 });
     }));
-    return words;
-  };
+  }
   /* the shell's own marks, as rectangles: the three senses, the passage, and the φ once it stands in the corner */
-  let marksAt = -1e9, marks = [];
+  let doorAt = -1e9, doorOf = -1, doorR = null;
+  /* the name of the door one reaches for: the ring stands still then, so it is measured now and again */
+  function readDoor(n) { if (S.focus < 0) { doorOf = -1; return; } if (doorOf === S.focus && n - doorAt <= 240) return; const e = S.doors[S.focus].a.querySelector('.tx'); doorAt = n; doorOf = S.focus; doorR = e && e.getBoundingClientRect(); }
+  function readMarks(n) { marksAt = n; marks = [['aph-controls', 'senses'], ['aph-passage', 'passage'], ['aph-np', 'player']].map(([id, name]) => { const el = $(id), r = el && el.getBoundingClientRect(); return r && r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden' ? { name, left: r.left, top: r.top + S.oy, width: r.width, height: r.height, k: 1 } : null; }).filter(Boolean); }
   V.marks = function () {
-    const n = S.now || 0; if (n - marksAt > 240) { marksAt = n; marks = [['aph-controls', 'senses'], ['aph-passage', 'passage'], ['aph-np', 'player']].map(([id, name]) => { const el = $(id), r = el && el.getBoundingClientRect(); return r && r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden' ? { name, left: r.left, top: r.top + S.oy, width: r.width, height: r.height, k: 1 } : null; }).filter(Boolean); }
-    const c = S.corner, dr = S.focus >= 0 && S.focusK > 0.02 ? S.doors[S.focus].a.querySelector('.tx') : null, dq = dr && dr.getBoundingClientRect();
+    const n = S.now || 0; asked.marks = n; if (marksAt < 0) readMarks(n);
+    const c = S.corner, dq = S.focus >= 0 && S.focusK > 0.02 && doorOf === S.focus && doorR;
     return marks.concat(dq && dq.width > 2 ? [{ name: 'door', left: dq.left, top: dq.top + S.oy, width: dq.width, height: dq.height, k: S.focusK }] : [], S.u > 0.02 ? [{ name: 'seal', left: c.x + c.s * 0.16, top: c.y + c.s * 0.1, width: c.s * 0.68, height: c.s * 0.8, k: S.secK }] : []);
   };
   const host$ = (sel) => (V.shell ? [...V.shell.host.querySelectorAll(sel)] : []);
@@ -350,20 +533,22 @@
   V.gate = (() => {
     const WAY = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], 'up-left': [-0.75, -0.75], 'up-right': [0.75, -0.75], 'down-left': [-0.75, 0.75], 'down-right': [0.75, 0.75] }; let last = null, since = 0;
     const HOW = { open: [1, 1], drawing: [1, 1], half: [0.34, 0.94], squint: [0.52, 0.4], wide: [1.24, 1.2], closed: [0, 0] };
-    const eye = () => host$('#eye')[0], line = () => host$('.gate-line:not([hidden])')[0], shown = (e) => !!e && e.offsetWidth > 0;
+    let seen = null, askedAt = -1e9; const look = () => { const e = host$('#eye')[0], l = host$('.gate-line:not([hidden])')[0], d = host$('#deskIn')[0]; return { e, l, er: e && e.getBoundingClientRect(), lr: l && l.getBoundingClientRect(), there: !!e && e.offsetWidth > 0, desk: !!d && d.offsetWidth > 0 }; };
+    const got = () => { askedAt = S.now || 0; return seen || (seen = look()); }, eye = () => got().e, line = () => got().l;
     return {
+      read(n) { seen = n - askedAt < 1000 ? look() : null; },
       /* the middle of it, half the width an eye has there (it is larger than the site's), and the size it is all drawn at */
       at() {
-        const w = S.w, h = S.h, e = eye(), r = e && e.getBoundingClientRect(), e0 = Math.min(U.clamp(Math.min(w, h) * 0.62, 200, 860), w - 40);
+        const w = S.w, h = S.h, r = got().er, e0 = Math.min(U.clamp(Math.min(w, h) * 0.62, 200, 860), w - 40);
         if (r && r.width > 40) last = { cx: r.left + r.width / 2, cy: r.top + S.oy + r.height / 2, ew: r.width, w, h };
         const p = last && last.w === w && last.h === h ? last : { cx: w / 2, cy: (h - e0 * 14 / 24 - 76) / 2 + e0 * 7 / 24, ew: e0 }, a = Math.min(w / 2 - 12, p.ew * 0.71); return { cx: p.cx, cy: p.cy, a, u: a / 396 };
       },
       /* the rectangle of the line one writes on; which of the steps it is; how many letters stand on it */
-      line() { const l = line(), r = l && l.getBoundingClientRect(); return r && r.width > 20 ? { left: r.left, right: r.right, top: r.top + S.oy, bottom: r.bottom + S.oy } : null; },
-      step: () => (shown(host$('#deskIn')[0]) ? 'desk' : D.documentElement.dataset.gate === 'opening' ? 'opening' : (host$('#two')[0] || { hidden: true }).hidden ? 'one' : 'two'),
+      line() { const r = got().lr; return r && r.width > 20 ? { left: r.left, right: r.right, top: r.top + S.oy, bottom: r.bottom + S.oy } : null; },
+      step: () => (got().desk ? 'desk' : D.documentElement.dataset.gate === 'opening' ? 'opening' : (host$('#two')[0] || { hidden: true }).hidden ? 'one' : 'two'),
       letters() { const m = host$('#one .marks')[0]; return m ? m.childElementCount : 0; },
       wrong: () => (line() || { dataset: {} }).dataset.tremble === '1',
-      there: () => shown(eye()), blink: () => (eye() || { dataset: {} }).dataset.blink || 'drawing', wide: () => (eye() || { dataset: {} }).dataset.gaze || '',
+      there: () => got().there, blink: () => (eye() || { dataset: {} }).dataset.blink || 'drawing', wide: () => (eye() || { dataset: {} }).dataset.gaze || '',
       /* how far its lids are drawn back, the upper and the lower: 0 shut, 1 open. It is shut when one comes to it, and opens */
       lids() { if (!V.gate.there()) since = 0; else if (!since) since = S.t + 1e-3; return V.hold ? HOW.open : V.gate.step() === 'opening' ? HOW.wide : S.t - since < 0.7 ? HOW.closed : HOW[V.gate.blink()] || HOW.open; },
       /* where it looks, -1..1 to the right and down: the site's own glances, and the pointer */
@@ -390,55 +575,66 @@
     try {
       if (!V.T) x.drawImage($('aph-fog'), 0, 0, w, h);
       else if (V.world && V.world.still) V.world.still(x, w, h, S);
-      if (V.T) x.drawImage(V.line, 0, 0, w, h);
+      if (V.T && lined) x.drawImage(V.line, 0, 0, w, h);
     } catch (err) { console.error(err); }
     return x;
   }
   V.go = function (id, o) {
     o = o || {};
-    if (id === V.id || V.moving || !(id === 'fog' || V.list.some((v) => v.id === id))) return Promise.resolve(false);
-    V.moving = () => {};
-    ROOT.classList.add('v-wait');
-    return V.load(id).then(() => (V.defs[id] && V.defs[id].ready ? V.defs[id].ready() : null)).then(() => new Promise((ok) => {
-      const x = still(), oldW = V.world, oldBox = oldW && oldW.box, from = V.T;
-      ROOT.classList.remove('v-wait'); ROOT.classList.add('v-moving');
-      V.curtain.style.display = 'block';
-      /* the old world stays behind its picture only until the next one stands */
-      V.front.replaceChildren(); set(id); if (oldW) { V.world = null; fell(oldW, oldBox); }
-      S.ease = 1; pace.bad = 0; pace.from = performance.now() + 4000; size();
-      dress(); raise(); remember(id);
-      try { history.replaceState(history.state, '', address(id)); } catch (_) { /* a sandbox may refuse */ }
-      V.shell.remount();
-      if (!V.shell.route) V.shell.newPassage();
-      const T = V.T || {}, dur = o.dur || T.arriveMs || 2600, t0 = performance.now(), H = PH.holes();
-      const paths = H.map((p) => { const q = new Path2D(); p.forEach((v, i) => (i ? q.lineTo(v[0], v[1]) : q.moveTo(v[0], v[1]))); q.closePath(); return q; });
-      if (A.Sound) try { A.Sound.event('shift'); } catch (_) { /* silent */ }
-      /* a world that wants to move pieces of the last one, not only cut them away, gets it whole as `old` */
-      const was = U.canvas(x.canvas.width, x.canvas.height); U.ctx(was).drawImage(x.canvas, 0, 0);
-      let last = -1;
-      V.moving = (now) => {
-        const k = o.hold === undefined ? clamp((now - t0) / dur) : o.hold, fps = T.arriveFps || 60, step = Math.floor((now - t0) / 1000 * fps);
-        if (step === last && k < 1) return; last = step;
-        const c = S.center;
-        x.globalCompositeOperation = 'destination-out';
-        (T.arrive || arrive)(x, { k, box: c, dpr: S.px, w: S.w, h: S.h, holes: H, paths, S, from, old: was, n: step });
-        x.globalCompositeOperation = 'source-over';
-        if (k >= 1) { V.curtain.style.display = 'none'; V.curtain.width = V.curtain.height = 1; ROOT.classList.remove('v-moving'); V.moving = null; ok(true); }
-      };
-    })).catch((err) => { console.error(err); V.moving = null; ROOT.classList.remove('v-wait', 'v-moving'); return false; });
+    if (id === V.id || V.moving || V.going || !(id === 'fog' || V.list.some((v) => v.id === id))) return Promise.resolve(false);
+    V.going = id; ROOT.classList.add('v-wait');
+    /* the world on show goes on as if nothing were the matter until the next one can stand */
+    return V.load(id).then(() => (V.defs[id] && V.defs[id].ready ? V.defs[id].ready() : null)).then(() => (id === 'fog' ? null : make(id, true).job.done))
+      .then(() => V.work(change(id, o), { now: true }).done).catch((err) => { console.error(err); unmake(id); V.going = ''; V.moving = null; V.curtain.style.display = 'none'; ROOT.classList.remove('v-wait', 'v-moving'); return false; });
   };
+  function* change(id, o) {
+    yield () => !shifting;   /* an eye that is opening or closing finishes first */
+    const x = still(), old = V.world, from = V.T, T = V.defs[id] || {}, e = shelf[id];
+    ROOT.classList.remove('v-wait'); ROOT.classList.add('v-moving'); V.going = ''; V.moving = () => {};
+    V.curtain.style.display = 'block'; yield 0;
+    /* behind its picture the old world goes, and the next one is dressed and stands: each in a frame of its own */
+    if (old) fell(old, old.box); set(id); V.world = null; V.front.replaceChildren(); clearLine();
+    S.ease = 1; pace.bad = 0; pace.from = performance.now() + 4000; size();
+    dress(e && e.looks); remember(id);
+    try { history.replaceState(history.state, '', address(id)); } catch (_) { /* a sandbox may refuse */ }
+    yield 0;
+    if (V.T) stand(e); else { S.night = isDark() ? 1 : 0; night.set(S.night); if (fog0) fog0.start(); } tell();
+    V.shell.remount(); if (!V.shell.route) V.shell.newPassage();
+    const c = S.center, a = { k: 0, t: 0, n: 0, box: c, dpr: S.px, w: S.w, h: S.h, W: x.canvas.width, H: x.canvas.height, holes: PH.holes(), dark: S.dark, S, from, still: x.canvas, old: null };
+    const run = T.veil ? yield* V.veil.start(id, T.veil, a) : null;
+    if (!run) {
+      a.paths = a.holes.map((p) => { const q = new Path2D(); p.forEach((v, i) => (i ? q.lineTo(v[0], v[1]) : q.moveTo(v[0], v[1]))); q.closePath(); return q; });
+      /* a world that wants to move pieces of the last one, not only cut them away, gets it whole as `old` */
+      a.old = U.canvas(a.W, a.H); U.ctx(a.old).drawImage(x.canvas, 0, 0); if (!T.arrive) yield* haze(a);
+    }
+    yield 0; if (run) { V.curtain.style.display = 'none'; V.curtain.width = V.curtain.height = 1; }
+    if (A.Sound) try { A.Sound.event('shift'); } catch (_) { /* silent */ }
+    const dur = o.dur || (run ? T.veil.ms : T.arriveMs) || 2600; let t0 = 0, last = -1, ok; const there = new Promise((r) => { ok = r; });
+    V.moving = (now) => {
+      if (!t0) t0 = now;
+      const k = o.hold === undefined ? clamp((now - t0) / dur) : o.hold;
+      if (run) { if (k < 1) run.draw(k, k * dur); else run.end(); }
+      else {
+        const step = T.arriveFps ? Math.floor((now - t0) / 1000 * T.arriveFps) : last + 1; if (step === last && k < 1) return; last = a.n = step; a.k = k;
+        x.globalCompositeOperation = 'destination-out'; (T.arrive || arrive)(x, a); x.globalCompositeOperation = 'source-over';
+        if (k >= 1) { V.curtain.style.display = 'none'; V.curtain.width = V.curtain.height = a.old.width = a.old.height = 1; }
+      }
+      if (k >= 1) { ROOT.classList.remove('v-moving'); V.moving = null; ok(true); }
+    };
+    return there;
+  }
   /* the site's own way through, for the world of fog and for any that brings none: the last picture turns to mist and thins,
      first in the φ's two counters and then outward, in drifts */
   let mist = null;
+  function* haze(a) {
+    const w = Math.ceil(a.w / 8), h = Math.ceil(a.h / 8), c = U.canvas(w, h), m = U.ctx(c, { willReadFrequently: true }), s = a.box.s / 1090 / 8, cx = (a.box.x + a.box.s / 2) / 8, cy = (a.box.y + a.box.s / 2) / 8, far = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)), at = new Float32Array(w * h);
+    m.setTransform(s, 0, 0, s, a.box.x / 8 + 45 * s, a.box.y / 8 + 90 * s); m.filter = 'blur(' + (26 * s).toFixed(1) + 'px)'; m.fillStyle = '#000'; a.paths.forEach((p) => m.fill(p));
+    const px = m.getImageData(0, 0, w, h).data; yield;
+    for (let i = 0, Y = 0; Y < h; Y++) { for (let X = 0; X < w; X++, i++) at[i] = 0.1 + 0.62 * Math.hypot(X - cx, Y - cy) / far + 0.5 * (U.fbm(X / 21, Y / 13, 4) - 0.35) - 0.3 * px[i * 4 + 3] / 255; if (Y % 4 === 3) yield; }
+    mist = { id: a.old, c, m, at, im: m.createImageData(w, h) };
+  }
   function arrive(x, a) {
-    const W = x.canvas.width, H = x.canvas.height, w = Math.ceil(a.w / 8), h = Math.ceil(a.h / 8);
-    if (!mist || mist.id !== a.old) {
-      const c = U.canvas(w, h), m = U.ctx(c, { willReadFrequently: true }), s = a.box.s / 1090 / 8, cx = (a.box.x + a.box.s / 2) / 8, cy = (a.box.y + a.box.s / 2) / 8, far = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)), at = new Float32Array(w * h);
-      m.setTransform(s, 0, 0, s, a.box.x / 8 + 45 * s, a.box.y / 8 + 90 * s); m.filter = 'blur(' + (26 * s).toFixed(1) + 'px)'; m.fillStyle = '#000'; a.paths.forEach((p) => m.fill(p));
-      const px = m.getImageData(0, 0, w, h).data;
-      for (let i = 0, Y = 0; Y < h; Y++) for (let X = 0; X < w; X++, i++) at[i] = 0.1 + 0.62 * Math.hypot(X - cx, Y - cy) / far + 0.5 * (U.fbm(X / 21, Y / 13, 4) - 0.35) - 0.3 * px[i * 4 + 3] / 255;
-      mist = { id: a.old, c, m, at, im: m.createImageData(w, h) };
-    }
+    const W = x.canvas.width, H = x.canvas.height; if (!mist || mist.id !== a.old) for (const g = haze(a); !g.next().done;);
     const k = a.k * a.k * (3 - 2 * a.k) * 1.3 - 0.12, d = mist.im.data; for (let i = 0; i < mist.at.length; i++) d[i * 4 + 3] = 255 * clamp((k - mist.at[i]) / 0.24 + 0.5);
     mist.m.putImageData(mist.im, 0, 0); x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'copy'; x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'destination-out'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(mist.c, 0, 0, W, H);
@@ -458,12 +654,13 @@
   /* the ellipse the shell turns the doors on (placeInscription), as places along its length: at(0) is the top, and one
      turn goes clockwise. In the screen's pixels, as the shell's own marks are placed. */
   V.ellipse = function () {
-    const vw = innerWidth, vh = innerHeight, c = V.shell.centerBox(), R = c.s * 0.62, w = Math.min(...S.doors.map((d) => d.a.offsetWidth || 64));
+    if (ell && ellOf === S.n && V.ellipse.w) return ell; ellOf = S.n;
+    const vw = innerWidth, vh = innerHeight, c = V.shell.centerBox(), R = c.s * 0.62, w = V.ellipse.w || (V.ellipse.w = Math.min(...S.doors.map((d) => d.a.offsetWidth || 64)));
     const Rx = Math.min(R * 1.18, vw / 2 - 16 - w / 2), Ry = Math.min(R * 0.98 * (vh > vw * 1.15 ? 1.9 : 1), vh / 2 - 70), cx = c.x + c.s / 2, cy = c.y + c.s / 2;
     const key = Rx.toFixed(1) + ',' + Ry.toFixed(1); let L = V.ellipse.L;
     if (V.ellipse.key !== key) { L = [0]; for (let k = 1; k <= 256; k++) { const a = (k - 1) / 128 * Math.PI, b = k / 128 * Math.PI; L.push(L[k - 1] + Math.hypot(Rx * (Math.cos(b) - Math.cos(a)), Ry * (Math.sin(b) - Math.sin(a)))); } V.ellipse.L = L; V.ellipse.key = key; }
     const T = L[256], ang = (f) => { let s = (((f + 0.75) % 1) + 1) % 1 * T, lo = 0, hi = 256; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= s) lo = m; else hi = m; } return (lo + (s - L[lo]) / (L[hi] - L[lo])) / 128 * Math.PI; };
-    return { cx, cy, Rx, Ry, len: T, ang, at(f) { const t = ang(f); return [cx + Rx * Math.cos(t), cy + Ry * Math.sin(t)]; } };
+    return (ell = { cx, cy, Rx, Ry, len: T, ang, at(f) { const t = ang(f); return [cx + Rx * Math.cos(t), cy + Ry * Math.sin(t)]; } });
   };
 
   /* the line between the doors: the seven stretches of that ellipse, each from one door to the next with a gap left round
@@ -481,8 +678,8 @@
     const x = V.lineCtx, e = V.ellipse(), k = S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0;
     /* a world that draws in held frames calls this less often than there are frames */
     const dt = Math.max(S.dt, Math.min(0.3, S.t - (V.lines.t || S.t))); V.lines.t = S.t; lineK += (k - lineK) * (1 - Math.exp(-dt * 3.2));
-    if (lineK < 0.004) { if (V.lines.dirty) { clearLine(); V.lines.dirty = false; } lineK = k ? lineK : 0; return; }
-    x.setTransform(S.px, 0, 0, S.px, 0, 0); const m = 60; x.clearRect(e.cx - e.Rx - m, e.cy + S.oy - e.Ry - m, 2 * (e.Rx + m), 2 * (e.Ry + m)); V.lines.dirty = true; x.globalAlpha = lineK; draw(x, e, lineK); x.globalAlpha = 1;
+    if (lineK < 0.004) { if (lined) clearLine(); lineK = k ? lineK : 0; return; } showLine();
+    x.setTransform(S.px, 0, 0, S.px, 0, 0); const m = 60; x.clearRect(e.cx - e.Rx - m, e.cy + S.oy - e.Ry - m, 2 * (e.Rx + m), 2 * (e.Ry + m)); x.globalAlpha = lineK; draw(x, e, lineK); x.globalAlpha = 1;
   };
 
   /* ---------- the hand, and the ring of φs it opens ---------- */
@@ -502,8 +699,12 @@
     const df = D.createElementNS(NS, 'svg'); df.setAttribute('width', 0); df.setAttribute('height', 0); df.style.position = 'absolute'; df.innerHTML = '<defs><path id="v-phi-open" d="' + PH.open + '"/></defs>'; D.body.appendChild(df);
     ringEl.parentNode.insertBefore(nav, ringEl.nextSibling);
     let on = false, turn = 0; const items = [...nav.children];
-    function open() { on = true; nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); if (!thrift()) all.forEach((v) => V.load(v.id).catch(() => {})); }
-    /* the worlds are fetched while one chooses, unless the visitor saves data: then only the one that is chosen */
+    function open() { on = true; nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); fetchAll(); }
+    /* the worlds are fetched while one chooses, one after the other, unless the visitor saves data: then only the one that is chosen.
+       The one a pointer rests on, or that has the focus, is made ready */
+    let got = false, near = 0; function fetchAll() { if (got || thrift()) return; got = true; all.reduce((p, v) => p.then(() => V.load(v.id)).catch(() => {}), Promise.resolve()); }
+    const reach = (e) => { const a = e.target.closest && e.target.closest('button'); clearTimeout(near); if (!a || !on || thrift()) return; near = setTimeout(() => { if (on) V.load(a.dataset.v).then(() => { if (on) V.prepare(a.dataset.v); }).catch(() => {}); }, 140); };
+    nav.addEventListener('pointerover', reach); nav.addEventListener('focusin', reach); b.addEventListener('pointerenter', () => { if (matchMedia('(hover: hover)').matches) setTimeout(() => { if (b.matches(':hover')) fetchAll(); }, 120); });
     function thrift() { const c = navigator.connection; return !!c && (c.saveData === true || /2g/.test(c.effectiveType || '')); }
     function close() { on = false; nav.setAttribute('inert', ''); nav.classList.remove('on'); ROOT.classList.remove('v-choosing'); b.setAttribute('aria-expanded', 'false'); }
     V.chooser = { open, close, get on() { return on; } };
