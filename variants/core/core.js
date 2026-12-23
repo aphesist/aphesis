@@ -255,7 +255,10 @@
     PH.open = shell.phi(0); PH.shut = shell.phi(1);
     S.doors = shell.links.map((a) => ({ id: a.dataset.icon, a, x: 0, y: 0, on: false, name: (a.querySelector('.nm') || a).getAttribute('aria-label') || a.dataset.icon }));
     hand(); size(); pace.from = performance.now() + 4000;
-    if (V.T) { dress(); raise(); }
+    /* raising a world keeps the page busy, and an answer that comes meanwhile is heard too late: a page that opens in a
+       section reads the owner's words first, and wears only the colours of its world until then */
+    if (V.T && location.hash.length > 1) { const id = V.id; dress(); if (fog0) fog0.stop(); shell.texts(() => { if (!V.world && !V.moving && V.id === id) raise(); }); }
+    else if (V.T) { dress(); raise(); }
     ROOT.classList.add('v-on');
   };
 

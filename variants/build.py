@@ -76,6 +76,8 @@ APHV.attach({
   get spin() { return spin; }, set spin(v) { spin = v; }, get mounted() { return cur && cur.name; },
   phi: (k) => caminho(geometria(estadoT(k))),
   measure() { measured = false; },
+  /* once the owner's words have been read, or are given up: what the first section waits for as well */
+  texts(f) { if (textsSettled) f(); else textsQueue.push(f); },
   /* another world: what is resting is let go (it is made anew when it is next entered), and the section on screen
      leaves and comes back as itself, at the same address, drawn by the world that is there now */
   remount() {
