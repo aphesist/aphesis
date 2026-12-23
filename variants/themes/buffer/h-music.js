@@ -25,7 +25,7 @@ void main(){
   float rr=r.x,edge=(1.-abs(d))*rr,rim=max(1.4,rr*.020);bool line=edge<rim*max(1.,CELL);
   if(rr<7.){
     /* too thin to show anything: an edge, light, a core, light, an edge */
-    float c=d>-.30&&d<.72||line?1.:0.;Z=vec4(c,line?.92:abs(d+.05)<.14?.8:0.,.2/8.,0.);K=vec4(0.,0.,0.,1.);return;}
+    float c=d>-.30&&d<.72||line?1.:0.;Z=vec4(c,line?.92:abs(d+.05)<.14?.8:0.,.2/8.,0.);K=vec4(0.,0.,.6*CALM,1.);return;}
   float g=(at(x+2,j).x-at(x-2,j).x)/(4.*CELL),w=j==2?p.x/r.z:at(x,3).x,big=ss(14.,40.,r.z);
   vec3 n=vec3(-g*.95,d,sqrt(max(0.,1.-d*d))+.02);
   /* it is liquid: slow swellings bend whatever is seen in it */
@@ -104,14 +104,14 @@ function music(E) {
      longer the list is, the less of the foot is free, and the thinner it lies there, until all its weight is at the left */
   function lay(dt) {
     const s = S.seal, nar = S.w < 900, z = U.clamp(S.h / 900, 0.8, 1.7), f = E.fine, W = Math.min(N, E.fw), x0 = s.x + s.s * 0.785, y = s.y + s.s / 2, i0 = Math.max(0, Math.floor(x0 / f));
-    const a = nar ? 3.6 : 4.6 * z, b = nar ? 7 : 13 * z, c = nar ? 8 : 15 * z, d = nar ? Math.min(60, S.h * 0.072) : 105 * z, kt = Math.log(b / a) / Math.max(1, S.w - x0), kr = Math.log(d / c) / S.w, y0 = S.h - 178 * z, xl = S.w * 0.68, sink = (119 * z) / (d - d * Math.exp(-kr * xl)), up = 31 * z;
+    const a = nar ? 3.6 : 4.6 * z, b = nar ? 7 : 13 * z, c = nar ? 8 : 15 * z, d = nar ? Math.min(56, S.h * 0.067) : 105 * z, kt = Math.log(b / a) / Math.max(1, S.w - x0), kr = Math.log(d / c) / S.w, y0 = S.h - 178 * z, xl = S.w * 0.68, sink = (119 * z) / (d - d * Math.exp(-kr * xl)), up = 31 * z;
     let low = 0, w = 0; if (!nar) words.read().forEach((q) => { if (q.list) low = Math.max(low, q.y + q.h); }); const want = nar ? 1 : U.smooth(14 * z, 200 * z, S.h - 64 * z - low); room = room < 0 || V.hold ? want : room + (want - room) * (1 - Math.exp(-dt * 2.4));
     for (let i = i0; i < W; i++) { const R = R0[i] = a * Math.exp(kt * ((i + 0.5) * f - x0)); W0[i] = w; w += f / R; } w += 1;
     for (let i = W - 1; i >= 0; i--) {
       const x = (i + 0.5) * f, R = d * Math.exp(-kr * x), q = x / (108 * z), g = Math.exp(-q * q), e = U.smooth(xl, S.w, x), r = nar ? R : U.lerp(7.5 * z + 78 * z * g, R, room);
-      R1[i] = r; Y1[i] = nar ? S.h - 60 - R : U.lerp(S.h - 58 * z - 92 * z * g - 12 * z * e, y0 + sink * (d - R) - up * e, room); W1[i] = w; w += f / r;
+      R1[i] = r; Y1[i] = nar ? S.h - 76 - R : U.lerp(S.h - 58 * z - 92 * z * g - 12 * z * e, y0 + sink * (d - R) - up * e, room); W1[i] = w; w += f / r;
     }
-    const of = (t) => (x) => t[U.clamp(Math.floor(x / f), 0, W - 1)]; return { x0, y, i0, W, all: w, nar, R1: of(R1), y1: of(Y1), w0: of(W0), w1: of(W1) };
+    const of = (t) => (x) => t[U.clamp(Math.floor(x / f), 0, W - 1)]; return { x0, y, i0, W, all: w, nar, lie: nar ? 2 * d + 80 : 0, R1: of(R1), y1: of(Y1), w0: of(W0), w1: of(W1) };
   }
   const heard = (s) => { const v = U.clamp(s, 0, 1.2) * 1.9 * 12, i = Math.floor(v), f = v - i, q = (n) => hist[((head - n) % HIST + HIST) % HIST]; return q(Math.min(i, HIST - 2)) * (1 - f) + q(Math.min(i + 1, HIST - 1)) * f; };
   return {
@@ -120,13 +120,13 @@ function music(E) {
        is cut out of it, by itself */
     quiet(add) {
       if (!at || S.route !== 'music') return; const top = (x) => at.y1(x) - at.R1(x) * 1.02;
-      const block = (l, t, w, b) => { if (at.nar) t = Math.max(t, 84); const h = Math.min(b, Math.min(top(l), top(l + w)) - 19) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); }, cover = V.find('.m-cover')[0], cr = cover && cover.getBoundingClientRect();
+      const block = (l, t, w, b) => { if (at.nar) { t = Math.max(t, 84); b = Math.min(b, S.h - at.lie - 14); } const h = Math.min(b, Math.min(top(l), top(l + w)) - 19) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); }, cover = V.find('.m-cover')[0], cr = cover && cover.getBoundingClientRect();
       V.words().forEach((r) => {
         /* the player's picture is made of the place itself: only the words under it and beside it are kept clear */
         if (r.k === 'deck' && cr && cr.width) { const cb = cr.bottom + S.oy; block(r.left, Math.max(r.top, cb + 6), r.width, r.top + r.height); if (cr.right < r.left + r.width * 0.7) block(cr.right + 6, r.top, r.left + r.width - cr.right - 6, Math.min(cb + 6, r.top + r.height)); }
         else block(r.left, r.top, r.width, r.top + r.height);
       });
-      let n = 0; words.read().forEach((q) => { const c = U.clamp(q.x + q.w / 2, 0, S.w), y = at.y1(c), R = at.R1(Math.max(0, q.x)) * 1.05; if (n < 18 && q.y + q.h * 0.92 > Math.min(y, at.y1(q.x)) - R - 1 && q.y < y + R + 6) { n++; add({ left: q.x, top: q.y + (q.sign ? 0 : q.h * 0.12), width: q.w, height: q.h * (q.sign ? 1 : 0.80) }, U.clamp(S.secK * 1.6), 3, 11, 4); } });
+      let n = 0; words.read().forEach((q) => { if (at.nar && q.y > S.h - at.lie - 12) return; const c = U.clamp(q.x + q.w / 2, 0, S.w), y = at.y1(c), R = at.R1(Math.max(0, q.x)) * 1.05; if (n < 18 && q.y + q.h * 0.92 > Math.min(y, at.y1(q.x)) - R - 1 && q.y < y + R + 6) { n++; add({ left: q.x, top: q.y + (q.sign ? 0 : q.h * 0.12), width: q.w, height: q.h * (q.sign ? 1 : 0.80) }, U.clamp(S.secK * 1.6), 3, 11, 4); } });
     },
     draw() {
       const dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; const P = player(), l = ear.level(), c = P && P.current, t = c ? [c.shown || c.title || c.name || '', c.artistName || c.artist || ''].join(' ').trim() + ' ' : '';

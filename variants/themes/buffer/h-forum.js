@@ -25,7 +25,7 @@ void main(){vec2 l=light(vN);float row=vU.x*ROWS+RUN,k=floor(row),lane=vU.y*10.2
   Z=vec4(clamp(ink,0.,1.)*FADE,clamp(mix(.08+.5*l.y,.42+.56*lt,face)+.4*lip*face+.3*on+(1.-edge)*.5,0.,1.)*FADE,lv/8.,.12*far);K=vec4((1.-face)*(1.-edge)*.9,0.,0.,1.);}`;
 function forum(E) {
   const { G, S, U } = E, gl = G.gl, prog = G.prog(TAPE_V, TAPE_F), mesh = grid(gl, 760, 12), ROWS = 384, tex = G.tex(64, 6, { nearest: true, internal: gl.R8, format: gl.RED });
-  let key = '', list = [], sel = -1, k = 0, was = 0, lit = [0, -1], run = 0, wires = [], open = 0, seen = null, held = 1, col = null;
+  const heads = beside(E, '#scroller:not(.away) #forum', '.composer:not([hidden]),ol.threads,ol.posts'); let key = '', list = [], sel = -1, k = 0, was = 0, lit = [0, -1], run = 0, wires = [], open = 0, seen = null, held = 1, col = null;
   function punch() {
     const rows = V.find('.threads a.row'), posts = V.find('.posts article.post'), L = posts.length ? posts : rows, q = L.length + (L[0] ? L[0].textContent.slice(0, 40) : ''); if (q === key || !L.length) return; key = q; sel = -1; k = 0;
     const t = L.map((el) => { const b = el.querySelector('.body') || el.querySelector('.first') || el; return { el, b: UTF.encode(b.textContent.replace(/\s+/g, ' ').trim() + '  ') }; }), all = t.reduce((n, v) => n + v.b.length, 0), d = new Uint8Array(ROWS); let at = 0;
@@ -45,8 +45,8 @@ function forum(E) {
   return {
     /* the place of the thread is given back to the tape a little after the words have gone, and taken again when they come */
     often: 5200,
-    get words() { return held > 0.99 ? 40 : 0; },
-    quiet(add) { if (held > 0.99) return; if (col && held > 0.01) add(col, held, 2, 40, 6); V.words().forEach((r) => { if (r.k !== 'column') add(r, U.clamp(S.secK * 1.6), 2, 40, 6); }); },
+    get words() { return held > 0.99 && !S.phone ? 40 : 0; }, get close() { return S.phone ? 13 : 34; },
+    quiet(add) { if (S.phone) { if (held > 0.01) heads(add, 22, held); V.words().forEach((r) => { if (r.k !== 'column') add(r, U.clamp(S.secK * 1.6), 2, 40, 6); }); return; } if (held > 0.99) return; if (col && held > 0.01) add(col, held, 2, 40, 6); V.words().forEach((r) => { if (r.k !== 'column') add(r, U.clamp(S.secK * 1.6), 2, 40, 6); }); },
     draw() {
       const dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; const pic = V.pictures.find((p) => p.kind === 'viewer') || null, away = !!V.find('#scroller.away').length, c0 = V.words().find((r) => r.k === 'column'); if (c0) col = c0;
       if (pic && pic.img && pic.going >= 0) punchPicture(pic); else if (!away) punch(); if (away || pic) wires = []; else board();
@@ -54,7 +54,10 @@ function forum(E) {
       const over = list.findIndex((q) => q.el.isConnected && (q.el.matches(':hover') || q.el.matches(':focus-visible') || q.el.classList.contains('hit'))); if (over >= 0 && over !== sel) { sel = over; k = 0; } k = V.hold ? (over >= 0 ? 1 : 0) : U.clamp(k + (over >= 0 ? dt / 0.7 : -dt / 0.4)); if (over < 0 && k <= 0) sel = -1;
       if (sel >= 0 && list[sel]) { const q = list[sel], n = q.b - q.a + 1; lit = [q.a, q.a + Math.ceil(n * k) - 1]; } else lit = [0, -1]; const reading = pic && pic.going > 0 ? 1 - Math.abs(2 * there(pic) - 1) : 0; if (!E.frozen) run += dt * (3.4 + 30 * reading); if (reading > 0.05) { const a = Math.floor(ROWS * there(pic)); lit = [a, a + 9]; }
       const u = (prog.use(), prog.u), ph = S.phone || S.tall, w = S.w, h = S.h, z = ph ? h / 900 : Math.max(w / 1440, h / 1000), o = U.MJ(open), wide = 1 + (ph ? 0.95 : 0.78) * o;
-      gl.uniform2f(u.R, w, h); gl.uniform3fv(u.SUN, E.sun); gl.uniform1f(u.TT, E.t); G.bind(u.DT, 0, tex); gl.uniform4f(u.KC, w * (ph ? 0.5 : 0.5) + (S.ptr.sx / w - 0.5) * -26, h * 0.5 + (S.ptr.sy / h - 0.5) * -18 - S.scroll * 0.035 * (1 - o), -40 - 60 * o, (ph ? 1.35 : 0.42) + 0.05 * Math.sin(E.t * 0.13)); gl.uniform4f(u.KS, (ph ? 92 : 238) * z * wide, (ph ? 150 : 176) * z * wide * (1 + 0.14 * o), (ph ? 120 : 190) * z, 0); gl.uniform1f(u.WIDE, (ph ? 92 : 150) * z * (1 + 0.12 * o)); gl.uniform1f(u.ROWS, ROWS); gl.uniform1f(u.RUN, V.hold ? 0 : Math.floor(run)); gl.uniform1f(u.FADE, 1); gl.uniform3f(u.SEL, lit[0], lit[1], 0); mesh.draw();
+      gl.uniform2f(u.R, w, h); gl.uniform3fv(u.SUN, E.sun); gl.uniform1f(u.TT, E.t); G.bind(u.DT, 0, tex); /* on a phone the knot stands beside the head of the page, and the tape comes out again under the list; only a picture pulls it round the whole */
+      const sm = S.phone ? 1 - o : 0, f = w / 390, mx = (a, b) => U.lerp(a, b * f, sm), sway = 0.05 * Math.sin(E.t * 0.13), wd = mx((ph ? 92 : 150) * z * (1 + 0.12 * o), 84), foot = footOf(S);
+      gl.uniform4f(u.KC, mx(w * 0.5, 170) + (S.ptr.sx / w - 0.5) * -26, mx(h * 0.5, 236) + (S.ptr.sy / h - 0.5) * -18 - S.scroll * 0.035 * (1 - o), -40 - 60 * o, U.lerp(ph ? 1.35 : 0.42, 0.58, sm) + sway); gl.uniform4f(u.KS, mx((ph ? 92 : 238) * z * wide, 92), mx((ph ? 150 : 176) * z * wide * (1 + 0.14 * o), 96), mx((ph ? 120 : 190) * z, 90), 0); gl.uniform1f(u.WIDE, wd); gl.uniform1f(u.ROWS, ROWS); gl.uniform1f(u.RUN, V.hold ? 0 : Math.floor(run)); gl.uniform1f(u.FADE, 1); gl.uniform3f(u.SEL, lit[0], lit[1], 0); mesh.draw();
+      if (foot && o < 0.5) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round((h - foot - 26) / E.fine), E.fw, E.fh); gl.uniform4f(u.KC, 230 * f, h - 284 * f + 200 * o, -40, 2.9 + sway); gl.uniform4f(u.KS, 150 * f, 70 * f, 90 * f, 0); gl.uniform1f(u.WIDE, 78 * f); mesh.draw(); gl.disable(gl.SCISSOR_TEST); }
       if (pic) E.relief(pic, { yaw: 0.06 * Math.sin(Math.floor(E.t) * 0.5) + (S.ptr.sx / w - 0.5) * 0.08, pitch: -0.02, depth: 0.22, z: 40, reach: 0.95, outward: 2.6, pad: 0.5, over: 1, loose: 1 });
     },
     marks(m) {
