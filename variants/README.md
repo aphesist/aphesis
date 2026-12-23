@@ -73,7 +73,9 @@ For looking at it: `?eye=open|closed`, `?hold` (every movement is already over),
 | `brush(pts, w, seed, taper, amp)` | a stroke along points, as path data. Every line the site draws comes here |
 | `stipple(test, seed, count, size, box)` | a filled patch (`test(x, y)` says where, in a box of 24), as path data |
 | `seal: { defs, under, over }` | the φ's material: svg markup under and over the shell's own `#aph-ink`, made of `<use href="#aph-ink"/>` so that every layer follows it while it is drawn and while φ closes into Φ. Units: the seal's own, viewBox `-45 -90 1090 1090` |
-| `plate: { glsl, head, fps, scale, dpr, textures, inMs, outMs }` | how a picture is shown: `vec4 plate(vec2 p)`. See the head of `core/plate.js` |
+| `plate: { glsl, head, fps, scale, dpr, textures, inMs, outMs, over }` | how a picture is shown on its own canvas: `vec4 plate(vec2 p)`. See the head of `core/plate.js`. A canvas of the descent that lies on another is cut out along its picture, unless `over: true` |
+| `takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer']` | the pictures the world makes itself, out of its own scene. See "pictures" below |
+| `pictureMs: { chamber: [in, out], leaf: [in, out] }` | how long those take to come and to go |
 | `door(state)` | the threshold of the descent, `{ strokes, dots }`, path data in a box of 24; `dots` only squares, `M x y h s v s h -s z` |
 | `senses: { eye: [open, iris, closed], ear }`, `eyeIcon(state)`, `handIcon()` | the three signs in the corner, if the hand alone is not enough |
 | `dressDoor(a, key, i)` | the door's link, when the world is put on |
@@ -123,6 +125,27 @@ Tokens a world sets: `--bg --ink --ink-soft --line --fog --accent --accent-text 
 --font-gloss`, and the core's `--v-ico --v-ico-s` (a door's size, desktop and phone) `--v-gap --v-dim`. The glosses stay in
 "Aphesis Script" in every world: it is the voice they have in common. Titles there use variable axes, so a world with its
 own title face sets `font-variation-settings: normal`.
+
+### pictures
+
+The site's pictures are density maps, white where the figure is and black where there is nothing. A picture never stands on a
+ground of its own: it is made of what the world is made of, it grows out of what is already on the screen, and it sinks back
+into it. So a world names the kinds it makes itself (`takes`), and the core keeps `V.pictures`, the list of those that are there
+now. The site goes on calling as it always did; the canvas it calls for stays empty.
+
+| of a picture | |
+|---|---|
+| `kind` | `chamber` the descent · `leaf` the book · `figure` the archive · `cover` music · `viewer` the forum |
+| `img`, `version` | the image or canvas it comes from, and a number that goes up whenever that has been redrawn (some are redrawn fifteen times a second) |
+| `k`, `going` | how present it is, 0..1, eased; 1 while it comes, -1 while it goes, 0 at rest. One that has ended is there for one frame more, with `k` 0 |
+| `box`, `frame`, `clip` | where the picture lies on the stage this very frame, `{ x, y, w, h }` in pixels; the canvas it was called for; what a scroller leaves of it, or null |
+| `over` | true for the second of two chambers that lie on one another (ouroboros, hands) |
+| `gain`, `erosion`, `scatter`, `ceiling`, `accent`, `legible` | what the section asks of it, on every frame |
+| `key`, `id` | a number that is always the same for the same picture, for a seed; and this one appearance of it |
+
+`S.chamber` is the name of the chamber (`ouroboros hands scholar tablet fortune veil alchemist sky ending`) and `S.gesture` how
+far its gesture has gone. `G.picture(p, unit)` of a world's `V.gl` is the picture as a texture with its smaller sizes made, sent
+again only when its version has changed. A picture that is not taken goes to `plate`, as before.
 
 ## what does not change
 

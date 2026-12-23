@@ -91,7 +91,7 @@
     return B.icon(name, st, still);
   };
   A.ICONS = Object.create(ICONS0, { threshold: { get() { return (st) => (V.T && V.T.door ? V.T.door(st || 0) : ICONS0.threshold(st)); } } });
-  A.Simulacrum = Object.assign(function (cv, o) { return V.T && V.T.plate ? V.plate(cv, o || {}, V.T.plate) : B.Simulacrum(cv, o); }, B.Simulacrum);
+  A.Simulacrum = Object.assign(function (cv, o) { return V.takes(cv) ? V.taken(cv, o || {}) : V.T && V.T.plate ? V.plate(cv, o || {}, V.T.plate) : B.Simulacrum(cv, o); }, B.Simulacrum);
   let fog0 = null;
   A.Fog = function (cv, o) {
     const f = B.Fog(cv, o); if (!fog0) fog0 = f;
@@ -286,7 +286,11 @@
     /* how far down the section has been read: pixels, and 0..1 */
     const q = S.route && SCROLL[D.documentElement.dataset.sec] ? host$(SCROLL[D.documentElement.dataset.sec]).find((e) => e.scrollHeight > e.clientHeight + 4) : null;
     S.scroll = q ? q.scrollTop : 0; S.scrollK = q ? q.scrollTop / Math.max(1, q.scrollHeight - q.clientHeight) : 0;
+    /* the pictures the world makes itself (plate.js), and the chamber they belong to */
+    S.chamber = S.route === 'descent' ? D.documentElement.dataset.chamber || '' : ''; const cr = S.chamber && host$('.chamber-root')[0]; S.gesture = cr ? +(cr.dataset.shown || cr.dataset.progress || 0) || 0 : 0;
+    for (const q of V.pictures.slice()) q.step(dt);
     if (V.T && V.world && V.world.frame) V.world.frame(S, dt, now);
+    for (const q of V.pictures.slice()) q.drawn(); if (V.pictures.some((q) => q.gone)) V.pictures = V.pictures.filter((q) => !q.gone);
     if (V.moving) V.moving(now, dt);
     if (V.turnHand) V.turnHand(S, dt);
   };

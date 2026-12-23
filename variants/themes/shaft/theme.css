@@ -38,7 +38,8 @@
 }
 &[data-sec="book"] #aph-host{
   #spine{display:none}
-  #head .title{font-size:clamp(112px,13vw,188px)}
+  /* the picture begins at 19vh: the title stands clear of it */
+  #head .title{font-size:clamp(84px,min(8.9vw,14.2vh),168px)}
   #eQuote p{font-size:16px;color:var(--ink);&::before{content:"| ";color:var(--accent)}}
   #index{ol{gap:0}button{padding:9px 0 9px 14px;border-left:1.4px solid var(--ink);transition:padding .3s steps(4,end);&:hover,&:focus-visible{padding-left:44px;border-left-color:var(--accent);.t{color:var(--ink)}}}.no{color:var(--accent-text)}.t{font-size:15px}}
   .edge{color:var(--ink)}
@@ -55,6 +56,7 @@
   .prose{blockquote{border-left:4px solid var(--accent);margin-left:-23px;padding-left:22px;.q-rule{display:none}}.s-rule{display:none}pre{border-top:1.4px solid var(--ink);border-bottom:1.4px solid var(--ink);padding:14px 0}h2{font-size:58px;margin-top:1.3em}h3{font-size:38px}}
   .sim-canvas{inset:0;width:100%;height:100%}
 }
+&[data-sec="experimental"] #aph-host{#caption{background:var(--bg);padding:8px 12px}}
 &[data-sec="wall"] #aph-host{
   #wallHead{transform:translateX(-50%)}
   .title{width:auto;transform-origin:50% 0;margin:0}
