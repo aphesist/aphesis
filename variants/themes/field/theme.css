@@ -149,7 +149,7 @@
 &[data-sec="gate"]{--ink:#1a3216;--ink-soft:#3a552c;--line:#3a552c;--accent:#335e14;--accent-text:#2c520a}
 &.is-dark[data-sec="gate"]{--ink:#eef6f0;--ink-soft:#bcd3d8;--line:#a9c6cc;--accent:#c4f07a;--accent-text:#cfeea0}
 &[data-sec="gate"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#22401c}}
-&[data-sec="gate"] #aph-host{.desk{text-shadow:none}.gate-eye .iris{opacity:.86}}
+&[data-sec="gate"] #aph-host{.desk{text-shadow:none}.gate-eye svg{opacity:0}}
 
 /* ---------- what follows the hand: a drop of dew ---------- */
 .aph-cursor{mix-blend-mode:normal;background:

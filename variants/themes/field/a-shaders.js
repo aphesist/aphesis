@@ -200,9 +200,10 @@ uniform sampler2D uI, uJ; uniform vec4 uAt, uFit, uFit2; uniform vec3 uGrow, uTw
 out vec3 vC; out vec2 vD; out float vK; out float vAl;
 float hf(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hf(i), hf(i+vec2(1,0)), f.x), mix(hf(i+vec2(0,1)), hf(i+vec2(1,1)), f.x), f.y); }
-// the picture, and more of what is small in it: what it differs by from blurred copies of itself, added back
+// the picture, and more of what is small in it: what it differs by from blurred copies of itself, added back; what is brightest is
+// held back a little, so that a face or a shoulder keeps its own shading
 float one(sampler2D t, vec4 f, float gain, float down, vec2 p){ vec2 u = (p - f.xy) / f.zw, e = min(u, 1. - u), c = clamp(u, 0., 1.); float ed = min(e.x * max(1., f.z / f.w), e.y), a = textureLod(t, c, .4).r, b = textureLod(t, c, 3.6).r, d = textureLod(t, c, 5.2).r;
-  a += ((a - b) * 1.1 + (a - d) * .7) * uSharp * smoothstep(.015, .22, d); return clamp((a * gain - down) / (1. - down), 0., 1.) * smoothstep(.0, .09, ed - .10 * nz(p * .84 / uBlade) + .012); }
+  a += ((a - b) * 1.1 + (a - d) * .7) * uSharp * smoothstep(.015, .22, d); a = max((a * gain - down) / (1. - down), 0.); if (a > .56) a = .56 + .44 * (1. - exp((.56 - a) / .5)); return a * smoothstep(.0, .09, ed - .10 * nz(p * .84 / uBlade) + .012); }
 float pic(vec2 p){ float a = one(uI, uFit, uGain, uDown, p); if (uTwo.z > 0.) { float b = one(uJ, uFit2, uTwo.x, uTwo.y, p) * uTwo.z; a = mix(a, b, smoothstep(.06, .2, b)); } return a; }
 float mass(vec2 p){ vec2 u = (p - uFit.xy) / uFit.zw, v = (p - uFit2.xy) / uFit2.zw; float a = textureLod(uI, clamp(u, 0., 1.), 5.).r * step(0., min(min(u.x, u.y), min(1. - u.x, 1. - u.y))); if (uTwo.z > 0.) a = max(a, textureLod(uJ, clamp(v, 0., 1.), 5.).r * step(0., min(min(v.x, v.y), min(1. - v.x, 1. - v.y)))); return a; }
 void main(){
@@ -409,31 +410,65 @@ void main(){
   c = mix(c, uFogC, uFog); a *= uB.w; o = vec4(c * a, a);
 }`;
   /* inside a daisy that has shut (gate): two rings of rays with the light outside them, their feet round the edge of the page
-     and their tips together over one's head. uC the place they meet at and how large a pixel of the drawing is, uIn the page's edges
-     from there; uHow how far they are open, how tight they are held, how much of what is outside can be seen; uTyped how many of the
-     rays have been touched; uFly a light in here with one */
+     and their tips together over one's head. Where two lie over one another less light comes through. uC the place they meet at and
+     how large a pixel of the drawing is; uHow how far they are open, how tight they are held, how much of what is outside can be seen;
+     uTyped how many of the rays have been touched; uFly a light in here with one; uK the light outside, near the sun and away from
+     it, a ray, its foot, and the blush of its tip */
   const FS_DAISY = F3 + `
-uniform vec2 uRes, uSun, uPage; uniform vec3 uC; uniform vec4 uHow; uniform vec4 uFly; uniform vec3 uK[5]; uniform vec3 uFlyC; uniform float uPx, uA, uTime, uTyped, uNight;
-const float N = 17., TAU = 6.2831853;
+uniform vec2 uRes, uSun, uPage; uniform vec3 uC; uniform vec4 uHow; uniform vec4 uFly; uniform vec3 uK[5]; uniform vec3 uFlyC; uniform float uPx, uA, uTime, uTyped, uNight; uniform vec4 uEye, uGaze; uniform vec3 uBoil; uniform vec3 uGold[3];
+const float N = 13., TAU = 6.2831853;
+// what stands out there in the light, seen as a shadow on the rays: grass, and a dandelion that has gone to seed
+float outside(vec2 g){
+  float sh = 0., u = uC.z, up = (uPage.y - g.y) / uPage.y; for (int i = 0; i < 9; i++) { float f = float(i), len = .42 + .80 * h(vec2(f, 5.)), x = uPage.x * (f + .1 + .8 * h(vec2(f, 1.))) / 9. + (h(vec2(f, 3.)) - .5) * up * up * uPage.y * .8 + (sin(uTime * .8 + f * 1.7) * 8. + sin(uTime * .31 + f) * 18.) * up * up, w = (7. + 15. * h(vec2(f, 7.))) * u * pow(clamp(1. - up / len, 0., 1.), .6), s = (4. + 20. * h(vec2(f, 9.))) * u; sh = max(sh, smoothstep(w + s, w - s, abs(g.x - x)) * step(up, len) * (1. - .5 * s / (24. * u))); }
+  vec2 c = vec2(uPage.x * .155 + sin(uTime * .5) * 7. * u, uPage.y * .36 + sin(uTime * .37) * 3. * u), d = g - c; float r = length(d) / (92. * u), a = atan(d.y, d.x), hair = .5 + .5 * sin(a * 46. + sin(a * 7.) * 2.); sh = max(sh, smoothstep(1.06, .90, r) * (.26 + .30 * hair * smoothstep(.2, .9, r)) + smoothstep(.15, .07, r) * .6);
+  float st = g.x - c.x + (g.y - c.y) * .10 + 14. * u * sin((g.y - c.y) / uPage.y * 2.6); return max(sh, smoothstep(5.5 * u, 2. * u, abs(st)) * step(c.y, g.y) * .75);
+}
 void main(){
   vec2 g = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPx, q = (g - uC.xy) / uC.z; float r = length(q), a = atan(q.y, q.x), open = uHow.x, px = uPx * uC.z;
-  // what stands out there in the light leaves its shadow on them
-  float sun = exp(-dot(g - uSun, g - uSun) / (uPage.x * uPage.x * .10 + uPage.y * uPage.y * .14)), sh = 0.;
-  for (int i = 0; i < 8; i++) { float f = float(i), up = (uPage.y - g.y) / uPage.y, lean = (h(vec2(f, 3.)) - .5) * .9, len = .55 + .75 * h(vec2(f, 5.)), x = uPage.x * (f + .2 + .6 * h(vec2(f, 1.))) / 8. + lean * up * up * uPage.y * .5 + (sin(uTime * .8 + f * 1.7) * 9. + sin(uTime * .31 + f) * 16.) * up * up, w = (5. + 13. * h(vec2(f, 7.))) * uC.z * pow(clamp(1. - up / len, 0., 1.), .6), s = 5. + 26. * h(vec2(f, 9.)); sh = max(sh, smoothstep(w + s, w - s, abs(g.x - x)) * step(up, len) * (1. - .55 * s / 31.)); }
-  float li = mix(.66, 1., sun) * (1. - .20 * sh) * (1. - .16 * smoothstep(430., 900., r)); vec3 c = mix(uK[1], uK[0], clamp(sun * 1.1 + exp(-r * r / 40000.) * .5, 0., 1.)); float al = uHow.z, lid = 0.;
-  for (int w = 0; w < 2; w++) for (int j = 0; j < 17; j++) {
-    float fw = float(w), id = float(j) + fw * 40., h1 = h(vec2(id, 11.)), h2 = h(vec2(id, 23.)), h3 = h(vec2(id, 37.)), h4 = h(vec2(id, 53.)), th = (float(j) + fw * .5 + (h1 - .5) * .42) / N * TAU + .11, rank = mod(float(j) * 7. + 3., N), hit = fw > .5 ? clamp(uTyped - rank, 0., 1.) : 0.;
-    float da = mod(a - th - (.62 * exp(-r / 135.) + .10) * (1. - open) + 3.14159, TAU) - 3.14159; if (abs(da) > 1.45) continue;
-    vec2 e = vec2(cos(th), sin(th)), hb = vec2(e.x > 0. ? uPage.x - uC.x : uC.x, e.y > 0. ? uPage.y - uC.y : uC.y) / uC.z; float edge = min(hb.x / max(abs(e.x), 1e-3), hb.y / max(abs(e.y), 1e-3)), tip = mix(-26. + 46. * h2 + 34. * hit - 20. * uHow.y, edge * (.93 + .14 * h2) + 300. * max(0., open - 1.), min(open, 1.));
-    float along = r * cos(da), across = r * sin(da) + 11. * sin(along / 150. + h4 * 6.28) * smoothstep(40., 260., along), L = along - tip; if (L < -1.) continue;
-    float W = (50. + 17. * h3) * sqrt(1. + r * r / 176000.) * (1. + .22 * open) * (1. + .05 * uHow.y), v = across / W; L -= 7. * (1. - abs(cos(v * 4.6))) * smoothstep(60., 0., L); W *= pow(clamp(L / 120., 0., 1.), .40); float d = abs(across) - W;
-    c *= 1. - .20 * exp(-max(d, 0.) / 11.) * smoothstep(0., 30., L + 8.); float k = clamp(.5 - d * px / 1.4, 0., 1.); if (k <= 0.) continue;
-    v = clamp(across / max(W, 1.), -1., 1.); float fold = .055 * cos(v * 8.6 + h1) - .035 * v, fib = n2(vec2(v * 15. + id, along / 160.)) - .5, vein = smoothstep(.80, 1., abs(sin(v * 12.5 + .5 * n2(vec2(along / 70., id))))) * (1. - v * v);
-    vec3 t = mix(uK[2], uK[3], smoothstep(210., 780., along + 60. * (h3 - .5))); t = mix(t, uK[4], smoothstep(210., 0., L) * (.15 + .55 * h4) * (.35 + .65 * v * v));
-    float own = li * mix(1., .90, fw) * (.95 + .10 * h2) + fold + fib * .05 - vein * .045 + hit * .10; vec3 b = mix(c * t * .92, t * own, .66); b *= 1. - .10 * smoothstep(-9., 0., d); b = mix(b, uK[0], (1. - smoothstep(0., 2.4, abs(d + 1.8))) * .28 * (1. - .5 * uNight));
+  vec2 sd = (g - uSun) / vec2(uPage.x * .46, uPage.y * .62); float sun = exp(-dot(sd, sd)), li = mix(.74, 1.03, sun) * (1. - .34 * outside(g + 5. * vec2(n2(g * .02), n2(g * .02 + 7.))) * mix(1., .45, uNight)) * (1. - .20 * smoothstep(480., 960., r));
+  vec3 c = mix(uK[1], uK[0], clamp(sun * 1.1 + exp(-r * r / 30000.) * .8, 0., 1.)); float al = uHow.z, lid = 0.;
+  for (int w = 0; w < 2; w++) for (int j = 0; j < 13; j++) {
+    float fw = float(w), id = float(j) + fw * 40., h1 = h(vec2(id, 11.)), h2 = h(vec2(id, 23.)), h3 = h(vec2(id, 37.)), h4 = h(vec2(id, 53.)), th = (float(j) + fw * .5 + (h1 - .5) * .34) / N * TAU + .11, rank = mod(float(j) * 5. + 3., N), hit = fw > .5 ? clamp(uTyped - rank, 0., 1.) : 0.;
+    float da = mod(a - th - (.46 * exp(-r / 170.) + .05) * (1. - min(open, 1.)) + 3.14159, TAU) - 3.14159; if (abs(da) > 1.5) continue;
+    vec2 e = vec2(cos(th), sin(th)), hb = vec2(e.x > 0. ? uPage.x - uC.x : uC.x, e.y > 0. ? uPage.y - uC.y : uC.y) / uC.z; float edge = min(hb.x / max(abs(e.x), 1e-3), hb.y / max(abs(e.y), 1e-3)), tip = mix(mix(4. + 92. * h2, 26. + 118. * h2, fw) + 46. * hit - 34. * uHow.y, edge * (.93 + .14 * h2) + 300. * max(0., open - 1.), min(open, 1.));
+    float along = r * cos(da), across = r * sin(da) + 12. * sin(along / 160. + h4 * 6.28) * smoothstep(40., 260., along), L = along - tip; if (L < -1.) continue;
+    float W = (60. + 15. * h3) * sqrt(1. + r * r / 155000.) * (1. + .22 * open) * (1. + .06 * uHow.y); L -= 9. * (1. - abs(cos(across / W * 4.4))) * smoothstep(70., 0., L); W *= pow(clamp(L / 105., 0., 1.), .44) * (1. - .06 * smoothstep(100., 420., L)); float d = abs(across) - W;
+    c *= 1. - .17 * exp(-max(d, 0.) / 9.) * smoothstep(-2., 40., L); float k = clamp(.5 - d * px / 1.3, 0., 1.); if (k <= 0.) continue;
+    float v = clamp(across / max(W, 1.), -1., 1.), fold = .050 * cos(v * 7.4 + h1) - .055 * v * (h3 > .5 ? 1. : -1.), fib = n2(vec2(v * 21. + id * 3., along / 90.)) - .5, vn = abs(fract(v * 3.2 + .5 + .10 * n2(vec2(along / 80., id))) - .5), vein = (1. - smoothstep(.015, .10, vn)) * (1. - .8 * v * v) * smoothstep(0., 60., L);
+    vec3 t = mix(uK[2], uK[3], smoothstep(230., 820., along + 90. * (h3 - .5)) * .92); t = mix(t, uK[4], smoothstep(190., 0., L) * (.10 + .75 * h4 * h4) * (.30 + .70 * v * v));
+    float own = li * mix(1., .80, min(lid, 3.) / 3.) * (.96 + .08 * h2) + fold + fib * .055 - vein * .060 + hit * .13; vec3 b = mix(c * t * .94, t * own, .74); b *= 1. - .16 * smoothstep(-5., 0., d) * step(.5, lid); b += (uK[0] - b) * .34 * smoothstep(3.4, .6, abs(d + 2.4)) * (1. - .55 * uNight) * smoothstep(0., 30., L);
     c = mix(c, b, k); al = max(al, k); lid += k;
   }
-  if (uFly.w > 0.) { float f = length(g - uFly.xy) / uFly.z; c += uFlyC * uFly.w * exp(-f * f * 1.6) * min(1., lid) * (.55 + .45 * exp(-f * 2.)); }
+  // the eye: two rays that lie across one another and draw apart, and behind them another daisy, looking in: its disc is the
+  // iris, and in the middle of it, where the florets have not opened, it is dark. uEye how far up the upper one is drawn and how far
+  // down the lower (in 24ths of the eye's box, as all of this), how much of it is there, how wide the dark is; uGaze where the disc is,
+  // and the dark in it; uBoil the held drawing, how large a 24th is, how strongly it glows
+  if (uEye.z > .001) {
+    vec2 p = q / uBoil.y, wb = vec2(n2(vec2(p.x * .55, 3. + uBoil.x)), n2(vec2(p.x * .55 + 9., 5. + uBoil.x))) - .5; float ax = abs(p.x), mid = 1. - p.x * p.x / 60.8, past = max(0., ax - 7.8), out_ = .47 * past + .5 * (1. - exp(-past / 1.2)), up = ax < 7.8 ? uEye.x * mid : out_, lo = ax < 7.8 ? uEye.y * mid : -out_, gone = 1. - uEye.z; up += wb.x * .34 - gone * 6. + .05 * p.x; lo += wb.y * .34 + gone * 6. + .05 * p.x;
+    float turn = smoothstep(6.2, 9.6, ax), slope = mix(abs(uEye.x) * ax / 30.4, .47, turn), sl2 = mix(abs(uEye.y) * ax / 30.4, .47, turn), dU = (p.y - up) / sqrt(1. + slope * slope), dL = (lo - p.y) / sqrt(1. + sl2 * sl2), pu = px * uBoil.y;
+    if (dU > -.2 && dL > -.2 && ax < 8.2) {
+      vec2 e = p - uGaze.xy; float er = length(e), ea = atan(e.y, e.x), R = 3.35; float kn = ea / TAU * 19. + .3 * sin(ea * 3.), kf = fract(kn) - .5, kf2 = fract(kn + .5) - .5, len = smoothstep(R * .9, R * 1.6, er);
+      float s1 = 1. - smoothstep(.36, .50, abs(kf)), s2 = 1. - smoothstep(.36, .5, abs(kf2)), wv = .90 + .10 * cos(kf * 19.) - .07 * (1. - s1); vec3 w = uK[2] * wv * mix(.66, .92, len) * (.93 + .10 * h(vec2(floor(kn), 4.))); w = mix(w, w * vec3(.90, .96, .80), .5 * (1. - s1) * s2);
+      if (er < R * 1.06) {
+        const float C = .353; float n0 = floor(er * er / (C * C)), best = 9., bn = 0.; vec2 bv = vec2(0.); for (int i = -20; i <= 20; i++) { float n = n0 + float(i); if (n < 0. || n > 90.) continue; float t = n * 2.3999632 + .4, rn = C * sqrt(n + .3); vec2 dv = e - rn * vec2(cos(t), sin(t)); float dd = dot(dv, dv); if (dd < best) { best = dd; bn = n; bv = dv; } }
+        float d1 = sqrt(best) / C, rn = C * sqrt(bn + .3), t = bn * 2.3999632 + .4; vec2 fc = rn * vec2(cos(t), sin(t)); float bulge = clamp(1. - d1 * d1 * 1.15, 0., 1.), lit = .60 + .30 * bulge + .34 * dot(bv / C, vec2(.55, -.72)), dark = smoothstep(uEye.w + .22, uEye.w - .22, length(fc - uGaze.zw) + (h(vec2(bn, 8.)) - .5) * .42), openF = smoothstep(.45, .85, rn / R);
+        vec3 f = mix(uGold[1], uGold[0], openF) * (lit + .06 * h(vec2(bn, 2.))); f *= 1. - .55 * openF * smoothstep(.34, .12, d1); f = mix(f, uGold[2] * (.5 + 1.0 * bulge), dark * .94); f += uFlyC * uBoil.z * (1. - .86 * dark) * (.35 + .65 * bulge) * (.6 + .4 * h(vec2(bn, 5.)));
+        w *= 1. - .34 * exp(-max(er - R, 0.) / .30); w = mix(w, f, clamp((R - er + .12 * sin(ea * 26.)) * pu / 1.2, 0., 1.));
+      } else w *= 1. - .34 * exp(-(er - R) / .30);
+      w += uFlyC * uBoil.z * .34 * exp(-max(0., er - R) / 1.6) * step(R, er);
+      w *= 1. - .62 * exp(-max(dU, 0.) / .62) - .30 * exp(-max(dL, 0.) / .40); w *= 1. - .22 * smoothstep(5., 8., ax); c = mix(c, w, uEye.z * smoothstep(-.2, 0., min(dU, dL))); al = max(al, uEye.z);
+    }
+    // the lids are rays like the others: the lower one first
+    for (int i = 0; i < 2; i++) {
+      float d0 = i == 0 ? -dL : -dU, T = (i == 0 ? 3.9 : 4.7) * sqrt(max(0., 1. - pow(ax / 12.6, 2.6))), dd = max(-d0, d0 - T), seed = i == 0 ? 71. : 73.; if (T <= 0.) continue;
+      c *= 1. - uEye.z * .26 * exp(-max(dd, 0.) / .55) * step(T * .5, d0); float k = clamp(.5 - dd * pu / 1.3, 0., 1.) * uEye.z; if (k <= 0.) continue;
+      float v = clamp(d0 / T, 0., 1.) * 2. - 1., al2 = p.x * (i == 0 ? -1. : 1.) + 12.6, fib = n2(vec2(v * 19. + seed, al2 * .30)) - .5, vf = abs(fract(v * 3.1 + .5 + .1 * n2(vec2(al2 * .4, seed))) - .5), vein = (1. - smoothstep(.015, .10, vf)) * (1. - .8 * v * v), curl = smoothstep(-.55, -1., v);
+      vec3 t = mix(uK[2], uK[3], smoothstep(15., 0., al2) * .55); t = mix(t, uK[4], smoothstep(17., 25., al2) * .55 * (.4 + .6 * v * v)); float own = li * .93 + .06 * cos(v * 5.2) + fib * .055 - vein * .06 + curl * .07 - (i == 0 ? .05 : 0.);
+      vec3 b = mix(c * t * .94, t * own, .88); b += (uK[0] - b) * .42 * smoothstep(.15, .02, abs(dd + .11)) * (1. - .5 * uNight); b += uFlyC * uBoil.z * .30 * smoothstep(1.6, 0., d0) * max(mid, 0.); c = mix(c, b, k); al = max(al, k);
+    }
+  }
+  c += (uK[4] * .30 + vec3(.20, .15, .0)) * exp(-(uPage.y - g.y) / (150. * uC.z)) * (1. - uNight) * .34 * min(1., lid);   // the gold below throws some of its colour up
+  if (uFly.w > 0.) { float f = length(g - uFly.xy) / uFly.z; c += uFlyC * uFly.w * exp(-f * f * 1.5) * min(1., lid) * (.45 + .75 * dot(c, vec3(1.))); }
   o = vec4(c * al, al) * uA;
 }`;
   const FS_SKY = F3 + `
