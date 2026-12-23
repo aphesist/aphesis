@@ -37,6 +37,7 @@
 #aph-np{background:var(--bg);text-shadow:none}
 .aph-tip{font-family:var(--font-text);background:#0d0c0e;color:#fffdf4;padding:8px 12px;text-shadow:none;letter-spacing:.02em;max-width:320px}
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+&[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
 ::selection{background:#00854a;color:#fffdf4}
 .v-exit{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0;pointer-events:none;background:radial-gradient(circle var(--r,600px) at var(--x,50%) var(--y,50%),#19e58a 0,#22e78f 34%,#8df0c4 66%,#fff 100%)}
 

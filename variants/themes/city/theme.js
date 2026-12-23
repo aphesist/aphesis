@@ -4,7 +4,7 @@
    doors, along the line that runs through the whole of it. By day it is enamel, by night it is the only lamp. */
 const EXIT = ['#00a457', '#19e58a'];
 const cityLook = () => LOOK;
-const LOOK = { paper: U.rgb('#fbfaf4'), tone: U.rgb('#8b8a86'), ink: U.rgb('#0d0c0e'), accent: U.rgb(EXIT[0]), nightPaper: U.rgb('#09090a'), nightInk: U.rgb('#efece2'), nightAccent: U.rgb(EXIT[1]), grey: 0.8, weight: 7, scratch: 1 };
+const LOOK = { paper: U.rgb('#fbfaf4'), tone: U.rgb('#8b8a86'), ink: U.rgb('#0d0c0e'), accent: U.rgb(EXIT[0]), nightPaper: U.rgb('#09090a'), nightInk: U.rgb('#efece2'), nightAccent: U.rgb(EXIT[1]), grey: 0.8, weight: 7, scratch: 1, fade: 0.97 };
 
 /* the φ: a sign that has been up there a long time. Scratches run down it, and a register line crosses */
 const wear = (() => {
@@ -69,7 +69,7 @@ V.define('city', {
     if (a.k >= 1) x.clearRect(0, 0, W, H);
   },
   world(V, box) {
-    const w = Ink(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, place: Front.place, busy: () => Shut.busy() || V.pictures.some((q) => q.k > 0.01 && q.k < 0.99), after: Front.draw, paper: () => V.words().filter((w) => w.k !== 'form' && w.k !== 'eye' && w.k !== 'line').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
+    const w = Ink(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, moveMs: 2300, place: Front.place, busy: () => Shut.busy() || V.pictures.some((q) => q.k > 0.01 && q.k < 0.99), after: Front.draw, paper: () => V.words().filter((w) => w.k !== 'form' && w.k !== 'eye' && w.k !== 'line').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
     /* by night the sign lights what is near it, and its tube is not a good one: it fails for a drawing or two, and it
        shivers with whatever is sounding */
     const lamp = document.createElement('i'); lamp.className = 'v-exit'; box.appendChild(lamp);
