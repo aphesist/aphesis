@@ -25,7 +25,7 @@ const FULL = '#version 300 es\nlayout(location=0) in vec2 p;void main(){gl_Posit
    looked at: to read a memory is to write it again, so by night that much of it does not fade. */
 const BITS = HEAD + LIB + `
 uniform sampler2D ZA,ZB,KA,KB,MARK,BN;
-uniform vec2 C;uniform float MX,CO,T,SLIP,N,AGE,PER,SWEEP,JOLT;
+uniform vec2 C;uniform float MX,CO,T,SLIP,N,SWEEP,JOLT,GLOW;uniform vec2 AGE;const float PER=9.5;
 uniform vec4 Q[32];uniform vec4 QK[32];uniform int QN;uniform vec3 DR[7];
 uniform vec3 PAPER,UM,BLACK,INV,PIT;
 layout(location=0) out vec4 O;
@@ -55,12 +55,13 @@ void main(){
   float sp=hj(ivec3(cc,int(T*.04)));if(day<.5){float hl=halo(vec2(cc*2+1));if(hl>0.&&texelFetch(BN,(cc+ivec2(11,37))&63,0).r<hl)dc=vec3(1.);else if(q>.9){if(sp>.99935)dc=BLACK;else if(sp<.0006)dc=UM;}}
   /* by night the refresh has stopped: a bit is there only for as long as it holds, and no two hold equally long. A row
      of light passes, and all that it passes over is written again */
-  float y=mid.y/C.y,age=mod(AGE-y*SWEEP,PER),keep=PER*(.1+1.02*pow(texelFetch(BN,ivec2(b.x*3+17*l,b.y*5+31)&63,0).r,.8));
+  /* AGE since when the line has been on its way, and the one before it; GLOW how long what it wrote stays pale */
+  float y=mid.y/C.y,age=AGE.x-y*SWEEP;if(age<0.)age=max(AGE.y-y*SWEEP,0.);float keep=PER*(.1+1.02*pow(texelFetch(BN,ivec2(b.x*3+17*l,b.y*5+31)&63,0).r,.8));
   if(nr<k.b&&age>.3)age=.3;float on=lit*step(age,keep),f=age/PER;
   vec3 nc=PIT;
-  if(on>.5){vec3 u=age<.13?INV:age<.5?vec3(.66,.63,1.):f<.22?vec3(.30,.24,1.):age<keep*.8?UM*vec3(1.35,1.6,1.):UM*vec3(.8,.8,.52);nc=nr>1.-k.g?INV*(age<keep*.8?1.:.6):u;}
+  if(on>.5){vec3 u=age<.13?INV:age<GLOW?vec3(.66,.63,1.):f<.22?vec3(.30,.24,1.):age<keep*.8?UM*vec3(1.35,1.6,1.):UM*vec3(.8,.8,.52);nc=nr>1.-k.g?INV*(age<keep*.8?1.:.6):u;}
   else if(lit>.5&&age<keep*1.06)nc=vec3(.05,.03,.2);
-  float ry=(mod(AGE,PER)/SWEEP)*C.y;if(abs(float(cc.y*2+1)-ry)<2.){nc=mix(nc,INV,step(hj(ivec3(cc.x>>2,int(T),5)),.86));}
+  float ry=AGE.x/SWEEP*C.y;if(abs(float(cc.y*2+1)-ry)<2.){nc=mix(nc,INV,step(hj(ivec3(cc.x>>2,int(T),5)),.86));}
   else if(float(c.y)<ry&&float(c.y)>ry-10.&&hj(ivec3(cc.x>>3,cc.y,int(T)))<.3)nc=INV*.62;
   /* the marks, on the same rows */
   ivec2 ms=ivec2(clamp(cc.x-int(round(sh*.2)),0,ci.x>>1),cc.y);vec4 m=texelFetch(MARK,ms,0);

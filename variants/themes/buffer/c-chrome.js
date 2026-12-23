@@ -35,6 +35,8 @@ void main(){
   vec3 nc=c*vec3(1.5,1.5,1.35)*(.35+.9*ss(-.2,.7,abs(s)))+vec3(.60,.62,.86)*ng*(1.-.8*hz);
   nc+=vec3(.86,.86,1.)*(.95*ss(.962,.986,w1)+.35*ss(.975,.992,w3))+INV*(1.05*ss(.955,.985,w2)+.30*ss(.72,.97,w2)*ss(.1,.6,s));
   nc+=vec3(.42,.42,.62)*pow(1.-nz0,3.)*.75*ss(-.3,.5,-s);
+  /* small, in the corner of a dark page, there is nothing near it to be seen in: it keeps a little light of its own */
+  nc+=vec3(.36,.33,.70)*(1.-SM)*ss(.10,.85,nz0);
   O=vec4(clamp(mix(dc,nc,N),0.,1.),1.);
 }`;
 
@@ -53,11 +55,12 @@ function chrome(V, G) {
     for (let q = 0; q < L; q++) if (u[list[q]] < 0) u[list[q]] = 0;
     gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, n, n, 0, gl.RED, gl.FLOAT, u); ready = L > 0; return true;
   }
-  const cut = U.canvas(1, 1), rim = U.canvas(1, 1), kx = U.ctx(cut), rx = U.ctx(rim); let cutOf = null;
+  const cut = U.canvas(1, 1), rim = U.canvas(1, 1), pale = U.canvas(1, 1), kx = U.ctx(cut), rx = U.ctx(rim), lx = U.ctx(pale); let cutOf = null;
   function cutOut() {
-    cutOf = shape; cut.width = cut.height = rim.width = rim.height = size; const k = size / 1090, w = Math.max(1, 0.0021 * size, 0.9 * (S.dpr || 1)); kx.setTransform(k, 0, 0, k, 45 * k, 90 * k); kx.fill(new Path2D(shape || ''));
+    cutOf = shape; cut.width = cut.height = rim.width = rim.height = pale.width = pale.height = size; const k = size / 1090, w = Math.max(1, 0.0021 * size, 0.9 * (S.dpr || 1)); kx.setTransform(k, 0, 0, k, 45 * k, 90 * k); kx.fill(new Path2D(shape || ''));
     /* the shape less itself drawn in from every side */
     rx.drawImage(cut, 0, 0); rx.globalCompositeOperation = 'destination-in'; for (let i = 0; i < 8; i++) rx.drawImage(cut, w * Math.cos(i * Math.PI / 4), w * Math.sin(i * Math.PI / 4)); rx.globalCompositeOperation = 'source-out'; rx.drawImage(cut, 0, 0);
+    lx.drawImage(rim, 0, 0); lx.globalCompositeOperation = 'source-in'; const p = lx.createLinearGradient(size * 0.15, size * 0.1, size * 0.85, size * 0.95); [[0, '#e6e4ff'], [0.5, '#a49cff'], [1, '#6a5cf0']].forEach(([t, v]) => p.addColorStop(t, v)); lx.fillStyle = p; lx.fillRect(0, 0, size, size);
     const g = rx.createLinearGradient(size * 0.15, size * 0.1, size * 0.85, size * 0.95); [[0, 0.42], [0.45, 0.72], [1, 0.95]].forEach(([t, v]) => g.addColorStop(t, 'rgba(14,8,96,' + v + ')')); rx.globalCompositeOperation = 'source-in'; rx.fillStyle = g; rx.fillRect(0, 0, size, size); rx.globalCompositeOperation = 'source-over';
   }
   return {
@@ -78,6 +81,7 @@ function chrome(V, G) {
       G.full(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(src, 0, src.height - size, size, size, 0, 0, size, size);
       /* the edge is the φ's own, exact at any size, and a line tells it from the page: darker away from the light */
       if (shape !== cutOf || size !== cut.width) cutOut(); x.globalCompositeOperation = 'destination-in'; x.drawImage(cut, 0, 0); x.globalCompositeOperation = 'source-over'; if (o.n < 1) { x.globalAlpha = 1 - o.n; x.drawImage(rim, 0, 0); x.globalAlpha = 1; }
+      const small = U.clamp((200 - box.s) / 90); if (o.n > 0 && small > 0) { x.globalAlpha = 0.62 * o.n * small; x.drawImage(pale, 0, 0); x.globalAlpha = 1; }
     },
   };
 }

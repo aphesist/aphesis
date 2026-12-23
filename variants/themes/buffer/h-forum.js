@@ -44,6 +44,7 @@ function forum(E) {
   }
   return {
     /* the place of the thread is given back to the tape a little after the words have gone, and taken again when they come */
+    often: 5200,
     get words() { return held > 0.99 ? 40 : 0; },
     quiet(add) { if (held > 0.99) return; if (col && held > 0.01) add(col, held, 2, 40, 6); V.words().forEach((r) => { if (r.k !== 'column') add(r, U.clamp(S.secK * 1.6), 2, 40, 6); }); },
     draw() {

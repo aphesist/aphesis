@@ -44,7 +44,7 @@ function archive(E) {
   const slant = () => { const ph = S.phone || S.tall, a = (ph ? 60 : 64) * Math.PI / 180, b = (ph ? -38 : -25) * Math.PI / 180; return { ph, ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), D: ph ? 1000 : 1420, x: ph ? S.w * 0.52 : S.w * (0.5 + 0.02 * (1 - post)), y: ph ? S.h * 0.5 : S.h * 0.55, r0: (ph ? 190 : 400) * (1 + 0.2 * post) * (ph ? 1 : S.w / 1440), r1: (ph ? 440 : 850) * (1 + 0.2 * post) * (ph ? 1 : S.w / 1440) }; };
   const on = (q, r, a) => { const X = r * Math.cos(a), Y = r * Math.sin(a), s = q.D / (q.D - Y * q.sa), x = X * s, y = Y * q.ca * s; return [q.x + x * q.cb - y * q.sb, q.y + x * q.sb + y * q.cb]; };
   return {
-    words: 26, quiet(add) { if (post > 0.5 && !S.phone) add({ left: S.w - 62, top: S.h * 0.5 - 350, width: 62, height: 700 }, 1, 0, 20, 0); },
+    often: 5200, words: 26, quiet(add) { if (post > 0.5 && !S.phone) add({ left: S.w - 62, top: S.h * 0.5 - 350, width: 62, height: 700 }, 1, 0, 20, 0); },
     draw() {
       const dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; gather();
       const open = V.find('.view.post:not([hidden])').find((e) => e.offsetParent !== null || e.getClientRects().length), slug = open && !open.closest('[hidden]') && open.getBoundingClientRect().height > 10 ? open.dataset.slug : '', inPost = slug ? 1 : 0; post = V.hold ? inPost : U.clamp(post + Math.sign(inPost - post) * dt / 1.1);

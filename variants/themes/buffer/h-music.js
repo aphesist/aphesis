@@ -8,11 +8,12 @@
    middle the dark of the room and a window. The lit cell is how far the track has gone. A hand that crosses the line
    strikes it. Where a record has no picture a drop has fallen from the line and stands there, and shakes with the sound. */
 const QUICK = HEAD + LIB + OUTS + `
-uniform sampler2D RT,ENV;uniform vec2 R;uniform vec3 WK;uniform float CELL,TT,TK;
-/* RT a row for the line going out, a row for the line coming back, a row for the drop by itself: how thick it is in every column, the height it lies
-   at, how thick a drop can be there, and whether one is there, large (1) or small (.4)   ENV the words of the page, a quarter of their size   WK for
-   where along the line a column is, and the last column */
-vec4 at(int x,int j){return texelFetch(RT,ivec2(clamp(x,0,int(WK.z)),j),0);}
+uniform sampler2D RT,ENV;uniform vec2 R;uniform float LAST,CELL,TT,TK,CALM;
+/* RT a row for the line going out, a row for the line coming back, a row for the drop by itself: how thick it is in every
+   column, the height it lies at, how thick a drop can be there, and whether one is there, large (1) or small (.4); then a row
+   for how far along the line a column is   ENV the words of the page, a quarter of their size   TK how thick the drop is
+   CALM nothing is in it: by night it then holds more of its light, and longer */
+vec4 at(int x,int j){return texelFetch(RT,ivec2(clamp(x,0,int(LAST)),j),0);}
 const vec3 C=vec3(.269,.399,.877);const float STEP=2.12;
 void main(){
   vec2 p=gl_FragCoord.xy*CELL;int x=int(gl_FragCoord.x),j=0;vec4 r=at(x,0);if(abs(p.y-r.y)>=r.x){j=1;r=at(x,1);if(abs(p.y-r.y)>=r.x){vec4 b=at(x,2);if(abs(p.y-b.y)<b.x){j=2;r=b;}}}
@@ -25,7 +26,7 @@ void main(){
   if(rr<7.){
     /* too thin to show anything: an edge, light, a core, light, an edge */
     float c=d>-.30&&d<.72||line?1.:0.;Z=vec4(c,line?.92:abs(d+.05)<.14?.8:0.,.2/8.,0.);K=vec4(0.,0.,0.,1.);return;}
-  float g=(at(x+2,j).x-at(x-2,j).x)/(4.*CELL),w=j==2?p.x/r.z:(1./r.z-WK.x)*WK.y,big=ss(14.,40.,r.z);
+  float g=(at(x+2,j).x-at(x-2,j).x)/(4.*CELL),w=j==2?p.x/r.z:at(x,3).x,big=ss(14.,40.,r.z);
   vec3 n=vec3(-g*.95,d,sqrt(max(0.,1.-d*d))+.02);
   /* it is liquid: slow swellings bend whatever is seen in it */
   n.xy+=big*n.z*vec2(.09*sin(w*1.9+d*1.3+TT*.31)+.05*sin(w*4.7-d*2.-TT*.23),.10*sin(w*1.5+1.+d*.8-TT*.27)+.05*sin(w*3.9+d*3.+TT*.19));
@@ -45,7 +46,7 @@ void main(){
   for(int s=-1;s<2;s+=2){if(rr<16.||r.w<.5||at(x+int(float(s)*STEP*r.z/CELL),j).w<.5)continue;vec2 c=vec2((n.x*float(s)-.71)/.140,n.y/.225);float a=length(c),wd=max(.10,1.5/(rr*.2));if(a>1.+wd)continue;
     c.x*=float(s);float o=length(c-vec2(.18,.22));ink=a>1.?1.:abs(c.x+.10)<.15&&abs(c.y+.16)<.13?0.:o<.72?1.:.04;lit=ink<.5?.75:0.;win=false;}
   if(line){ink=1.;lit=.92;}
-  Z=vec4(clamp(ink,0.,1.),lit,.3/8.,0.);K=vec4(0.,win?1.:0.,0.,1.);}`.replace('void main(){', 'float vz(vec3 v){return ss(.10,.95,v.x*.42+v.y*.62+.32*(1.-v.z));}\nvoid main(){');
+  Z=vec4(clamp(ink,0.,1.),min(1.,lit*(1.+.9*CALM)),.3/8.,0.);K=vec4(0.,win?1.:0.,.45*CALM,1.);}`.replace('void main(){', 'float vz(vec3 v){return ss(.10,.95,v.x*.42+v.y*.62+.32*(1.-v.z));}\nvoid main(){');
 /* the player is listened to from the side: its sound goes its own way and is not touched */
 function hearing() {
   let ctx = null, an = null, src = null, of = '', no = false, buf = null, was = 0;
@@ -71,10 +72,10 @@ function wordsOf(E, sel) {
     const panes = [...root.querySelectorAll('.m-pane,.m-queue ol')].filter((e) => getComputedStyle(e).overflowY !== 'visible').map((e) => ({ e, r: e.getBoundingClientRect() })), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let t; (t = walk.nextNode()) && lines.length < 260;) {
       if (!t.data.trim()) continue; const el = t.parentElement; if (!el || el.closest('.sr,[hidden]')) continue; range.selectNodeContents(t);
-      for (const r of range.getClientRects()) { let y0 = r.top, y1 = r.bottom; const pane = panes.find((p) => p.e.contains(el)); if (pane) { y0 = Math.max(y0, pane.r.top); y1 = Math.min(y1, pane.r.bottom); } if (r.width < 3 || y1 - y0 < 3 || y1 < 0 || y0 > S.h || r.left > S.w || r.right < 0) continue; lines.push({ x: r.left, y: y0 + S.oy, w: r.width, h: y1 - y0, t: r.height > 44 ? t.data : '', el }); }
+      for (const r of range.getClientRects()) { let y0 = r.top, y1 = r.bottom; const pane = panes.find((p) => p.e.contains(el)); if (pane) { y0 = Math.max(y0, pane.r.top); y1 = Math.min(y1, pane.r.bottom); } if (r.width < 3 || y1 - y0 < 3 || y1 < 0 || y0 > S.h || r.left > S.w || r.right < 0) continue; lines.push({ x: r.left, y: y0 + S.oy, w: r.width, h: y1 - y0, t: r.height > 44 ? t.data : '', el, list: !!pane && pane.e.className === 'm-pane' }); }
     }
     root.querySelectorAll('input[type=search]').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) lines.push({ x: r.left, y: r.top + S.oy, w: Math.min(r.width, 14 + 9 * (e.value || e.placeholder || '').length), h: r.height, t: '', el: e }); });
-    root.querySelectorAll('button svg').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 8 && r.top < S.h && r.bottom > 0) lines.push({ x: r.left, y: r.top + S.oy, w: r.width, h: r.height, t: '', el: e, sign: true }); });
+    root.querySelectorAll('button svg,.row svg').forEach((e) => { const r = e.getBoundingClientRect(), pane = panes.find((p) => p.e.contains(e)); if (r.width > 8 && r.top < S.h && r.bottom > 0 && (!pane || (r.top + r.height / 2 > pane.r.top && r.top + r.height / 2 < pane.r.bottom))) lines.push({ x: r.left, y: r.top + S.oy, w: r.width, h: r.height, t: '', el: e, sign: true }); });
     return lines;
   }
   return {
@@ -93,18 +94,24 @@ function wordsOf(E, sel) {
   };
 }
 function music(E) {
-  const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, QUICK), N = 2048, tex = G.tex(N, 3, { nearest: true, internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT }), sent = new Float32Array(12 * N), ear = hearing(), words = wordsOf(E, '.music');
+  const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, QUICK), N = 2048, tex = G.tex(N, 4, { nearest: true, internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT }), sent = new Float32Array(16 * N), ear = hearing(), words = wordsOf(E, '.music');
   const STEP = 2.12, SPEED = 1.75, HIST = 40, hist = new Float32Array(HIST), struck = [];
-  let was = 0, loud = 0, head = 0, name = '', bits = [], before = [], T = 0, front = 9, full = 0, swell = 0.55, at = null, side = 0, sideT = 0;
-  const player = () => window.AphesisMusic && window.AphesisMusic.player;
-  /* where the line lies. Its thickness grows by the same share for every step along the page, as a horn does; along() is
-     how far a place is from the φ, counted in the thickness there, so that drops keep their distance and their speed.
-     It hangs a little between the right side and the left: under the words of the player, above the sentence in the corner */
-  function lay() {
-    const s = S.seal, nar = S.w < 900, z = U.clamp(S.h / 900, 0.8, 1.7), cx = s.x + s.s / 2, x0 = cx + s.s * 0.285, y = s.y + s.s / 2;
-    const a = nar ? 3.6 : 4.6 * z, b = nar ? 7 : 13 * z, c = nar ? 8 : 15 * z, d = nar ? 60 : 105 * z, kt = Math.log(b / a) / Math.max(1, S.w - x0), kr = Math.log(d / c) / S.w, y0 = S.h - (nar ? 118 : 178 * z), xl = S.w * 0.68, f = (S.h - (nar ? 62 : 59 * z) - y0) / (d - d * Math.exp(-kr * xl)), up = nar ? 0 : 31 * z;
-    const far = (1 / a - 1 / b) / kt, all = far + 1 + (1 / c - 1 / d) / kr;
-    return { x0, y, a, d, kt, kr, far, all, R0: (x) => a * Math.exp(kt * (x - x0)), R1: (x) => d * Math.exp(-kr * x), y1: (x) => y0 + f * (d - d * Math.exp(-kr * x)) - up * U.smooth(xl, S.w, x), w0: (x) => (1 / a - 1 / (a * Math.exp(kt * (x - x0)))) / kt, w1: (x) => far + 1 + (1 / c - 1 / (d * Math.exp(-kr * x))) / kr };
+  let was = 0, loud = 0, head = 0, name = '', bits = [], before = [], T = 0, front = 9, full = 0, swell = 0.55, at = null, side = 0, sideT = 0, room = -1;
+  const [R0, W0, R1, Y1, W1] = Array.from({ length: 5 }, () => new Float32Array(N)), player = () => window.AphesisMusic && window.AphesisMusic.player;
+  /* where the line lies. Its thickness grows by the same share for every step along the page, as a horn does; W is how far
+     a place is from the φ, counted in the thickness there, so that drops keep their distance and their speed. It hangs a
+     little between the right side and the left: under the words of the player, above the sentence in the corner. The
+     longer the list is, the less of the foot is free, and the thinner it lies there, until all its weight is at the left */
+  function lay(dt) {
+    const s = S.seal, nar = S.w < 900, z = U.clamp(S.h / 900, 0.8, 1.7), f = E.fine, W = Math.min(N, E.fw), x0 = s.x + s.s * 0.785, y = s.y + s.s / 2, i0 = Math.max(0, Math.floor(x0 / f));
+    const a = nar ? 3.6 : 4.6 * z, b = nar ? 7 : 13 * z, c = nar ? 8 : 15 * z, d = nar ? Math.min(60, S.h * 0.072) : 105 * z, kt = Math.log(b / a) / Math.max(1, S.w - x0), kr = Math.log(d / c) / S.w, y0 = S.h - 178 * z, xl = S.w * 0.68, sink = (119 * z) / (d - d * Math.exp(-kr * xl)), up = 31 * z;
+    let low = 0, w = 0; if (!nar) words.read().forEach((q) => { if (q.list) low = Math.max(low, q.y + q.h); }); const want = nar ? 1 : U.smooth(14 * z, 200 * z, S.h - 64 * z - low); room = room < 0 || V.hold ? want : room + (want - room) * (1 - Math.exp(-dt * 2.4));
+    for (let i = i0; i < W; i++) { const R = R0[i] = a * Math.exp(kt * ((i + 0.5) * f - x0)); W0[i] = w; w += f / R; } w += 1;
+    for (let i = W - 1; i >= 0; i--) {
+      const x = (i + 0.5) * f, R = d * Math.exp(-kr * x), q = x / (108 * z), g = Math.exp(-q * q), e = U.smooth(xl, S.w, x), r = nar ? R : U.lerp(7.5 * z + 78 * z * g, R, room);
+      R1[i] = r; Y1[i] = nar ? S.h - 60 - R : U.lerp(S.h - 58 * z - 92 * z * g - 12 * z * e, y0 + sink * (d - R) - up * e, room); W1[i] = w; w += f / r;
+    }
+    const of = (t) => (x) => t[U.clamp(Math.floor(x / f), 0, W - 1)]; return { x0, y, i0, W, all: w, nar, R1: of(R1), y1: of(Y1), w0: of(W0), w1: of(W1) };
   }
   const heard = (s) => { const v = U.clamp(s, 0, 1.2) * 1.9 * 12, i = Math.floor(v), f = v - i, q = (n) => hist[((head - n) % HIST + HIST) % HIST]; return q(Math.min(i, HIST - 2)) * (1 - f) + q(Math.min(i + 1, HIST - 1)) * f; };
   return {
@@ -113,7 +120,7 @@ function music(E) {
        is cut out of it, by itself */
     quiet(add) {
       if (!at || S.route !== 'music') return; const top = (x) => at.y1(x) - at.R1(x) * 1.02;
-      const block = (l, t, w, b) => { const h = Math.min(b, Math.min(top(l), top(l + w)) - 19) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); }, cover = V.find('.m-cover')[0], cr = cover && cover.getBoundingClientRect();
+      const block = (l, t, w, b) => { if (at.nar) t = Math.max(t, 84); const h = Math.min(b, Math.min(top(l), top(l + w)) - 19) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); }, cover = V.find('.m-cover')[0], cr = cover && cover.getBoundingClientRect();
       V.words().forEach((r) => {
         /* the player's picture is made of the place itself: only the words under it and beside it are kept clear */
         if (r.k === 'deck' && cr && cr.width) { const cb = cr.bottom + S.oy; block(r.left, Math.max(r.top, cb + 6), r.width, r.top + r.height); if (cr.right < r.left + r.width * 0.7) block(cr.right + 6, r.top, r.left + r.width - cr.right - 6, Math.min(cb + 6, r.top + r.height)); }
@@ -123,13 +130,13 @@ function music(E) {
     },
     draw() {
       const dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; const P = player(), l = ear.level(), c = P && P.current, t = c ? [c.shown || c.title || c.name || '', c.artistName || c.artist || ''].join(' ').trim() + ' ' : '';
-      at = lay(); if (t !== name) { if (t) { before = full > 0.3 ? bits : []; bits = bitsOf(t); front = V.hold ? 9 : 0; } name = t; }
+      at = lay(dt); if (t !== name) { if (t) { before = full > 0.3 ? bits : []; bits = bitsOf(t); front = V.hold ? 9 : 0; } name = t; }
       /* what is in it stays in it while the player rests, and does not move; without a track it runs together again */
       const want = t ? 1 : 0; full = V.hold ? want : U.clamp(full + Math.sign(want - full) * dt / (want ? 0.5 : 1.6)); front = Math.min(9, front + dt / 1.5);
       loud += (U.clamp(l.on ? (l.heard ? 0.20 + l.rms * 3.4 : 0.72 + 0.2 * Math.sin(E.t * 5.1) * Math.sin(E.t * 1.7)) : t ? 0.36 : l.rms * 6) - loud) * 0.55; head = (head + 1) % HIST; hist[head] = V.hold ? 0.8 : loud;
       if (!E.frozen && !V.hold && l.on) T += SPEED * dt; if (!E.frozen && !V.hold) swell = (swell + dt / 17) % 1; if (V.hold) T = 0.35;
       while (struck.length && E.now - struck[0].t > 2600) struck.shift();
-      const f = E.fine, W = Math.min(N, E.fw), i0 = Math.max(0, Math.floor(at.x0 / f)), grow = E.now / 1000, sw = at.all - 1.5 - 13 * (1 - swell) * 1.15, sa = 0.27 * U.smooth(0, 0.22, swell) * (1 - full);
+      const f = E.fine, W = at.W, sw = at.all - 1.5 - 13 * (1 - swell) * 1.15, sa = 0.27 * U.smooth(0, 0.22, swell) * (1 - full);
       const bump = (w, s, R) => {
         /* the nearest place on either side of here, and what stands in it */
         const g = (T - w) / STEP, own = s < front || !before.length ? bits : before, n = own.length / 8 * 9, b = full * (own === bits ? 1 - U.smooth(front - 0.30, front, s) : 1), i = Math.round(g), o = g > i ? i + 1 : i - 1; let h3 = 0, on = 0; const neck = U.lerp(0.76, 0.25, b);
@@ -139,8 +146,8 @@ function music(E) {
         return [Math.min(r, 1.12) * R, on];
       };
       sent.fill(0); for (let i = 0; i < W; i++) {
-        const x = (i + 0.5) * f; if (i >= i0) { const R = at.R0(x), v = bump(at.w0(x), 0.42 * (x - at.x0) / (S.w - at.x0), R), q = v[0] + 9 * Math.exp(-(x - at.x0) / 9); sent[i * 4] = q < 7 ? (Math.round(q / f - 0.5) + 0.5) * f : q; sent[i * 4 + 1] = (Math.floor(at.y / f) + 0.5) * f; sent[i * 4 + 2] = R; sent[i * 4 + 3] = v[1]; }
-        const R = at.R1(x), v = bump(at.w1(x), 0.46 + 0.54 * (1 - x / S.w), R), k = (N + i) * 4; sent[k] = v[0]; sent[k + 1] = at.y1(x); sent[k + 2] = R; sent[k + 3] = v[1];
+        const x = (i + 0.5) * f; if (i >= at.i0) { const R = R0[i], v = bump(W0[i], 0.42 * (x - at.x0) / (S.w - at.x0), R), q = v[0] + 9 * Math.exp(-(x - at.x0) / 9); sent[i * 4] = q < 7 ? (Math.round(q / f - 0.5) + 0.5) * f : q; sent[i * 4 + 1] = (Math.floor(at.y / f) + 0.5) * f; sent[i * 4 + 2] = R; sent[i * 4 + 3] = v[1]; }
+        const R = R1[i], v = bump(W1[i], 0.46 + 0.54 * (1 - x / S.w), R), k = (N + i) * 4; sent[k] = v[0]; sent[(3 * N + i) * 4] = W1[i]; sent[k + 1] = Y1[i]; sent[k + 2] = R; sent[k + 3] = v[1];
       }
       /* the drop by itself: it swells on the line, falls to its place, and goes back when a picture comes */
       const alone = V.pictures.find((p) => p.kind === 'cover' && bare(p)); let drop = 0;
@@ -151,9 +158,9 @@ function music(E) {
       /* the hand: where it passes from one side of the metal to the other */
       const px = S.ptr.x, py = S.ptr.y, near = Math.abs(py - at.y) < Math.abs(py - at.y1(px)), over = !S.ptr.seen || (near && px < at.x0) ? 0 : (near ? 1 : 3) * (py > (near ? at.y : at.y1(px)) ? 1 : -1);
       if (side && over === -side && E.now - sideT > 160) { struck.push({ w: near ? at.w0(px) : at.w1(px), t: E.now }); if (struck.length > 5) struck.shift(); sideT = E.now; } side = over;
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 3, 0, gl.RGBA, gl.FLOAT, sent);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 4, 0, gl.RGBA, gl.FLOAT, sent);
       V.pictures.filter((p) => p.kind === 'cover' && !bare(p)).forEach((p) => E.relief(p, { yaw: 0.09 * Math.sin(Math.floor(E.t * 1.05) * 0.5), pitch: -0.03, depth: 0.24, z: 60, reach: 0.85, outward: 2.4, pad: 0.42 }));
-      const u = (prog.use(), prog.u); gl.disable(gl.DEPTH_TEST); G.bind(u.RT, 0, tex); words.bind(u.ENV, 1); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, f); gl.uniform1f(u.TT, V.hold ? 0 : E.t); gl.uniform1f(u.TK, drop); gl.uniform3f(u.WK, 1 / at.d, 1 / at.kr, W - 1); G.full(); gl.enable(gl.DEPTH_TEST);
+      const u = (prog.use(), prog.u); gl.disable(gl.DEPTH_TEST); G.bind(u.RT, 0, tex); words.bind(u.ENV, 1); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, f); gl.uniform1f(u.TT, V.hold ? 0 : E.t); gl.uniform1f(u.TK, drop); gl.uniform1f(u.CALM, 1 - full); gl.uniform1f(u.LAST, W - 1); G.full(); gl.enable(gl.DEPTH_TEST);
     },
     marks(m) {
       const c = E.cell, P = player(), a = P && P.audio, d = a && isFinite(a.duration) ? a.duration : 0; if (S.route !== 'music' || !d || !P.current || !at) return;

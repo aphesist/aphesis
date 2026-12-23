@@ -30,13 +30,16 @@ function world(V, box) {
   const fit = () => { const w = Math.max(E.fw, phi.size, 32), h = Math.max(E.fh, phi.size, 32); if (src.width < w || src.height < h) { src.width = Math.max(src.width, w); src.height = Math.max(src.height, h); } };
 
   const scenes = SCENES(E); let cur = null, old = null, front = 0, mix = 1, dirty = true, lastSeal = '';
-  const due = U.held(FPS || 12), trail = []; let age0 = -1e9, lastN = -1, markKey = '';
+  const due = U.held(FPS || 12), trail = [], SWEEP = 2600; let age0 = -1e9, age1 = -1e9;
+  /* by night the row of light: it comes by itself, more often where the page is mostly words, and when a page is opened */
+  const write = (now) => { if (now - age0 > SWEEP * 1.05) { age1 = age0; age0 = now; } };
   const name = () => (scenes[S.route] ? S.route : '');
 
   function rects() {
     const q = new Float32Array(128), k = new Float32Array(128), c = E.fine; let n = 0;
     const add = (r, s, near, far, pad) => { if (n > 31 || r.width < 1) return; pad = pad || 0; q.set([(r.left - pad) / c, (r.top - pad) / c, (r.left + r.width + pad) / c, (r.top + r.height + pad) / c], n * 4); k.set([s, far / c, near / c, 0], n * 4); n++; };
     V.marks().forEach((r) => { if (r.name === 'seal' && scenes[name()].touch) return; add(r, r.k === undefined ? 1 : r.k, r.name === 'seal' ? -8 : 0, r.name === 'seal' ? 26 : scenes[name()].close || 34, r.name === 'passage' ? 6 : 2); });
+    if (E.tag) add(E.tag, 1, 0, scenes[name()].close || 24, 5);
     const w = scenes[name()].words; if (w !== 0) V.words().forEach((r) => add(r, U.clamp(S.secK * 1.6), 2, w || 44, r.k === 'title' ? 0 : 6));
     if (scenes[name()].quiet) scenes[name()].quiet(add); E.quiet = { q, k, n };
   }
@@ -44,7 +47,7 @@ function world(V, box) {
     const c = E.fine, b = bits.use().u, P = places; G.bind(b.ZA, 0, P[mix < 1 && old ? 1 - front : front].z); G.bind(b.KA, 1, P[mix < 1 && old ? 1 - front : front].k); G.bind(b.ZB, 2, P[front].z); G.bind(b.KB, 3, P[front].k); G.bind(b.MARK, 4, markT); G.bind(b.BN, 5, bn);
     gl.bindFramebuffer(gl.FRAMEBUFFER, page.f); gl.viewport(0, 0, E.pw, E.ph); gl.disable(gl.DEPTH_TEST);
     gl.uniform2f(b.C, E.fw, E.fh); gl.uniform1f(b.MX, mix < 1 && old ? U.smooth(0.3, 0.7, mix) : 0); gl.uniform1f(b.CO, Math.max(mix < 1 && old ? 5.4 * Math.pow(Math.sin(Math.PI * mix), 1.2) : 0, 5.2 * (1 - U.smooth(0.28, 0.97, E.wake)))); gl.uniform1f(b.T, E.slip); gl.uniform1f(b.SLIP, 1); gl.uniform1f(b.JOLT, E.jolt + (mix < 1 ? Math.sin(Math.PI * mix) * 0.5 : 0));
-    gl.uniform1f(b.N, S.night); gl.uniform1f(b.AGE, Math.max(0, (E.now - age0) / 1000)); gl.uniform1f(b.PER, 9.5); gl.uniform1f(b.SWEEP, 2.6);
+    gl.uniform1f(b.N, S.night); gl.uniform2f(b.AGE, Math.max(0, (E.now - age0) / 1000), Math.min(99, (E.now - age1) / 1000)); gl.uniform1f(b.GLOW, scenes[name()].often ? 1.7 : 0.5); gl.uniform1f(b.SWEEP, SWEEP / 1000);
     rects(); gl.uniform4fv(b.Q, E.quiet.q); gl.uniform4fv(b.QK, E.quiet.k); gl.uniform1i(b.QN, E.quiet.n);
     const d = new Float32Array(21), vis = S.ring && !S.route ? 1 : 0; S.doors.slice(0, 7).forEach((o, i) => { const r = (S.phone ? 42 : 66) * (1 + 0.35 * (i === S.focus ? S.focusK : 0)) * (1 - S.u); d.set([o.x / c, o.y / c, vis ? Math.max(0, r / c) : 0], i * 3); }); gl.uniform3fv(b.DR, d);
     gl.uniform3fv(b.PAPER, RGB.paper); gl.uniform3fv(b.UM, RGB.um); gl.uniform3fv(b.BLACK, RGB.black); gl.uniform3fv(b.INV, RGB.inv); gl.uniform3fv(b.PIT, RGB.pit);
@@ -60,7 +63,7 @@ function world(V, box) {
   }
   function hand(now) {
     /* what the pointer leaves: rows that have been turned over, longest where it has just been */
-    const c = E.cell, p = S.ptr, l = trail[trail.length - 1]; if (p.seen && (!l || Math.hypot(p.x - l.x, p.y - l.y) > c * 2)) trail.push({ x: p.x, y: p.y, dx: l ? p.x - l.x : 0, dy: l ? p.y - l.y : 0, t: now, s: E.step }); while (trail.length && now - trail[0].t > 620) trail.shift(); if (trail.length > 40) trail.shift();
+    const c = E.cell, p = S.ptr, l = trail[trail.length - 1]; if (p.seen && p.x + p.y > 2 && (!l || Math.hypot(p.x - l.x, p.y - l.y) > c * 2)) trail.push({ x: p.x, y: p.y, dx: l ? p.x - l.x : 0, dy: l ? p.y - l.y : 0, t: now, s: E.step }); while (trail.length && now - trail[0].t > 620) trail.shift(); if (trail.length > 40) trail.shift();
     trail.forEach((q, i) => { const a = (now - q.t) / 620, h = Math.round((1 - a) * 5.5), sp = Math.min(34, Math.hypot(q.dx, q.dy) / c); if (i === trail.length - 1 && a > 0.3) return;
       for (let j = -h; j <= h; j++) { const n = pick(q.s * 31 + j, i); if (n < a * 0.9) continue; const w = Math.max(1, Math.round((1 - Math.abs(j) / (h + 1)) * (3 + sp) * n)), s = q.dx > 0 ? -1 : 1; M.r('flip', q.x / c + (s > 0 ? 2 : -2 - w) + s * n * 3, q.y / c + j, w, 1); } });
   }
@@ -70,7 +73,7 @@ function world(V, box) {
   const point = U.canvas(8, 8), px = U.ctx(point), fine = matchMedia('(pointer:fine)').matches; point.className = 'bf-point'; document.body.appendChild(point); let over = 0, open = 0, pose = '', openT = 0;
   const feel = (e) => { const t = e.target.closest && e.target.closest('a,button,[data-cursor],input,textarea,select,label'); over = !t || t.id === 'aph-seal' ? 0 : /^(INPUT|TEXTAREA)$/.test(t.tagName) ? 2 : 1; }; addEventListener('pointermove', feel, { passive: true });
   function pointer(now) {
-    const p = S.ptr, c = E.cell, on = fine && p.seen && document.documentElement.classList.contains('aph-has-cursor'); if (!on) { if (pose) { pose = ''; point.style.visibility = 'hidden'; } return; }
+    const p = S.ptr, c = E.cell, on = fine && p.seen && p.x + p.y > 2 && document.documentElement.classList.contains('aph-has-cursor'); if (!on) { if (pose) { pose = ''; point.style.visibility = 'hidden'; } return; }
     const f = S.u < 0.5 && S.focus >= 0 && S.focusK > 0.12 ? S.doors[S.focus] : null; if (now - openT > 45) { openT = now; const want = f ? 4 : over === 1 ? 3 : 0; open += Math.sign(want - open); }
     const R = f ? Math.round((S.phone ? 26 : 38) / c) + 5 : 7, X = Math.round((f ? f.x : p.x) / c) * c, Y = Math.round((f ? f.y : p.y) / c) * c - S.oy, now1 = [open, p.down ? 1 : 0, over === 2 && !f ? 1 : 0, f ? 1 : 0, R, c].join();
     if (now1 !== pose) {
@@ -88,7 +91,7 @@ function world(V, box) {
   return {
     env: E,
     resize() { room(); dirty = true; },
-    eye() { age0 = E.now || performance.now(); E.jolt = 0.8; dirty = true; },
+    eye() { write(E.now || performance.now()); E.jolt = 0.8; dirty = true; },
     press(e) { if (S.u < 0.5 && !(e.target.closest && e.target.closest('a,button'))) E.jolt = Math.max(E.jolt, 0.35); },
     frame(S, dt, now) {
       pointer(now); if (!page.tex) room(); const live = document.getElementById('aph-ring'), seen = document.getElementById('aph-seal'); if (live.dataset.bits === undefined) { live.dataset.bits = ''; seen.dataset.bits = ''; }
@@ -97,10 +100,11 @@ function world(V, box) {
       const quick = !rest || phi.rippling, tick = due(now);
       if (!tick && !again && !dirty && !(quick && !FPS && S.n % 2 === 0)) return;
       if (tick || dirty) {
-        const step = E.now ? Math.min(0.5, (now - E.now) / 1000) : 0; E.now = now; if (age0 < 0) age0 = now;
+        const step = E.now ? Math.min(0.5, (now - E.now) / 1000) : 0; E.now = now; if (age0 < 0) { age0 = now; age1 = now - 6000; }
         if (!still) { E.t += step; E.step++; if (E.jolt > 0.02 ? E.step % 2 === 0 : pick(E.step, 5) > 0.72) E.slip = E.step; } E.jolt = Math.max(0, E.jolt - step * 1.4); if (E.jolt < 0.02) E.jolt = 0;
         /* from one place to another */
-        const k = name(); if (cur === null) { cur = k; mix = 1; } else if (k !== cur) { old = cur; cur = k; front = 1 - front; mix = V.hold || still ? 1 : 0; if (scenes[cur].enter) scenes[cur].enter(); }
+        const k = name(); if (cur === null) { cur = k; mix = 1; } else if (k !== cur) { old = cur; cur = k; front = 1 - front; mix = V.hold || still ? 1 : 0; if (scenes[cur].enter) scenes[cur].enter(); write(now); }
+        if (now - age0 > (scenes[cur].often || 9500)) write(now);
         if (mix < 1) mix = Math.min(1, mix + step / 1.5);
         const f = S.focus >= 0 && S.focusK > 0.02 ? S.doors[S.focus] : null; if (f && E.near !== f.id) { E.near = f.id; E.jolt = Math.max(E.jolt, 0.5); } if (!f) E.near = '';
         /* the light comes from above, and leans a little towards the hand */

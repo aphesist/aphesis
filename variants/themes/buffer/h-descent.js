@@ -131,7 +131,7 @@ function descent(E) {
         const p = pixel(m, b, large(b)), X = Math.round(b.x / c), Y = Math.round(b.y / c), top = Y - p.unit * 8;
         if (near < 0.05 && !E.frozen && fall < 27) { const f = fall / 26, y = f * f * (top + 2), s = [2, 2, 3, 4, 5, 7][Math.min(5, Math.floor(f * 6))]; for (let q = 1; q < 4; q++) { const g = Math.max(0, f - q * 0.045); if (g > 0) m.r('blue', X - Math.ceil(s / 2 - q / 2), g * g * (top + 2), Math.max(1, s - q), Math.max(1, s - q)); } m.lit(X, y, s); }
         if (split < 0.05 && near < 0.05) { const s = Math.round(p.unit); if (glow > 0.12) { m.r('lit', X - (s >> 1) - (glow > 0.8 ? s : 0), Y - (s >> 1) - (glow > 0.8 ? s : 0), s * (glow > 0.8 ? 3 : 1), s * (glow > 0.8 ? 3 : 1)); } else m.r('lit', X - (s >> 1), Y - (s >> 1), s, s); }
-        else if (last === 8 && near > 0.3) { const s = Math.ceil(7 * (1 - shut) + 0.01); m.r('lit', X - (s >> 1), Y - (s >> 1), s, s); }
+        else if (last === 8 && near >= 0.05) { const s = Math.ceil(7 * (1 - shut) + 0.01); m.r('lit', X - (s >> 1), Y - (s >> 1), s, s); }
         else if (near < 0.05) { const i = Math.floor((S.ptr.x / c - p.X) / p.unit), j = Math.floor((S.ptr.y / c - p.Y) / p.unit); if (i >= 0 && j >= 0 && i < 16 && j < 16) m.lit(p.X + (i + 0.5) * p.unit, p.Y + (j + 0.5) * p.unit, Math.round(p.unit) - 1); }
       }
       /* how deep: nine pixels, each larger than the one before */

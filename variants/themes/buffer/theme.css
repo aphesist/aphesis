@@ -234,6 +234,15 @@
   .m-queue li{font-size:13px;line-height:20px}
   .m-queue li button:hover{text-decoration:none;background:var(--blk);color:var(--inv);.q-by{color:var(--inv)}}
 }
+/* on a phone the list ends above the quicksilver, which has the foot of the page to itself */
+@media (max-width:899px){
+  &[data-sec="music"] #aph-host .music{
+    --lie:calc(min(60px,7.2vh) * 2 + 70px);
+    -webkit-mask-image:linear-gradient(to bottom,transparent var(--aph-band-top-clear),rgba(0,0,0,.4) calc(var(--aph-band-top) - 12px),#000 var(--aph-band-top),#000 calc(100% - var(--lie) - 30px),transparent calc(100% - var(--lie)));
+    mask-image:linear-gradient(to bottom,transparent var(--aph-band-top-clear),rgba(0,0,0,.4) calc(var(--aph-band-top) - 12px),#000 var(--aph-band-top),#000 calc(100% - var(--lie) - 30px),transparent calc(100% - var(--lie)));
+    &::after{height:calc(var(--lie) + 44px)}
+  }
+}
 
 @media (max-width:640px),(max-aspect-ratio:1/1){
   #aph-passage{right:max(44px,env(safe-area-inset-right,0px))}
