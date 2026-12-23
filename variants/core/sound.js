@@ -13,13 +13,15 @@
        always(w) { },                                                           what goes on whatever the screen is
        scenes: { home(s) { }, book(s) { } },       home book archive wall forum music descent gate; one that is missing is the home's
        events: { door(e, me) { e.shot('knock'); } },   swell door coalesce dissolve impact turn shift passage, and arrive
-     });
+       level: 1, top: -16,                                                      how loud all of it is, and what no peak goes over, in dBFS
+       cut: [.1, .25],                                                          for a world whose screens do not fade into one another:
+     });                                                                        seconds of nothing between them (only `always` is heard)
 
    s, e and w are benches (class Bench): where nodes are made, moved and planned ahead, and from which all of it is cleared away. */
 (function () {
   'use strict';
   const V = window.APHV, A = V.A, S = V.S, O = A.Sound; if (!O || V.hold) return;
-  const { clamp } = V.u, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const { clamp, lerp } = V.u, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const said = new Set(), safe = (f, ...a) => { try { return f(...a); } catch (err) { if (!said.has(String(err))) { said.add(String(err)); console.error(err); } } };
 
   /* ================================================== the workshop ================================================== */
@@ -98,6 +100,7 @@
       if (m) { const n = b.length - m, c = blank(rec.ch, n, rec.rate); each(c).forEach((d, i) => { const s = b.getChannelData(i); d.set(s.subarray(0, n)); for (let j = 0; j < m; j++) { const k = j / m * Math.PI / 2; d[j] = s[j] * Math.sin(k) + s[n + j] * Math.cos(k); } }); b = c; yield; }
       let top = 0, sum = 0, all = 0; const C = each(b);
       for (const d of C) for (let i = 0; i < d.length;) { for (const e = Math.min(d.length, i + 65536); i < e; i++) { const v = d[i]; sum += v * v; if (v > top) top = v; else if (-v > top) top = -v; } all = 0; yield; }
+      if (!isFinite(sum)) throw new Error('sound: a bake with a hole in it (NaN)');   /* one of these in a filter, and nothing is heard any more */
       all = C.length * b.length; const k = rec.raw ? 1 : rec.loop ? 0.1 / Math.sqrt(sum / all + 1e-20) : 1 / (top + 1e-9);
       if (k !== 1 && isFinite(k)) for (const d of C) for (let i = 0; i < d.length;) { for (const e = Math.min(d.length, i + 131072); i < e; i++) d[i] *= k; yield; }
       return { buf: b, f: rec.f || 0 };
@@ -134,6 +137,12 @@
       string: (n, stiff) => Array.from({ length: n }, (_, i) => (i + 1) * Math.sqrt(1 + (stiff || 0) * (i + 1) * (i + 1))), odd: (n) => Array.from({ length: n }, (_, i) => 2 * i + 1),
     };
     const share = (a, i, q) => (a === undefined ? 1 : typeof a === 'function' ? a(i, q) : a[i] === undefined ? 0 : a[i]);
+    /* noise to begin with, and a filter for what is drawn by hand: 'low', 'high' or 'band' at f, as narrow as q */
+    const hiss = (n, r) => { const d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = r() * 2 - 1; return d; };
+    function sift(d, sr, kind, f, q) {
+      const w = TAU * Math.min(f, sr * 0.49) / sr, c = Math.cos(w), a = Math.sin(w) / 2 / (q || 0.7), n = 1 + a, b0 = (kind === 'low' ? (1 - c) / 2 : kind === 'high' ? (1 + c) / 2 : a) / n, b1 = (kind === 'low' ? 1 - c : kind === 'high' ? -1 - c : 0) / n, b2 = (kind === 'band' ? -a : b0 * n) / n, a1 = 2 * c / n, a2 = (a - 1) / n;
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < d.length; i++) { const x = d[i], y = b0 * x + b1 * x1 + b2 * x2 + a1 * y1 + a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; d[i] = y; } return d;
+    }
     /* adds to d a sine that dies away (t: seconds until it is 60 dB down), from sample s on */
     function ring(d, sr, f, a, t, ph, s) {
       const k = Math.exp(-6.91 / (t * sr)), w = TAU * f / sr, c = 2 * k * Math.cos(w), q = k * k, e = Math.min(d.length, s + Math.ceil(t * sr * 1.15)); let y1 = a * Math.sin(ph - w) / k, y2 = a * Math.sin(ph - 2 * w) / q;
@@ -260,7 +269,7 @@
         }
       }, { loop: true, whole: true, needs: typeof o.of === 'string' ? [o.of] : [], ...o });
     }
-    const K = { V: page.V, S: page.S || {}, db, lerp, clamp, rng, num, hz, tune, just: JUST, line, score, draw, bake, some, at, file, modes, ring, struck, held, tone, sung, scatter, smear, vowels: Object.keys(VOWEL) };
+    const K = { V: page.V, S: page.S || {}, db, lerp, clamp, rng, num, hz, tune, just: JUST, line, score, draw, bake, some, at, file, modes, ring, hiss, sift, struck, held, tone, sung, scatter, smear, vowels: Object.keys(VOWEL) };
     return { K, made, stock, stocking, PLACES, STEP, hash, blank, each, rng, hz };
   }
 
@@ -419,11 +428,12 @@
          pre   seconds before it answers            near  how much of its first answer     low    what is too low for it          gain */
     room(o, to) {
       o = { size: 14, t: 2.2, tone: 2600, low: 90, pre: 0, near: 0.4, gain: 1, lines: 4, ...o }; const x = this.x, N = o.lines, base = o.size / 343 * 1.6, R = [1, 1.2733, 1.5497, 1.8711, 1.1319, 1.4127], inp = this.gain(1), first = this.high(o.low); inp.channelCount = 1; inp.channelCountMode = 'explicit';
-      const thick = this.own(x.createConvolver()), ln = Math.round(clamp(base * 1.1, 0.012, 0.14) * x.sampleRate), ir = x.createBuffer(2, ln, x.sampleRate), q = rng(hash('room' + o.size)); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let e = 0; for (let i = 0; i < ln; i++) { const v = q() < 0.16 ? (q() < 0.5 ? -1 : 1) * Math.exp(-2.6 * i / ln) : 0; d[i] = v; e += v * v; } for (let i = 0; i < ln; i++) d[i] /= Math.sqrt(e); }
+      /* the burst is the dearest part of it, and one ear's worth is enough: the delays set the two ears apart */
+      const thick = this.own(x.createConvolver()), ln = Math.round(clamp(base * 1.1, 0.012, 0.14) * x.sampleRate), ir = x.createBuffer(1, ln, x.sampleRate), q = rng(hash('room' + o.size)), d0 = ir.getChannelData(0); let e = 0, qs = 0; for (let i = 0; i < ln; i++) { const v = q() < 0.16 ? (q() < 0.5 ? -1 : 1) * Math.exp(-2.6 * i / ln) : 0; d0[i] = v; e += v * v; } for (let i = 0; i < ln; i++) d0[i] /= Math.sqrt(e);
       thick.normalize = false; thick.buffer = ir; let from = inp.connect(first); if (o.pre) from = from.connect(this.delay(o.pre)); from.connect(thick);
-      const cut = this.own(x.createChannelSplitter(2)), join = this.own(x.createChannelMerger(2)), sum = this.gain(-2 / N), wet = this.gain(1); thick.connect(cut); let qs = 0;
-      const L = Array.from({ length: N }, (_, i) => { const T = Math.max(0.004, base * R[i]), g = Math.pow(10, -3 * T / o.t), d = this.delay(T), l = this.low(o.tone, -6), k = this.gain(g); qs += g * g / N; cut.connect(d, i % 2); d.connect(l); l.connect(k); k.connect(d); k.connect(sum); k.connect(join, 0, i % 2); return d; }); L.forEach((d) => sum.connect(d));
-      wet.gain.value = o.gain * Math.sqrt((1 - qs) / qs) * Math.sqrt(2 / N) * 1.4; join.connect(wet); wet.connect(to || this.out); if (o.near) { const e = this.gain(o.near * o.gain); thick.connect(e); e.connect(to || this.out); } return inp;
+      const join = this.own(x.createChannelMerger(2)), sum = this.gain(-2 / N), wet = this.gain(1);
+      const L = Array.from({ length: N }, (_, i) => { const T = Math.max(0.004, base * R[i]), g = Math.pow(10, -3 * T / o.t), d = this.delay(T), l = this.low(o.tone, -6), k = this.gain(g); qs += g * g / N; thick.connect(d); d.connect(l); l.connect(k); k.connect(d); k.connect(sum); k.connect(join, 0, i % 2); return d; }); L.forEach((d) => sum.connect(d));
+      wet.gain.value = o.gain * Math.sqrt((1 - qs) / qs) * Math.sqrt(2 / N) * 1.4; join.connect(wet); wet.connect(to || this.out); if (o.near) { const e = this.gain(o.near * o.gain), m = this.own(x.createChannelMerger(2)); thick.connect(e); e.connect(m, 0, 0); e.connect(this.delay(0.0113)).connect(m, 0, 1); m.connect(to || this.out); } return inp;
     }
     /* A column of air: a delay that hears itself. f: its lowest note; shut: closed at one end (only the odd partials answer); t: seconds it rings; tone: how far up it answers */
     tube(o, to) {
@@ -435,7 +445,7 @@
     get(name) { const c = this.h.ask(name); this.asked.push(c.done); return c.done.then(() => c.list[0] && c.list[0].buf); }
     asks(name, o, f) { const q = this.h.take(name, o); if (q) f(q); else { const c = this.h.ask(name); if (!c) return; this.asked.push(c.done); c.done.then(() => { const z = this.h.take(name, o); if (z) f(z); }); } }
     level(v) { this.lvl = v; if (this.k) this.fade(this.k, 0.5); return this; }
-    fade(v, secs) { this.k = v; go(this.out.gain, v * this.lvl, secs, this.now); for (const k in this.ways) go(this.ways[k].gain, v * this.lvl, secs, this.now); }
+    fade(v, secs, at) { this.k = v; const t = Math.max(at || 0, this.now); go(this.out.gain, v * this.lvl, secs, t); for (const k in this.ways) go(this.ways[k].gain, v * this.lvl, secs, t); }
     end() {
       if (this.over) return; this.over = true; for (const n of this.plays) { n.onended = null; try { n.stop(); } catch (_) { /* it never began */ } n.disconnect(); } for (const [a, b] of this.taps) try { a.disconnect(b); } catch (_) { /* it went first */ }
       for (const n of this.nodes) n.disconnect(); this.nodes = []; this.plays.clear(); this.tasks = []; this.nights = this.looks = this.hands = this.taps = [];
@@ -463,8 +473,8 @@
          The hand's own make-up gain is taken out again: what is put in at -30 dBFS comes out at -30 */
       const g = (v) => { const n = x.createGain(); n.gain.value = v; return n; }, f = (t, h, d) => { const n = x.createBiquadFilter(); n.type = t; n.frequency.value = h; if (d) n.gain.value = d; return n; };
       const c = x.createDynamicsCompressor(); c.threshold.value = -24; c.knee.value = 8; c.ratio.value = 4; c.attack.value = 0.006; c.release.value = 0.25;
-      const lid = x.createWaveShaper(), cv = new Float32Array(4097), a = 0.1, b = 0.16; for (let i = 0; i < 4097; i++) { const v = i / 2048 - 1, m = Math.abs(v); cv[i] = Math.sign(v) * (m < a ? m : a + (b - a) * Math.tanh((m - a) / (b - a))); } lid.curve = cv;
-      this.mix = g(def.level || 1); this.lean = x.createStereoPanner ? x.createStereoPanner() : g(1); this.gate = g(0); this.ducks = g(1); this.an = x.createAnalyser(); this.an.fftSize = 512;
+      const lid = x.createWaveShaper(), cv = new Float32Array(4097), a = 0.1, b = 0.16, up = K.db((def.top || -16) + 16) /* a world with a higher lid goes through all this smaller, and comes out of the curve as large as it was */; for (let i = 0; i < 4097; i++) { const v = i / 2048 - 1, m = Math.abs(v); cv[i] = Math.sign(v) * (m < a ? m : a + (b - a) * Math.tanh((m - a) / (b - a))) * up; } lid.curve = cv;
+      this.mix = g((def.level || 1) / up); this.lean = x.createStereoPanner ? x.createStereoPanner() : g(1); this.gate = g(0); this.ducks = g(1); this.an = x.createAnalyser(); this.an.fftSize = 512;
       this.chain = [this.mix, this.lean, f('highpass', 24), c, g(MAKEUP), f('highshelf', 4800, -7), lid, this.gate, this.ducks]; this.chain.reduce((p, q) => (p.connect(q), q)); plug.call(this.ducks, x.destination); this.ducks.connect(this.an);
     }
     /* what is baked: take gives it if it is there, ask has it made before the others. c.out: the thread is at it, and not the page */
@@ -508,8 +518,8 @@
     *entering(b, f, o, secs) {
       try { let me = f.call(this.def.scenes, b, o); if (me && me.next) me = yield* me; b.me = me || {}; } catch (err) { safe(() => { throw err; }); b.me = b.me || {}; }
       yield; if (b.asked.length) yield Promise.race([Promise.all(b.asked), new Promise((ok) => setTimeout(ok, 3000))]); if (b.over || this.over) return;
-      const now = this.x.currentTime, was = this.cur; this.next = null; this.cur = b; this.benches.add(b); b.fade(1, was ? secs * 0.9 : 0.05); if (!was && this.ready) this.ready();
-      for (const q of this.benches) if (q.f && q !== b && !(q.until && q.until < now + 0.6)) { const s = q === was ? secs : 0.5; q.fade(0, s); q.until = now + s * 1.7; } if (was && this.def.events) this.fire('passage');
+      const now = this.x.currentTime, was = this.cur, cut = was && this.def.cut, off = now + 0.04; this.next = null; this.cur = b; this.benches.add(b); if (cut) b.fade(1, 0.012, off + lerp(cut[0], cut[1], this.r())); else b.fade(1, was ? secs * 0.9 : 0.05); if (!was && this.ready) this.ready();
+      for (const q of this.benches) if (q.f && q !== b && !(q.until && q.until < now + 0.6)) { const s = cut ? 0.02 : q === was ? secs : 0.5; q.fade(0, s, off); q.until = now + 0.1 + s * 1.7; } if (was && this.def.events) this.fire('passage');
     }
     /* what happens on the page. The same thing twice in a third of a second is one thing, and there are never more than three of a kind at once */
     fire(kind, k) {
@@ -557,7 +567,7 @@
     const want = !O.muted && !document.hidden ? 1 : 0;
     if (want && !house) {
       if (!bufs || bufs.id !== id) { bufs = new Map(); bufs.id = id; } const h = house = new House(id, { ...m(K), text: String(m) }, ctx, { dark: V.isDark(), bufs }); h.ducks.gain.value = duck;
-      h.ready = () => { if (house !== h) return; away(PAGE * 1000); look(); if (open) h.fire('arrive'); }; h.job = h.run(h.open(() => place, SCREEN), { now: true });
+      h.ready = () => { if (house !== h) return; away(PAGE * 1000); if (h.def.cut && fade === PAGE) fade = 0.02; look(); if (open) h.fire('arrive'); }; h.job = h.run(h.open(() => place, SCREEN), { now: true });
     } else if (house && house.cur && want !== open) { open = want; gate(house, want, want ? fade : O.muted ? HUSH : 1.6); if (want) fade = PAGE; }
     if (!timer) timer = setTimeout(beat, 60);
   }
