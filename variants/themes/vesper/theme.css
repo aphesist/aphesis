@@ -68,6 +68,7 @@
 
 /* ---------- the archive: dark ink on limewash; by night light on dark stone ---------- */
 &[data-sec="archive"]:not(.is-dark){--bg:#cdbf9f;--ink:#1d140a;--ink-soft:#46361f;--line:#7d6a45;--fog:#46361f;--accent:#6b4207;--accent-text:#5c3805;--rubedo:#6b4207;--rubedo-text:#5c3805;color-scheme:light}
+&[data-sec="archive"].is-dark{--ink-soft:#b0bbc9}
 @media (min-width:760px){&[data-sec="archive"]:not(.is-dark) :is(#aph-controls,#aph-passage,#aph-np){--accent:#ecc981;--ink:#f3e2b8;--ink-soft:#ecd6a4;color:#f0dcae;text-shadow:0 0 3px #1c150a,0 0 9px #1c150a}}
 &[data-sec="archive"]{
   #aph-host{

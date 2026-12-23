@@ -5,7 +5,7 @@
    that: old varnish takes the blue out of it, the lamp rakes across the brushwork, gold answers. What the lamp has passed
    over is cleaner for a while. All of it is one canvas and one context. */
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DEV = { boat: 0.62 }, ROOMS = {};
+const ROOMS = {};
 
 /* ---------- what every room can call ---------- */
 const HEAD = `#version 300 es

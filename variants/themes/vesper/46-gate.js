@@ -74,7 +74,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
   vec3 T=lin(P);T=mix(T,T*.05+lin(N.rgb)*.10,N.a);T=mix(T,T*.05,B.a);
   float vg=ss(1.12,.10,length((p-uHo.xy)/uS*vec2(1.45,1.10)));T=mix(vec3(lum(T)),T,.72)*mix(vec3(1.34,.78,.32),vec3(.62,.82,1.14),uN)*(.08+.62*vg);
   // where the sun goes down, or the moon stands
-  float so=length((b-mix(vec2(uC.x+50.*uU,uHz-4.*uU),vec2(uC.x-283.*uU,uHz-126.*uU),uN))/uU);T+=mix(vec3(1.,.54,.15),vec3(.52,.70,1.),uN)*(exp(-so/58.)*.62+exp(-so/190.)*.26)*(1.-.9*N.a)*(1.-.9*B.a);
+  float so=length((b-mix(vec2(uC.x+50.*uU,uHz-4.*uU),moonAt(),uN))/uU);T+=mix(vec3(1.,.54,.15),vec3(.52,.70,1.),uN)*(exp(-so/58.)*.62+exp(-so/190.)*.26)*(1.-.9*N.a)*(1.-.9*B.a);
   T*=1.-.66*ey(p,2.2).g;
   // the eye: what it throws on the cloth round it, and into the lake
   vec3 ec=mix(vec3(1.,.60,.20),vec3(.60,.78,1.08),uN);vec3 e0=ey(p,0.);float ha=eb(p,2.8)*.30+eb(p,4.2)*.55+eb(p,5.6)*.80,d=(p.y-uHo.z)/sk,ro=0.;
@@ -109,7 +109,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
     else if(i==2)ink=t;else{W*=1.-.86*t.a;hw-=.05*t.a;}}
   K=mix(K,K*vec3(.30,.36,.62),ink.a*(1.-al));L*=mix(vec3(1.),vec3(.16,.24,.62),ink.a*(1.-al)*.92);
   // in chalk: it is the eighth
-  if(uDesk<.5){vec2 q=(p-vec2(uHo.x,mix(uBr.w,uS.y,.50)))/sk;if(abs(q.x)<30.&&abs(q.y)<16.){float f=min(min(seg(q,vec2(-20.,-9.),vec2(-14.,9.5)),seg(q,vec2(-14.,9.5),vec2(-7.,-10.))),min(min(seg(q,vec2(-1.,-9.),vec2(-1.6,9.)),seg(q,vec2(7.,-10.),vec2(6.2,9.))),seg(q,vec2(14.6,-8.6),vec2(14.,10.))));W=mix(W,vec3(.46,.43,.37),(1.-ss(.7,1.9,f))*ss(.30,.62,vn(p*.62)*.6+vn(p*.16)*.4)*.75);}}
+  if(uDesk<.5){vec2 q=(p-(uS.x<760.?vec2(uS.x*.41,uBr.z*.52):vec2(uHo.x,mix(uBr.w,uS.y,.50))))/sk;if(abs(q.x)<30.&&abs(q.y)<16.){float f=min(min(seg(q,vec2(-20.,-9.),vec2(-14.,9.5)),seg(q,vec2(-14.,9.5),vec2(-7.,-10.))),min(min(seg(q,vec2(-1.,-9.),vec2(-1.6,9.)),seg(q,vec2(7.,-10.),vec2(6.2,9.))),seg(q,vec2(14.6,-8.6),vec2(14.,10.))));W=mix(W,vec3(.46,.43,.37),(1.-ss(.7,1.9,f))*ss(.30,.62,vn(p*.62)*.6+vn(p*.16)*.4)*.75);}}
   // dust on everything that faces up
   float du=(ss(13.*sk,0.,p.y-uBr.w)*step(uBr.w,p.y)+ss(34.*sk,0.,uBr.w-p.y)*step(p.y,uBr.w)*(1.-al)*.7)*ss(.30,.66,fb(p*vec2(.021,.05)+3.));W=mix(W,vec3(.150,.132,.110),du*.55);K=mix(K,vec3(.110,.096,.078),du*.5);L*=1.-.45*du;
   K=mix(K*oc,W,al);L=mix(L*mix(1.,oc,.6),Lr*(1.-.6*wd),al);h=mix(h,hw,al);
@@ -128,7 +128,8 @@ void room(vec2 p,out vec4 c,out vec4 m){
     const key = EYEKEY() + Math.round(side) + (V.phi.open ? 1 : 0); if (key !== EYES.key) EYEMAP(st, E, side, fs, key);
     const br = ph ? [13, S.w - 13, 92, H - 74] : [98, S.w - 58 * sk, 96, H - 74], off = E[2] / 2 + 92 * sk;
     const at = ph ? [S.w - 88, 47, 0.98, 0.024, 0, 0, 0, 0, S.w * 0.80, H - 190, 0.8, -0.25, 0, 0, 0, 0] : [E[0] + off * 0.50, 47, 1.0, 0.024, E[0] + off * 0.66, (br[3] + H) / 2 + 1, 0.86, -0.02, (E[0] + off + br[1]) / 2 + 8, 176 * sk, 1.12 * sk, -0.22, E[0] - off, H - 172 * sk, 0.86 * sk, 0.04]; st.R.gl.uniform4fv(p.u['uSt[0]'], new Float32Array(at));
-    return Object.assign(lk, { uFind: 0.5, uEb: [E[0] - side / 2, E[1] - side / 2, side, side], uHo: [E[0], E[1], L, near0], uBr: br, uUp: [E[0] - off, E[0] + off, ph || desk ? 0 : 31 * sk, sk], uFs: fs, uDesk: desk ? 1 : 0, ...PRICKS(st, e, E), uWx: ph ? [S.w - 13, 132, 0] : [E[0] + off, 96, sk] });
+    const ms = Math.max(st.u, S.w / 1440, lk.uHz / 606);
+    return Object.assign(lk, { uMp: S.h > S.w * 1.15 ? [720 - 283 * st.u / ms, 612 - 126 * st.u / ms] : [437, 486], uFind: 0.5, uEb: [E[0] - side / 2, E[1] - side / 2, side, side], uHo: [E[0], E[1], L, near0], uBr: br, uUp: [E[0] - off, E[0] + off, ph || desk ? 0 : 31 * sk, sk], uFs: fs, uDesk: desk ? 1 : 0, ...PRICKS(st, e, E), uWx: ph ? [S.w - 13, 132, 0] : [E[0] + off, 96, sk] });
   },
   fps: 8, live: (st) => { const n = performance.now(); if (n - EYES.at < 60) return false; EYES.at = n; const k = EYEKEY(); return !!k && !EYES.key.startsWith(k); },
   light: { ab: [0.2, 0.3, 0.5], hz: [0.0012, 0.0008, 0.0004], hzN: [0.0006, 0.0009, 0.0014], am: [0.30, 0.25, 0.20], amN: [0.13, 0.17, 0.25], lamp: [1, 0.78, 0.48], lampN: [1, 0.64, 0.31], li: 0.95, liN: 1.0, lr: 185, lrN: 170, vg: 0.42, vgN: 0.5, rl: 1.2, ck: 0, cs: 0.55, gn: 1.0 },

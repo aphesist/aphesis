@@ -54,7 +54,7 @@ function World(V, box) {
   function drift(t) { const c = S.center, a = t * 0.043, w = S.w, h = S.h; return S.route ? [w * (0.5 + 0.30 * Math.sin(a * 1.3 + 1)), h * (0.36 + 0.2 * Math.sin(a * 1.9))] : [c.x + c.s * (0.5 + 0.62 * Math.sin(a * 1.7 + 0.72)), c.y + c.s * (0.46 + 0.34 * Math.sin(a * 2.6 + 2.2))]; }
   function carry(dt, now) {
     const p = S.ptr, touch = matchMedia('(pointer: coarse)').matches, held = p.seen && now - p.at < (touch ? 1600 : 9000) || p.down, f = S.focus >= 0 && S.focusK > 0.05 ? S.doors[S.focus] : null;
-    let to = held ? [p.x, p.y] : f ? [f.x, f.y] : drift(STILL ? 0 : S.t + (DEV.t || 0)); if (DEV.lamp) to = DEV.lamp;
+    const to = held ? [p.x, p.y] : f ? [f.x, f.y] : drift(STILL ? 0 : S.t);
     if (!lamp.on || V.hold) { lamp.x = to[0]; lamp.y = to[1]; lamp.on = true; } const k = 1 - Math.exp(-dt * (held ? 9 : 1.6)), ox = lamp.x, oy = lamp.y; lamp.x += (to[0] - lamp.x) * k; lamp.y += (to[1] - lamp.y) * k;
     const v = Math.hypot(lamp.x - ox, lamp.y - oy) / Math.max(dt, 0.004), want = held ? 1 : 0.8; lamp.i += (want - lamp.i) * (V.hold ? 1 : Math.min(1, dt * 1.5));
     lamp.v = v; return Math.abs(lamp.x - lamp.px) + Math.abs(lamp.y - lamp.py) > 0.4;
@@ -62,7 +62,7 @@ function World(V, box) {
   /* where there are words the ground keeps still: a soft mask beside the trail, made again when the words have moved */
   let wordsWere = '';
   function still0() {
-    const more = (ROOMS[st.room] || {}).words, l = V.words().concat(V.marks().filter((q) => q.name !== 'seal'), more ? more() : []), part = (r) => (typeof r.k === 'number' ? Math.round(r.k * 10) / 10 : 1), key = l.map((r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v / 3)).join() + ',' + part(r)).join(';'); if (key === wordsWere) return; wordsWere = key;
+    const more = (ROOMS[st.room] || {}).words, l = ((ROOMS[st.room] || {}).own ? [] : V.words()).concat(V.marks().filter((q) => q.name !== 'seal'), more ? more() : []), part = (r) => (typeof r.k === 'number' ? Math.round(r.k * 10) / 10 : 1), key = l.map((r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v / 3)).join() + ',' + part(r)).join(';'); if (key === wordsWere) return; wordsWere = key;
     const so = (ROOMS[st.room] || {}).soft, ay = S.h / TH, ax = S.w / TW, f = so ? so(S) : 26; for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { let m = 0; const px = (x + 0.5) * ax, py = (y + 0.5) * ay; for (const r of l) { const dx = Math.max(r.left - px, px - r.left - r.width, 0), dy = Math.max(r.top - py, py - r.top - r.height, 0), v = part(r) * (1 - Math.min(1, Math.hypot(dx, dy) / f)); if (v > m) m = v; } tb[(y * TW + x) * 2 + 1] = m * m * (3 - 2 * m) * 255; }
   }
   /* the pictures of the site that this place makes, at most two */
@@ -75,7 +75,7 @@ function World(V, box) {
     const fade = Math.exp(-dt / 16), r = (S.phone ? 0.24 : 0.15) * S.h, k = V.hold ? 1 : Math.min(1, dt * 2.6), ay = S.h / TH, ax = S.w / TW, y0 = Math.max(0, Math.floor((lamp.y - r * 2) / ay)), y1 = Math.min(TH - 1, Math.ceil((lamp.y + r * 2) / ay)), x0 = Math.max(0, Math.floor((lamp.x - r * 2) / ax)), x1 = Math.min(TW - 1, Math.ceil((lamp.x + r * 2) / ax));
     for (let i = 0; i < trail.length; i++) trail[i] *= fade;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const dx = (x + 0.5) * ax - lamp.x, dy = (y + 0.5) * ay - lamp.y, g = Math.exp(-(dx * dx + dy * dy) / (r * r)), i = y * TW + x; if (g > trail[i]) trail[i] += (g - trail[i]) * k; }
-    for (let i = 0; i < trail.length; i++) tb[i * 2] = DEV.clean !== undefined ? DEV.clean * 255 : trail[i] * 255;
+    for (let i = 0; i < trail.length; i++) tb[i * 2] = trail[i] * 255;
     still0(); gl.bindTexture(gl.TEXTURE_2D, trT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TW, TH, gl.RG, gl.UNSIGNED_BYTE, tb);
   }
   const metals = Metals(R, front, fx, st, lamp);

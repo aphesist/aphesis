@@ -95,7 +95,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
     /* a leaf is turned when the picture on it changes */
     if (l && l.id + ':' + l.key !== st.leafOf) { if (st.leafOf && st.k >= 1) st.leafAt = S.t; st.leafOf = l.id + ':' + l.key; }
     const tn = st.leafAt === undefined || STILL || V.hold ? 1 : (S.t - st.leafAt) / 1.1; st.turning = tn < 1;
-    return { uBs: bs, uGrow: STILL ? 1 : DEV.grow || Math.min(1, st.since / 2.6), uTurn: tn >= 1 ? 1 : A.MJ(tn), uTall: tall ? 1 : 0, uSplit: tall ? S.h * 0.40 : S.w / 2 };
+    return { uBs: bs, uGrow: STILL ? 1 : Math.min(1, st.since / 2.6), uTurn: tn >= 1 ? 1 : A.MJ(tn), uTall: tall ? 1 : 0, uSplit: tall ? S.h * 0.40 : S.w / 2 };
   },
   fps: 6, live: (st) => st.turning || st.since < 3 || V.pictures.some((q) => q.going),
   light: { ab: [0.30, 0.50, 0.95], abN: [0.10, 0.12, 0.14], hz: [0.002, 0.0016, 0.0006], am: [0.86, 0.80, 0.68], amN: [0.62, 0.72, 0.92], lamp: [1.0, 0.80, 0.52], lampN: [1.0, 0.66, 0.34], li: 0.62, liN: 1.05, lr: 330, lrN: 230, vg: 0.50, vgN: 0.55, rl: 0.9, ck: 1, cs: 0.30, gn: 1, gnN: 1.1 },

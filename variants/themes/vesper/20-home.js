@@ -7,6 +7,7 @@ uniform float uHz,uNl;          // the horizon on the stage, the scale of what s
 uniform vec2 uNx;               // where the headland and the ruin stand
 uniform vec4 uBt;               // the boat: where on the lake (design), its scale, which way
 uniform float uFind;           // how far the candle finds
+uniform vec2 uMp;              // where the moon stands in its picture; on a tall screen it is high up, over its road on the water
 uniform vec4 uBc;               // what the one who stands in it wears; 0 when nobody does
 float hz(){return uHz;}
 vec2 des(vec2 p){return vec2(720.+(p.x-uC.x)/uU,612.+(p.y-uHz)/uU);}      // stage to design
@@ -16,9 +17,11 @@ float dusk(vec2 q){
   vec2 l=vec2(720.+(uL.x-uC.x)/uU,612.+(uL.y-uHz)/uU);return k*mix(1.,ss(.50,1.12,length(q-l)/uFind+(r-.4)*.62),k*.86);   // where the candle is, it is still evening
 }
 vec3 silver(vec3 c){float l=lum(c);return vec3(.30,.345,.42)*pow(l,1.12)*2.+vec3(.012,.017,.026);}
+float sks(){return max(max(uU,uS.x/1440.),uHz/606.);}      // the sky is larger than the rest where the screen asks for it
+vec2 moonAt(){return vec2(uC.x+(uMp.x-720.)*sks(),uHz+(uMp.y-612.)*sks());}
 vec3 sky(vec2 p,out vec2 q){
-  float s=max(max(uU,uS.x/1440.),uHz/606.);q=vec2(720.+(p.x-uC.x)/s,612.+(p.y-uHz)/s);vec2 t=vec2(clamp(q.x/1440.,.001,.999),clamp(q.y/618.,.002,.992));
-  vec3 M=texture(uMoon,t).rgb*1.06;float md=length((q-vec2(437.,486.))*vec2(1.,1.04));M=mix(M,vec3(.98,.95,.84),(1.-ss(12.5,14.5,md+(vn(q*.3)-.5)*1.4))*.9)+vec3(.26,.24,.19)*exp(-md*.040);
+  float s=sks();q=vec2(720.+(p.x-uC.x)/s,612.+(p.y-uHz)/s);vec2 t=vec2(clamp(q.x/1440.,.001,.999),clamp(q.y/618.,.002,.992));
+  vec3 M=texture(uMoon,t).rgb*1.06;float md=length((q-uMp)*vec2(1.,1.04)),hi=step(uMp.y,300.),ve=hi*ss(.44,.66,vn(q*vec2(.021,.15)+vec2(2.7,5.1)));M*=1.+hi*exp(-md*.013)*1.5;M=mix(M,vec3(.98,.95,.84),(1.-ss(12.5,14.5,md+(vn(q*.3)-.5)*1.4))*(.95-.40*ve))+vec3(.26,.24,.19)*exp(-md*.040)*(1.-.45*ve);
   return mix(texture(uSky,t).rgb,M,dusk(q));
 }
 vec4 near(vec2 p){   // headland and ruin, straight colour and alpha
@@ -60,7 +63,7 @@ vec3 lake(vec2 p,out float gl){
   // the last light, and the moon's road
   float day=1.-dusk(q);float w1=16.+d*.34,sun=exp(-pow((q.x-770.+c*30.)/w1,2.))*ss(.10,.34,a+b*.4)*exp(-d/170.);
   C=mix(C,vec3(.93,.72,.42),sun*.62*day);
-  float w2=9.+d*.20,moon=exp(-pow((q.x-438.+c*22.)/w2,2.))*ss(.04,.30,a+b*.5);C=mix(C,vec3(.74,.77,.78),moon*.78*(1.-day)*(.35+.65*ss(2.,40.,d)));
+  float w2=9.+d*.20,moon=exp(-pow((q.x-des(moonAt()).x-1.+c*22.)/w2,2.))*ss(.04,.30,a+b*.5);C=mix(C,vec3(.74,.77,.78),moon*.78*(1.-day)*(.35+.65*ss(2.,40.,d)));
   gl=max(sun*day,moon*(1.-day));
   // foam where something stands in it
   return C;
@@ -212,8 +215,9 @@ function lakeValues(st, S) {
   const nl = u * (tall ? 1.5 : U.clamp((S.w / 2) / (720 * u), 1, 1.28)), inner = (tall ? 178 : 196) * u;   /* the φ's own room */
   const L = Math.min(0, cx - inner - 332 * nl), W = Math.max(S.w, cx + inner + 372 * nl);
   /* the boat takes thirty minutes from the landing to the isle, and as long to come back for the next */
-  const t = DEV.boat !== undefined ? DEV.boat : (Date.now() / 1800000) % 2, back = t > 1, k = back ? 2 - t : t, e = k;
+  const t = (Date.now() / 1800000) % 2, back = t > 1, k = back ? 2 - t : t, e = k;
   const x = U.lerp(1035, 372, e), y = 668 + 70 * Math.sin(Math.PI * Math.min(1, e * 1.02)) ** 0.9 * (0.82 + 0.18 * e) + 6 * e, sc = (y - 612) / 168 * 0.72;
   const f = [[0.05, 0.05, 0.07], [0.95, 0.92, 0.84], [0.97, 0.74, 0.22], [0.10, 0.24, 0.78]], at = k < 0.08 ? 0 : k < 0.22 ? 1 : k < 0.36 ? 2 : 3;
-  return { uHz: hz, uNl: nl, uNx: [L, W], uBt: [x, y, sc, back ? -1 : 1], uBc: [...f[at], back ? 0 : 0.92], uFind: 215 * (tall ? 0.9 : 1) };
+  const ms = Math.max(u, S.w / 1440, hz / 606), mp = tall ? [720 - 283 * u / ms, 612 + (S.h * 0.152 + S.oy - hz) / ms] : [437, 486];
+  return { uMp: mp, uHz: hz, uNl: nl, uNx: [L, W], uBt: [x, y, sc, back ? -1 : 1], uBc: [...f[at], back ? 0 : 0.92], uFind: 215 * (tall ? 0.9 : 1) };
 }

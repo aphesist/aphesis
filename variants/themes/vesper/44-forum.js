@@ -111,7 +111,8 @@ void aboard(vec2 p,inout vec3 C,inout float h,inout float va,inout float em,inou
     vec3 wa=wx*(.22*amb+(.55+.5*gl)*df*mix(vec3(1.),LI*1.6,.5))*(1.-.45*s0*bo)+mix(vec3(1.,.86,.62),vec3(.8,.9,1.),uN)*sp*.30*(.5+.5*gl);float A=ss(28.5,27.,r);S=mix(S,wa,A);hb=mix(hb,.56+.03*rim-.02*s0*bo,A);va*=1.-A;ck*=1.-A;}
   // the lanterns themselves
   for(int i=0;i<12;i++){vec4 l=uLn[i];if(l.z<=0.)continue;vec2 d=pq-l.xy;float r=length(d);if(r>15.)continue;float pa=ss(.10,.2,abs(fract(atan(d.y,d.x+.001)/PI*2.+.25)-.5)),ring=ss(12.4,11.4,r),gs=ss(5.,6.4,r)*ss(11.2,9.8,r);S=mix(S,mix(vec3(.05,.030,.012),LI*vec3(1.,1.1,1.3)*1.2,gs*(.35+.65*pa)),ring);S=mix(S,vec3(.30,.17,.055)*(.4+.6*ss(-5.,5.,-d.y-d.x)),ss(5.6,4.6,r));em=max(em,gs*.8);hb=mix(hb,.66,ring);}
-  if(uS.x<760.)S*=1.-mix(.45,.88,paper)*ss(uS.y-104.,uS.y-58.,p.y);   // on a phone the letters go down into the dark of the hull, where the hand and the eye are
+  // on a phone the coaming of the hatch crosses the foot of the screen, and the letters go down under it: the eye, the hand and the passage stand on its wood
+  if(uS.x<760.){float b=p.y-uS.y+72.+(vn(vec2(q.x*.021,9.))-.5)*2.;if(b<1.)S*=1.-.80*ss(-46.,0.,b)*ss(-46.,0.,b);if(b>-1.){float h2;vec3 R=wood(vec2(b,q.x),97.,h2)*1.32;float rb=ss(-.7,.7,b);R*=(amb+LI*vec3(1.,1.12,1.45)*gl*.55)*(.62+.38*ss(26.,2.,b))*(1.+.9*ss(4.5,1.,b));S=mix(S,R,rb);hb=mix(hb,.60+(h2-.5)*.03+.03*ss(6.,0.,b),rb);em*=1.-rb;va=mix(va,.45,rb);}}
   float in1=ss(-.7,.7,ed);C=mix(C,S,in1);h=mix(h,hb,in1);va*=in1;
 }
 void room(vec2 p,out vec4 c,out vec4 m){
