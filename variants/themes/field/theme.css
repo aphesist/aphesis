@@ -6,7 +6,7 @@
    is there where it grows, in a poppy, a ladybird and the wing of a maple's seed. */
 @font-face{font-family:"fd-text";src:url(asset:assets/text.woff2) format("woff2");font-weight:400;font-display:swap}
 &{
-  --bg:#eef1e6;--ink:#152e1c;--ink-soft:#3d5538;--line:#152e1c;--fog:#5c7a48;--accent:#4e7414;--accent-text:#3f5f10;--seal:#1d3a20;--rubedo:#4e7414;--rubedo-text:#3f5f10;--pollen:#f6d04c;--seed:#fbfdf0;
+  --bg:#eef1e6;--ink:#152e1c;--ink-soft:#334a2f;--line:#152e1c;--fog:#5c7a48;--accent:#4e7414;--accent-text:#36540c;--seal:#1d3a20;--rubedo:#4e7414;--rubedo-text:#36540c;--pollen:#f6d04c;--seed:#fbfdf0;
   --font-text:"fd-text","Goudy Bookletter 1911",Georgia,serif;--font-gloss:"Aphesis Script";--v-ico:108px;--v-ico-s:66px;--v-gap:-4px;--v-dim:.5;color-scheme:light;
   background:#a9b8bc}
 &.is-dark{--bg:#0f2329;--ink:#e2eee4;--ink-soft:#a9c2ba;--line:#cfe3d8;--fog:#7fa39b;--accent:#c4f07a;--accent-text:#b9dcec;--seal:#cfe3d8;--rubedo:#c4f07a;--rubedo-text:#cfeea0;--pollen:#c4f07a;--seed:#e4f0ee;color-scheme:dark;background:#0a1624}
@@ -32,6 +32,7 @@
 
 /* the marks in the corners stand on grass */
 #aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#fbfdf0}
+&:where(:not(.is-dark):not([data-sec="wall"]):not([data-sec="gate"])) #aph-passage{text-shadow:0 0 2px rgba(20,48,14,.5),0 0 7px rgba(20,48,14,.55)}
 &.is-dark #aph-controls svg,&.is-dark #aph-controls,&.is-dark #aph-controls button.aph-mark,&.is-dark #aph-passage{color:#dcebe2}
 
 /* ---------- what every screen shares ---------- */
@@ -55,7 +56,7 @@
 &[data-sec="book"]{--ink:#1a2716;--ink-soft:#3a492b;--line:#6a7050}
 &.is-dark[data-sec="book"]{--ink:#eaf2f4;--ink-soft:#b3cbd8;--line:#9dbccb;--accent-text:#cfe7f2}
 &[data-sec="book"] #aph-host{
-  #head{.title{color:#f8f8e2;font-size:clamp(64px,7.4vw,108px)}.gloss-title{color:#e6eeb8}}
+  #head{.title{color:#f8f8e2;font-size:clamp(64px,7.4vw,108px)}.gloss-title{color:#f4f8d4}}
   #spine{display:none}
   #caption{color:#f4f6dc}
   .edge{color:#f8f8e2}
@@ -63,12 +64,13 @@
 &.is-dark[data-sec="book"] #aph-host{#head{.title{color:#e4f0ee}.gloss-title{color:#a9d4e4}}#caption,.edge{color:#d5e7e6}}
 
 /* by day the wall is a white sky, and on a phone the sheet of the book and the mist of the archive lie under the marks too */
-&[data-sec="wall"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#22401c}}
-@media (max-aspect-ratio:1/1){&[data-sec="book"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#2b3b22}}}
-@media (max-width:640px){&[data-sec="archive"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#2b3b22}}}
+&[data-sec="wall"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#17300f}}
+@media (max-aspect-ratio:1/1){&[data-sec="book"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#2b3b22}#aph-passage{text-shadow:none}}}
+@media (max-width:640px){&[data-sec="archive"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#2b3b22}#aph-passage{text-shadow:none}}}
 
 /* ---------- descent: the burrow is the door ---------- */
 &[data-sec="experimental"]{--ink:#f6f8e4;--ink-soft:#eef2d2;--accent:var(--pollen);--accent-text:#f3e29a}
+&.is-dark:is([data-sec="forum"],[data-sec="archive"]){--ink-soft:#c6dbd2;--accent-text:#cfe8f2}   /* a leaf with a firefly on it is lighter than the night round it */
 &.is-dark[data-sec="experimental"]{--ink:#e4f0ee;--ink-soft:#cfe2dc;--accent-text:#b9dcec}
 &[data-sec="experimental"] #aph-host{
   #doorway{opacity:0}
@@ -152,6 +154,7 @@
 &[data-sec="gate"]{--ink:#1a3216;--ink-soft:#3a552c;--line:#3a552c;--accent:#335e14;--accent-text:#2c520a}
 &.is-dark[data-sec="gate"]{--ink:#eef6f0;--ink-soft:#bcd3d8;--line:#a9c6cc;--accent:#c4f07a;--accent-text:#cfeea0}
 &[data-sec="gate"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#14290f}}
+&:not(.is-dark)[data-sec="gate"] #aph-host{.place[aria-selected="true"] .aph-label,.opt[aria-checked="true"]:not(.switch) .aph-gloss{color:var(--ink);background:linear-gradient(transparent 56%,color-mix(in srgb,var(--pollen) 88%,transparent) 56% 94%,transparent 94%)}}   /* what is chosen: a stroke of pollen (by night its green is enough) */
 &[data-sec="gate"] #aph-host{.desk{text-shadow:none}.gate-eye svg{opacity:0}}
 
 /* ---------- what follows the hand: a drop of dew ---------- */

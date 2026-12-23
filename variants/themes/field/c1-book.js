@@ -47,8 +47,8 @@ PLACES.book = (m, env) => {
       }
       if (ph) paper(); row(over, 0.84);
     },
-    veil(S, words) { const h = boxOf('#head .title'), g = boxOf('#head .gloss-title'), c = boxOf('#caption'), out = [], dark = { dark: true, wash: 0.55 }; if (h && g) { const x = Math.min(h.left, g.left), y = Math.min(h.top, g.top), r = Math.max(h.left + h.width, g.left + g.width), b = Math.max(h.top + h.height, g.top + g.height); out.push({ left: x + 20, top: y + 16, width: Math.max(10, r - x - 40), height: Math.max(10, b - y - 32), k: 0.62, o: { dark: true, wash: 0.42, r: 96 * m.PR, rx: 230 * m.PR } }); } if (c) out.push(Object.assign(c, { k: 0.8, o: dark })); if (!ph || S.night > 0.5) for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.75, o: q.name === 'passage' ? { dark: true, wash: 0.72 } : dark }));
-      else for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.8, o: { wash: 0.7, r: 64 * m.PR } }));   /* on the paper: the blades at its foot step back from the marks */
+    veil(S, words) { const h = boxOf('#head .title'), g = boxOf('#head .gloss-title'), c = boxOf('#caption'), out = [], dark = { dark: true, wash: 0.55 }; if (h && g) { const x = Math.min(h.left, g.left), y = Math.min(h.top, g.top), r = Math.max(h.left + h.width, g.left + g.width), b = Math.max(h.top + h.height, g.top + g.height); out.push({ left: x + 20, top: y + 16, width: Math.max(10, r - x - 40), height: Math.max(10, b - y - 32), k: 0.62, o: { dark: true, wash: 0.42, r: 96 * m.PR, rx: 230 * m.PR } }); } if (c) out.push(Object.assign(c, { k: 0.8, o: dark })); const onPaper = ph && S.night <= 0.5;   /* there the blades at its foot step back from the marks, elsewhere the marks stand in the shade of the grass */
+      for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, onPaper ? { k: 0.8, o: { wash: 0.7, r: 64 * m.PR } } : { k: 0.75, o: q.name === 'passage' ? { dark: true, wash: 0.72 } : dark }));
       return out; },
   };
 };
