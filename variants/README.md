@@ -25,7 +25,7 @@ from a neighbour.
 |---|---|
 | hum | a dried crimson, only in the shadows and in what carries current |
 | city | the green of the sign over a way out, the one colour a building keeps lit; there is no way out |
-| shaft | the pale blue of the pencil a drawing is planned with, left in under the ink |
+| shaft | the pale blue of the pencil a drawing is planned with, left in under the ink; by night a round grating lets the same blue down as light |
 | field | what grows there: leaf, pollen, seed; by night the blueprint's blue and a firefly |
 | orbit | black and cream; the sun, once on each screen |
 | vesper | gold, set with the blue of enamel and of old glass; malachite where a book was painted |
@@ -173,7 +173,9 @@ going round and round, hum wires that hang, the field blades and leaves that wer
 vesper light through a window nobody sees, the afterimage the grains of one film. A world that is made with the ink kit gives
 it four things: `place(S)`, the set where pictures are seen; `after(S, { G, gl, D, W, H, view, depth })`, called when the
 scene is drawn and before anybody sees it, to draw them in it, with its depth at hand; `busy(S)`, true while they move, for
-more held drawings; and a pose may have `shift: [x, y]`, a lens that is slid and not turned.
+more held drawings; and a pose may have `shift: [x, y]`, a lens that is slid and not turned. Its night can have a light of its
+own: `beam(S, set, pose)` says where it comes from, what it falls on and how wide it is, and `opening` is the shape it comes
+through.
 
 ## what does not change
 
