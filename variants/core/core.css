@@ -26,6 +26,8 @@
 :root:not([data-variant="fog"]) #aph-ring.phone a .tx{left:calc(100% + 8px);right:auto;text-align:left}
 :root:not([data-variant="fog"]) #aph-ring.phone a.left .tx{left:auto;right:calc(100% + 8px);text-align:right}
 :root:not([data-variant="fog"]) #aph-ring a.on .tx,:root:not([data-variant="fog"]) #aph-ring a.named .tx,:root:not([data-variant="fog"]) #aph-ring a:focus-visible .tx{opacity:1}
+/* while the eye opens or closes the site shows them all at once; here they keep still */
+:root:not([data-variant="fog"]) #aph-ring.aph-blend.visible:not(.phone) a:not(.on,.named,:focus-visible)>.tx{opacity:0}
 :root:not([data-variant="fog"]) #aph-ring.focus a:not(.on){opacity:var(--v-dim,.42)}
 :root:not([data-variant="fog"]) #aph-passage{text-shadow:none}
 /* three marks stand opposite the passage now, not two: on a narrow page it keeps clear of the hand */
