@@ -111,6 +111,7 @@ void aboard(vec2 p,inout vec3 C,inout float h,inout float va,inout float em,inou
     vec3 wa=wx*(.22*amb+(.55+.5*gl)*df*mix(vec3(1.),LI*1.6,.5))*(1.-.45*s0*bo)+mix(vec3(1.,.86,.62),vec3(.8,.9,1.),uN)*sp*.30*(.5+.5*gl);float A=ss(28.5,27.,r);S=mix(S,wa,A);hb=mix(hb,.56+.03*rim-.02*s0*bo,A);va*=1.-A;ck*=1.-A;}
   // the lanterns themselves
   for(int i=0;i<12;i++){vec4 l=uLn[i];if(l.z<=0.)continue;vec2 d=pq-l.xy;float r=length(d);if(r>15.)continue;float pa=ss(.10,.2,abs(fract(atan(d.y,d.x+.001)/PI*2.+.25)-.5)),ring=ss(12.4,11.4,r),gs=ss(5.,6.4,r)*ss(11.2,9.8,r);S=mix(S,mix(vec3(.05,.030,.012),LI*vec3(1.,1.1,1.3)*1.2,gs*(.35+.65*pa)),ring);S=mix(S,vec3(.30,.17,.055)*(.4+.6*ss(-5.,5.,-d.y-d.x)),ss(5.6,4.6,r));em=max(em,gs*.8);hb=mix(hb,.66,ring);}
+  if(uS.x<760.)S*=1.-mix(.45,.88,paper)*ss(uS.y-104.,uS.y-58.,p.y);   // on a phone the letters go down into the dark of the hull, where the hand and the eye are
   float in1=ss(-.7,.7,ed);C=mix(C,S,in1);h=mix(h,hb,in1);va*=in1;
 }
 void room(vec2 p,out vec4 c,out vec4 m){
@@ -118,7 +119,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
   vec2 g=har(pl);vec3 C;float h=.5,va=.50,em=0.,ck=.45,st=0.,cv=uHb.x;
   if(pl.y<uHb.y){C=air(g);float w;vec4 S=shore(g,w);C=mix(C,S.rgb,S.a);C+=LI*w*.95;em+=w*.3;va=.62;C*=1.-.22*wd;}
   else{C=water(pl,g,wd,st);h+=st*.10;va=.34;ck=.18;C*=1.-.40*wd;}
-  {float w;vec4 M=moored(pl,w);C=mix(C,M.rgb,M.a);h=mix(h,.5+(lum(M.rgb)-.02)*.2,M.a);ck=mix(ck,.5,M.a);C=mix(C,vec3(1.,.80,.44),w);em=max(em,w*.8);}
+  {float w;vec4 M=moored(pl,w);w*=1.-.94*w0;M.rgb*=1.-.62*w0;C=mix(C,M.rgb,M.a);h=mix(h,.5+(lum(M.rgb)-.02)*.2,M.a);ck=mix(ck,.5,M.a);C=mix(C,vec3(1.,.80,.44),w);em=max(em,w*.8);}
   float dg=max(g.y-330.,0.),a=stro(g,dg,3.0,46.,5.,.9),b=stro(g,dg,5.2,24.,35.,1.1),cc=stro(g,dg,2.,90.,67.,.5);
   // others, further down, who are only passing
   if(ab<.98&&pl.y>uHb.y+290.*cv){float ro=235.*cv,j0=floor((pl.y-uHb.y-290.*cv)/ro),fr=uS.x*.5-360.;for(int s=0;s<2;s++){float j=j0+float(s);bool lf=pl.x<uS.x*.5;float sd=j*2.+(lf?0.:1.),o1=h11(sd*3.1+2.),o2=h11(sd*5.3+7.);if(fr<150.||o2<.22)continue;float x=lf?mix(70.,fr-40.,o1):uS.x-mix(70.,fr-40.,o1);x+=sin(uT*.021+sd)*26.;

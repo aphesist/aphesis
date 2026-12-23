@@ -6,13 +6,24 @@
 const EYES = { cv: null, tex: null, key: '', at: 0 };
 const SEEN = (s) => V.find(s).filter((e) => e.getClientRects().length)[0];
 const EYEKEY = () => { let k = ''; for (const q of V.find('#eye svg path')) { const d = q.getAttribute('d') || ''; k += d.length + d.slice(-16); } return k; };
-/* the eye as it stands now (red) and the φ that hangs before it (green), which is seen from behind like all the rest, in one square picture */
+/* the eye as it stands now (its lids red, what is between them blue) and the φ that hangs before it (green), which is seen from
+   behind like all the rest, in one square picture */
 const EYEMAP = (st, E, side, fs, key) => {
   const c = EYES.cv, x = U.ctx(c), N = c.width, k = N / side, gl = st.R.gl, svg = SEEN('#eye svg');
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, N, N);
-  if (svg && svg.viewBox.baseVal && svg.viewBox.baseVal.width) { const v = svg.viewBox.baseVal, z = E[2] / v.width * k; x.setTransform(z, 0, 0, z, N / 2 - (v.x + v.width / 2) * z, N / 2 - (v.y + v.height / 2) * z); x.fillStyle = '#f00'; for (const q of svg.querySelectorAll('path')) { x.globalAlpha = +(q.getAttribute('opacity') || 1); x.fill(new Path2D(q.getAttribute('d') || '')); } }
+  if (svg && svg.viewBox.baseVal && svg.viewBox.baseVal.width) { const v = svg.viewBox.baseVal, z = E[2] / v.width * k; x.setTransform(z, 0, 0, z, N / 2 - (v.x + v.width / 2) * z, N / 2 - (v.y + v.height / 2) * z); for (const q of svg.querySelectorAll('path')) { x.fillStyle = q.getAttribute('class') === 'lids' ? '#f00' : '#00f'; x.globalAlpha = +(q.getAttribute('opacity') || 1); x.fill(new Path2D(q.getAttribute('d') || '')); } }
   const f = fs * k / 1090; x.setTransform(-f, 0, 0, f, N / 2 + 500 * f, N / 2 - 455 * f); x.globalAlpha = 1; x.globalCompositeOperation = 'lighter'; x.fillStyle = '#0f0'; x.fill(new Path2D(V.phi.open || V.phi.path()));
   gl.activeTexture(gl.TEXTURE0 + 12); gl.bindTexture(gl.TEXTURE_2D, EYES.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); EYES.key = key;
+};
+/* the iris has been pricked, as a drawing is before it is pounced on a wall. where the eye looks, how wide it stands open and how wide
+   its lids are, in the units its icon is drawn in: the upper lid's middle and height, the lower lid's, half their width */
+const LOOK = { left: [-2.3, 0], right: [2.3, 0], up: [0, -1.5], down: [0, 1.5], 'up-left': [-1.75, -1.15], 'up-right': [1.75, -1.15], 'down-left': [-1.75, 1.15], 'down-right': [1.75, 1.15] };
+const LID = { open: [3.5, 7, -3.5, 7, 9], wide: [3.6, 8.8, -3.6, 7.9, 9.4], half: [3.5, 3.4, -3.5, 7, 9], squint: [3.5, 5, -3.5, 4.9, 9] };
+const PRICKS = (st, e, E) => {
+  const d = (e && e.dataset) || {}, u = E[2] / 24, g = LOOK[d.gaze] || [0, 0], l = LID[d.blink] || LID.open, all = Math.PI * 9.6 / Math.pow(Math.max(2, Math.round(E[2] / 150)) * 1.5 / u, 2) * 0.34;
+  let made = 1; if (d.blink === 'drawing') { const q = V.find('#eye svg .iris')[0]; made = U.clamp((((q && q.getAttribute('d')) || '').split('M').length - 1) / all); }
+  st.gI = U.clamp((st.gI || 0) + (e ? 1 : -1) * st.S.dt * 4); const on = d.blink === 'closed' || !st.gI ? 0 : u;
+  return { uIr: [E[0] + g[0] * u, E[1] + g[1] * u, on, d.gaze === 'narrow' ? 0.72 : d.gaze === 'dilated' ? 2.15 : 1.22], uLd: l.slice(0, 4), uPk: [l[4], Math.round(U.clamp(E[2] / 9.3, 36, 62)), made * st.gI, +d.frame || 0] };
 };
 /* what travels on the back of a picture, on one sheet: a label with the plan of the seven and of one that is on no plan, a strip
    somebody has torn, a stamp with a boat, and the mark that was burnt into the wood */
@@ -40,8 +51,22 @@ uniform vec4 uSt[4];           // the papers: where, how large, how crooked
 uniform vec4 uEb,uHo,uBr,uUp;  // the square of that picture; the eye's middle, the far shore, how near we stand; what the frame leaves open: left, right, head, foot; the two uprights, half their width, the scale of things near
 uniform vec3 uWx;              // the seal: where, how large
 uniform float uFs,uDesk;       // how large the φ is; whether the desk is open
+uniform vec4 uIr,uLd,uPk;      // the iris: where, how large its unit is, its pupil; the lids; half their width, how many holes in a ring, how many have been made, which of three drawings
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
-vec2 ey(vec2 p,float l){vec2 u=(p-uEb.xy)/uEb.zw,e=min(u,1.-u);float k=min(e.x,e.y);return k<0.?vec2(0):textureLod(uEy,u,l).rg*ss(0.,.12,k);}
+vec3 ey(vec2 p,float l){vec2 u=(p-uEb.xy)/uEb.zw,e=min(u,1.-u);float k=min(e.x,e.y);return k<0.?vec3(0):textureLod(uEy,u,l).rgb*ss(0.,.12,k);}
+float eb(vec2 p,float l){vec3 e=ey(p,l);return e.r+e.b;}
+// the holes: rings that draw together towards the pupil, until so many have run into one another that the paper is gone. what is
+// open, how bright, what gets through the oiled paper round a hole, and the burr
+vec4 prick(vec2 p,float px,out float sm){
+  sm=0.;if(uIr.z<=0.)return vec4(0);vec2 w=(p-uHo.xy)/uIr.z,q=(p-uIr.xy)/uIr.z;float r=length(q),e=w.x/uPk.x;if(abs(e)>=1.||r>4.6)return vec4(0);
+  float sq=sqrt(1.-e*e),in0=min(w.y-(uLd.x-uLd.y*sq),(uLd.z+uLd.w*sq)-w.y),lid=ss(.34,.58,in0),n=uPk.y,k=6.28318/n*.90,a=atan(q.y,q.x)/6.28318*n,i0=floor(log(max(r,.05)/3.1)/k+.5),z=clamp(uIr.z/21.,.62,1.3);
+  sm=ss(4.5,1.9,r+(fb(p*.05)-.5)*1.7)*ss(-.2,.7,in0);vec4 o=vec4(0,0,0,0);
+  for(int i=-1;i<2;i++){float R=i0+float(i),of=.5*mod(R,2.);if(R>.5)continue;for(int j=-1;j<2;j++){float J=floor(a-of+.5)+float(j);vec2 id=vec2(R+71.,mod(J,n)),h=h22(id*1.7+3.)-.5;float t=h21(id*1.3+9.),rr=3.1*exp((R+h.x*.24)*k),an=(J+of+h.y*.42)/n*6.28318;
+    if(t<mix(.03,.24,ss(1.5,2.6,rr)*step(R,-.5))||h21(id+31.)>uPk.z*1.5-.5*rr/3.1)continue;
+    float s=h21(id*2.1+17.),sz=max(mix(.72,1.95,s*sqrt(s))*z,.55*px),d=length((q-rr*vec2(cos(an),sin(an)))*uIr.z*vec2(1.,1.+.35*(t-.5)))-sz,li=(.58+.42*s)*(.80+.20*h21(id+uPk.w*13.7));
+    float c=ss(.5*px,-.5*px,d);if(c>o.x)o.xy=vec2(c,li);o.z+=exp(-max(d,0.)/(1.5*z))*li*.42;o.w=max(o.w,ss(1.7*z,.4,abs(d-.7*z))*(1.-c));}}
+  float an=atan(q.y,q.x),pu=uIr.w*(1.+.10*(vn(vec2(cos(an),sin(an))*2.6+31.)-.5)+.05*(vn(vec2(cos(an),sin(an))*9.+7.)-.5))*ss(.0,.45,uPk.z),hp=ss(.5*px,-.5*px,(r-pu)*uIr.z);
+  if(hp>.5||hp>o.x)o.xy=vec2(max(hp,o.x),2.);o.z+=exp(-max((r-pu)*uIr.z,0.)/(7.*z))*.55;return o*lid;}
 void room(vec2 p,out vec4 c,out vec4 m){
   float px=uS.x/uR.x,sk=uUp.w,wd=textureLod(uTr,p/uS,0.).g*uDesk,h=.5,gl=0.;
   // the evening on the other side, the wrong way round
@@ -52,15 +77,16 @@ void room(vec2 p,out vec4 c,out vec4 m){
   float so=length((b-mix(vec2(uC.x+50.*uU,uHz-4.*uU),vec2(uC.x-283.*uU,uHz-126.*uU),uN))/uU);T+=mix(vec3(1.,.54,.15),vec3(.52,.70,1.),uN)*(exp(-so/58.)*.62+exp(-so/190.)*.26)*(1.-.9*N.a)*(1.-.9*B.a);
   T*=1.-.66*ey(p,2.2).g;
   // the eye: what it throws on the cloth round it, and into the lake
-  vec3 ec=mix(vec3(1.,.60,.20),vec3(.60,.78,1.08),uN);vec2 e0=ey(p,0.);float ha=ey(p,2.8).r*.30+ey(p,4.2).r*.55+ey(p,5.6).r*.80,d=(p.y-uHo.z)/sk,ro=0.;
+  vec3 ec=mix(vec3(1.,.60,.20),vec3(.60,.78,1.08),uN);vec3 e0=ey(p,0.);float ha=eb(p,2.8)*.30+eb(p,4.2)*.55+eb(p,5.6)*.80,d=(p.y-uHo.z)/sk,ro=0.;
   if(d>0.){vec2 w=vec2((p.x-uHo.x)/sk+720.,0.);float a=dab(w,d,2.0,54.,3.,.7),bb=dab(w,d,3.6,26.,37.,1.),n=a*.62+bb*.42;vec2 r=vec2(p.x+(bb*10.+a*7.)*(.6+d*.02)*sk,uHo.z-(d/.58+n*(5.+d*.22))*sk);
-    float f=ey(r,1.6).r*.9+ey(r,3.4).r*.9+ey(r,5.).r*.5;ro=ss(.10,.42,f*(.72+n*1.5))*exp(-d/240.)*ss(0.,5.,d);}
+    float f=eb(r,1.6)*.9+eb(r,3.4)*.9+eb(r,5.)*.5;ro=ss(.10,.42,f*(.72+n*1.5))*exp(-d/240.)*ss(0.,5.,d);}
   // the cloth: threads, thick ones among them, and the light that finds the way between; the ground on its other side was put on with a broad brush
   vec2 th=(p+vec2(vn(p*vec2(.021,.009)),vn(p*vec2(.008,.023)+5.))*15.)/vec2(2.9,3.1);float tx=vn(vec2(floor(th.x)*7.3,p.y*.010)),ty=vn(vec2(p.x*.009,floor(th.y)*5.1+9.)),fi=ss(1.45,.75,px),ax=abs(fract(th.x)-.5)*2.,ay=abs(fract(th.y)-.5)*2.,ov=mod(floor(th.x)+floor(th.y),2.);
   float gap=ss(.72-.34*tx,1.,ax)*ss(.72-.34*ty,1.,ay)*ss(.30,.95,h21(floor(th+.5))),thr=mix(1.-ax*ax,1.-ay*ay,ov),slub=ss(.70,.82,tx)+ss(.72,.84,ty),pr=fb(rot(.35)*p*vec2(.007,.05)),we=(.50+.92*pr)*(1.-.20*slub)*(1.+fi*(gap*2.0-.24*thr));
   float cr=texture(uCq,ckat(p)).r*ss(.40,.66,fb(p*.0052+21.));
   vec3 L=T*we+ec*(ha*.36*we+ro*(.50+.45*we))+(T*1.9+ec*ha)*cr*.72+ec*e0.r*.50*(.7+.6*gap*fi);L*=1.-.84*wd;
-  vec3 K=vec3(.112,.074,.041)*(.50+.62*pr)*(1.-.25*slub)*(.86+.28*thr*fi)*(1.-.30*ss(.48,.66,fb(p*.0045+40.)));h+=fi*(thr-.5)*.020+(pr-.5)*.02;
+  float sm;vec4 pk=prick(p,px,sm);L*=1.-.66*sm*(.62+.5*pr);L+=ec*pk.z*.52;
+  vec3 K=vec3(.112,.074,.041)*(.50+.62*pr)*(1.-.25*slub)*(.86+.28*thr*fi)*(1.-.30*ss(.48,.66,fb(p*.0045+40.)));h+=fi*(thr-.5)*.020+(pr-.5)*.02;K*=1.-.55*sm;h+=pk.w*.035-pk.x*.05;
   // the wood that keeps it stretched
   float oc=1.,al=0.,hw=.5;vec3 W=vec3(0),Lr=vec3(0),glow=T*1.2+ec*ha*.42;
   for(int i=0;i<6;i++){bool v=i<4;float w=96.*sk,c0=i==0?uUp.x:i==1?uUp.y:i==2?uBr.x-w:i==3?uBr.y+w:i==4?uBr.z-w:uBr.w+w;if(i<2)w=uUp.z;if(w<1.)continue;
@@ -87,6 +113,11 @@ void room(vec2 p,out vec4 c,out vec4 m){
   // dust on everything that faces up
   float du=(ss(13.*sk,0.,p.y-uBr.w)*step(uBr.w,p.y)+ss(34.*sk,0.,uBr.w-p.y)*step(p.y,uBr.w)*(1.-al)*.7)*ss(.30,.66,fb(p*vec2(.021,.05)+3.));W=mix(W,vec3(.150,.132,.110),du*.55);K=mix(K,vec3(.110,.096,.078),du*.5);L*=1.-.45*du;
   K=mix(K*oc,W,al);L=mix(L*mix(1.,oc,.6),Lr*(1.-.6*wd),al);h=mix(h,hw,al);
+  // what stands behind the holes is far away: it follows the glance only half, and it is there whole when the eye opens wide
+  if(pk.x>0.){float d=length((p-mix(uHo.xy,uIr.xy,.5))/uIr.z),dk=ss(1.93,1.86,d),mm=ss(.36,.70,fb((p-uHo.xy)/uIr.z*.62+17.));
+    vec2 v=(p-uHo.xy)/uIr.z;float br=ss(.50,.66,vn(vec2(v.x*.42+3.,v.y*2.6+vn(vec2(v.x*1.3,4.))*.9+uT*.01)))*ss(-1.7,1.2,v.y);
+    vec3 sun=mix(mix(vec3(1.,.86,.50),vec3(1.,.56,.17),ss(.3,1.9,d)+.25*ss(-.4,1.9,v.y)),vec3(.66,.24,.055),br*.80),moon=vec3(.86,.94,1.)*(1.-.34*mm)*(1.-.25*ss(1.2,1.9,d)),be=mix(vec3(.86,.40,.10),vec3(.13,.20,.38),uN);
+    vec3 X=pk.y>1.5?mix(be,mix(sun,moon,uN),dk):mix(vec3(1.,.80,.44),vec3(.74,.86,1.),uN)*pk.y;L=mix(L,X,pk.x);K=mix(K,vec3(0),pk.x);}
   float Lm=max(L.r,max(L.g,L.b)),s=Lm/(Lm+lum(K)*.55+1e-4);vec3 C=mix(K*(1.-.35*wd),L/.99,s);c=vec4(pow(clamp(C,0.,1.),vec3(1./2.2)),0.);m=vec4(h,.05,.5+.225*s,0.);
 }`,
   assets: (R) => { const c = EYES.cv || (EYES.cv = U.canvas(384, 384)), x = U.ctx(c); x.fillStyle = '#000'; x.fillRect(0, 0, 384, 384); EYES.tex = R.G.tex(384, 384, { src: c, mip: true }); EYES.key = '-'; return { uSky: R.pic(asset('dusk.webp')), uMoon: R.pic(asset('moon.webp')), uNear: R.pic(asset('near.webp'), { empty: [0, 0, 0, 0], mip: true }), uBoat: R.pic(asset('boat.webp'), { empty: [0, 0, 0, 0], mip: true }), uEy: { tex: EYES.tex }, uPp: { tex: R.G.tex(640, 320, { src: PAPERS(), mip: true }) } }; },
@@ -97,7 +128,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
     const key = EYEKEY() + Math.round(side) + (V.phi.open ? 1 : 0); if (key !== EYES.key) EYEMAP(st, E, side, fs, key);
     const br = ph ? [13, S.w - 13, 92, H - 74] : [98, S.w - 58 * sk, 96, H - 74], off = E[2] / 2 + 92 * sk;
     const at = ph ? [S.w - 88, 47, 0.98, 0.024, 0, 0, 0, 0, S.w * 0.80, H - 190, 0.8, -0.25, 0, 0, 0, 0] : [E[0] + off * 0.50, 47, 1.0, 0.024, E[0] + off * 0.66, (br[3] + H) / 2 + 1, 0.86, -0.02, (E[0] + off + br[1]) / 2 + 8, 176 * sk, 1.12 * sk, -0.22, E[0] - off, H - 172 * sk, 0.86 * sk, 0.04]; st.R.gl.uniform4fv(p.u['uSt[0]'], new Float32Array(at));
-    return Object.assign(lk, { uFind: 0.5, uEb: [E[0] - side / 2, E[1] - side / 2, side, side], uHo: [E[0], E[1], L, near0], uBr: br, uUp: [E[0] - off, E[0] + off, ph || desk ? 0 : 31 * sk, sk], uFs: fs, uDesk: desk ? 1 : 0, uWx: ph ? [S.w - 13, 132, 0] : [E[0] + off, 96, sk] });
+    return Object.assign(lk, { uFind: 0.5, uEb: [E[0] - side / 2, E[1] - side / 2, side, side], uHo: [E[0], E[1], L, near0], uBr: br, uUp: [E[0] - off, E[0] + off, ph || desk ? 0 : 31 * sk, sk], uFs: fs, uDesk: desk ? 1 : 0, ...PRICKS(st, e, E), uWx: ph ? [S.w - 13, 132, 0] : [E[0] + off, 96, sk] });
   },
   fps: 8, live: (st) => { const n = performance.now(); if (n - EYES.at < 60) return false; EYES.at = n; const k = EYEKEY(); return !!k && !EYES.key.startsWith(k); },
   light: { ab: [0.2, 0.3, 0.5], hz: [0.0012, 0.0008, 0.0004], hzN: [0.0006, 0.0009, 0.0014], am: [0.30, 0.25, 0.20], amN: [0.13, 0.17, 0.25], lamp: [1, 0.78, 0.48], lampN: [1, 0.64, 0.31], li: 0.95, liN: 1.0, lr: 185, lrN: 170, vg: 0.42, vgN: 0.5, rl: 1.2, ck: 0, cs: 0.55, gn: 1.0 },

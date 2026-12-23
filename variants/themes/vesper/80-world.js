@@ -62,8 +62,8 @@ function World(V, box) {
   /* where there are words the ground keeps still: a soft mask beside the trail, made again when the words have moved */
   let wordsWere = '';
   function still0() {
-    const more = (ROOMS[st.room] || {}).words, l = V.words().concat(V.marks().filter((q) => q.name !== 'seal'), more ? more() : []), key = l.map((r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v / 3)).join()).join(';'); if (key === wordsWere) return; wordsWere = key;
-    const so = (ROOMS[st.room] || {}).soft, ay = S.h / TH, ax = S.w / TW, f = so ? so(S) : 26; for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { let m = 0; const px = (x + 0.5) * ax, py = (y + 0.5) * ay; for (const r of l) { const dx = Math.max(r.left - px, px - r.left - r.width, 0), dy = Math.max(r.top - py, py - r.top - r.height, 0), v = 1 - Math.min(1, Math.hypot(dx, dy) / f); if (v > m) m = v; } tb[(y * TW + x) * 2 + 1] = m * m * (3 - 2 * m) * 255; }
+    const more = (ROOMS[st.room] || {}).words, l = V.words().concat(V.marks().filter((q) => q.name !== 'seal'), more ? more() : []), part = (r) => (typeof r.k === 'number' ? Math.round(r.k * 10) / 10 : 1), key = l.map((r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v / 3)).join() + ',' + part(r)).join(';'); if (key === wordsWere) return; wordsWere = key;
+    const so = (ROOMS[st.room] || {}).soft, ay = S.h / TH, ax = S.w / TW, f = so ? so(S) : 26; for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { let m = 0; const px = (x + 0.5) * ax, py = (y + 0.5) * ay; for (const r of l) { const dx = Math.max(r.left - px, px - r.left - r.width, 0), dy = Math.max(r.top - py, py - r.top - r.height, 0), v = part(r) * (1 - Math.min(1, Math.hypot(dx, dy) / f)); if (v > m) m = v; } tb[(y * TW + x) * 2 + 1] = m * m * (3 - 2 * m) * 255; }
   }
   /* the pictures of the site that this place makes, at most two */
   function pictures(p, kinds, u, lie) {

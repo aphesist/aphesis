@@ -94,17 +94,20 @@ void room(vec2 p,out vec4 c,out vec4 m){
   C+=wet*str*(dl*uDr.x*(1.-ch)*exp(-abs(v0.x-722.)/(70.+max(dep,0.)*1.5))*.36+lum(C)*.55*(dl*.4+.6));
   C*=1.-.42*ss(-15.,-1.,dep)*(1.-wet)*(1.-nv*.6);C+=ss(1.7,.2,abs(dep+.4))*ss(.60,.72,vn(vec2(v0.x*.045,uT*.5+3.))*.7+vn(vec2(v0.x*.21,uT))*.3)*(lum(C)*1.1+dl*gl*.10*uDr.x);
   float h=.5+(rel-1.)*.012*(1.-wet)+str*wet*.05,va=mix(.62,.28,wet);
-  // the steps one stands on; the lower ones are under water
-  float dry=0.;if(ch<.5){
-    vec2 s=v0-vec2(720.,0.);float k0=uGo.x*2.2;float by=s.x*s.x*.000028;float e0=9e3,near=0.;
-    for(int i=0;i<4;i++){float fi=float(i),yy=float[4](800.,822.,850.,888.)[i]+k0+by+(vn(vec2(v0.x*.018,fi*7.))-.5)*2.6,top=v0.y-yy;if(top>-.5){e0=top;near=fi;}}
-    if(near>0.||e0<8e3){
+  // the steps one stands on; the lower ones are under water. the feet of everybody who went down have hollowed them
+  float dry=0.;if(ch<.5&&v0.y>786.){
+    vec2 s=v0-vec2(720.,0.);float k0=uGo.x*2.2,by=s.x*s.x*.000028+5.5*exp(-s.x*s.x/46000.);vec3 C0=C;
+    for(int i=0;i<4;i++){
+      float near=float(i),yy=float[4](799.,821.,849.,886.)[i]+k0+by+(vn(vec2(v0.x*.018,near*7.))-.5)*2.6+(vn(vec2(v0.x*.13,near*5.+2.))-.5)*1.1,e0=v0.y-yy,aa=ss(-.7,.7,e0);if(aa<=0.)continue;
       float hgt=near<.5?22.:near<1.5?28.:38.,t=clamp(e0/hgt,0.,1.);bool under=near<1.5;vec2 sw=under?vec2((vn(vec2(v0.x*.03,v0.y*.2-uT))-.5)*9.,0.):vec2(0);
-      vec3 st=church(vec2(70.+mod(v0.x*.41+sw.x+near*61.,226.),500.+near*70.+t*22.),1.2)*vec3(3.3,2.9,2.4);float wn=fb(vec2(v0.x*.02+near*9.,t*1.6+near));
-      float edge=ss(3.2,.4,e0)*ss(.25,.55,wn+.25);float lg=exp(-abs(s.x)/420.);
-      vec3 S=st*(.10+.16*wn)*(1.-.55*t)+dl*uDr.x*lg*(edge*.55+.16*(1.-t)*(1.-t))*(.55+.6*wn);S*=mix(1.,.82,ss(.0,.1,t));
-      S*=1.-.75*ss(.80,1.,t)*step(near,2.5);
-      if(under){float cl=near<.5?.24:.55;C=mix(C,S*vec3(.55,.62,.50)+C*.35,cl);h+=.0;}else{C=S;dry=1.;h=.5+edge*.08+(wn-.5)*.05;va=.5;au=0.;str=0.;}
+      vec3 st=church(vec2(70.+mod(v0.x*.41+sw.x+near*61.,226.),500.+near*70.+t*22.),1.2)*mix(vec3(3.3,2.9,2.4),vec3(1.75,2.05,2.60),uN);float wn=fb(vec2(v0.x*.02+near*9.,t*1.6+near)),gr=vn(vec2(v0.x*.30,v0.y*.9+near*31.));
+      // slabs, laid side by side, that lean towards the door
+      float sx=(s.x*(1.-.13*t)+sw.x)/(168.+22.*near)+near*.37,jo=ss(1.5,.3,abs(fract(sx)-.5)*(168.+22.*near)+.5*(gr-.5)),sl=h11(floor(sx+.5)+near*13.);
+      float edge=ss(3.4,.3,e0)*ss(.25,.55,wn+.25),lg=exp(-abs(s.x)/420.);
+      vec3 S=st*(.10+.16*wn)*(1.-.45*t)*(.78+.40*sl)*(.88+.24*gr)+dl*uDr.x*lg*(edge*.60+.20*(1.-t)*(1.-t))*(.45+.8*wn)*(.8+.4*sl);
+      S+=dl*uDr.x*.055*exp(-s.x*s.x/9800.)*(1.-.4*t)*(.4+1.2*wn);   // damp, and so the door lies on them too
+      S*=1.-.62*jo;S*=1.-.80*ss(.78,1.,t)*step(near,2.5);
+      if(under){float cl=near<.5?.24:.55;C=mix(C,mix(C0,S*vec3(.55,.62,.50)+C0*.35,cl),aa);}else{C=mix(C,S,aa);dry=max(dry,aa);h=mix(h,.5+edge*.08+(wn-.5)*.05+(gr-.5)*.02-jo*.03,aa);va=mix(va,.4,aa);au*=1.-aa;str*=1.-aa;}
     }
   }
   // lights that were left on the water: one for every chamber behind

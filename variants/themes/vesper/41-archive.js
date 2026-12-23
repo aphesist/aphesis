@@ -50,7 +50,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
     if(sil>.5){float u=clamp((p.x-x0)/W*2.-1.,-1.,1.);q.x+=(1.-sqrt(1.-u*u*.96))*R*.16*sign(u)*-1.;q.y+=(1.-sqrt(1.-u*u*.96))*R*.34;}else{q.y+=i==0?R*.10:0.;q.x-=i==0?R*.05:0.;}
     q+=(nz(p*.02).rg-.5)*5.*uSc;q=vec2(q.x*1.10+q.y*.26,q.y*.80-q.x*.05)/R;q=rot(uTu*(i==0?1.:-.8)+float(i)*.6)*q;
     vec4 g0=rose(q,i==0?.016:.030);if(g0.a<=0.)continue;float st=uGl.a*step(.25,h21(floor(q*9.)+3.));vec3 gc=mix(g0.rgb,uGl.rgb*(.7+.5*lum(g0.rgb)),st);
-    float A0=g0.a*uLe*(i==0?1.:.62)*mix(1.,.16,wd)*mix(.9,1.,h21(floor(q*14.)));vec3 stn=mix(C,vec3(lum(C)),.35);
+    float A0=g0.a*uLe*(i==0?1.:.62)*mix(1.,mix(.16,.07,uN),wd)*mix(.9,1.,h21(floor(q*14.)));vec3 stn=mix(C,vec3(lum(C)),.35);
     vec3 lit=mix(gc*(.25+1.55*lum(stn))*1.05,mix(vec3(lum(gc)*1.4),gc,.34)*vec3(.42,.56,.86)*(.10+lum(stn)*9.),uN);
     C=mix(C,mix(C*.42,C*.80,uN)+lit,A0);em=max(em,A0*lum(lit)*.5);
   }
@@ -67,6 +67,8 @@ void room(vec2 p,out vec4 c,out vec4 m){
 }`,
   assets: (R) => ({ uAi: R.pic(asset('aisle.webp'), { empty: [120, 112, 92, 255], mip: true }), uPl: R.pic(asset('plaster.webp'), { empty: [120, 120, 120, 255], mip: true }), uCa: R.pic(asset('cap.webp'), { empty: [110, 108, 90, 255], mip: true, pre: true }), uFo: R.pic(asset('foot.webp'), { empty: [150, 142, 112, 255], mip: true, pre: true }) }),
   pictures: ['figure'],
+  /* the small words at the right stand where the light comes in: it keeps off them for a little way more */
+  words: () => V.find('.view:not([hidden]):not(.leaving) .entry-meta').map((e) => { const r = e.getBoundingClientRect(); return { left: r.left - 8, top: r.top - 2 + V.S.oy, width: r.width + 30, height: r.height + 8 }; }).filter((r) => r.width > 40 && r.top < V.S.h && r.top + r.height > 0),
   values(st) {
     const S = st.S, v = V.find('.view:not([hidden]):not(.leaving) .col').find((e) => e.offsetWidth > 60) || V.find('.col').find((e) => e.offsetWidth > 60), r = v && v.getBoundingClientRect(), sc = V.find('#scroller')[0], w = S.w, phone = S.phone || w < 760;
     const L = r ? r.left + (parseFloat(getComputedStyle(v).paddingLeft) || 0) : w * 0.323, R2 = r ? r.right - (parseFloat(getComputedStyle(v).paddingRight) || 0) : w * 0.6875, pad = phone ? 0 : Math.min(62, w * 0.05);

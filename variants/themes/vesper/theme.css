@@ -82,7 +82,8 @@
 
 /* ---------- the wall: scratched into gold and gesso ---------- */
 &[data-sec="wall"]:not(.is-dark){--bg:#c79a4e;--ink:#120801;--ink-soft:#331c06;--line:#4a2d0e;--fog:#3f260c;--accent:#4c2a05;--accent-text:#3d2104;--rubedo:#4c2a05;--rubedo-text:#3d2104;color-scheme:light}
-&[data-sec="wall"].is-dark{--ink:#f3dfb4;--ink-soft:#cdb78a}
+&[data-sec="wall"]:not(.is-dark) #wallHead .gloss-title{color:var(--ink)}
+&[data-sec="wall"].is-dark{--ink:#f6e6c2;--ink-soft:#e2d0a6}
 &[data-sec="wall"]{
   #aph-host{
     .title{font-size:clamp(64px,8vw,116px)}
@@ -158,6 +159,7 @@
   .gate-line :is(.baseline,.marks,.mirror,.caret){filter:drop-shadow(0 0 4px rgba(255,180,84,.75))}
   .gate-line :is(.marks,.mirror){color:#fff0cd}
 }
+&.v-lit[data-sec="gate"] #aph-host .gate-eye svg :is(.iris,.pupil){visibility:hidden}   /* they are pricked into the cloth: 46-gate.js */
 &.is-dark[data-sec="gate"] #aph-host{
   .gate-eye{color:#e2ebf9}
   .gate-eye svg{filter:drop-shadow(0 0 3px rgba(190,214,250,.65)) drop-shadow(0 0 14px rgba(120,160,225,.42))}

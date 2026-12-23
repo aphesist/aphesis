@@ -6,6 +6,6 @@ V.define('vesper', {
   css: CSS + ROUNDEL, icons: JEWELS, nightMs: 2800,
   takes: ['leaf', 'chamber', 'figure', 'viewer', 'cover'], pictureMs: { leaf: [3400, 1200], chamber: [3200, 1900] },
   brush: quill, stipple: pricks, senses: { eye: EYE, ear: EAR }, handIcon: HAND, door: ARCH, passages: (own) => EVENING.concat(own),
-  arrive: ARRIVE, arriveMs: 3100, arriveFps: 16, ready: OAKREADY,
+  arrive: ARRIVE, arriveMs: 3300, arriveFps: 16, ready: OAKREADY,
   world: World,
 });

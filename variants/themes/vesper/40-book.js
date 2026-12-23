@@ -64,7 +64,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
   float sx=p.x-uSplit,g=abs(sx)/uBs;bool left=sx<0.;vec2 v=vec2(left?p.x/uBs:1440.-(uS.x-p.x)/uBs,p.y/uBs);
   if(uTall>.5){g=abs(p.y-uSplit)/uBs*1.6;v=vec2(1440.-(uS.x-p.x)/uBs,p.y/uBs);}
   // dyed: blue black, and the hair side shows
-  vec2 pw=p*.013+(nz(p*.017).rg-.5)*1.6+(nz(p*.005+3.).rg-.5)*2.;vec3 D=pow(vec3(.082,.090,.128)*(.80+.55*fb(pw))+vec3(.030,.022,.012)*ss(.5,.8,vn(p*.05)),vec3(2.2));C=mix(C,D,ny);
+  vec2 pw=p*.013+(nz(p*.017).rg-.5)*1.6+(nz(p*.005+3.).rg-.5)*2.;vec3 D=pow(vec3(.082,.090,.128)*(.80+.55*fb(pw))+vec3(.024,.018,.010)*ss(.44,.72,fb(p*.017+(nz(p*.011+6.).rg-.5)*3.)),vec3(2.2));C=mix(C,D,ny);
   // what is written on the other side shines through
   vec2 v2=vec2(left?720.-v.x:2160.-v.x,v.y);if(uTall<.5){vec3 th=ivyAt(v2,2.4);C*=mix(vec3(1.),th,.17*(1.-ny));}
   float rl=(uTall>.5)?0.:line((abs(v.x-(left?396.:1078.))-(left?318.:296.))*uBs,.35)*.30+line((abs(v.x-(left?396.:1078.))-(left?313.:291.))*uBs,.35)*.18;C*=1.-rl*.55*(1.-ny)*step(12.,v.y)*step(v.y,888.);C+=rl*ny*.012;
