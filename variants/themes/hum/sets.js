@@ -9,6 +9,7 @@ const SETS = {
   wall: (b, wide) => tubes(b, wide),
   forum: (b, wide) => lines(b, wide),
   music: (b, wide) => station(b, wide),
+  gate: (b, wide) => doorbell(b, wide),
 };
 
 function street(b, wide) {
@@ -17,7 +18,7 @@ function street(b, wide) {
      at the very edge, and the street lies lower: the sky in the middle has to stay empty, the φ is there */
   const E = Eye(b, eyeOf('home'), S.w, S.h), s = S.h / 900, K0 = 450 / Math.tan(0.44), kc = E.k / K0, w1 = S.w, hz = S.h / 2 + E.k * 0.43, t1 = S.h / 844;
   const P = wide ? { L: (x, y, d) => [x * s, y * s, d], R: (x, y, d) => [w1 - (1440 - x) * s, y * s, d], M: (x, y, d) => [x / 1440 * w1, y * s, d], O: (x, y, d) => [w1 - (1440 - x) * s, y * s, d] } : {
-    L: (x, y, d) => { const Y = (y < 430 ? y * 0.46 + 6 : 204 + (y - 430) * 0.58) * t1; return [(5 - Y / t1 * 0.045 + (x - 140 + (y + 40) * 0.196) * 0.5) * t1, Y, d * kc / 0.58 / t1]; },
+    L: (x, y, d) => { const Y = (y < 240 ? y * 0.46 + 6 : y < 430 ? 116 + (y - 240) * 0.34 : 181 + (y - 430) * 0.58) * t1; return [(-9 - Y / t1 * 0.045 + (x - 140 + (y + 40) * 0.196) * 0.5) * t1, Y, d * kc / 0.58 / t1]; },
     R: (x, y, d) => [w1 - (1440 - x) * 0.5 * t1, hz - (861 - y) * 0.5 * t1, d * kc / 0.5 / t1], M: (x, y, d) => [x / 1440 * w1, y < 500 ? y * 0.66 * t1 : hz - (861 - y) * 0.6 * t1, d], O: (x, y, d) => [w1 - (1440 - x) * 0.6 * t1, y * 0.74 * t1, d] };
   const L = (...v) => E.at(...P.L(...v)), R = (...v) => E.at(...P.R(...v)), M = (...v) => E.at(...P.M(...v)), Lp = (l) => l.map((v) => P.L(...v)), Rp = (l) => l.map((v) => P.O(...v)), Mp = (l) => l.map((v) => P.M(...v));
   /* px: as it was measured. How large that is does not depend on the page */
@@ -33,7 +34,7 @@ function street(b, wide) {
   /* its plate, its steps, the pipes that climb beside it */
   g.on(-0.5, yAt(380), 0, RY(-0.42)).box(0, 0, RAD + 0.12, 2.7, 1.9, 0.16, 0).cyl(-1.1, 0.6, RAD + 0.22, 0.1, 0.12, 1, RX(Math.PI / 2)).cyl(1.1, 0.6, RAD + 0.22, 0.1, 0.12, 1, RX(Math.PI / 2)).box(0.1, -0.1, RAD + 0.22, 1.7, 0.16, 0.06, 1).box(-0.2, -0.45, RAD + 0.22, 1.2, 0.14, 0.06, 1);
   for (let i = 0; i < 9; i++) { const q = 2 + i * 4.6; g.cyl((i % 2 ? 1 : -1) * (RAD + 0.8), q, 0.6, 0.17, 2, 1, RZ(Math.PI / 2)); }
-  [[3.75, -0.9, 0.42], [4.6, -1.2, 0.3], [5.35, -1.5, 0.5]].forEach(([x, z, r]) => g.cyl(x, H * (wide ? 0.52 : 0.1), z, r, H * (wide ? 0.86 : 1.7), 1)); for (let i = wide ? 0 : -9; i < 12; i++) g.box(4.5, H * 0.12 + i * 3.4, -0.6, 2.9, 0.5, 0.5, i % 3 ? 1 : 0);
+  (wide ? [[3.75, -0.9, 0.42], [4.6, -1.2, 0.3], [5.35, -1.5, 0.5]] : [[3.5, -0.9, 0.3], [4.2, -1.2, 0.36]]).forEach(([x, z, r]) => g.cyl(x, H * (wide ? 0.52 : 0.1), z, r, H * (wide ? 0.86 : 1.7), 1)); for (let i = wide ? 0 : -9; i < 12; i++) g.box(wide ? 4.5 : 3.7, H * 0.12 + i * 3.4, -0.6, wide ? 2.9 : 1.8, 0.5, 0.5, i % 3 ? 1 : 0);
 
   /* ---- its crossarms: [from], [to], thickness ---- */
   const arm = (x0, y0, d0, x1, y1, w, h, m) => { const a = L(x0, y0, d0), c = LL(x1, y1, a); bar(b, a, c, w, h, m === undefined ? 1 : m); const e = nrm(sub3(c, a)); bar(b, add3(c, e, -0.9), add3(c, e, 0.12), w * 1.12, h * 1.12, 0); return { a, c, at: (t) => mix3(a, c, t), e, top: (t) => add3(mix3(a, c, t), [0, 1, 0], h / 2) }; };
@@ -213,6 +214,7 @@ const POSES = (name, wide, S, z) => {
   /* reading goes down the poles, at their distance as fast as the page does */
   if (name === 'forum' || name === 'forum~') { const y = 15 + Math.max(0, Rows.max() - (S.route === 'forum' ? S.scroll || 0 : 0)) * SKY.dl * Math.tan(0.4) * 2 / S.h; return { eye: [0, y, 0], look: [0, y, -100], fov: 0.8, set: 'forum', shift: [0, (0.5 - SKY.hz) * 2] }; }
   if (name === 'music' || name === 'music~') return { eye: [0, 15, 0], look: [0, 15, -100], fov: 0.8, set: 'music', shift: [0, (0.5 - TONE.hz) * 2] };
+  if (name === 'gate' || name === 'gate~') return { eye: [0, 15, 0], look: [0, 15, -100], fov: 0.8, set: 'gate', shift: [0, (0.5 - GATE.hz) * 2] };
   if (name === 'descent~') return { eye: [0, -3, 30], look: [0, -1, 0], fov: 0.8 };
   return { eye: [0, 16, 0], look: [0, 59, -100], fov: 0.88, set: 'home' };
 };

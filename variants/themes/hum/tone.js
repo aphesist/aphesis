@@ -40,7 +40,14 @@ function station(b, wide) {
   b.box(0, -3, -3400, 12000, 6, 6720, 19);
   for (let i = 0; i < 70; i++) { const d = b.R(900, 3600), q = E.at(b.R(-60, S.w + 60), hz, d); house(on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))), { w: b.R(40, 100), d: b.R(50, 76), h: b.R(16, 26), rise: b.R(9, 15), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7 }); }
   (wide ? [[-30, 150, 0.5, 78, 46, 28, 9], [1466, 170, -0.5, 80, 50, 29, 9], [120, 260, -0.4, 84, 52, 28, 1]] : [[330, 220, -0.5, 80, 50, 27, 9]]).forEach(([x, d, a, w, dd, h, wall]) => { const q = E.at(wide ? X(x) : x, hz, d), g = on(b, [q[0], 0, q[2]], RY(a)); house(g, { w, d: dd, h, rise: 15, wall, side: 4, over: 5, rows: 5 }); slats(g.on(w * 0.1, 15, dd / 2 + 0.3), 13, 12, 10, 1); });
-  if (!wide) { out.live = exchange(b, null, wide); return out; }
+  if (!wide) {
+    /* on a tall page there is room for two of them, up on the right */
+    const v1 = S.w / 390, t1 = S.h / 844, dp = 33, at = (x, y, d) => E.at(S.w - (390 - x) * v1, y * t1, d), u = (v, d) => v * v1 * E.u(d), horns = [], px = 354, a1 = arcs(6, (t) => at(lerp(226, 430, t), lerp(33, 24, t), dp - 1));
+    b.pipe(at(px, -40, dp), at(px + 1, 340, dp), u(11, dp), 3, 0.31).pipe(a1[0], a1[6], u(3.8, dp), 1).pipe(at(316, 29, dp - 1), at(px, 74, dp), u(2.4, dp), 1); [16, 128, 214].forEach((y) => b.pipe(at(px, y - 4, dp), at(px, y + 4, dp), u(12.6, dp), 0)); for (let i = 0; i < 4; i++) b.box(...at(px + (i % 2 ? 17 : -17), 4 + i * 52, dp - 0.3), u(18, dp), u(2.6, dp), u(2.6, dp), 1);
+    [[306, 88, 28, 122, -0.55, 0.16, 0], [338, 182, 29, 60, -0.95, 0.02, 3], [388, 118, 30, 70, 0.7, 0.2, 1]].forEach(([x, y, d, D, yw, pt, m], i) => { const h = horn(b, at(x, y, d), [Math.sin(yw) * Math.cos(pt), -Math.sin(pt), Math.cos(yw) * Math.cos(pt)], u(D, d), m), hk = i ? at(px, y - 16, dp) : at(316, 30, dp - 1); b.pipe(h.back, hk, u(3, d), 1); cable(b, curve([h.back, add3(add3(h.back, [0, -u(16, d), 0]), h.v, -u(12, d)), at(px - 4, y + 34, dp - 0.6)], 7), u(1.9, d), i === 1 ? 3 : 2); horns.push(h); });
+    const far = [[[226, 33, dp - 1], [112, 40, 50], [-30, 6, 80]], [[226, 33, dp - 1], [120, 58, 50], [-30, 40, 80]]].map((l) => { const q = E.path(l.map(([x, y, d]) => [S.w - (390 - x) * v1, y * t1, d]), 10); cable(b, q, (t) => 0.9 * E.u(lerp(l[0][2], l[2][2], t))); return q; }), seat = (l, t, a, k) => ({ P: add3(along(l).at(t), [0, u(2, dp), 0]), a, k });
+    out.live = exchange(b, { horns, spots: [seat(a1, 0.06, 1, 0.3), seat(a1, 0.27, -1.1, 0.28), seat(far[1], 0.3, 1.1, 0.34), seat(far[1], 0.36, -1, 0.34)], E, u }, wide); return out;
+  }
   [[60, 60, 26, 460, 0.9], [-10, 44, 15, 320, 0.8], [112, 52, 13, 260, 0.8], [1420, 50, 20, 420, 0.9], [1390, 64, 16, 260, 0.9]].forEach(([x, d, r, n, z], i) => { const q = E.at(X(x), hz + 30 * s, d); bush(b, [q[0], [6, 11, 3, 7, 13][i], q[2]], r * d / 60 * 0.62, n, z, 0.9); });
   /* the pole and its horns; they stand behind the cabinet */
   const horns = [], dp = 33, at = (x, y, d) => E.at(X(x), Y(y), d), u = (v, d) => v * s * E.u(d);
@@ -95,6 +102,8 @@ function exchange(b0, H, wide) {
     /* ---- the amplifier ---- */
     sl(A1.x0, A1.y0, A1.x1, A1.y1, 0.3, 5, 35, 0.77); sl(A1.x0 - 5 * z, A1.y0 - 8 * z, A1.x1 + 5 * z, A1.y0, 0.7, 6, 0, 0.31); sl(A1.x0 + 6, A1.y1, A1.x1 - 6, A1.y1 + 14 * z, -0.4, 4, 1, 0.3); [[A1.x0 + 10 * z, A1.y0 + 10 * z], [A1.x1 - 10 * z, A1.y0 + 10 * z], [A1.x0 + 10 * z, A1.y1 - 10 * z], [A1.x1 - 10 * z, A1.y1 - 10 * z]].forEach((v) => screw(...v));
     { const n = Q.now, e = ph ? 5 : 8; sl(n.x0 - e, n.y0 - e, n.x1 + e, n.y1 + e, 0.38, 0.12, 0, 0.44); sl(n.x0 - 2, n.y0 - 2, n.x1 + 2, n.y1 + 2, 0.44, 0.12, 29); }
+    /* on a narrow page the leads with the sleeve in them are strung in a window of it */
+    if (ph && Q.cover) { const c = Q.cover, v = E.at((c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, D - 0.5); sl(c.x0 - 9, c.y0 - 9, c.x1 + 9, c.y1 + 9, 0.38, 0.12, 0, 0.44); g.put('glass', ...v, (c.x1 - c.x0 + 10) * E.u(D - 0.5), (c.y1 - c.y0 + 10) * E.u(D - 0.5), 0.3, 7, null, 0.4); for (let i = 0; i < 9; i++) { const x = lerp(c.x0 + 4, c.x1 - 4, i / 8); sl(x - 3, c.y1 - 1, x + 3, c.y1 + 7, 0.9, 0.3, i === 5 ? 3 : 0, 0.3 + i * 0.05); g.put('pin', ...E.at(x, c.y0 + 1, D - 1), 9 * u, 13 * u, 9 * u, 6, RX(Math.PI), 0.4); } }
     /* a needle that shows how loud it is */
     needle += ((on1 ? 0.16 + loud * 0.8 : 0) - needle) * 0.6; if (!ph && Q.ctl) {
       const x0 = Q.deck.x1 - 142, x1 = Q.deck.x1, y0 = Q.ctl.y0 + 1, y1 = Q.ctl.y1 + 9, cx = (x0 + x1) / 2, cy = y1 + 16, a = lerp(-0.92, 0.92, clamp(needle)), P = (r, v, k) => E.at(cx + Math.sin(v) * r, cy - Math.cos(v) * r, D - k); sl(x0 - 5, y0 - 5, x1 + 5, y1 + 5, 0.4, 0.12, 0, 0.44); sl(x0, y0, x1, y1, 0.46, 0.12, 36);

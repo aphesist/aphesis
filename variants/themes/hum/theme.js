@@ -3,9 +3,9 @@
 const LOOK = { paper: U.rgb('#fbf7f3'), tone: U.rgb('#a79489'), ink: U.rgb('#201c19'), accent: U.rgb('#bc1913'), nightPaper: U.rgb('#05081f'), nightInk: U.rgb('#bcd2ff'), nightAccent: U.rgb('#ff3a2c'), grey: 0.5, weight: 7 };
 
 /* the places where every word stands on something; elsewhere the drawing stops round them */
-const ROOMS = new Set(['book', 'experimental', 'descent', 'archive', 'wall', 'music']);
+const ROOMS = new Set(['book', 'experimental', 'descent', 'archive', 'wall', 'music', 'gate']);
 /* where the light of the night comes from: at home from behind the φ, in the rooms from what is on in them */
-const lamp = (S, c) => { const h = [c.x + c.s / 2, c.y + c.s / 2, S.h * 0.62], to = S.phone ? null : { book: [S.w * 0.745, S.h * 0.5, S.h * 0.78], archive: [S.w * 0.5, S.h * 0.367, S.h * 0.6], forum: [S.w * 0.5, S.h * 0.4, S.h * 1.05], music: [S.w * 0.55, S.h * 0.2, S.h * 0.95] }[S.sec]; return to ? h.map((v, i) => lerp(v, to[i], S.secK)) : h; };
+const lamp = (S, c) => { const h = [c.x + c.s / 2, c.y + c.s / 2, S.h * 0.62], to = S.sec === 'gate' ? [...gateLamp().slice(0, 2), S.h * 0.8] : S.phone ? { book: [S.w * 0.5, S.h * 0.67, S.h * 0.55], archive: [S.w * 0.5, S.h * 0.4, S.h * 0.5], wall: [S.w * 0.5, S.h * 0.4, S.h * 0.6], forum: [S.w * 0.5, S.h * 0.4, S.h * 0.9], music: [S.w * 0.5, S.h * 0.2, S.h * 0.8] }[S.sec] : { book: [S.w * 0.745, S.h * 0.5, S.h * 0.78], archive: [S.w * 0.5, S.h * 0.367, S.h * 0.6], forum: [S.w * 0.5, S.h * 0.4, S.h * 1.05], music: [S.w * 0.55, S.h * 0.2, S.h * 0.95] }[S.sec]; return to ? h.map((v, i) => lerp(v, to[i], S.secK)) : h; };
 
 V.define('hum', {
   css: CSS, icons: ICONS, seal: SEAL, nightMs: 2300, arrive: rewire, arriveMs: REWIRE.ms, arriveFps: REWIRE.fps, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'],

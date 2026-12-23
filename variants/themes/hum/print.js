@@ -47,12 +47,12 @@ float ton(sampler2D P,vec4 X,vec4 Y,vec4 W,vec2 c,vec2 tn,float i,float sp,bool 
    current, 2 one that is lit, 3 what is sent along it, 4 a drop that hangs on it, 5 a drop on one that carries current */
 vec4 strung(vec4 f,vec4 p,vec2 q,bool pic,bool nt,out float al){
  vec2 w0=way(f,q);vec4 o=vec4(0.);al=len(f,q);if(w0.y<0.)return o;float lv=floor(w0.y),u=exp2(w0.y-lv)-1.,z2=exp2(lv),F=w0.x*z2,a=way(f,q+vec2(1.,0.)).x*z2-F,b=way(f,q+vec2(0.,1.)).x*z2-F,round_=floor(377./f.y)*z2,best=0.;
- bool fan=f.x>.5&&f.x<1.5,tree=fan||(f.x>3.5&&f.x<4.5);if(fan){a-=round_*floor(a/round_+.5);b-=round_*floor(b/round_+.5);}
+ bool ph0=R.y>R.x,fan=f.x>.5&&f.x<1.5,tree=fan||(f.x>3.5&&f.x<4.5);if(fan){a-=round_*floor(a/round_+.5);b-=round_*floor(b/round_+.5);}
  if(abs(a)>1.7)a=F-way(f,q-vec2(1.,0.)).x*z2;if(abs(b)>1.7)b=F-way(f,q-vec2(0.,1.)).x*z2;
  float g=max(length(vec2(a,b)),.014),px=1./g;vec2 nn=vec2(a,b)*px,tn=vec2(-nn.y,nn.x);
  float ss=dot(q,tn),wide=tree?px*2./(1.+u):px,dense=smoothstep(2.,4.,wide),i0=floor(F);
  for(int j=0;j<2;j++){
-  float i=i0+float(j),n=i,l=lv;if(f.x>4.5&&f.x<5.5&&abs(i)*f.y>BXA.w*.5+10.)continue;if(f.x>2.3&&f.x<2.5&&(abs(i*f.y-(RG.x+RG.z)*.5)-(RG.z-RG.x)*.5)/46.+1.>h1(vec2(i*1.137,11.))*1.05)continue;if(f.x>2.3&&f.x<2.5)n=i*1.137;if(fan)n=mod(n,round_);if(tree)for(int k=0;k<7;k++){if(l<.5||mod(n,2.)>.5)break;n*=.5;l-=1.;}
+  float i=i0+float(j),n=i,l=lv;if(f.x>4.5&&f.x<5.5&&abs(i)*f.y>BXA.w*.5+10.)continue;if(f.x>2.3&&f.x<2.5&&(abs(i*f.y-(RG.x+RG.z)*.5)-(RG.z-RG.x)*.5)/(ph0?3.:46.)+1.>h1(vec2(i*1.137,11.))*1.05)continue;if(f.x>2.3&&f.x<2.5)n=i*1.137;if(fan)n=mod(n,round_);if(tree)for(int k=0;k<7;k++){if(l<.5||mod(n,2.)>.5)break;n*=.5;l-=1.;}
   float h=h1(vec2(n+l*31.,f.x+1.)),h2=h1(vec2(n+l*17.,f.x+5.)),e=h2>.5?al:1.-al;if(fan)e=al;
   if(step(e,p.x*1.55-h*.5)*step(p.y*1.55-h*.5,e)<.5)continue;
   float off=(n2(ss/150.+h*40.,i)-.5)*FD.x+sin(ss/mix(60.,190.,h2)+h*6.)*sin(CK*(9.+h*23.))*FC.w*(.4+h)/px;if(FD.w>0.)off+=(n2(ss/26.+floor(CK*9.)*3.1,i+4.)-.5)*FD.w;

@@ -24,7 +24,7 @@ const Line = (() => {
     /* a figure of the archive: a loom from one wall of drives to the other, opened where the paper is torn */
     if (S.route === 'archive') { const o = V.pictures.find((q) => q.kind === 'figure' && q.k > 0.001); if (!o) return null; const f = o.box, c = o.clip || { x: 0, y: 0, w, h }; return { key: 'figure', f: [5, ph ? 3.6 : 4.2, f.x + f.w / 2, f.y + f.h / 2, 0.3, 26, 0.95], rg: [-200, Math.max(c.y, f.y - 40), w + 200, Math.min(c.y + c.h, f.y + f.h + 60)], z: 0 }; }
     /* a sleeve hangs in the leads that go down into the amplifier */
-    if (S.route === 'music') { const e = V.find('.m-cover')[0], r = e && e.getBoundingClientRect(); if (!r || r.width < 8) return null; const m = ph ? 12 : 44, y = r.top + S.oy; return { key: 'cover', f: [2.4, ph ? 2.3 : 2.8, 0, 0, 0.35, ph ? 3 : 7, 0.8], rg: [r.left - m, ph ? y - 14 : -40, r.right + m, r.bottom + S.oy + (ph ? 10 : 20)], z: 32 }; }
+    if (S.route === 'music') { const e = V.find('.m-cover')[0], r = e && e.getBoundingClientRect(); if (!r || r.width < 8) return null; const m = ph ? 12 : 44, y = r.top + S.oy; return { key: 'cover', f: [2.4, ph ? 2.3 : 2.8, 0, 0, 0.35, ph ? 3 : 7, 0.8], rg: ph ? [r.left - 1, y + 1, r.right + 1, r.bottom + S.oy + 1] : [r.left - m, -40, r.right + m, r.bottom + S.oy + 20], z: ph ? 0 : 32 }; }
     /* a picture of the forum: every line there is between the poles, and the poles stand in front of it */
     if (S.route === 'forum') { const [a, c] = sky.poles(S); return V.pictures.some((q) => q.kind === 'viewer') ? { key: 'viewer', f: [6, ph ? 3.8 : 4.45, a, c, 0.3, ph ? 12 : 22, 0.85], rg: all, z: 52 } : null; }
     return null;

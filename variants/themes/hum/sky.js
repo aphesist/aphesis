@@ -6,11 +6,11 @@ const SKY = { dl: 40, dr: 47, hz: 0.93 };
 /* the rows of the page that are in sight: y the wire each stands on, x0 x1 where its words begin and end, n how many answered,
    hot when it is pointed at, to the lines it answers */
 const Rows = (() => {
-  const kept = new WeakMap(), range = document.createRange(), ends = (el) => { range.selectNodeContents(el); return [...range.getClientRects()].filter((q) => q.width > 1 && q.height > 1); };
+  const kept = new WeakMap(), range = document.createRange(), ends = (el, to) => { range.selectNodeContents(el); if (to) range.setEndBefore(to); return [...range.getClientRects()].filter((q) => q.width > 1 && q.height > 1); };
   function measure(el, r, thread) {
     const w = el.querySelector(thread ? '.pm' : '.first'), l = w ? ends(w) : [], m = { x0: 0, x1: 0, y: r.height, n: 0, to: [] }; if (!l.length) return m;
     const low = Math.max(...l.map((q) => q.bottom)), last = thread ? l : l.filter((q) => q.bottom > low - 6); m.x0 = Math.min(...l.map((q) => q.left)) - r.left; m.x1 = Math.max(...last.map((q) => q.right)) - r.left; m.y = low - r.top;
-    const t = el.querySelector('.meta'), e = t ? ends(t) : []; m.x2 = e.length ? Math.max(...e.map((q) => q.right)) - r.left : m.x1; m.n = t ? +(/(\d+) repl/.exec(t.textContent) || [0, 0])[1] : 0;
+    const t = el.querySelector('.meta'), e = t ? ends(t, t.querySelector('.sr')) : []; m.x2 = e.length ? Math.max(...e.map((q) => q.right)) - r.left : m.x1; m.n = t ? +(/(\d+) repl/.exec(t.textContent) || [0, 0])[1] : 0;
     if (thread) m.to = [...new Set([...el.querySelectorAll('a.ref')].map((a) => +a.hash.split('/').pop()).filter((v) => v))]; return m;
   }
   return {
@@ -113,17 +113,17 @@ function lines(b, wide) {
       const run = (e, m, wd) => { const x = lerp(xl, xr, e); if (e > 0 && e < 0.97) g.pipe(D3(x, y(x)), D3(x + 15 * z, y(x + 15 * z)), wd * E.u(dep(x)), m); }; if (o.hot) for (let j = 0; j < 4; j++) run((t * 1.1 + j / 4) % 1, 8, 2.6); else if (!STILL && o.i !== undefined) { const c = Math.floor(t * 0.22 + q.s * 9), e = (t * 0.22 + q.s * 9) % 1; if (U.hash(c, q.s) > 0.66) run(e * 1.6, 8, 1.9); }
       o.f = y; o.q = q; o.w = w; return o;
     };
-    const H = L.head, tk = (o, el, px, sag) => { if (o) { o.key = el; line(o, px, sag, 0); } };
-    if (H[0]) { const o = H[0]; o.y += ph ? -3 : 14; o.key = SKY; line(o, ph ? 6 : 8, ph ? 8 : 13, 0); if (!ph) [0.07, 0.9].forEach((e) => splice(g, o.w, e, 6 * E.u(dl), 34 * E.u(dl))); } void tk;
+    const H = L.head;
+    if (H[0]) { const o = H[0]; o.y += ph ? 4 : 14; o.key = SKY; line(o, ph ? 6 : 8, ph ? 8 : 13, 0); if (!ph) [0.07, 0.9].forEach((e) => splice(g, o.w, e, 6 * E.u(dl), 34 * E.u(dl))); }
     L.forEach((o) => { o.key = o.el; line(o, ph ? 2.6 : 3, ph ? 7 : 11); });
     /* ---- those who answered ---- */
-    const kk = (ph ? 9.4 : 11.6), sit = (o, x, y, d, j, m) => {
+    const kk = (ph ? 9.4 : 11.6), sit = (o, x, y, d, j) => {
       const h = U.hash(o.i * 7 + j, 5), u = E.u(d), gone = clamp(vk * 1.8 - h * 0.6); if (gone >= 1) return;
       if (gone > 0) { const s = h < 0.5 ? -1 : 1, P = E.at(x + s * gone * S.w * 0.4, y - 4 - gone * (1.4 - gone * 0.4) * S.h * 0.9, d); if (night) bat(g, P, 13 * u, Math.PI - s * 0.5, [1, 0.8, 0.4, 0.75][(Math.floor(t * 12) + j) & 3], true); else bird(g, P, [s, 0, 0.3], kk * u, false, Math.floor(t * 14) + j); return; }
       const q = o.q, B = q.b[j] || (q.b[j] = { t: -9, h }), ago = t - q.t; if (!STILL && ago < 0.12 && h < 0.75 && B.t < q.t - 0.5) B.t = t + h * 0.25; const fl = STILL ? 9 : t - B.t;
       if (night) { const op = fl > 0 && fl < 1.1 ? Math.sin(fl / 1.1 * 3.1416) : 0; bat(g, E.at(x, y + 1, d), (ph ? 10.4 : 13) * (0.88 + h * 0.26) * u, 0.05 * Math.sin(t * 1.1 + h * 9) + q.amp * 0.3 * Math.sin(t * 30 + j), op, U.hash(Math.floor(t * 2.2 + h * 20), h) > 0.9); return; }
       const a = (h < 0.5 ? -1 : 1) * (0.9 + h * 0.7), lk = S.ptr.seen && !ph && Math.hypot(S.ptr.x - x, S.ptr.y - y) < 190 ? clamp((S.ptr.x - x) / 60, -1, 1) * 1.3 - a * 0.4 : (U.hash(Math.floor((t + h * 9) * 0.7), h) - 0.5) * 2.2, k = kk * (0.84 + h * 0.34) * u;
-      if (fl > 0 && fl < 1) { const e = fl, up = Math.sin(e * 3.1416); bird(g, E.at(x + Math.sin(e * 6.28) * 14 * (h - 0.5), y - 3 - up * (20 + h * 30), d), [Math.sin(a), 0, 0.3], k, false, Math.floor(t * 14) + j); } else bird(g, E.at(x, y - 1.6 + (o.hot && U.hash(Math.floor(t * 9), h) > 0.8 ? -3 : 0), d), [Math.sin(a), 0, Math.cos(a)], k, true, 0, lk); void m;
+      if (fl > 0 && fl < 1) { const e = fl, up = Math.sin(e * 3.1416); bird(g, E.at(x + Math.sin(e * 6.28) * 14 * (h - 0.5), y - 3 - up * (20 + h * 30), d), [Math.sin(a), 0, 0.3], k, false, Math.floor(t * 14) + j); } else bird(g, E.at(x, y - 1.6 + (o.hot && U.hash(Math.floor(t * 9), h) > 0.8 ? -3 : 0), d), [Math.sin(a), 0, Math.cos(a)], k, true, 0, lk);
     };
     L.forEach((o) => {
       let n = o.thread ? (U.hash(o.i, 8) > 0.6 || o.i === 0 ? 1 : 0) : Math.min(o.n, 24), x = Math.max(o.x1, night ? o.x2 : 0) + (ph ? 16 : 26), j = 0; const lim = xr - (ph ? 12 : 20);

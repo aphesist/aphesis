@@ -246,7 +246,7 @@
   .m-views{gap:3px;.dot{display:none}
     button{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink);padding:2px 10px 5px;text-decoration:none;&:hover{color:var(--rubedo-text)}
       &[aria-pressed="true"]{background:var(--sign);color:var(--sign-ink);text-decoration:none;clip-path:var(--cut)}}}
-  .m-search{padding:0;input{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--vfd);caret-color:var(--live2);padding:3px 0;&::placeholder{color:var(--vfd-soft);-webkit-text-fill-color:var(--vfd-soft)}}&:focus-within{outline:0}}
+  .m-search{padding:0;input{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--vfd);caret-color:var(--live2);padding:1px 0 5px;&::placeholder{color:var(--vfd-soft);-webkit-text-fill-color:var(--vfd-soft)}}&:focus-within{outline:0}}
   .m-search-line{display:none}
   .m-crumbs{line-height:19px;a{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;&:hover{color:var(--rubedo-text);text-decoration-color:currentColor}}}
   .h-thumb{color:var(--ink);opacity:1}
@@ -298,3 +298,52 @@
 
 /* ---------- the descent ---------- */
 &[data-sec="experimental"] #aph-host{#caption{background:var(--bg);padding:4px 10px 6px;clip-path:var(--cut);color:var(--ink);font-size:16px;line-height:20px}}
+
+/* ---------- the gate: the bell of the door has an eye, and it is that eye that is alive. behind it the desk: a sheet that hides the whole street ---------- */
+&[data-sec="gate"] #aph-host{
+  .gate-eye{color:var(--ink);.iris{color:var(--live);opacity:1}}
+  .gate-line{color:var(--vfd);.marks,.mirror{color:var(--vfd)}.caret{color:var(--on)}.baseline{color:var(--vfd-soft)}&:focus-within .baseline{color:var(--vfd-soft)}}
+  .desk{background:var(--bg);text-shadow:none;box-shadow:-14px 0 0 -12px var(--k),14px 0 0 -12px var(--k)}
+  .places{gap:12px 26px}
+  .place{.aph-label{font:400 16px/24px var(--font-text);letter-spacing:0}&[aria-selected="true"] .aph-label{color:var(--sign-ink);background:var(--sign);padding:0 8px 2px;margin-left:-8px;clip-path:var(--cut)}}
+  .aph-label,.aph-meta,.act,.say,.state{letter-spacing:0;font-size:16px}
+  .act .uline{color:var(--ink)}
+  input,textarea{font-family:var(--font-text)}
+}
+
+/* ---------- a phone ---------- */
+@media (max-width:640px){
+  &[data-sec] #aph-host{
+    .title,h1,.m-title{font-size:64px;line-height:64px}
+    .post-title,.heading{font-size:32px;line-height:38px}}
+  &[data-sec="book"] #aph-host{
+    #caption{bottom:24px}
+    #foot{margin-left:0;padding:0 11px 0 9px;white-space:nowrap;width:max-content;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) rotate(-.7deg)}}
+  &[data-sec="archive"] #aph-host{
+    .head{margin-bottom:34px}
+    .title{font-size:64px;line-height:64px;padding:0 16px 7px 16px}
+    .entry-link{grid-template-columns:28px 1fr;padding:12px 12px 42px 10px;column-gap:10px;.entry-main::after{left:46px;width:134px}&::before{right:104px}}
+    .entry-meta{grid-column:2;gap:14px;margin-top:4px}
+    .post .col{--in:15px;padding-top:112px}
+    .post-head,.prose>*,.post-foot{--edge:radial-gradient(circle 3px at 50% 50%,transparent 88%,var(--sheet) 100%);
+      &::before{background:var(--edge) 0 0/13px 28px repeat-y,var(--edge) 100% 0/13px 28px repeat-y,repeating-linear-gradient(0deg,var(--band) 0 28px,var(--sheet) 28px 56px) 50% 0/calc(100% - 26px) 100% no-repeat}}
+    .code pre{overflow-x:auto}}
+  &[data-sec="wall"] #aph-host{
+    .title{font-size:96px;line-height:96px}
+    #composer{bottom:calc(var(--space-7) + env(safe-area-inset-bottom,0px))}
+    #send{margin-right:0}}
+  &[data-sec="forum"] #aph-host{
+    #forum{padding-right:36px}
+    .pic{margin-right:0}}
+}
+@media (max-width:899px){
+  &[data-sec="music"] #aph-host{
+    .m-head{margin-bottom:36px}
+    .m-deck{margin:0 0 54px}
+    .m-now{margin-top:0;padding:0 2px 0 4px}
+    .m-caption:not(:empty){display:none}
+    .m-ctl{margin-top:14px}
+    .m-queue ol{max-height:72px;padding:0}
+    .m-list .row{grid-template-columns:28px minmax(0,1fr) auto;padding:0 46px 0 6px}
+    .m-cols{display:none}}
+}
