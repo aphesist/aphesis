@@ -149,7 +149,7 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
     p.step = (dt) => {
       if (V.id !== born) { p.gone = true; p.k = 0; return; }
       if (sec === undefined) sec = V.S.route;
-      away = clamp01(away + (V.S.route !== sec ? dt : -dt) / 0.9);
+      away = clamp01(away + (V.S.route !== sec || (V.chooser && V.chooser.on) ? dt : -dt) / 0.9);   /* it goes with its section, and while another world is being chosen */
       if (clipper === undefined) { clipper = null; for (let e = cv.parentElement; e && e !== V.shell.host; e = e.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowY)) { clipper = e; break; } }
       const r = cv.getBoundingClientRect(), im = p.img, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, m = 1 - (o.margin === undefined ? 0.08 : o.margin), bw = r.width * m, bh = r.height * m, s = o.fit === 'cover' ? Math.max(bw / iw, bh / ih) : Math.min(bw / iw, bh / ih), f = p.frame, b = p.box;
       f.x = r.left; f.y = r.top + V.S.oy; f.w = r.width; f.h = r.height; b.w = iw * s; b.h = ih * s; b.x = f.x + (f.w - b.w) / 2; b.y = f.y + (f.h - b.h) / 2;

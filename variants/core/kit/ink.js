@@ -120,7 +120,7 @@ precision mediump float;void main(){}`;
 precision highp float;precision highp sampler2DShadow;
 out vec4 O;
 uniform sampler2D G0,G1,GZ,HM;uniform sampler2DShadow SM;
-uniform mat4 IVP,SVP;uniform vec3 EYE,SUN;uniform vec2 R,NF;uniform float PX,D,T,NIGHT,FL,FAR,WIN,WK,GREY,WEIGHT,SCRATCH,LEAVE,WASH,HAZE;
+uniform mat4 IVP,SVP;uniform vec3 EYE,SUN;uniform vec2 R,NF;uniform float PX,D,T,TK,NIGHT,FL,FAR,WIN,WK,GREY,WEIGHT,SCRATCH,LEAVE,WASH,HAZE;
 uniform vec3 PAPER,PAPER2,INKC,ACC,NPAPER,NINK,NACC;uniform vec4 Z[14];uniform float ZK[14];uniform int ZN;uniform vec4 HB;uniform vec3 LAMP;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -148,8 +148,9 @@ void main(){
  float keep=1.;
  if(ZN>0){float rag=(fb(sp/D*.021)-.47)*74.+(n1(sp/D*vec2(.35,.045))-.5)*26.;
   for(int i=0;i<14;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 q=abs(sp-z.xy)-z.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.),s=min(1.,(z.z+z.w)/D/120.);keep=min(keep,mix(1.,smoothstep(-6.*s,58.*s,d/D+rag*s),ZK[i]));}}
- /* the hand trembles */
- vec2 wob=(vec2(n1(sp/D*.019+T*7.1),n1(sp/D*.019+41.+T*7.1))-.5)*2.6*D+(vec2(n1(sp/D*.16+T*3.),n1(sp/D*.16+19.+T*3.))-.5)*1.1*D;
+ /* the hand trembles: it does not go over the whole sheet at once, but over one patch of it after the other, each in its turn */
+ vec2 wq=sp/D;float te=mod(floor((TK+floor(h1(floor((wq+(vec2(n1(wq*.013),n1(wq*.013+77.))-.5)*170.)/88.)+5.)*7.))/7.),5.)*.37;
+ vec2 wob=(vec2(n1(wq*.019+te*7.1),n1(wq*.019+41.+te*7.1))-.5)*2.6*D+(vec2(n1(wq*.16+te*3.),n1(wq*.16+19.+te*3.))-.5)*1.1*D;
  vec2 c=p+wob;
  vec4 g=texelFetch(G0,lim(c),0);float dz=texelFetch(GZ,lim(c),0).r,z=lin(dz);bool sky=dz>.99999;
  float mat=floor(g.b*255.+.5);vec3 n=oct(g.rg);
@@ -359,7 +360,7 @@ void main(){
     /* clip coordinates of this view, from the whole sheet's */
     const sx = W / vw, sy = H / vh, ox = (W - 2 * vx) / vw - 1, oy = (H - 2 * vy) / vh - 1, M = mul(inv(VPm), new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, ox, oy, 0, 1]));
     gl.uniformMatrix4fv(u.IVP, false, M); gl.uniformMatrix4fv(u.SVP, false, s.svp); gl.uniform3fv(u.EYE, p.eye); gl.uniform3fv(u.SUN, norm(s.sun)); gl.uniform2f(u.R, W, H); gl.uniform2f(u.NF, n, f);
-    gl.uniform1f(u.PX, 2 * Math.tan(p.fov / 2) / vh); gl.uniform1f(u.D, D); gl.uniform1f(u.T, tick % 5 * 0.37); gl.uniform1f(u.NIGHT, S.night); gl.uniform1f(u.FL, FLOATS ? 1 : 0); gl.uniform1f(u.FAR, s.far); gl.uniform1f(u.WIN, win ? 1 : 0); gl.uniform1f(u.WK, win || 0);
+    gl.uniform1f(u.PX, 2 * Math.tan(p.fov / 2) / vh); gl.uniform1f(u.D, D); gl.uniform1f(u.T, tick % 5 * 0.37); gl.uniform1f(u.TK, tick % 5040); gl.uniform1f(u.NIGHT, S.night); gl.uniform1f(u.FL, FLOATS ? 1 : 0); gl.uniform1f(u.FAR, s.far); gl.uniform1f(u.WIN, win ? 1 : 0); gl.uniform1f(u.WK, win || 0);
     gl.uniform1f(u.GREY, s.grey === undefined ? k.grey : s.grey); gl.uniform1f(u.WEIGHT, k.weight || 7); gl.uniform1f(u.SCRATCH, k.scratch === undefined ? 1 : k.scratch); gl.uniform1f(u.LEAVE, k.gouache || 0); gl.uniform1f(u.WASH, k.wash || 0); gl.uniform1f(u.HAZE, s.haze); gl.uniform3fv(u.LAMP, s.follow ? p.lamp || p.eye.map((v, i) => v + s.lamp[i]) : s.lamp);
     gl.uniform3fv(u.PAPER, k.paper); gl.uniform3fv(u.PAPER2, k.tone); gl.uniform3fv(u.INKC, k.ink); gl.uniform3fv(u.ACC, k.accent); gl.uniform3fv(u.NPAPER, k.nightPaper); gl.uniform3fv(u.NINK, k.nightInk); gl.uniform3fv(u.NACC, k.nightAccent || k.accent);
     const z = [], zk = [], K = win ? 0 : S.secK; let zn = 0;

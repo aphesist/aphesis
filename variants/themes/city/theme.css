@@ -95,7 +95,7 @@
 &[data-sec="wall"] #aph-host{
   #wallHead{top:16px}
   .title{font-size:clamp(72px,10vw,142px);padding:.02em .1em .06em}
-  .line-text{background:var(--bg);color:var(--ink);padding:.34em .7em .4em;line-height:1.36;clip-path:polygon(0 5%,1.4% 0,24% 2.5%,61% 0,98.6% 3%,100% 9%,99.2% 52%,100% 95%,97.5% 100%,70% 97.4%,36% 100%,2% 97.6%,.6% 60%)}
+  .line-text{background:var(--bg);color:var(--ink);text-shadow:none;padding:.34em .7em .4em;line-height:1.36;clip-path:polygon(0 5%,1.4% 0,24% 2.5%,61% 0,98.6% 3%,100% 9%,99.2% 52%,100% 95%,97.5% 100%,70% 97.4%,36% 100%,2% 97.6%,.6% 60%)}
   .line:nth-child(4n+2) .line-text{background:var(--ink);color:var(--bg)}
   .line.mine .line-text{background:var(--sign);color:#fffdf4}
   .line.fwd .line-text{outline:0}

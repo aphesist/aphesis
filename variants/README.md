@@ -28,7 +28,7 @@ from a neighbour.
 | shaft | the pale blue of the pencil a drawing is planned with, left in under the ink |
 | field | what grows there: leaf, pollen, seed; by night the blueprint's blue and a firefly |
 | orbit | black and cream; the sun, once on each screen |
-| vesper | gold, set with the blue of enamel and of old glass |
+| vesper | gold, set with the blue of enamel and of old glass; malachite where a book was painted |
 | buffer | ultramarine, and what it becomes when a cursor inverts it |
 | afterimage | those an eye goes on seeing after a flash, in their order |
 
@@ -76,7 +76,8 @@ For looking at it: `?eye=open|closed`, `?hold` (every movement is already over),
   folder: `url(asset:../../fonts/city-title.woff2)`.
 - `icons/<key>.svg`: `book descent archive wall forum music me`. Any viewBox; the build drops their size and makes their
   ids their own. Every id in the page must be unique, so give ids a prefix.
-- `chip.webp`: the φ of this world in the ring (about 232×288, transparent round it).
+- `chip.webp`: the φ of this world in the ring (232×288), cut out of its home with a rim of its ground left on it, torn, and
+  transparent beyond.
 
 ### what a world may define
 
@@ -183,3 +184,7 @@ more held drawings; and a pose may have `shift: [x, y]`, a lens that is slid and
 Home, a door reached for, all six screens, a post, a thread, the index, a chamber, the ring of φs; each with the eye open and
 closed, at 1440×900 and at 390×844. No errors in the console. Every text can be read where it stands, over whatever is
 behind it. The change into the world and out of it leaves nothing behind.
+
+Nothing strobes. A large part of the screen goes from light to dark and back at most three times in any one second, also in
+the change of worlds (WCAG 2.3.1, for people with photosensitive epilepsy). What has to flicker flickers in its drawing and
+keeps the light of the whole level.

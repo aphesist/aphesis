@@ -42,8 +42,10 @@
 @supports (-webkit-touch-callout:none){html:root #v-hands{position:absolute;inset:var(--run) auto auto 0;width:100%;height:100%}}
 #v-hands button{position:absolute;left:0;top:0;padding:0;margin:0;border:0;background:none;color:var(--ink);cursor:pointer;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s;font:inherit}
 #v-hands.on button{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
-#v-hands .ph{display:block;position:relative;width:58px;height:72px}
-#v-hands .ph svg{position:absolute;left:50%;top:50%;width:96px;height:96px;transform:translate(-50%,-51%);overflow:visible;fill:currentColor}
+/* each φ is cut out of its own world with a rim of that world left on it, so that it can be read on any ground; the fog's, which has
+   no picture, takes a rim of the ground it stands on */
+#v-hands .ph{display:block;position:relative;width:66px;height:82px}
+#v-hands .ph svg{position:absolute;left:50%;top:50%;width:82px;height:82px;transform:translate(-50%,-51%);overflow:visible;fill:currentColor;stroke:var(--bg);stroke-width:110;stroke-linejoin:round;paint-order:stroke}
 #v-hands .ph i{position:absolute;inset:0;background:center/contain no-repeat}
 #v-hands .ph svg:not(:only-child){display:none}
 #v-hands .tx{position:absolute;top:50%;right:calc(100% + 12px);transform:translateY(-50%);white-space:nowrap;text-align:right;opacity:0;transition:opacity .3s ease;pointer-events:none;color:var(--ink)}
@@ -53,7 +55,7 @@
 #v-hands button:hover .tx,#v-hands button:focus-visible .tx,#v-hands button[aria-pressed="true"] .tx{opacity:1}
 #v-hands button:focus-visible{outline:none}
 #v-hands button:focus-visible .ph{outline:1px solid var(--accent);outline-offset:6px}
-@media (max-width:600px){#v-hands .ph{width:40px;height:50px}#v-hands .ph svg{width:66px;height:66px}#v-hands .tx{display:none}}
+@media (max-width:600px){#v-hands .ph{width:48px;height:60px}#v-hands .ph svg{width:60px;height:60px}#v-hands .tx{display:none}}
 .v-choosing #aph-ring a{opacity:0!important;visibility:hidden!important;pointer-events:none}
 .v-choosing #aph-host{opacity:.12;pointer-events:none;transition:opacity .5s ease}
 .v-moving #aph-ring,.v-moving #v-hands,.v-moving #aph-controls{pointer-events:none}
