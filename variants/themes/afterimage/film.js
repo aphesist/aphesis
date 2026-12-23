@@ -108,7 +108,7 @@ float l=dot(o,vec3(.30,.55,.15)),e=sat(abs(l-dot(textureLod(OLD,un(q),5.).rgb,ve
 /* first its opposite, at the same brightness; then the colours an eye goes through, in drifts, and what was faint is further on */
 vec3 op=max(vec3(2.05*l)-o,0.)*1.05,c=mix(op,flight(.25+u*4.9+(1.-l)*1.5+(n-.5)*2.7+far*.7)*(.22+l+.5*e)*l*1.4,smoothstep(.0,.20,u+(n2-.5)*.12));
 /* each grain goes at its own moment: the faint ones first, and from the letter outwards; the lines last of all */
-float h=(texture(GRAIN,(p*DPX/HALF/1.9+17.)/256.).g-.5)*1.5+(texture(GRAIN,(p*DPX/HALF/5.3+91.)/256.).r-.5)*1.3,d=(.10+.32*l+.42*n+.20*far+.12*(n2-.5)+.26*e)*.90,a=smoothstep(.035,-.035,u-d-h*.30)*smoothstep(.05,.20,l);
+float h=(texture(GRAIN,(p*DPX/HALF/1.2+17.)/256.).g-.5)*1.7+(texture(GRAIN,(p*DPX/HALF/2.9+91.)/256.).r-.5)*1.1,d=(.10+.32*l+.42*n+.20*far+.12*(n2-.5)+.26*e)*.90,a=smoothstep(.035,-.035,u-d-h*.30)*smoothstep(.05,.20,l);
 c*=a*(1.12-.45*u)*(1.-.8*quiet(p,30.*UN));
 f.light=f.light*mix(.08,1.,smoothstep(0.,.5,u+.3*(1.-a)))*(1.-.88*a*sat(l*1.4)*(1.-.7*u))+c;f.ghost*=smoothstep(.2,.8,u);
 /* the flash itself, going */

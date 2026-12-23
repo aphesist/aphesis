@@ -248,6 +248,7 @@ function Sheet(box) {
     const key = SETS[S.route] ? S.route : '', set = SETS[key];
     st.time = still ? 3 : S.t;
     /* what sets the letter alight: the page opens; and further down, a door is taken, the eye is opened, a track begins */
+    if (Coming.old && !Coming.lit) { Coming.lit = true; clock.flash(S.t); }   /* the letter is white before the light has spread */
     if (!st.lit && (Coming.old ? Coming.open : S.t - st.born > 0.45)) { st.lit = 1; clock.flash(S.t); if (!key && !Coming.old) st.burst = 1; st.blink = S.t + 52; }
     if (key !== name) { if (!first) { if (V.hold) wake = 60; else { burnIn(S, 1.4, key ? 4 : 6, true); st.black = 2; clock.flash(S.t); st.blink = S.t + 52; } st.clear = 1; st.glare = Math.max(st.glare, 0.4); } name = key; st.since = 0; if (set.enter) set.enter(api, st, S); }
     st.since += f / FPS; st.glare *= Math.pow(0.962, f);
