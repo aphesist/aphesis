@@ -128,7 +128,7 @@ void main(){vec2 q=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D,vp=R/D*(vec2(.5,.62
  if(WK>=0.){vec2 g=walk(q,PB[0].y+PB[0].w*.86);col=mix(col,mix(PAPER,NPAPER,nt),g.y);col=mix(col,mix(INKC,NINK,nt),g.x);al=max(al,max(g.x,g.y));}
  O=vec4(col+(h1(q*D+T)-.5)*.03,al);}
 `;
-/* the same floors in the flow of a page, on a canvas of their own (the archive's figures, a cover, the forum's viewer) */
+/* the same floors in the flow of a page, on a canvas of their own (the archive's figures, a cover) */
 const PAGE = `
 const float RD=.02;const vec4 CZ=vec4(0.);
 float wh(float a,float b);
@@ -150,18 +150,18 @@ vec4 plate(vec2 p){vec2 q=p/D,z=R/D;float h=clamp(z.y*(1.-M)/108.,3.1,5.6);
 const Front = (() => {
   let P = null, G0 = null, lean = 0.05;
   const HALO = [227, 43, 184, 33];   /* the ring over her head, in the pixels of the picture */
+  const whole = (q) => q.kind === 'chamber' || q.kind === 'viewer';
   function draw(S, { G, gl, D, W, H }) {
     if (G !== G0) { P = null; G0 = G; }
-    if (!P && (S.route === 'descent' || S.route === 'book')) P = G.prog(V.VS, STAGE + FLOORS + UPRIGHT + STAGE_MAIN);
-    const all = V.pictures.filter((q) => q.k > 0.002), rooms = all.filter((q) => q.kind === 'chamber').slice(0, 2), sets = all.filter((q) => q.kind === 'leaf').map((q) => [q]);
-    if (rooms.length) sets.push(rooms); if (!sets.length || !P) return;
+    const all = V.pictures.filter((q) => q.k > 0.002), rooms = all.filter(whole).slice(0, 2), sets = all.filter((q) => q.kind === 'leaf').map((q) => [q]);
+    if (rooms.length) sets.push(rooms); if (!P && (sets.length || S.route === 'descent' || S.route === 'book')) P = G.prog(V.VS, STAGE + FLOORS + UPRIGHT + STAGE_MAIN); if (!sets.length || !P) return;
     lean = U.lerp(lean, S.ptr.down ? 0.085 : 0.055, 0.2); const k = cityLook(), u = P.use().u, note = V.words().find((r) => r.k === 'note'), T = Math.floor(S.t * 4.5) / 4.5;
     [['PAPER', k.paper], ['INKC', k.ink], ['ACC', k.accent], ['NPAPER', k.nightPaper], ['NINK', k.nightInk], ['NACC', k.nightAccent]].forEach(([n, c]) => gl.uniform3fv(u[n], c));
     gl.uniform2f(u.R, W, H); gl.uniform1f(u.D, D); gl.uniform1f(u.T, T); gl.uniform1f(u.NIGHT, S.night); gl.uniform1f(u.LN, lean); gl.uniform2f(u.PV, (S.ptr.sx / S.w - 0.5) * 0.8, (S.ptr.sy / S.h - 0.5) * 0.6);
     gl.uniform4f(u.CZ, ...(note ? [note.left + note.width / 2, note.top + note.height / 2, note.width / 2 + 12, note.height / 2 + 8] : [-9e3, -9e3, 1, 1]));
     gl.viewport(0, 0, W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST);
     for (const set of sets) {
-      const a = set[0], b = set[1], room = a.kind === 'chamber', B = a.box; if (b && S.chamber === 'ouroboros') b.ring = true;
+      const a = set[0], b = set[1], room = whole(a), B = a.box; if (b && S.chamber === 'ouroboros') b.ring = true;
       if (room) gl.scissor(0, 0, W, H); else gl.scissor(Math.floor((B.x - 110) * D), Math.floor(H - (B.y + B.h + 150) * D), Math.ceil((B.w + 220) * D), Math.ceil((B.h + 300) * D));
       [a, b].forEach((q, i) => { if (q) { gl.uniform1i(u['PT' + i], i); G.picture(q, i); } else { gl.uniform1i(u['PT' + i], 0); } const f = q ? q.box : { x: 0, y: 0, w: 1, h: 1 }; gl.uniform4f(u['PB[' + i + ']'], f.x, f.y, f.w, f.h); gl.uniform4f(u['PA[' + i + ']'], q ? q.k : 0, q ? q.gain : 0, q ? U.clamp((q.erosion - 0.5) * 0.9) : 0, q ? q.scatter : 0); });
       const s = b && b.ring ? b.box.w / (b.img.naturalWidth || b.img.width) : 0; gl.uniform4f(u.EL, s ? b.box.x + HALO[0] * s : 0, s ? b.box.y + HALO[1] * s : 0, HALO[2] * s || 1, HALO[3] * s || 1);
@@ -170,5 +170,6 @@ const Front = (() => {
     }
     gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
   }
-  return { draw, place: (S) => (S.route === 'descent' && (S.chamber || V.pictures.some((q) => q.kind === 'chamber')) ? 'front' : null) };
+  /* a picture opened in the forum is built by the same wall; when it is closed one is on the bridge again at once */
+  return { draw, place: (S) => ((S.route === 'descent' && (S.chamber || V.pictures.some((q) => q.kind === 'chamber'))) || V.pictures.some((q) => q.kind === 'viewer' && q.going >= 0) ? 'front' : null) };
 })();

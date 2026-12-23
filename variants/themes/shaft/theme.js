@@ -53,7 +53,7 @@ V.define('shaft', {
     return { strokes: s + (st ? '' : C(4.9, 0.6) + C(2.2, 0.8) + L(12, 4.3, 12, 7.1, 0.6) + L(12, 16.9, 12, 19.7, 0.6) + L(4.3, 12, 7.1, 12, 0.6) + L(16.9, 12, 19.7, 12, 0.6)), dots: sq };
   },
   /* pictures: see stair.js. The large ones are in the well, those in the text are drawn on the page */
-  takes: ['chamber', 'leaf'], pictureMs: { chamber: [3200, 1700], leaf: [2300, 1400] },
+  takes: ['chamber', 'leaf', 'viewer'], pictureMs: { chamber: [3200, 1700], leaf: [2300, 1400], viewer: [3400, 1300] },
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + STAIR, glsl: PAGE_MAIN },
   arriveMs: 2800, arriveFps: 16,
   /* the last world is measured in blue pencil, parted along the lines, and its slabs drop down the well one after another */
@@ -76,7 +76,7 @@ V.define('shaft', {
   },
   world(V, box) {
     const w = Ink(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: Well.busy, after: Well.draw, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().map((q) => ({ ...q, pad: q.k === 'title' ? 14 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
-    const f = w.frame, on = U.held(24), g = gauge(box); w.frame = (st, dt, now) => { Well.step(st, dt); f(st, dt, now); g(st.route === 'descent' && Well.place(st) ? Math.max(-w.depth(), Well.fallen()) : -w.depth(), st); if (on(now)) V.lines(ring); };
+    const f = w.frame, on = U.held(24), g = gauge(box); w.frame = (st, dt, now) => { Well.step(st, dt); f(st, dt, now); g(-w.depth() + (Well.place(st) ? Well.turns() : 0), st); if (on(now)) V.lines(ring); };
     return w;
   },
 });

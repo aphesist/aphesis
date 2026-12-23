@@ -91,18 +91,21 @@ const Well = (() => {
   /* the ring over her head, in the pixels of its picture: middle and half axes */
   const RING = [227, 43, 184, 33], N = 56; let small = null, seenV = -1, on = new Float32Array(N);
   const TOP = -836;
-  const rooms = () => V.pictures.filter((q) => q.kind === 'chamber' && q.k > 0.002);
+  const whole = (q) => q.kind === 'chamber' || q.kind === 'viewer', rooms = () => V.pictures.filter((q) => whole(q) && q.k > 0.002);
+  /* a picture opened in the forum is down there too: one lets go of the rail, and is back on the gallery when it is closed */
+  const seen = () => V.pictures.some((q) => q.kind === 'viewer' && q.going >= 0), down = (S) => S.route === 'descent' || seen();
   let aim = [0.5, 0.5], from = [0.5, 0.5], ch = '', tm = 1;
-  const spot = (S) => { const q = V.pictures.find((p) => p.kind === 'chamber' && !p.going), f = FOCUS[S.chamber]; return q && f ? [(q.box.x + q.box.w * f[0]) / S.w, (q.box.y + q.box.h * f[1]) / S.h] : null; };
+  const spot = (S) => { const q = V.pictures.find((p) => whole(p) && (p.kind === 'viewer' ? p.going >= 0 : !p.going)), f = q && q.kind === 'viewer' ? q.focus : FOCUS[S.chamber]; return q && f ? [(q.box.x + q.box.w * f[0]) / S.w, (q.box.y + q.box.h * f[1]) / S.h] : null; };
   return {
     /* falling: slowly while there is something to look at, and fast from one thing to the next */
     step(S, dt) {
-      if (S.route !== 'descent') fall = 0; const l = rooms(); if (S.chamber === 'ouroboros' && l[1]) l[1].ring = true; const k = l.length ? Math.min(...l.map((q) => q.k)) : 1, want = S.route !== 'descent' ? 0 : 0.35 + 34 * Math.pow(1 - k, 1.5); speed = U.lerp(speed, want, Math.min(1, dt * 5)); fall += speed * dt; flow += (0.3 + speed * 0.16) * dt;
-      const p = spot(S); if (p) { if (ch !== S.chamber) { ch = S.chamber; from = aim.slice(); tm = V.hold ? 1 : 0; } tm = Math.min(1, tm + dt / 2.2); const e = U.MJ(tm); aim = [0, 1].map((i) => U.lerp(from[i], p[i], e)); }
+      if (!down(S) && !rooms().length) fall = 0; const l = rooms(); if (S.chamber === 'ouroboros' && l[1]) l[1].ring = true; const k = l.length ? Math.min(...l.map((q) => q.k)) : 1, want = !down(S) ? 0 : 0.35 + 34 * Math.pow(1 - k, 1.5); speed = U.lerp(speed, want, Math.min(1, dt * 5)); fall += speed * dt; flow += (0.3 + speed * 0.16) * dt;
+      const p = spot(S), is = S.chamber || (S.route === 'forum' ? 'viewer' : ''); if (p) { if (ch !== is) { ch = is; from = aim.slice(); tm = V.hold ? 1 : 0; } tm = Math.min(1, tm + dt / 2.2); const e = U.MJ(tm); aim = [0, 1].map((i) => U.lerp(from[i], p[i], e)); }
     },
     busy: () => V.pictures.some((q) => q.k > 0.01 && q.k < 0.99),
-    place: (S) => (S.route === 'descent' && (S.chamber || rooms().length) ? 'front' : null),
-    fallen: () => -TOP + fall,
+    place: (S) => ((S.route === 'descent' && (S.chamber || rooms().length)) || seen() ? 'front' : null),
+    /* the well repeats: how much of it has gone by for good */
+    turns: () => fall - fall % PIT,
     pose(wide) { const y = TOP - (fall % PIT); return { eye: [0, y, 0], look: [0, y - 100, 0], fov: wide ? 0.98 : 1.16, shift: [aim[0] * 2 - 1, 1 - aim[1] * 2] }; },
     /* the serpent that has its own tail: a spine, hung in the well, its far end lower than its head until it closes */
     coil(q, S, p) {
@@ -130,7 +133,7 @@ const Well = (() => {
     },
     draw(S, { G, gl, D, W, H, view, depth }) {
       if (G !== G0) { P = null; G0 = G; } const l = rooms().slice(0, 2), leaves = V.pictures.filter((q) => q.kind === 'leaf' && q.k > 0.002);
-      if (!P && (S.route === 'descent' || S.route === 'book')) P = G.prog(V.VS, WELL + STAIR + WELL_MAIN); if (l[1] && l[1].ring) l.pop(); if (!P || !view || !(l.length || leaves.length)) return;
+      if (!P && (l.length || leaves.length || S.route === 'descent' || S.route === 'book')) P = G.prog(V.VS, WELL + STAIR + WELL_MAIN); if (l[1] && l[1].ring) l.pop(); if (!P || !view || !(l.length || leaves.length)) return;
       const k = LOOK, u = P.use().u, F = S.h / 2 / Math.tan(view.pose.fov / 2);
       [['PAPER', k.paper], ['INKC', k.ink], ['ACC', k.accent], ['NPAPER', k.nightPaper], ['NINK', k.nightInk], ['NACC', k.nightAccent]].forEach(([n, c]) => gl.uniform3fv(u[n], c));
       gl.uniform2f(u.R, W, H); gl.uniform2f(u.NF, view.near, view.far); gl.uniform1f(u.D, D); gl.uniform1f(u.T, Math.floor(S.t * 4.5) / 4.5 % 9); gl.uniform1f(u.NIGHT, S.night); gl.uniform1f(u.WIDER, 0.002); gl.uniform1f(u.LN, 0.06); gl.uniform1f(u.RD, 0.01);

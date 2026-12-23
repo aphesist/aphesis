@@ -134,7 +134,7 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
     m = m.map((_, i) => mean(i % n, Math.floor(i / n), 1)); let b = -1, B = [0.5, 0.5]; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, v = (j + 0.5) / n, q = mean(i, j, 1) * (1 - 1.1 * (u - 0.5) * (u - 0.5) - 2.6 * (v - 0.34) * (v - 0.34)); if (q > b) { b = q; B = [u, v]; } }
     return B;
   };
-  const kindOf = (cv) => (cv.classList.contains('layer') ? 'chamber' : cv.classList.contains('plate-layer') ? 'leaf' : cv.classList.contains('sim-canvas') ? 'figure' : cv.id === 'vcanvas' ? 'viewer' : cv.closest && cv.closest('.m-cover') ? 'cover' : 'other');
+  const kindOf = (cv) => (cv.id === 'vcanvas' ? 'viewer' : cv.classList.contains('layer') ? 'chamber' : cv.classList.contains('plate-layer') ? 'leaf' : cv.classList.contains('sim-canvas') ? 'figure' : cv.closest && cv.closest('.m-cover') ? 'cover' : 'other');
   V.pictures = []; const clamp01 = (v) => U.clamp(v, 0, 1);
   V.takes = (cv) => { const t = V.T && V.world && V.T.takes; return !!t && (typeof t === 'function' ? !!t(kindOf(cv), cv) : t.includes(kindOf(cv))); };
   let count = 0;

@@ -311,7 +311,7 @@
      second: a world that draws behind them leaves them their place. `k` says what a block is. */
   const WORDS = {
     book: [['#head', 'title'], ['#entry:not([hidden])', 'text'], ['#index:not([hidden])', 'text'], ['#foot', 'foot'], ['#caption.on', 'note'], ['#closed', 'text']],
-    archive: [['.view:not(.leaving) .col', 'column']], wall: [['#wallHead', 'title'], ['#composer', 'form']], forum: [['#forum', 'column']],
+    archive: [['.view:not(.leaving) .col', 'column']], wall: [['#wallHead', 'title'], ['#composer', 'form']], forum: [['#scroller:not(.away) #forum', 'column'], ['#vbar.on', 'note']],
     music: [['.m-head', 'title'], ['.m-bar', 'text'], ['.m-crumbs', 'text'], ['.m-here', 'text'], ['.m-cols', 'text'], ['.m-list', 'text'], ['.m-deck', 'deck'], ['.m-away', 'text']], experimental: [['#caption.on', 'note']], gate: [['#eye', 'eye'], ['.gate-line:not([hidden])', 'line'], ['#deskIn', 'column']],
   };
   const SCROLL = { book: '#leaf', archive: '#scroller', forum: '#scroller', music: '.m-pane,.music' };

@@ -47,7 +47,7 @@ V.define('city', {
     return { strokes: R(2.6, 1.8, 21.4, 22.2, 1.5) + R(5.2, 4.6, 18.8, 22.2, 0.7) + R(7, 6.6, 17, 21.4, 1.2) + [4.2, 8.6, 13, 17.4].map((y) => L(2.6, y + 1, 5.2, y + 1, 0.6) + L(18.8, y + 1, 21.4, y + 1, 0.6)).join('') + L(2.6, 1.8, 7, 6.6, 0.5) + L(21.4, 1.8, 17, 6.6, 0.5) + L(9.4, 3.2, 14.6, 3.2, 1.1) + (st ? '' : L(12, 6.6, 12, 21.4, 0.8) + L(10.4, 12.6, 10.4, 15.6, 0.9) + L(13.6, 12.6, 13.6, 15.6, 0.9)), dots: sq };
   },
   /* pictures: see front.js. The large ones are part of the structure, those in the text are drawn on the page */
-  takes: ['chamber', 'leaf'], pictureMs: { chamber: [3600, 1900], leaf: [2400, 1500] },
+  takes: ['chamber', 'leaf', 'viewer'], pictureMs: { chamber: [3600, 1900], leaf: [2400, 1500], viewer: [3200, 1300] },
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + FLOORS, glsl: PAGE_MAIN },
   arriveMs: 2700, arriveFps: 14,
   /* a beam goes through: one straight line of light from edge to edge, then a round hole bored outward from the φ, and what
