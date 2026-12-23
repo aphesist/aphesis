@@ -141,7 +141,7 @@
 }
 
 /* ---------- music: cream words in the shade, and the player on a leaf with the light behind it ---------- */
-&[data-sec="music"]{--ink:#f8fbee;--ink-soft:#e8f0d4;--line:#b4c896;--fog:#eaf1d2;--accent:#f0cf62;--accent-text:#f6dd86}
+&[data-sec="music"]{--ink:#f8fbee;--ink-soft:#f3f8e3;--line:#b4c896;--fog:#eaf1d2;--accent:#f0cf62;--accent-text:#f6dd86}
 &.is-dark[data-sec="music"]{--ink:#eef6f4;--ink-soft:#b9d0d4;--line:#8fb0b6;--fog:#d8ece8;--accent:#c4f07a;--accent-text:#d2f29a}
 &[data-sec="music"] #aph-host{
   .music,.m-away{text-shadow:none}
