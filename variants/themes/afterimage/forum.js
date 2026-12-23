@@ -14,7 +14,7 @@ for(int i=0;i<2;i++){float s=float(i)*3.14159,a=u*w+tw+s,y=A*sin(a),sl=A*cos(a)*
 void set(inout Film f){vec2 p=f.p;float q=0.;float g=fb(p*.012/UN+3.),g2=fb(p*vec2(.05,.006)/UN+9.);for(int i=0;i<14;i++){if(float(i)>=WN)break;q=max(q,box(p+vec2((g-.5)*150.+(g2-.5)*90.,0.)*UN*(1.-Q1.w),W[i],mix(78.,14.,Q1.w)*UN));}
 q=smoothstep(.0,.80,q);vec3 now=flight(PH);
 /* the card of a picture: what is beside it stays where it is, and all the places it goes through as it turns are in the air */
-vec3 by=vec3(0.);if(Q2.x>0.){by=lightAt(p)*Q2.x*smoothstep(Q0.z*.94,Q0.z*1.03,abs(p.x-Q0.x));for(int i=0;i<5;i++){float c=cos((float(i)+fract(Q2.y))*.314);vec2 b=vec2(p.x-Q0.x,(p.y-Q0.y)/max(c,.02));float r=length(b),g2=length(vec2(b.x,b.y/max(c,.02)))/max(r,1.);by+=vec3(.55,.58,.66)*smoothstep(1.5,0.,abs(r-Q0.z)/g2)*(.10+.16*c)*Q2.x;}}
+vec3 by=vec3(0.),be=lightAt(p)*Q2.x;if(Q2.x>0.){for(int i=0;i<5;i++){float c=cos((float(i)+fract(Q2.y))*.314);vec2 b=vec2(p.x-Q0.x,(p.y-Q0.y)/max(c,.02));float r=length(b),g2=length(vec2(b.x,b.y/max(c,.02)))/max(r,1.);by+=vec3(.55,.58,.66)*smoothstep(1.5,0.,abs(r-Q0.z)/g2)*(.10+.16*c)*Q2.x;}}
 float co=max(abs(Q0.w),.045),si=sqrt(max(1.-co*co,0.))*sign(Q0.w+1e-4),Rd=Q0.z;vec2 d=vec2(p.x-Q0.x,(p.y-Q0.y)/co);float r=length(d),gr0=length(vec2(d.x,d.y/co))/max(r,1.),e=(r-Rd)/gr0;
 /* its edge has a thickness, seen while it turns */
 vec2 d2=vec2(p.x-Q0.x,(p.y-Q0.y-12.*UN*si)/co);float r2=length(d2),e2=(r2-Rd)/(length(vec2(d2.x,d2.y/co))/max(r2,1.)),in0=smoothstep(1.,-1.,e),th=smoothstep(1.,-1.,e2)*(1.-in0);
@@ -25,7 +25,7 @@ card+=vec3(.34,.36,.41)*(smoothstep(1.5,0.,abs(e+17.*UN))*.42+smoothstep(1.2,0.,
 /* the holes the cords go through */
 vec2 hl=vec2(abs(d.x)-(Rd-46.*UN),d.y*co);float ho=length(hl/vec2(1.,co))-9.*UN;card=mix(card,vec3(.002),smoothstep(1.,-1.,ho));card+=vec3(.5,.52,.58)*smoothstep(1.8,0.,abs(ho-1.5*UN))*.55;
 float shade=1.-.55*smoothstep(70.*UN,0.,abs(e))*step(0.,e);
-vec3 back=(f.light-lightAt(bend(p)))*1.;f.light=mix((max(back,0.)+by)*shade,f.light+card+by*.5,in0);f.light=mix(f.light,vec3(.30,.32,.36)*(.35+.65*lt),th);f.base*=mix(shade,.35,in0);f.ghost*=in0;
+vec3 back=(f.light-lightAt(bend(p)))*1.;f.light=mix((max(back,0.)+by)*shade+be,f.light+card+by*.5,in0);f.light=mix(f.light,vec3(.30,.32,.36)*(.35+.65*lt),th);f.base*=mix(shade,.35,in0);f.ghost*=in0;
 f.light+=now*.05*exp(-max(e,0.)/(90.*UN))*(1.-in0)*(1.-Q1.w);
 if(abs(p.x-Q0.x)>Rd-70.*UN){float sx=p.x<Q0.x?-1.:1.;vec2 c=vec2((p.x-Q0.x)*sx-(Rd-46.*UN),p.y-Q0.y);f.light=mix(f.light,cord(c,Q1.y*sx),step(.02,hi(cord(c,Q1.y*sx)))*step(abs(p.x-Q0.x),Q2.z));}
 f.light=mix(f.light,f.light/(1.+hi(f.light)/.045)*.9,q);f.ghost*=1.-.94*q;f.wear=mix(1.,.75,in0);}`,
@@ -54,7 +54,7 @@ f.light=mix(f.light,f.light/(1.+hi(f.light)/.045)*.9,q);f.ghost*=1.-.94*q;f.wear
       for (let i = 0; i < n; i++) { const old = n - 1 - i, d = i % 2 ? 1 : -1, c = old ? lightOf(0.5 + old * 0.95) : silver, k = (n - 1 - i) >> 1; hd.push({ of: 'head', yaw: (d < 0 ? 315 : 135) - d * k * 3 + still1(i) * 4, pitch: -4 + still1(i + 9) * 4, roll: -d * (19 - k * 9 + still1(i + 5) * 4), x: d < 0 ? L - gap - 5.0 * s - k * 20 * un : Rr + gap + 5.0 * s + k * 20 * un, y: y + (46 + k * 16) * un, s: s * (1 - k * 0.012), col: c.map((v) => v * (old ? 0.92 / (1 + k * 0.18) : 1)), side: d }); }
     }
     return {
-      unit: un, words: open ? V.words().filter((q) => q.k === 'note') : [{ left: L - 26 * un, top: ph ? S.oy - 20 : S.oy - 40, width: col.width + 52 * un, height: S.vh + 90 }], things: hd, double: true, keep: 0.86, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), titleTrail: 0.9,
+      unit: un, words: open ? V.words().filter((q) => q.k === 'note') : [{ left: L - 26 * un, top: ph ? S.oy - 20 : S.oy - 40, width: col.width + 52 * un, height: S.vh + 90 }], things: hd, double: true, keep: 0.86, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), titleTrail: open ? 0 : 0.9,
       card: open ? [px, py, R1, this.go ? Math.cos(a) : 1] : [cx, y, Rd, Math.cos(a + sway)], cord: [this.turns, 0, open ? 1 : this.wound, ph || open ? 1 : 0], air: open ? [pic.k, this.turned || 0.4, ph ? 1e5 : R1 + 66 * un, 0] : [0, 0, 1e5, 0],
       draw(api) { if (open) api.picture(S, pic, FORUM.pic, { edge: 0.075, amount: 1.15 }); },
       lamp: { rim: [0, 0, 1], rimC: [0, 0, 0], fill: [0, 0.4, 1], fillC: [0, 0, 0], at: [S.w / 2, S.h / 2, 300], atC: [0, 0, 0], reach: 100 },

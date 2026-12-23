@@ -31,6 +31,7 @@ struct Film{vec2 p;vec3 base;vec3 light;vec3 ghost;float wear;float grain;float 
 ${/vec2 bend\(/.test(code || '') ? '' : 'vec2 bend(vec2 p){return p;}'}
 ${/void set\(/.test(code || '') ? '' : 'void set(inout Film f){}'}
 ${code || ''}
+${FILM.was}
 void main(){
 vec2 p=vec2(uv.x,1.-uv.y)*R;Film f;f.p=p;vec2 z=bend(p);
 /* the coating is uneven */
@@ -48,6 +49,7 @@ set(f);
 if(MN>0.){float hs=hush(p,30.*UN);f.light*=1.-.95*hs;f.ghost*=1.-.9*hs;}
 /* and of the title of a screen */
 if(TT.z>0.&&p.x>TB.x-abs(TT.x)&&p.x<TB.x+TB.z+abs(TT.x)&&p.y>TB.y-abs(TT.y)&&p.y<TB.y+TB.w+abs(TT.y)){vec3 tl=vec3(0.);for(int i=1;i<=13;i++){float k=float(i)/13.;vec2 w=(p-TT.xy*k-TB.xy)/TB.zw;if(w.x<0.||w.y<0.||w.x>1.||w.y>1.)continue;float d=abs(textureLod(TWD,w,0.).r)*TB.w;tl+=TRC[i-1]*smoothstep(LINE,LINE*.25,d)*pow(1.-k,.8);}f.light+=tl*TT.z;}
+if(OA.w>0.)was(f);
 vec3 g=texture(GRAIN,(p*DPX/HALF+NOISE.xy)/256.).rgb,g2=texture(GRAIN,(p*DPX/HALF/2.3+NOISE.yx+71.)/256.).rgb;
 float gr=((g.r-.5)*1.25+(g2.g-.5)*.9)*2.;
 /* wear: dust on the coating, and lines where it is gone */
@@ -234,9 +236,11 @@ function Sheet(box) {
     const w = cue.words || []; gl.uniform1f(u.WN, Math.min(14, w.length)); if (w.length) { const a = new Float32Array(56); w.slice(0, 14).forEach((r, i) => a.set([r.left, r.top, r.width, r.height], i * 4)); gl.uniform4fv(u['W[0]'], a); if (cue.data) { const b = new Float32Array(56); cue.data.slice(0, 14).forEach((r, i) => b.set(r, i * 4)); gl.uniform4fv(u['WD[0]'], b); } }
     const mk = V.marks().filter((q) => q.k > 0.02 && q.name !== 'seal').slice(0, 5); gl.uniform1f(u.MN, mk.length); if (mk.length) { const a = new Float32Array(20), g = 16 * cue.unit; mk.forEach((q, i) => a.set([q.left - g, q.top - g, q.width + 2 * g, q.height + 2 * g], i * 4)); gl.uniform4fv(u['MK[0]'], a); }
     if (set.uniforms) set.uniforms(gl, u, S, st, api, cue);
+    const cm = Coming.sheet(G); if (cm) { G.bind(u.OLD, 12, cm.tex); gl.uniform4f(u.OA, cm.u, cm.go[0], cm.go[1], 1); gl.uniform2f(u.OB, S.seal.x + S.seal.s / 2, S.seal.y + S.seal.s * 0.46); } else gl.uniform4f(u.OA, 0, 0, 0, 0);
     G.full();
   }
 
+  Coming.on = true;
   /* ---------- time ---------- */
   const fpsQ = +(V.q.get('fps') || 0), due = U.held(fpsQ || FPS); let left = 0;
   function frame(S, dt, now) {
@@ -244,7 +248,7 @@ function Sheet(box) {
     const key = SETS[S.route] ? S.route : '', set = SETS[key];
     st.time = still ? 3 : S.t;
     /* what sets the letter alight: the page opens; and further down, a door is taken, the eye is opened, a track begins */
-    if (!st.lit && S.t - st.born > 0.45) { st.lit = 1; clock.flash(S.t); if (!key) st.burst = 1; st.blink = S.t + 52; }
+    if (!st.lit && (Coming.old ? Coming.open : S.t - st.born > 0.45)) { st.lit = 1; clock.flash(S.t); if (!key && !Coming.old) st.burst = 1; st.blink = S.t + 52; }
     if (key !== name) { if (!first) { if (V.hold) wake = 60; else { burnIn(S, 1.4, key ? 4 : 6, true); st.black = 2; clock.flash(S.t); st.blink = S.t + 52; } st.clear = 1; st.glare = Math.max(st.glare, 0.4); } name = key; st.since = 0; if (set.enter) set.enter(api, st, S); }
     st.since += f / FPS; st.glare *= Math.pow(0.962, f);
     /* the eye: lids come down in three or four frames, and what was seen is still there in its opposite; opened, it is dazzled */
@@ -277,7 +281,7 @@ function Sheet(box) {
     G, gl, st, frame, resize, plaster, tex, pic, prog, to, sprite, horse, picture, skin, reel, adding, burnIn, S,
     get size() { return { w1, h1, d1, D }; }, sheet: (k) => t[k].t,
     still(x, w, h, S) { if (st.cue) { show(S, st.set, st.cue); x.drawImage(cv, 0, 0, w, h); } },
-    destroy() { ended = true; unlight(); clock.end(); title.end(); Object.values(SETS).forEach((q) => { if (q.leave) q.leave(); }); G.end(); cv.remove(); },
+    destroy() { ended = true; Coming.on = false; Coming.tex = null; Coming.made = null; unlight(); clock.end(); title.end(); Object.values(SETS).forEach((q) => { if (q.leave) q.leave(); }); G.end(); cv.remove(); },
   };
   return api;
 }

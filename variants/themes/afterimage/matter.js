@@ -8,7 +8,7 @@ Object.assign(FILM, {
 in vec2 q; out vec4 o; uniform sampler2D I; uniform vec4 PA,PB,PC; uniform vec2 SZ; uniform vec3 COL,NOW;
 void main(){float ms=min(SZ.x,SZ.y),k=PB.x;vec2 c=floor(gl_FragCoord.xy/1.34+vec2(PB.y*37.,PB.y*91.));
 float a=h1(c*.731+PB.y),b=h1(c.yx*.517+PB.y+3.);vec2 j=vec2(cos(a*6.283),sin(a*6.283))*b*b*PA.z*(.005+.26*(1.-k))*ms/SZ;
-float v=texture(I,q+j).r*PA.x,m=texture(I,q+j,2.5).r*PA.x,rl=v-textureLod(I,q+j,3.2).r*PA.x;v=clamp(v+.5*rl,0.,1.2)*(.60+.40*clamp(.74+2.2*rl,0.,1.5));
+float v=texture(I,q+j).r*PA.x,m=texture(I,q+j,2.5).r*PA.x,rl=v-textureLod(I,q+j,3.2).r*PA.x;v=clamp(v+.5*rl,0.,1.2)*(.50+.50*clamp(.62+2.6*rl,0.,1.6))*(1.-.18*m*m);
 /* it has no edge: the light simply did not fall further than this */
 vec2 e=min(q,1.-q)*SZ;float w=(fb(q*SZ*.011+PB.y*3.)-.5)*.34*ms,fe=PC.x>.5?smoothstep(.5,.475,length(q-.5)):smoothstep(0.,PC.z*ms,min(e.x,e.y)+w-.02*ms);
 float n=fb(q*SZ*.017+PB.y*7.),er=max(0.,PA.y-.3)*(.30+.85*n)+PA.y*.05+(1.-k)*.55*n;v=max(0.,mix(v,m,.06)-er)/max(1.-er*.72,.2);v=min(v,PA.w)*fe;

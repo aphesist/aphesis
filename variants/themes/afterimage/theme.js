@@ -22,6 +22,7 @@ Object.assign(SETS, { archive: ARCHIVE, book: BOOK, descent: DESCENT, forum: FOR
 V.define('afterimage', {
   css: CSS, icons: ICONS, seal: SEAL, nightMs: 2200, brush: Hand.brush, stipple: Hand.stipple,
   door: () => ({ strokes: '', dots: '' }), takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], pictureMs: { chamber: [3200, 1500], leaf: [2600, 1500], figure: [2400, 1200], cover: [1800, 1000], viewer: [1800, 900] },
+  arriveMs: 3200, arriveFps: 12, arrive: (x, a) => Coming.arrive(x, a),
   world(V, box) {
     const w = Sheet(box); if (!w) return null; const f = w.frame, on = U.held(12);
     w.frame = (st, dt, now) => { f(st, dt, now); if (on(now)) V.lines(ring); };

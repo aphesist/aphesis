@@ -28,6 +28,9 @@
 #aph-ring a.on .ico .k{animation:v-hold .1s step-end calc(var(--i,0)*.1s) 1 forwards}
 #aph-ring a.on:not([data-icon="descent"],[data-icon="archive"],[data-icon="me"],[data-icon="music"]) .ico .k2,#aph-ring a.on .ico .k3{animation:v-stay 1s linear calc(var(--i)*.1s) 1 forwards}
 #aph-ring a.on[data-icon="music"] .ico .k{animation:v-run 1s step-end calc(var(--i,0)*83.4ms) infinite}
+/* while the world comes, its doors wait for the flash, and then they are found one after the other */
+@keyframes v-come{0%{opacity:0}40%{opacity:.35}70%{opacity:.7}100%{opacity:1}}
+&.v-moving #aph-ring a{animation:v-come .5s step-end 1.1s both;&:nth-child(2n){animation-delay:1.35s}&:nth-child(3n){animation-delay:1.6s}&:nth-child(5n){animation-delay:1.9s}}
 #aph-ring a{
   .nm{font:400 34px/1 "v-title",Impact,sans-serif;font-variation-settings:normal;font-stretch:88%;letter-spacing:.035em;color:var(--ink);text-transform:lowercase}
   .gl{color:var(--accent-text);margin-top:5px}
@@ -137,4 +140,4 @@
 &[data-sec="experimental"] #aph-host{#door:focus-visible{outline-offset:10px;border-radius:50%}#caption{color:var(--ink);font-size:15px}}
 &[data-sec="gate"] #aph-host{.gate-line .baseline{color:var(--ink)}.gate-line .mirror{color:var(--ink)}}
 ::selection{background:var(--burn);color:var(--dark)}
-@media (prefers-reduced-motion:reduce){#aph-ring a .ico .k{animation:none!important}#aph-seal .em{animation:none!important}}
+@media (prefers-reduced-motion:reduce){&.v-moving #aph-ring a{animation:none!important}#aph-ring a .ico .k{animation:none!important}#aph-seal .em{animation:none!important}}
