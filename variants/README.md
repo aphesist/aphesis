@@ -44,7 +44,7 @@ that branch, so nothing of the site is copied here; `build.py` joins the shell t
 and stops if one of them is not found exactly once.
 
 For looking at it: `?eye=open|closed`, `?hold` (every movement is already over), `?fps=2` (fewer held drawings), `?scale=.6`
-(a world's canvas at less than its size).
+(a world's canvas at less than its size). `APHV.go('shaft', { hold: .4 })` stops the change of worlds on its way.
 
 ## folders
 
@@ -94,13 +94,14 @@ For looking at it: `?eye=open|closed`, `?hold` (every movement is already over),
 | `senses: { eye: [open, iris, closed], ear }`, `eyeIcon(state)`, `handIcon()` | the three signs in the corner, if the hand alone is not enough |
 | `dressDoor(a, key, i)` | the door's link, when the world is put on |
 | `passages(own)` | the passages typed in the corner: a list of `{ o: text, l: language, t: translation or '—', a: attribution }`. Return `own` with yours before it |
-| `arrive(x, a)`, `arriveMs`, `arriveFps` | how this world comes in: draws into `x` (everything drawn is taken away from a still picture of the world that leaves), `a` = `{ k, box, dpr, w, h, holes, paths, S, from }`, `k` from 0 to 1. At `k = 1` nothing of the last world may be left |
+| `arrive(x, a)`, `arriveMs`, `arriveFps` | how this world comes in: `x` is the 2D context of a still picture of the world that leaves, above the new one; what is filled is taken away from it (`destination-out`), or set another way of drawing and put `a.old`, the same picture untouched, where it should go. `a` = `{ k, n, box, dpr, w, h, holes, paths, S, from, old }`, `k` from 0 to 1, `n` the held frame. At `k = 1` nothing of the last world may be left |
 | `nightMs` | how long the eye takes |
 | `ready()` | a promise the change of worlds waits for |
 
 ### the state, `S`
 
-`w h` the stage in pixels, `oy` how far it runs above the screen (iPhone), `vh`, `dpr`, `t` seconds, `dt`, `now`. `center` and
+`w h` the stage in pixels, `oy` how far it runs above the screen (iPhone), `vh`, `dpr` the density to draw at (it falls below the
+screen's own, `px`, when the machine cannot keep up: read it in `resize`), `t` seconds, `dt`, `now`. `center` and
 `corner` are the boxes of the φ at home and in a section, `seal` where it is now, `u` 0–1 between them (each `{x, y, s}`).
 `route` is the section on show (`''` at home; `book descent archive wall forum music gate`), `sec` the same but kept until it has
 faded, `secK` 0–1 how much a section is there. `doors[]` with `{id, a, x, y, on}`, `focus` and `focusK` the door reached

@@ -49,16 +49,27 @@ V.define('city', {
   /* pictures: see front.js. The large ones are part of the structure, those in the text are drawn on the page */
   takes: ['chamber', 'leaf'], pictureMs: { chamber: [3600, 1900], leaf: [2400, 1500] },
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + FLOORS, glsl: PAGE_MAIN },
-  arriveMs: 2300, arriveFps: 14,
-  /* a beam goes through: a round hole, bored outward from the φ, its rim in broken pieces */
+  arriveMs: 2700, arriveFps: 14,
+  /* a beam goes through: one straight line of light from edge to edge, then a round hole bored outward from the φ, and what
+     stood there is driven off in blocks */
   arrive(x, a) {
-    const cx = (a.box.x + a.box.s * 0.5) * a.dpr, cy = (a.box.y + a.box.s * 0.5) * a.dpr, far = Math.hypot(a.w, a.h) * 0.62 * a.dpr, e = Math.pow(a.k, 1.7), R = far * e + 14 * a.dpr, r = A.rng(Math.floor(a.k * 40) + 3);
-    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.beginPath(); const n = 90; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, q = R * (0.93 + r() * 0.13); x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(t) * q, cy + Math.sin(t) * q); } x.fill();
-    for (let i = 0; i < 26; i++) { const t = r() * Math.PI * 2, q = R * (1 + r() * 0.3), w = (10 + r() * 70) * a.dpr, h = (4 + r() * 22) * a.dpr; x.fillRect(cx + Math.cos(t) * q - w / 2, cy + Math.sin(t) * q - h / 2, w, h); }
-    if (a.k >= 1) x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+    const r = A.rng(19), d = a.dpr, W = x.canvas.width, H = x.canvas.height, cx = (a.box.x + a.box.s / 2) * d, cy = (a.box.y + a.box.s * 0.5) * d, far = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)), u = Math.max(W, H) / 24, R = far * 1.5 * Math.pow(Math.max(0, a.k - 0.1) / 0.9, 1.55), off = [];
+    for (let y = 0; y < H;) {
+      const h = Math.round(u * (0.3 + r() * 1.15));
+      for (let X = -Math.round(r() * u); X < W;) { const w = Math.round(u * (0.45 + r() * 2.3)), mx = X + w / 2 - cx, my = y + h / 2 - cy, q = Math.hypot(mx, my) || 1, t = (R - q * (0.93 + r() * 0.16)) / (far * 0.36), v = r(); if (t > 0) off.push({ X, y, w, h, t, v, ax: mx / q, ay: my / q }); X += w; }
+      y += h;
+    }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'source-over';
+    off.forEach((b) => x.clearRect(b.X, b.y, b.w, b.h));
+    off.sort((p, q) => q.t - p.t).forEach((b) => {
+      if (b.t >= 1) return; const s = 1 - b.t * b.t, go = b.t * u * (1.1 + 3.2 * b.v), w = Math.round(b.w * s), h = Math.round(b.h * s), X = Math.round(b.X + b.ax * go + (b.w - w) / 2), y = Math.round(b.y + b.ay * go + (b.h - h) / 2), z = Math.round(Math.min(1, b.t * 4) * 9 * d * s);
+      if (w < 2 || h < 2) return; x.fillStyle = '#0a0a0a'; x.fillRect(X + z, y + z, w, h); x.fillRect(X - d, y - d, w + 2 * d, h + 2 * d); x.drawImage(a.old, b.X, b.y, b.w, b.h, X, y, w, h);
+    });
+    if (a.k < 0.2) { const t = Math.max(3 * d, Math.round((a.k < 0.12 ? 5 : 13) * d)), l = W * U.clamp(a.k / 0.05); x.fillStyle = '#0a0a0a'; x.fillRect(0, Math.round(cy - t), l, 2 * t); x.fillStyle = '#fff'; x.fillRect(0, Math.round(cy - t * 0.55), l, Math.round(t * 1.1)); }
+    if (a.k >= 1) x.clearRect(0, 0, W, H);
   },
   world(V, box) {
-    const w = Ink(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, place: Front.place, after: Front.draw, paper: () => V.words().filter((w) => w.k !== 'form').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
+    const w = Ink(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, place: Front.place, busy: () => V.pictures.some((q) => q.k > 0.01 && q.k < 0.99), after: Front.draw, paper: () => V.words().filter((w) => w.k !== 'form').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
     /* by night the sign lights what is near it, and its tube is not a good one: it fails for a drawing or two, and it
        shivers with whatever is sounding */
     const lamp = document.createElement('i'); lamp.className = 'v-exit'; box.appendChild(lamp);

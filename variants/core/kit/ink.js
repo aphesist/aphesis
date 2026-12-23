@@ -311,7 +311,7 @@ void main(){
   /* ---------- the sheet ---------- */
   let fitAt = 0, W = 0, H = 0, D = 1, g0 = null, g1 = null, gz = null, fb = null, hm = null, hb = [0, 0, 1, 1], pic = null, pf = null, seen = null, view = null;
   function resize() {
-    const max = S.phone ? 2 : cfg.dpr || 1.5, sc = +(V.q.get('scale') || 1); D = Math.min(max, pP ? Math.max(S.dpr, cfg.least || 0) : S.dpr) * sc;
+    const max = S.phone ? 2 : cfg.dpr || 1.5, sc = +(V.q.get('scale') || 1); D = Math.min(max, pP ? Math.max(S.dpr, (cfg.least || 0) * S.ease) : S.dpr) * sc;
     const w = Math.round(S.w * D), h = Math.round(S.h * D), ww = S.w > S.h * 0.95; if (ww !== wide) wide = ww;
     if (w === W && h === H) { windows(); dirty = true; return; }
     W = w; H = h; cv.width = W; cv.height = H;

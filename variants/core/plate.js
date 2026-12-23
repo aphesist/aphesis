@@ -76,7 +76,7 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
     function draw(now) {
       if (lost || dead) return false;
       const r = cv.getBoundingClientRect(); if (!r.width) return true;
-      const d = Math.min(spec.dpr || 2, window.devicePixelRatio || 1) * (spec.scale || 1), w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+      const d = Math.min(spec.dpr || 2, window.devicePixelRatio || 1) * (spec.scale || 1) * V.S.ease, w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       gl.viewport(0, 0, w, h); const c = palette();
       gl.uniform2f(L.R, w, h); gl.uniform2f(L.IA, iw, ih); gl.uniform2f(L.P, ptr[0] * d, ptr[1] * d); gl.uniform2f(L.EY, eye[0], eye[1]); gl.uniform1f(L.D, d); gl.uniform1f(L.K, A.MJ(k)); gl.uniform1f(L.T, T0 + now / 1000);

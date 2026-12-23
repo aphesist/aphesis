@@ -55,13 +55,24 @@ V.define('shaft', {
   /* pictures: see stair.js. The large ones are in the well, those in the text are drawn on the page */
   takes: ['chamber', 'leaf'], pictureMs: { chamber: [3200, 1700], leaf: [2300, 1400] },
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + STAIR, glsl: PAGE_MAIN },
-  arriveMs: 2100, arriveFps: 16,
-  /* the old world drops out of its frame, in vertical slabs */
+  arriveMs: 2800, arriveFps: 16,
+  /* the last world is measured in blue pencil, parted along the lines, and its slabs drop down the well one after another */
   arrive(x, a) {
-    const r = A.rng(77), W = x.canvas.width, H = x.canvas.height, n = 26; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; const cx = a.box.x + a.box.s / 2;
-    let X = 0; const ws = Array.from({ length: n }, () => 0.4 + r()), sum = ws.reduce((p, q) => p + q, 0);
-    ws.forEach((w0) => { const w = w0 / sum * W, m = (X + w / 2) / a.dpr, late = Math.abs(m - cx) / a.w * 0.5 + r() * 0.16, k = U.clamp((a.k - late) / 0.42), h = k * k * H * 1.06, jag = (r() * 26 + 6) * a.dpr; if (h > 0) { x.fillRect(X - 1, 0, w + 2, h); for (let i = 0; i < 5; i++) x.fillRect(X + w * i / 5, h - 1, w / 5, r() * jag * (k < 1 ? 1 : 0)); } X += w; });
-    if (a.k >= 1) x.fillRect(0, 0, W, H);
+    const r = A.rng(77), W = x.canvas.width, H = x.canvas.height, d = a.dpr, n = Math.round(U.clamp(a.w / 58, 8, 26)), cx = a.box.x + a.box.s / 2, ws = Array.from({ length: n }, () => 0.4 + r()), sum = ws.reduce((p, q) => p + q, 0);
+    let X = 0; const slabs = ws.map((v) => {
+      const x0 = Math.round(X); X += v / sum * W; const w = Math.round(X) - x0, late = Math.abs((x0 + w / 2) / d - cx) / a.w * 0.5 + r() * 0.13, t = U.clamp((a.k - 0.27 - late * 0.72) / 0.33);
+      return { x0, w, t, y: Math.round(t * t * H * 1.12), line: U.clamp((a.k - late * 0.4) / 0.13), lean: (r() - 0.5) * 9 * d, teeth: Array.from({ length: 6 }, () => r() * r() * 34 * d) };
+    });
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'source-over';
+    slabs.forEach((s) => { if (s.t) x.clearRect(s.x0, 0, s.w, H); });
+    slabs.forEach((s) => {
+      if (!s.t || s.y >= H) return; x.drawImage(a.old, s.x0, 0, s.w, H - s.y, s.x0, s.y, s.w, H - s.y); const q = s.w / 6;
+      s.teeth.forEach((h, i) => { const tx = s.x0 + Math.round(q * i), tw = Math.round(q * (i + 1)) - Math.round(q * i); x.clearRect(tx, s.y, tw, h); x.fillStyle = '#0b0b0b'; x.fillRect(tx, s.y + h, tw, 7 * d); });
+      x.fillRect(s.x0 + s.w - 2 * d, s.y + s.teeth[5], 2 * d, H);
+    });
+    x.strokeStyle = PENCIL[a.S.night > 0.5 ? 1 : 0]; x.lineCap = 'round'; x.beginPath();
+    slabs.forEach((s, i) => { const b = slabs[i - 1]; if (!s.line || !i || (s.t > 0.12 && b.t > 0.12)) return; for (let q = 0; q < 2; q++) { x.moveTo(s.x0 + (q ? s.lean : 0), 0); x.lineTo(s.x0 + (q ? -s.lean * 0.4 : 0), H * U.clamp(s.line * (q ? 0.86 : 1.02))); } });
+    x.lineWidth = 1.3 * d; x.stroke(); if (a.k >= 1) x.clearRect(0, 0, W, H);
   },
   world(V, box) {
     const w = Ink(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: Well.busy, after: Well.draw, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().map((q) => ({ ...q, pad: q.k === 'title' ? 14 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
