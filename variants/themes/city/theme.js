@@ -33,7 +33,7 @@ function ring(x, e, k) {
 const rule = Pen.ruled({ tol: 0.55, w: 0.92, over: 0.35 }), shade = Pen.hatch({ gap: 1.12, ang: -0.7854, k: 0.9 });
 
 V.define('city', {
-  css: CSS, icons: ICONS, nightMs: 1900, brush: rule, stipple: shade,
+  css: CSS, icons: ICONS, sound: SOUND, nightMs: 1900, brush: rule, stipple: shade,
   passages: (own) => [{ o: 'maybe on earth. maybe in the future.', l: 'en', t: '—', a: 'level unknown' }].concat(own),
   seal: {
     defs: '<clipPath id="v-c"><use href="#aph-ink"/></clipPath>',
