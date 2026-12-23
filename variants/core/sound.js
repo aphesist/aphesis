@@ -93,16 +93,48 @@
     const some = (n, f) => Array.from({ length: n }, (_, i) => f(i)), at = (list, f) => list.map((n) => { const h = typeof n === 'string' ? hz(n) : n; return { f: h, ...f(h) }; });
     const file = (url, o) => ({ ch: 1, rate: RATE, ...o, file: url });   /* a recording: asset('name.m4a'), free of rights, and small */
 
+    /* What is done to every single sample stands in functions of its own, that see nothing but numbers and samples. Only such a one stays quick: a loop inside a recipe is thrown back to the beginning (and is thirty times slower there)
+       whenever the next recipe is made of something else */
+    const quick = {
+      sum(d, i, e, q) { let sum = q[0], top = q[1]; for (; i < e; i++) { const v = d[i]; sum += v * v; if (v > top) top = v; else if (-v > top) top = -v; } q[0] = sum; q[1] = top; },
+      times(d, i, e, k) { for (; i < e; i++) d[i] *= k; },
+      seam(d, s, n, m) { for (let j = 0; j < m; j++) { const k = j / m * Math.PI / 2; d[j] = s[j] * Math.sin(k) + s[n + j] * Math.cos(k); } },
+      sift(d, b0, b1, b2, a1, a2) { let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < d.length; i++) { const x = d[i], y = b0 * x + b1 * x1 + b2 * x2 + a1 * y1 + a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; d[i] = y; } },
+      /* a grain g is laid down from s on, read k times as fast; round and round */
+      lay(D, g, s, m, k, l) { const N = D.length; for (let j = 0; j < m; j++) { const u = j * k, w = u | 0; D[s] += (g[w] + (g[w + 1] - g[w]) * (u - w)) * l; if (++s === N) s = 0; } },
+      lay2(D, E, g, s, m, k, l, z) { const N = D.length; for (let j = 0; j < m; j++) { const u = j * k, w = u | 0, v = g[w] + (g[w + 1] - g[w]) * (u - w); D[s] += v * l; E[s] += v * z; if (++s === N) s = 0; } },
+      /* a wheel that turns: its sine, louder by dg at each step. q: where it stands */
+      turn(D, i, e, q, cw, sw, g, dg) { let c = q[0], s = q[1]; for (; i < e; i++) { const t = c * cw - s * sw; s = s * cw + c * sw; c = t; g += dg; D[i] += s * g; } q[0] = c; q[1] = s; },
+      turn2(D, E, i, e, q, cw, sw, g, dg, gl, gr) { let c = q[0], s = q[1]; for (; i < e; i++) { const t = c * cw - s * sw; s = s * cw + c * sw; c = t; g += dg; D[i] += s * g * gl; E[i] += s * g * gr; } q[0] = c; q[1] = s; },
+      /* noise through a narrow band */
+      blow(D, i, e, q, g, c, R2, r) { let y1 = q[0], y2 = q[1]; for (; i < e; i++) { const y = (r() * 2 - 1) * g + c * y1 - R2 * y2; y2 = y1; y1 = y; D[i] += y; } q[0] = y1; q[1] = y2; },
+      /* partials whose pitch and strength are on their way somewhere, and the noise that goes with them. q: phase, pitch, strength, and two for the noise */
+      glide(D, i, e, q, df, da, H, sr, G, c, R, r) { let ph = q[0], f = q[1], a = q[2], y1 = q[3], y2 = q[4]; for (; i < e; i++) { f += df; a += da; ph += TAU * f / sr; let y = 0; if (a > 1e-5) for (let k = 0; k < H.length; k++) if (H[k] && f * (k + 1) < sr * 0.46) y += H[k] * Math.sin(ph * (k + 1)); if (G) { const v = (r() * 2 - 1) * G + c * y1 - R * R * y2; y2 = y1; y1 = v; y += v; } D[i] = y * a; } q[0] = ph; q[1] = f; q[2] = a; q[3] = y1; q[4] = y2; },
+      /* the folds of a throat and its five resonances. q: where the folds are, how long and how strong this beat of theirs is, and what is left of the last sample */
+      throat(D, i, e, q, fn, sr, rough, open, tl, breath, g, even, ca, cb, cc, y1, y2, r) {
+        let p = q[0], jit = q[1], shim = q[2], lp = q[3]; for (; i < e; i++) {
+          p += fn * jit / sr; if (p >= 1) { p -= 1; jit = 1 + (r() - 0.5) * 0.012 * rough; shim = 1 + (r() - 0.5) * 0.12 * rough; }
+          const u = p / open, w = r() * 2 - 1; let x = u < 1 ? (2 * u - 3 * u * u) * shim : 0; lp += (x - lp) * tl; x = lp + w * breath * (u < 1 ? 0.4 * u * (1 - u) * 4 : 0.06); x *= g;
+          for (let q = 0; q < 5; q++) { const y = ca[q] * x + cb[q] * y1[q] + cc[q] * y2[q]; y2[q] = y1[q]; y1[q] = y; x = y; } D[i] = x * even;
+        } q[0] = p; q[1] = jit; q[2] = shim; q[3] = lp;
+      },
+      /* a moment is cut out of x round c; its partials forget when they began; and it is laid down where it belongs */
+      cut(x, c, q, N, w, re, im) { for (let i = 0; i < N; i++) { const p = c + (i - N / 2) * q, j = Math.floor(p); re[i] = j >= 0 && j < x.length - 1 ? (x[j] + (x[j + 1] - x[j]) * (p - j)) * w[i] : 0; im[i] = 0; } },
+      forget(re, im, N, k2, r) { for (let k = 1; k < N / 2; k++) { const m = Math.hypot(re[k], im[k]), a = r() * TAU, b = k2 ? r() * TAU : 0, lr = m * Math.cos(a), li = m * Math.sin(a), rr = k2 * m * Math.cos(b), ri = k2 * m * Math.sin(b); re[k] = lr - ri; im[k] = li + rr; re[N - k] = lr + ri; im[N - k] = rr - li; } re[0] = im[0] = re[N / 2] = im[N / 2] = 0; },
+      add(D, v, w, s) { const n = D.length; for (let i = 0; i < v.length; i++) { D[s] += v[i] * w[i]; if (++s >= n) s -= n; } },
+      /* q: what the colour of the noise remembers */
+      noise(d, i, e, kind, q, r) { let a = q[0], b = q[1], c = q[2], y = q[3], s = q[4]; for (; i < e; i++) { const w = r() * 2 - 1; if (kind === 0) y = w; else if (kind === 1) { a = 0.99765 * a + w * 0.099046; b = 0.963 * b + w * 0.2965164; c = 0.57 * c + w * 1.0526913; y = a + b + c + w * 0.1848; } else { y = 0.998 * y + w * 0.05; a += (y - a) * 0.003; c = y - a; } s += (d[i] = kind === 2 ? c : y) ** 2; } q[0] = a; q[1] = b; q[2] = c; q[3] = y; q[4] = s; },
+    };
     function* made(rec, seed, get) {
       let b; const seam = rec.loop && !rec.whole ? Math.min(rec.seam || 0.4, rec.secs / 2) : 0, n = Math.round(rec.secs * rec.rate), m = Math.round(seam * rec.rate), r = rng(seed); for (let i = 0; i < 8; i++) r();
       if (!rec.draw) { if (!page.other) throw new Error('sound: only the page can make this'); b = yield* page.other(rec, n + m, r, get, seam);
       } else { b = blank(rec.ch, n + m, rec.rate); yield; const g = rec.draw(each(b), rec.rate, r, get); if (g && g.next) yield* g; }
-      if (m) { const n = b.length - m, c = blank(rec.ch, n, rec.rate); each(c).forEach((d, i) => { const s = b.getChannelData(i); d.set(s.subarray(0, n)); for (let j = 0; j < m; j++) { const k = j / m * Math.PI / 2; d[j] = s[j] * Math.sin(k) + s[n + j] * Math.cos(k); } }); b = c; yield; }
-      let top = 0, sum = 0, all = 0; const C = each(b);
-      for (const d of C) for (let i = 0; i < d.length;) { for (const e = Math.min(d.length, i + 65536); i < e; i++) { const v = d[i]; sum += v * v; if (v > top) top = v; else if (-v > top) top = -v; } all = 0; yield; }
+      if (m) { const n = b.length - m, c = blank(rec.ch, n, rec.rate); each(c).forEach((d, i) => { const s = b.getChannelData(i); d.set(s.subarray(0, n)); quick.seam(d, s, n, m); }); b = c; yield; }
+      const C = each(b), q = new Float64Array(2), all = C.length * b.length;
+      for (const d of C) for (let i = 0; i < d.length; i += 65536) { quick.sum(d, i, Math.min(d.length, i + 65536), q); yield; } const [sum, top] = q;
       if (!isFinite(sum)) throw new Error('sound: a bake with a hole in it (NaN)');   /* one of these in a filter, and nothing is heard any more */
-      all = C.length * b.length; const k = rec.raw ? 1 : rec.loop ? 0.1 / Math.sqrt(sum / all + 1e-20) : 1 / (top + 1e-9);
-      if (k !== 1 && isFinite(k)) for (const d of C) for (let i = 0; i < d.length;) { for (const e = Math.min(d.length, i + 131072); i < e; i++) d[i] *= k; yield; }
+      const k = rec.raw ? 1 : rec.loop ? 0.1 / Math.sqrt(sum / all + 1e-20) : 1 / (top + 1e-9);
+      if (k !== 1 && isFinite(k)) for (const d of C) for (let i = 0; i < d.length; i += 131072) { quick.times(d, i, Math.min(d.length, i + 131072), k); yield; }
       return { buf: b, f: typeof rec.f === 'number' ? rec.f : 0 };   /* a tone's is a law, and that no thread can give away */
     }
 
@@ -113,15 +145,8 @@
     function* stocking() {
       if (stock.walk) return; const n = RATE * 6, m = 3200, r = rng(1618);
       for (const kind of ['white', 'pink', 'brown']) {
-        const d = new Float32Array(n + m); let a = 0, b = 0, c = 0, y = 0, s = 0;
-        for (let i = 0; i < n + m;) {
-          for (const e = Math.min(n + m, i + 8192); i < e; i++) {
-            const w = r() * 2 - 1;
-            if (kind === 'white') y = w; else if (kind === 'pink') { a = 0.99765 * a + w * 0.099046; b = 0.963 * b + w * 0.2965164; c = 0.57 * c + w * 1.0526913; y = a + b + c + w * 0.1848; } else { y = 0.998 * y + w * 0.05; a += (y - a) * 0.003; c = y - a; }
-            s += (d[i] = kind === 'brown' ? c : y) ** 2;
-          } yield;
-        }
-        const k = 0.1 / Math.sqrt(s / (n + m)); for (let i = 0; i < m; i++) { const u = i / m * Math.PI / 2; d[i] = d[i] * Math.sin(u) + d[n + i] * Math.cos(u); } for (let i = 0; i < n; i++) d[i] *= k;
+        const d = new Float32Array(n + m), z = new Float64Array(5), kd = kind === 'white' ? 0 : kind === 'pink' ? 1 : 2; for (let i = 0; i < n + m; i += 8192) { quick.noise(d, i, Math.min(n + m, i + 8192), kd, z, r); yield; }
+        const k = 0.1 / Math.sqrt(z[4] / (n + m)); for (let i = 0; i < m; i++) { const u = i / m * Math.PI / 2; d[i] = d[i] * Math.sin(u) + d[n + i] * Math.cos(u); } for (let i = 0; i < n; i++) d[i] *= k;
         const q = blank(1, n, RATE); q.getChannelData(0).set(d.subarray(0, n)); stock[kind] = q; yield;
       }
       const v = Array.from({ length: PLACES }, () => r() * 2 - 1), q = blank(1, PLACES * STEP, 8000), d = q.getChannelData(0);
@@ -141,7 +166,7 @@
     const hiss = (n, r) => { const d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = r() * 2 - 1; return d; };
     function sift(d, sr, kind, f, q) {
       const w = TAU * Math.min(f, sr * 0.49) / sr, c = Math.cos(w), a = Math.sin(w) / 2 / (q || 0.7), n = 1 + a, b0 = (kind === 'low' ? (1 - c) / 2 : kind === 'high' ? (1 + c) / 2 : a) / n, b1 = (kind === 'low' ? 1 - c : kind === 'high' ? -1 - c : 0) / n, b2 = (kind === 'band' ? -a : b0 * n) / n, a1 = 2 * c / n, a2 = (a - 1) / n;
-      let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < d.length; i++) { const x = d[i], y = b0 * x + b1 * x1 + b2 * x2 + a1 * y1 + a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; d[i] = y; } return d;
+      quick.sift(d, b0, b1, b2, a1, a2); return d;
     }
     /* adds to d a sine that dies away (t: seconds until it is 60 dB down), from sample s on */
     function ring(d, sr, f, a, t, ph, s) {
@@ -183,16 +208,16 @@
         for (let k = 0; k < o.parts.length; k++) {
           const q = o.parts[k], f = o.f * q, a = share(o.amps, k, q); if (f > sr * 0.45 || a < 2e-4) continue;
           const oct = Math.log2(q / o.parts[0]), A0 = Math.max(0.004, o.att * Math.max(0.15, 1 + o.late * oct)) * sr, w = walk(0.05), p = d.length < 2 ? 0.5 : 0.5 + (r() - 0.5) * 0.8, gl = d.length < 2 ? 1 : Math.sqrt(1 - p), gr = Math.sqrt(p);
-          let c = Math.cos(k), s = Math.sin(k), g = 0;
+          const z = new Float64Array([Math.cos(k), Math.sin(k)]); let g = 0;
           for (let i = 0, j = 0; i < n; j++) {
-            const e = Math.min(n, i + B), W = TAU * f * P[j] / sr, cw = Math.cos(W), sw = Math.sin(W), g1 = a * env(e, A0, o.rel * sr) * Math.max(0, 1 + o.loose * w()), dg = (g1 - g) / B, z = 1 / Math.hypot(c, s); c *= z; s *= z;
-            if (d.length < 2) { const D = d[0]; for (; i < e; i++) { const t = c * cw - s * sw; s = s * cw + c * sw; c = t; g += dg; D[i] += s * g; } } else { const D = d[0], E = d[1]; for (; i < e; i++) { const t = c * cw - s * sw; s = s * cw + c * sw; c = t; g += dg; D[i] += s * g * gl; E[i] += s * g * gr; } }
+            const e = Math.min(n, i + B), W = TAU * f * P[j] / sr, cw = Math.cos(W), sw = Math.sin(W), g1 = a * env(e, A0, o.rel * sr) * Math.max(0, 1 + o.loose * w()), dg = (g1 - g) / B, l = 1 / Math.hypot(z[0], z[1]); z[0] *= l; z[1] *= l;
+            if (d.length < 2) quick.turn(d[0], i, e, z, cw, sw, g, dg); else quick.turn2(d[0], d[1], i, e, z, cw, sw, g, dg, gl, gr); i = e;
             g = g1; if (j % 128 === 127) yield;
           } yield;
         }
         if (o.breath || o.chiff) for (const D of d) for (let k = 0; k < Math.min(3, o.parts.length); k++) {   /* noise through a narrow band at each of the first partials, and wider where it is blown at */
-          const f = Math.min(o.f * o.parts[k] * (k ? 1 : 1.5), sr * 0.4), R = Math.exp(-Math.PI * f * 0.25 / sr), c = 2 * R * Math.cos(TAU * f / sr), R2 = R * R, G = (1 - R) * 2.2 * (k ? 0.6 : 1); let y1 = 0, y2 = 0;
-          for (let i = 0; i < n;) { const e = Math.min(n, i + 512), g = G * env(i, o.att * sr * 0.4, o.rel * sr) * (o.breath + o.chiff * Math.exp(-i / sr / Math.max(0.02, o.att * 0.7))); for (; i < e; i++) { const y = (r() * 2 - 1) * g + c * y1 - R2 * y2; y2 = y1; y1 = y; D[i] += y; } if (i % 16384 === 0) yield; }
+          const f = Math.min(o.f * o.parts[k] * (k ? 1 : 1.5), sr * 0.4), R = Math.exp(-Math.PI * f * 0.25 / sr), c = 2 * R * Math.cos(TAU * f / sr), R2 = R * R, G = (1 - R) * 2.2 * (k ? 0.6 : 1), z = new Float64Array(2);
+          for (let i = 0; i < n;) { const e = Math.min(n, i + 512), g = G * env(i, o.att * sr * 0.4, o.rel * sr) * (o.breath + o.chiff * Math.exp(-i / sr / Math.max(0.02, o.att * 0.7))); quick.blow(D, i, e, z, g, c, R2, r); i = e; if (i % 16384 === 0) yield; }
         }
       }, o);
     }
@@ -201,11 +226,11 @@
     function tone(secs, o) {
       o = { amps: [1], breath: 0, wide: 0.2, ...o };
       return draw(secs, function* (d, sr, r) {
-        const D = d[0], n = D.length, B = 32; let ph = 0, f = o.f(0), a = 0, y1 = 0, y2 = 0;
+        const D = d[0], n = D.length, B = 32, q = new Float64Array(5); let f = q[1] = o.f(0), a = 0;
         for (let i = 0; i < n;) {
           const e = Math.min(n, i + B), t = e / sr, f1 = Math.max(0, o.f(t, r)), a1 = o.a(t, r), df = (f1 - f) / B, da = (a1 - a) / B, H = typeof o.amps === 'function' ? o.amps(t) : o.amps, R = Math.exp(-Math.PI * Math.max(20, f * o.wide) / sr), c = 2 * R * Math.cos(TAU * Math.min(f, sr * 0.45) / sr), G = (1 - R) * 3 * o.breath;
-          for (; i < e; i++) { f += df; a += da; ph += TAU * f / sr; let y = 0; if (a > 1e-5) for (let k = 0; k < H.length; k++) if (H[k] && f * (k + 1) < sr * 0.46) y += H[k] * Math.sin(ph * (k + 1)); if (G) { const v = (r() * 2 - 1) * G + c * y1 - R * R * y2; y2 = y1; y1 = v; y += v; } D[i] = y * a; }
-          f = f1; a = a1; if (ph > 6e4) ph %= TAU; if ((i & 8191) < B) yield;
+          quick.glide(D, i, e, q, df, da, H, sr, G, c, R, r); i = e;
+          q[1] = f = f1; q[2] = a = a1; if (q[0] > 6e4) q[0] %= TAU; if ((i & 8191) < B) yield;
         }
         for (let i = 1; i < d.length; i++) d[i].set(D);
       }, o);
@@ -217,7 +242,7 @@
       o = { size: 1, breath: 0.12, rough: 0.3, glide: 0.14, vib: [5.1, 22], open: 0.62, tilt: 2600, ...o };
       return draw(o.secs, function* (d, sr, r) {
         const D = d[0], n = D.length, B = 64, L = o.line, k = 1 - Math.exp(-B / sr / (o.glide / 3)), F = VOWEL[L[0][2]].slice(), y1 = new Float64Array(5), y2 = new Float64Array(5), ca = new Float64Array(5), cb = new Float64Array(5), cc = new Float64Array(5);
-        let j = 0, f = L[0][1], g = 0, p = 0, jit = 1, shim = 1, lp = 0, wob = 0, vp = r() * 6, since = 0, even = 1; const tl = 1 - Math.exp(-TAU * o.tilt / sr);
+        const z = new Float64Array([0, 1, 1, 0]); let j = 0, f = L[0][1], g = 0, wob = 0, vp = r() * 6, since = 0, even = 1; const tl = 1 - Math.exp(-TAU * o.tilt / sr);
         for (let i = 0; i < n;) {
           const t = i / sr; while (j < L.length - 1 && t >= L[j + 1][0]) { j++; since = t; } const [, F0, vow, st] = L[j], aim = VOWEL[vow] || VOWEL.a;
           f += (F0 - f) * k; g += ((st === undefined ? 1 : st) - g) * k * 0.7; wob += (r() - 0.5) * 0.4 - wob * 0.05; vp += TAU * o.vib[0] * B / sr;
@@ -225,11 +250,7 @@
           for (let q = 0; q < 5; q++) { F[q] += (aim[q] - F[q]) * k * 0.6; const R = Math.exp(-Math.PI * WIDTH[q] * (1 + o.breath) / sr), h = q ? F[q] * o.size : Math.max(F[q] * o.size, fn * 1.03); cc[q] = -R * R; cb[q] = 2 * R * Math.cos(TAU * h / sr); ca[q] = 1 - cb[q] - cc[q]; }
           /* who sings above the lowest resonance of a vowel opens the mouth until it is as high as the note, and hears to it that no note jumps out only because one of its partials meets a resonance */
           let all = 0; for (let h = 1; h < 7; h++) { let m = 1 / h; const w = TAU * fn * h / sr, c = Math.cos(w), z = Math.sin(w), c2 = 2 * c * c - 1, z2 = 2 * z * c; for (let q = 0; q < 5; q++) m *= ca[q] / Math.hypot(1 - cb[q] * c - cc[q] * c2, cb[q] * z + cc[q] * z2); all += m * m; } even += (Math.pow(all, -0.36) - even) * (i ? 0.3 : 1);
-          for (const e = Math.min(n, i + B); i < e; i++) {
-            p += fn * jit / sr; if (p >= 1) { p -= 1; jit = 1 + (r() - 0.5) * 0.012 * o.rough; shim = 1 + (r() - 0.5) * 0.12 * o.rough; }
-            const u = p / o.open, w = r() * 2 - 1; let x = u < 1 ? (2 * u - 3 * u * u) * shim : 0; lp += (x - lp) * tl; x = lp + w * o.breath * (u < 1 ? 0.4 * u * (1 - u) * 4 : 0.06); x *= g;
-            for (let q = 0; q < 5; q++) { const y = ca[q] * x + cb[q] * y1[q] + cc[q] * y2[q]; y2[q] = y1[q]; y1[q] = y; x = y; } D[i] = x * even;
-          } if (i % 8192 === 0) yield;
+          { const e = Math.min(n, i + B); quick.throat(D, i, e, z, fn, sr, o.rough, o.open, tl, o.breath, g, even, ca, cb, cc, y1, y2, r); i = e; } if (i % 8192 === 0) yield;
         }
         const m = Math.round(sr * 0.03); for (let i = 0; i < m; i++) { D[i] *= i / m; D[n - 1 - i] *= i / m; } for (let i = 1; i < d.length; i++) d[i].set(D);
       }, o);
@@ -242,9 +263,8 @@
       return draw(secs, function* (d, sr, r, get) {
         const G = []; for (const g of [].concat(o.grain)) G.push((yield* made({ ...g, rate: sr }, hash('grain' + G.length) ^ Math.floor(r() * 1e9), get)).buf.getChannelData(0)); const N = d[0].length; let work = 0;
         for (let i = 0; i < o.n; i++) {
-          const q = o.each(r, i), g = G[q.grain === undefined ? Math.floor(r() * G.length) : q.grain % G.length], a = q.gain === undefined ? r() : q.gain, k = q.rate || 1, m = Math.floor((g.length - 1) / k), p = q.pan === undefined ? r() * 2 - 1 : q.pan; let s = Math.floor((((q.at === undefined ? r() : q.at) % 1) + 1) % 1 * N);
-          if (a < 1e-5) continue; const l = d.length < 2 ? a : a * Math.cos((p + 1) * Math.PI / 4), z = a * Math.sin((p + 1) * Math.PI / 4), D = d[0], E = d[1];
-          for (let j = 0; j < m; j++) { const u = j * k, w = u | 0, v = g[w] + (g[w + 1] - g[w]) * (u - w); D[s] += v * l; if (E) E[s] += v * z; if (++s === N) s = 0; }
+          const q = o.each(r, i), g = G[q.grain === undefined ? Math.floor(r() * G.length) : q.grain % G.length], a = q.gain === undefined ? r() : q.gain, k = q.rate || 1, m = Math.floor((g.length - 1) / k), p = q.pan === undefined ? r() * 2 - 1 : q.pan, s = Math.floor((((q.at === undefined ? r() : q.at) % 1) + 1) % 1 * N);
+          if (a < 1e-5) continue; if (d.length < 2) quick.lay(d[0], g, s, m, k, a); else quick.lay2(d[0], d[1], g, s, m, k, a * Math.cos((p + 1) * Math.PI / 4), a * Math.sin((p + 1) * Math.PI / 4));
           work += m; if (work > 1e5) { work = 0; yield; }
         }
       }, { loop: true, whole: true, ...o });
@@ -262,10 +282,10 @@
       return draw(secs, function* (d, sr, r, get) {
         const src = typeof o.of === 'string' ? get(o.of).buf : (yield* made(o.of, hash('smear'), get)).buf, x = src.getChannelData(0), q = src.sampleRate / sr, N = 1 << Math.round(Math.log2(o.win * sr)), H = N >> 2, n = d[0].length, F = Math.max(4, Math.round(n / H)), w = new Float32Array(N), re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos(TAU * i / N);
         for (let f = 0; f < F; f++) {
-          const c = (o.from + (o.to - o.from) * f / F) * x.length; for (let i = 0; i < N; i++) { const p = c + (i - N / 2) * q, j = Math.floor(p); re[i] = j >= 0 && j < x.length - 1 ? (x[j] + (x[j + 1] - x[j]) * (p - j)) * w[i] : 0; im[i] = 0; } yield; fft(re, im); yield;
+          const c = (o.from + (o.to - o.from) * f / F) * x.length; quick.cut(x, c, q, N, w, re, im); yield; fft(re, im); yield;
           /* one transform makes both channels: the left is its real part and the right its imaginary one */
-          for (let k = 1; k < N / 2; k++) { const m = Math.hypot(re[k], im[k]), a = r() * TAU, b = d.length > 1 ? r() * TAU : 0, k2 = d.length > 1 ? 1 : 0, lr = m * Math.cos(a), li = m * Math.sin(a), rr = k2 * m * Math.cos(b), ri = k2 * m * Math.sin(b); re[k] = lr - ri; im[k] = li + rr; re[N - k] = lr + ri; im[N - k] = rr - li; } re[0] = im[0] = re[N / 2] = im[N / 2] = 0; yield; fft(re, im);
-          let s = Math.floor(f * n / F); for (let i = 0; i < N; i++) { d[0][s] += re[i] * w[i]; if (d[1]) d[1][s] += im[i] * w[i]; if (++s >= n) s -= n; } yield;
+          quick.forget(re, im, N, d.length > 1 ? 1 : 0, r); yield; fft(re, im);
+          const s = Math.floor(f * n / F); quick.add(d[0], re, w, s); if (d[1]) quick.add(d[1], im, w, s); yield;
         }
       }, { loop: true, whole: true, needs: typeof o.of === 'string' ? [o.of] : [], ...o });
     }
