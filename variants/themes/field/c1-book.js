@@ -1,0 +1,52 @@
+/* ---------- book: under the ferns, a sheet of a herbarium and one great leaf the sun has printed ----------
+   The fern throws its shadow on the paper. When the eye closes, the paper is blueprint, and where the shadow was it has
+   stayed white, as in the albums of ferns and algae of the 1840s. */
+PLACES.book = (m, env) => {
+  const pose = { x: -1.05, y: 0.34, z: 1.0, yaw: -0.62, pitch: 0.12, roll: -0.02, zf: 0.92, ap: 1.1 }, st = Stand(m, () => pose); let key = '', back = [], mid = [], over = [], sheet = null, leaf = null, ph = false, blades = [];
+  const TONE = [[[20, 50, 20], [54, 102, 36], [134, 168, 66], [236, 234, 168]], [[8, 30, 66], [18, 60, 106], [104, 150, 180], [234, 242, 240]]];
+  function build() {
+    ph = S.w < 760 || S.w / S.vh < 1; const K = m.PR; blades = sow(m, pose, { near: 0.35, far: 6, h: ph ? [0.035, 0.05] : [0.07, 0.12], seed: 5, cell: 0.05, grow: 0.06 }); if (!ph) st.rest(() => m.clearing(blades, 0.585 * S.w * K, (S.oy + 0.985 * S.vh) * K, 105 * K, 0.95, M.rng(4), 0.03)); const P = (p, a, b, z, o) => plantAt(m, st, S, Object.assign({ p, a, b, z }, o)), F = ['frondA', 'frondB', 'frondC'], R = M.rng(12); back = [];
+    for (let i = 0; i < (ph ? 9 : 15); i++) { const x = (i + 0.5) / (ph ? 9 : 15) * 1.3 - 0.15, z = 1.7 + R() * 1.7, h = 0.95 + R() * 0.55; back.push(P(F[i % 3], [x, 1.02 + R() * 0.12], [x + (R() - 0.5) * 0.34, 1.05 - h], z, { flip: R() < 0.5, lit: 0.62 + R() * 0.5, fog: 0.10 + 0.13 * (z - 1.7), shade: 0.6, lean: (R() - 0.5) * 0.3 })); }
+    if (ph) {
+      mid = [P('frondA', [-0.08, 0.60], [0.34, 0.06], 1.15, { lit: 0.8, lean: 0.24, shade: 0.4 }), P('frondB', [1.10, 0.62], [0.72, 0.05], 1.2, { flip: 1, lit: 0.72, lean: -0.25, shade: 0.4 })];
+      over = [];
+    } else {
+      mid = [P('frondB', [-0.04, 1.08], [0.05, 0.10], 1.25, { lit: 0.78, lean: 0.22, shade: 0.5 }), P('frondA', [0.50, 1.10], [0.44, 0.16], 1.3, { flip: 1, lit: 0.70, lean: -0.2, shade: 0.55 }), P('frondC', [0.31, 1.14], [0.17, 0.36], 1.2, { lit: 0.74, lean: -0.12, shade: 0.5 }), P('frondA', [1.06, 0.96], [0.90, -0.10], 1.3, { flip: 1, lit: 0.85, lean: -0.12, shade: 0.3 })];
+      over = [P('frondA', [1.09, 1.06], [0.765, 0.80], 0.84, { flip: 1, lean: -0.22, lit: 1.0 }), P('frondC', [1.08, -0.06], [0.90, 0.36], 0.86, { lean: -0.18, lit: 0.92 }), P('frondB', [0.80, -0.16], [0.60, 0.10], 0.88, { flip: 1, lean: 0.12, lit: 0.8 })];
+    }
+  }
+  const page = () => { const b = boxOf('#leaf'); if (!b) return sheet; return ph ? { left: -30, top: b.top - 16, width: S.w + 60, height: S.h - b.top + 120 } : { left: b.left - 26, top: S.oy + S.vh * 0.04, width: b.width - 20, height: S.vh * 0.945 }; };
+  return {
+    pose: () => pose, ms: 2500, few: 0.35, fields: [{ tufts: [], k: 1 }],
+    day: { k0: [214, 226, 178], k1: [186, 208, 146], k2: [128, 160, 98], k3: [72, 104, 62], k4: [44, 70, 42], mist: [220, 232, 190, 0.2], band: [196, 214, 160, 0.4], haze: [178, 200, 142], s0: [252, 252, 214, 0.6], s1: [240, 246, 190, 0.4], mistC: [0.8, 0.88, 0.66], mistA: 0.16, mid: [54, 98, 36], light: [112, 156, 62] },
+    night: { k0: [46, 76, 86], k1: [32, 58, 70], k2: [20, 40, 52], k3: [12, 26, 36], k4: [6, 16, 24], haze: [26, 48, 56], mistA: 0.2 },
+    draw(S, k, dt, clk) {
+      const K = m.PR, gust = env.weather.now, n = S.night, w = [S.w, S.vh, S.oy, K].join(); if (w !== key) { key = w; build(); this.fields[0].tufts = blades; } if (k < 0.02) return;
+      const row = (l, z, o) => m.stand(z, (p) => { for (const q of l) drawPlant(m, p, q, clk, gust, o); }, { blur: m.coc(z) });
+      for (const b of [[2.6, 9], [1.7, 2.6]]) { const l = back.filter((q) => q.z >= b[0] && q.z < b[1]); if (l.length) row(l, b[0] === 2.6 ? 2.9 : 2.0); } row(mid, 1.24);
+      /* the sheet, with the shadow of the ferns that hang over it */
+      const paper = () => {
+        sheet = page(); if (!sheet) return;
+        const c = st.hold((sheet.left + sheet.width / 2) * K, (sheet.top + sheet.height / 2) * K, 0.95); if (c && c.z > 0.1) {
+          const W = sheet.width * K * c.k, H = sheet.height * K * c.k; m.stand(0.95, (p) => {
+            p.own({ kind: 'sheet', x: c.x, y: c.y, w: W, h: H, turn: -0.006, grow: 46 * K, seed: 3, ink: n, paper: two([231, 224, 198], [176, 192, 196], n), paper2: two([200, 186, 146], [120, 142, 150], n), blue: [13, 45, 84], a: k, dy: 10 * K, dx: 5 * K });
+            p.clip([c.x - W / 2 + 6 * K, c.y - H / 2 + 6 * K, W - 12 * K, H - 12 * K]);
+          }, { blur: 0 });
+          m.stand(0.949, (p) => { for (const q of over) drawPlant(m, p, q, clk, gust, { shadow: true, dx: 20 * K, dy: 26 * K, a: 0.5 * k, wide: 1.04 }); p.own({ kind: 'clip', r: null }); }, { blur: 3.2 * K / 0.62 });
+        }
+      };
+      if (!ph) paper();
+      /* the leaf, and what is in it */
+      const pic = V.pictures.filter((q) => q.kind === 'leaf').pop(), b = pic ? pic.frame : boxOf('#plate canvas') || leaf; if (b) {
+        if (pic) leaf = { x: b.x, y: b.y, w: b.w, h: b.h }; const q = pic ? b : b.x === undefined ? { x: b.left, y: b.top, w: b.width, h: b.height } : b, X = (q.x + q.w / 2) * K, Y = (q.y + q.h / 2) * K, L = Math.min(q.h * 0.60, q.w * 0.80, S.vh * 0.475) * K, A = Math.min(L * (ph ? 0.96 : 0.80), q.w * (ph ? 0.55 : 0.49) * K), c = st.hold(X, Y, 0.92);
+        if (c && c.z > 0.1) {
+          const ax = ph ? 0.12 : 0.20, sw = 0.012 * Math.sin(clk * 0.8) + 0.004 * Math.sin(clk * 2.1) + gust * 0.03, bx = c.x - Math.sin(ax) * L * c.k, by = c.y + Math.cos(ax) * L * c.k, z = 0.92, f = pic && pic.box, tone = TONE[0].map((t, i) => two(t, TONE[1][i], n)), kk = c.k;
+          m.stand(z, (p) => { const g = [58, 98, 40], e = [140, 176, 84], foot = Math.max(by + 40 * K, (S.oy + S.vh * 1.05) * K); p.ribbon(bx - 40 * K, foot, bx - 16 * K, (foot + by) / 2, bx, by, 12 * K, 7 * K, g, e, k); }, { blur: 0 });
+          m.stand(z - 0.001, (p) => p.own({ kind: 'print', shape: 0, x: c.x, y: c.y, a: A * kk, b: L * kk, axis: ax, pin: [bx, by, sw], fit: f ? [(f.x + f.w / 2 - q.x - q.w / 2) * K * kk - f.w * K * kk / 2, (f.y + f.h / 2 - q.y - q.h / 2) * K * kk - f.h * K * kk / 2, f.w * K * kk, f.h * K * kk] : null, tex: pic ? m.G.picture(pic, 5) : null, k: pic ? pic.k : 0, gain: pic ? pic.gain : 1, ceil: pic ? Math.min(1, pic.ceiling + 0.12) : 0.9, seed: pic ? 1 + (pic.key % 13) * 0 : 1, tone, vein: two([204, 218, 138], [150, 196, 214], n), side: two([26, 56, 22], [5, 20, 46], n), rest: 0.40, alpha: k }), { blur: 0 });
+        }
+      }
+      if (ph) paper(); row(over, 0.84);
+    },
+    veil(S, words) { const h = boxOf('#head .title'), g = boxOf('#head .gloss-title'), c = boxOf('#caption'), out = [], dark = { dark: true, wash: 0.55 }; if (h) out.push(Object.assign(h, { k: 0.8, o: dark })); if (g) out.push(Object.assign(g, { k: 0.8, o: dark })); if (c) out.push(Object.assign(c, { k: 0.8, o: dark })); for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.75, o: dark })); return out; },
+  };
+};
