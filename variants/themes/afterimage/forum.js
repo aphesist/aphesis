@@ -11,7 +11,7 @@ vec2 bend(vec2 p){return vec2(p.x,Q0.y+(p.y-Q0.y)/max(abs(Q0.w),.045));}
 /* the cord, two strands wound round one another: tighter when the card has been turned */
 vec3 cord(vec2 q,float tw){float u=q.x/UN,A=mix(15.,3.1,smoothstep(-8.,46.,u))*smoothstep(-22.,-6.,u),w=.115+.05*Q1.z;vec3 c=vec3(0.);
 for(int i=0;i<2;i++){float s=float(i)*3.14159,a=u*w+tw+s,y=A*sin(a),sl=A*cos(a)*w,d=abs(q.y/UN-y)/sqrt(1.+sl*sl),z=.5+.5*cos(a);c+=vec3(.86,.89,.95)*smoothstep(1.9,.7,d)*(.16+.60*z)*(.7+.3*sin(u*1.9+a*2.))*step(-20.,u);}return c;}
-void set(inout Film f){vec2 p=f.p;float q=0.;float g=fb(p*.012/UN+3.),g2=fb(p*vec2(.05,.006)/UN+9.);for(int i=0;i<14;i++){if(float(i)>=WN)break;q=max(q,box(p+vec2((g-.5)*150.+(g2-.5)*90.,0.)*UN*(1.-Q1.w),W[i],mix(78.,Q2.x>0.?44.:26.,Q1.w)*UN));}
+void set(inout Film f){vec2 p=f.p;float q=0.;float g=fb(p*.012/UN+3.),g2=fb(p*vec2(.05,.006)/UN+9.);for(int i=0;i<14;i++){if(float(i)>=WN)break;q=max(q,box(p+vec2((g-.5)*150.+(g2-.5)*90.,(g-.5)*60.*Q1.w)*UN*(1.-.78*Q1.w),W[i],mix(78.,Q2.x>0.?44.:26.,Q1.w)*UN));}
 q=smoothstep(.0,.80,q);vec3 now=flight(PH);
 /* the card of a picture: what is beside it stays where it is, and all the places it goes through as it turns are in the air */
 vec3 by=vec3(0.),be=lightAt(p)*Q2.x;if(Q2.x>0.){for(int i=0;i<5;i++){float c=cos((float(i)+fract(Q2.y))*.314);vec2 b=vec2(p.x-Q0.x,(p.y-Q0.y)/max(c,.02));float r=length(b),g2=length(vec2(b.x,b.y/max(c,.02)))/max(r,1.);by+=vec3(.55,.58,.66)*smoothstep(1.5,0.,abs(r-Q0.z)/g2)*(.10+.16*c)*Q2.x;}}
@@ -31,11 +31,11 @@ if(abs(p.x-Q0.x)>Rd-70.*UN){float sx=p.x<Q0.x?-1.:1.;vec2 c=vec2((p.x-Q0.x)*sx-(
 /* on a narrow page: what they leave on the eye, further down, and the cord between their mouths */
 if(Q3.x>0.){vec2 v=(p-vec2(R.x*.5,Q3.y))/vec2(R.x*.34,Q3.x*.40);float l=clamp(hi(lightAt(p-vec2(0.,Q3.x)))*2.6,0.,1.),g3=exp(-dot(v,v))*(.72+.5*fb(p*.02/UN));f.light+=mix(flight(min(PH+.2,7.))*.40,vec3(.36,.50,.09),smoothstep(-.55,.55,v.x+(g-.5)*.6))*g3*(1.-l)*Q3.z;
  vec2 c=vec2(p.x-(R.x*.5-Q3.w),p.y-Q2.w-9.*sin(3.14159*clamp((p.x-R.x*.5+Q3.w)/(2.*Q3.w),0.,1.)));if(c.x>0.&&c.x<2.*Q3.w){vec3 cd=cord(vec2(c.x+60.*UN,c.y),Q1.y);f.light=mix(f.light,cd,step(.02,hi(cd))*Q3.z);}}
-f.light=mix(f.light,f.light/(1.+hi(f.light)/Q1.x)*.9,q);f.ghost*=1.-.94*q;f.wear=mix(1.,.75,in0);}`,
+f.light=mix(f.light,Q1.x>.1?f.light/(1.+dot(f.light,vec3(.25,.65,.10))/Q1.x)*.92:f.light/(1.+hi(f.light)/Q1.x)*.9,q);f.ghost*=1.-.94*q;f.wear=mix(1.,.75,in0);}`,
   spin(t, n, len) { this.go = { t, n, len, s: this.side }; },
   cue(S, st, f, api) {
-    const ph = S.tall, un = ph ? S.vh / 844 * 0.62 : Math.min(S.h / 900, S.w / 1360), t = st.time, col = V.words()[0] || { left: S.w / 2 - 320 * un, width: 640 * un, top: 0, height: S.h }, thread = document.documentElement.classList.contains('is-thread'), pw = S.w / 390, L = col.left, Rr = L + col.width, hd = [], quiet = V.hold || V.reduced;
-    const y = S.oy + S.vh * (ph ? 0.475 : 0.5), Y = (v) => S.oy + v * S.vh / 844, silver = [1, 1.02, 1.07];
+    const ph = S.tall && S.w <= 820, un = ph ? S.vh / 844 * 0.62 : Math.min(S.h / 900, S.w / 1360), t = st.time, col = V.words()[0] || { left: S.w / 2 - 320 * un, width: 640 * un, top: 0, height: S.h }, thread = document.documentElement.classList.contains('is-thread'), pw = Math.min(S.w / 390, S.vh / 760), L = col.left, Rr = L + col.width, hd = [], quiet = V.hold || V.reduced;
+    const y = S.oy + S.vh * (ph ? 0.475 : 0.5), Y = (v) => S.oy + v * pw, silver = [1, 1.02, 1.07];
     /* it is spun when one comes in, when a thread is opened, and now and then */
     if (thread !== this.was) { if (this.was !== undefined && !quiet) this.spin(t, 2, 1.1); this.was = thread; }
     if (!quiet && t > this.next) { this.spin(t, 3, 2.1); this.next = t + 38; clock.flash(S.t, 0.5); }
@@ -56,7 +56,7 @@ f.light=mix(f.light,f.light/(1.+hi(f.light)/Q1.x)*.9,q);f.ghost*=1.-.94*q;f.wear
       const nod = 1.6 * Math.sin(Math.floor(t * 2) * 0.23), still1 = (i) => rnd(Math.floor(t * 0.33 + i * 0.37) + i * 31) - 0.5;
       if (!thread) { const s1 = 78 * pw; [1, -1].forEach((d, i) => hd.push({ of: 'head', yaw: (d > 0 ? 315 : 135) - d * nod, pitch: -4, roll: d * (8 + nod * 0.4), x: S.w / 2 - d * (10 * pw + 4.93 * s1), y: Y(100), s: s1, col: this.side === i ? mem : silver, side: d })); }
       else { const n = Math.max(2, Math.min(7, V.find('.posts .post').length)); for (let i = 0; i < n; i++) { const old = n - 1 - i, up = (i + n) % 2, k = old >> 1, c = old ? lightOf(0.5 + old * 0.95).map((v) => v * 0.95 / (1 + k * 0.12)) : silver, e = still1(i) * 3;
-        hd.push(up ? { of: 'head', yaw: 135 + e, pitch: -4, roll: -10 + k * 8 + e * 0.4, x: (582 + k * 25) * pw, y: Y(118 + k * 8), s: 84 * pw, col: c, side: -1 } : { of: 'head', yaw: 315 + e, pitch: -4, roll: 12 + k * 8 - e * 0.4, x: (-78 + k * 27) * pw, y: Y(600 + k * 22), s: 60 * pw, col: c.map((v) => v * 0.8), side: 1 }); } }
+        hd.push(up ? { of: 'head', yaw: 135 + e, pitch: -4, roll: -10 + k * 8 + e * 0.4, x: S.w + (192 + k * 25) * pw, y: Y(118 + k * 8), s: 84 * pw, col: c, side: -1 } : { of: 'head', yaw: 315 + e, pitch: -4, roll: 12 + k * 8 - e * 0.4, x: (-78 + k * 27) * pw, y: S.oy + S.vh - (244 - k * 22) * pw, s: 60 * pw, col: c.map((v) => v * 0.8), side: 1 }); } }
     } else if (!thread) {
       const s = 80 * un, nod = 3 * Math.sin(Math.floor(t * 2) * 0.23), face = [this.side === 0, this.side === 1], off = (ph ? 40 : 100) * un;
       hd.push({ of: 'head', yaw: 135 + nod, pitch: -4, roll: -13 + nod * 0.5, x: cx - off, y: y + 6 * un, s, col: face[0] ? silver : mem, side: -1 }, { of: 'head', yaw: 315 - nod, pitch: -4, roll: 15 - nod * 0.5, x: cx + off, y: y + 22 * un, s, col: face[1] ? silver : mem, side: 1 });
@@ -65,15 +65,15 @@ f.light=mix(f.light,f.light/(1.+hi(f.light)/Q1.x)*.9,q);f.ghost*=1.-.94*q;f.wear
       for (let i = 0; i < n; i++) { const old = n - 1 - i, d = i % 2 ? 1 : -1, c = old ? lightOf(0.5 + old * 0.95) : silver, k = (n - 1 - i) >> 1; hd.push({ of: 'head', yaw: (d < 0 ? 315 : 135) - d * k * 3 + still1(i) * 4, pitch: -4 + still1(i + 9) * 4, roll: -d * (19 - k * 9 + still1(i + 5) * 4), x: d < 0 ? L - gap - 5.0 * s - k * 20 * un : Rr + gap + 5.0 * s + k * 20 * un, y: y + (46 + k * 16) * un, s: s * (1 - k * 0.012), col: c.map((v) => v * (old ? 0.92 / (1 + k * 0.18) : 1)), side: d }); }
     }
     return {
-      unit: un, words: open ? V.words().filter((q) => q.k === 'note') : ph ? places('h1,.lede,.tools,.board-top>.act,.row .txt,.row .thumb,.empty,.board-end,.crumbs .act,.post .pm,.post .body,.post .pic,.composer').filter((r) => r.top < S.h && r.top + r.height > 0).slice(0, 14).map((r) => ({ left: r.left - 7, top: r.top - 4, width: r.width + 14, height: r.height + 8 })) : [{ left: L - 26 * un, top: ph ? S.oy - 20 : S.oy - 40, width: col.width + 52 * un, height: S.vh + 90 }], things: hd, double: true, keep: 0.86, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), titleTrail: open ? 0 : 0.9,
-      card: open ? [px, py, R1, this.go ? Math.cos(a) : 1] : [cx, y, Rd, Math.cos(a + sway)], cord: [this.turns, 0, open ? 1 : this.wound, ph || open ? 1 : 0], air: open ? [pic.k, this.turned || 0.4, ph ? 1e5 : R1 + 66 * un, 0] : [0, 0, 1e5, ph ? Y(276) : 0], foot: ph && !open && !thread ? [S.vh * 0.545, Y(690), 1 - this.wound, 72 * pw] : [0, 0, 0, 0],
+      unit: un, words: open ? V.words().filter((q) => q.k === 'note') : ph ? written('h1 .gloss,h1 .w,.lede,.tools button,.board-top>.act,.row .txt,.empty,.board-end,.crumbs .act,.post .pm,.post .body').concat(places('.row .thumb,.post .pic,.composer').filter(seen)).slice(0, 14).map((r) => ({ left: r.left - 7, top: r.top - 4, width: r.width + 14, height: r.height + 8 })) : [{ left: L - 26 * un, top: ph ? S.oy - 20 : S.oy - 40, width: col.width + 52 * un, height: S.vh + 90 }], things: hd, double: true, keep: 0.86, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), titleTrail: open ? 0 : 0.9,
+      card: open ? [px, py, R1, this.go ? Math.cos(a) : 1] : [cx, y, Rd, Math.cos(a + sway)], cord: [this.turns, 0, open ? 1 : this.wound, ph || open ? 1 : 0], air: open ? [pic.k, this.turned || 0.4, ph ? 1e5 : R1 + 66 * un, 0] : [0, 0, 1e5, ph ? Y(276) : 0], lim: ph ? (S.dark ? 0.17 : 0.135) : 0.045, foot: ph && !open && !thread ? [S.vh * 0.545, Y(230) + S.vh * 0.545, 1 - this.wound, 72 * pw] : [0, 0, 0, 0],
       draw(api) { if (open) api.picture(S, pic, FORUM.pic, { edge: 0.075, amount: 1.15 }); },
       lamp: { rim: [0, 0, 1], rimC: [0, 0, 0], fill: [0, 0.4, 1], fillC: [0, 0, 0], at: [S.w / 2, S.h / 2, 300], atC: [0, 0, 0], reach: 100 },
       /* each is lit from its own side */
       light: (b) => ph ? { rim: [b.side * 0.92, 0.16, -0.26], rimC: b.col.map((v) => v * 2.1), rim2: [-b.side * 0.7, -0.2, 0.25], rim2C: b.col.map((v) => v * 0.16), fill: [b.side * 0.5, 0.5, 0.7], fillC: b.col.map((v) => v * 0.11) } : ({ rim: [thread ? -b.side * 0.92 : b.side * 0.92, 0.16, -0.26], rimC: b.col.map((v) => v * 2.1), rim2: [b.side * 0.7, -0.2, 0.25], rim2C: b.col.map((v) => v * 0.16), fill: [b.side * 0.5, 0.5, 0.7], fillC: b.col.map((v) => v * 0.075) }),
     };
   },
-  uniforms(gl, u, S, st, api, cue) { gl.uniform4f(u.Q0, ...cue.card); gl.uniform4f(u.Q1, S.tall ? 0.21 : 0.045, cue.cord[0], cue.cord[2], cue.cord[3]); gl.uniform4f(u.Q2, ...cue.air); gl.uniform4f(u.Q3, ...cue.foot); },
+  uniforms(gl, u, S, st, api, cue) { gl.uniform4f(u.Q0, ...cue.card); gl.uniform4f(u.Q1, cue.lim, cue.cord[0], cue.cord[2], cue.cord[3]); gl.uniform4f(u.Q2, ...cue.air); gl.uniform4f(u.Q3, ...cue.foot); },
   enter(api, st) { this.was = undefined; this.near = undefined; this.side = 0; this.next = st.time + 38; if (!V.hold) this.spin(st.time, 3, 1.9); },
   /* under a post that answers, the ghost of what it answers; and everything said has the colour of its age */
   after(S, st) {

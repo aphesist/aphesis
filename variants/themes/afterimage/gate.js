@@ -50,10 +50,10 @@ vec2 ed=edge(p.x),dd=(edge(p.x+3.*UN)-edge(p.x-3.*UN))/(6.*UN);float du=(ed.x-p.
 k*=(.30+.70*smoothstep(0.,110.,-du))*(.55+.45*smoothstep(0.,60.,-dl));
 float near=exp(-sq((p.x-Q0.x)/(Q2.z*.44))),cr=fb(vec2(p.x*.0065/UN+low*9.,t*.045+2.)),cr2=n1(vec2(p.x*.05/UN,t*.35));
 vec2 vu=vec2(.5+(p.x-Q2.x)/(Q2.z*2.2),low>.5?.09+t/900.:.92-t/1000.);float ve=textureLod(X0,vu,1.4).r,vb=textureLod(X0,.22+.56*abs(fract(vu*vec2(1.9,1.7)+vec2(.13,.31))*2.-1.),1.2).r,thin=exp(-t/34.),deep=exp(-t/210.);
-float gx=(p.x-Q2.x)/(33.*UN),gi=floor(gx),gr=h1(vec2(gi,low*3.+1.)),gw=.27+.07*sin(t*.24+gr*20.)+.12*(n1(vec2(t*.13,gi*3.))-.5),gd=smoothstep(gw+.07,gw-.11,abs(fract(gx)-.5-.13*sin(t*.017+gr*6.)))*smoothstep(12.,30.,t)*(1.-smoothstep(mix(90.,60.,low)+90.*gr,mix(150.,96.,low)+130.*gr,t));
+float gx=(p.x-Q2.x)/(36.*UN)+2.4*(n1(vec2(p.x*.0052/UN,low*9.))-.5)+.42*(n1(vec2(p.x*.018/UN,t*.021))-.5),gi=floor(gx),gr=h1(vec2(gi,low*3.+1.)),gw=.20+.14*fract(gr*7.3)+.05*sin(t*.19+gr*20.)+.16*(n1(vec2(t*.10,gi*3.))-.5),gd=smoothstep(gw+.13,gw-.13,abs(fract(gx)-.5-.10*sin(t*.02+gr*6.)))*smoothstep(9.+22.*gr,26.+30.*gr,t)*(1.-smoothstep(mix(40.,26.,low)+130.*gr,mix(100.,70.,low)+190.*gr,t))*(.35+.65*fract(gr*3.1));
 vec3 fl=vec3(.020,.007,.025)*(.5+1.1*cr)+(vec3(.66,.052,.036)*thin*(.30+.90*near)+vec3(.175,.012,.050)*deep*(.45+.85*near))*(.45+.95*cr)*(.86+.28*cr2);
 /* veins: dark where light comes through, and a little red further in */
-fl*=(1.-.46*gd)*(1.-min(.74*ve+.50*vb,.85)*(thin*.75+deep*.6));fl+=vec3(.150,.014,.044)*(ve*.9+vb*.55)*(1.-thin)*(.30+.70*near)*(.30+.70*exp(-t/420.));
+fl*=(1.-.40*gd)*(1.-min(.74*ve+.50*vb,.85)*(thin*.75+deep*.6));fl+=vec3(.150,.014,.044)*(ve*.9+vb*.55)*(1.-thin)*(.30+.70*near)*(.30+.70*exp(-t/420.));
 /* shut, they let the light through everywhere, and on them stands what was seen, as its opposite */
 float fade=exp(-sq(length((p-Q0.xy)/vec2(Q2.z,R.y))/.50));fl+=vec3(.31,.028,.024)*shut*(.10+.90*fade)*(.45+.95*cr)*(1.-.38*gd)*(1.-min(.62*ve+.55*vb,.8));
 float op=max(win*(1.-.94*o),sun*.40)*Q1.z*(1.-.25*g2);vec3 oc=flight(Q1.w);
@@ -67,10 +67,12 @@ vec2 la=du<8.&&du>-210.?lash(p,1.):vec2(0.),lb=dl<8.&&dl>-92.?lash(p,-1.):vec2(0
 float far=soft*WD[0].z*gap;k=k*(1.-.93*la.x)*(1.-.80*lb.x)+(band(.5+.46*la.y)*la.x*(1.-la.x)*.95+band(.5-.46*lb.y)*lb.x*(1.-lb.x)*.6)*far*(1.-N*.6)+vec3(.30,.040,.060)*(la.x*(1.-la.x)+lb.x*(1.-lb.x))*(.3+near)*(1.-soft)*.8;
 fl*=1.-.55*max(la.x*step(du,8.),lb.x)*step(0.,max(du,dl));
 k=mix(fl,k,gap);
-/* struck, it sees what is not there: rings that open, cut into fields, and sparks */
-if(Q2.w>=0.&&Q2.w<2.){float h=Q2.w;vec2 w=(p-Q0.xy)/UN;float r=length(w)+1.,a=atan(w.y,w.x),lr=log(r/40.)*3.1-h*2.3,ck=sin(lr*3.14159)*sin(a*9.+floor(lr)*1.5708+h*.8),on=exp(-h*1.9)*smoothstep(0.,.06,h)*smoothstep(20.,120.,r)*exp(-r/520.);vec3 sp=flight(1.1+2.2*h+1.4*fb(w*.006+3.))*smoothstep(.10,.62,abs(ck))*on*.55*(.5+.9*g2);
-for(int i=0;i<26;i++){float s1=h1(vec2(float(i),3.7)),s2=h1(vec2(float(i),8.1)),s3=h1(vec2(float(i),5.3)),an=s1*6.2832,v=mix(260.,760.,s2),b=max(h-s3*.18,0.),r1=30.+v*(1.-exp(-b*2.6))/2.,ln=10.+90.*exp(-b*3.);vec2 dr=vec2(cos(an+.5*b*(s3-.5)),sin(an+.5*b*(s3-.5))),q2=w-dr*r1;float al=clamp(dot(q2,dr),-ln,0.),ds=length(q2-dr*al);
-sp+=flight(.3+s3*2.6+b*2.)*exp(-ds*ds/mix(14.,5.,s2))*exp(-b*2.4)*smoothstep(0.,.05,b)*(1.+al/ln)*1.6;}k+=sp*Q0.w;}
+/* struck, it sees what is not there: a board of light and dark fields that opens, ring after ring (Purkinje pressed his own
+   eye and drew them), and sparks */
+if(Q2.w>=0.&&Q2.w<2.4){float h=Q2.w;vec2 w=(p-Q0.xy)/UN;float r=length(w)+1.,wa=fb(w*.008+vec2(3.,h*.7))-.5,lr=log(r/34.)*3.-h*2.+wa*.9,on=exp(-h*1.4)*smoothstep(0.,.06,h)*smoothstep(16.,90.,r)*exp(-r/620.)*(.35+1.1*n1(w/r*2.1+vec2(9.,lr*.4)));
+vec3 sp=flight(.9+2.4*h+r/440.+.8*wa)*smoothstep(-.05,.30,sin(lr*3.14159)*sin((atan(w.y,w.x)+wa*.25)*8.+h*.5))*on*.92*(.40+1.05*g2);
+for(int i=0;i<30;i++){float s1=h1(vec2(float(i),3.7)),s2=h1(vec2(float(i),8.1)),s3=h1(vec2(float(i),5.3)),b=max(h-s3*.22,0.),an=s1*6.2832+.9*b*(s3-.5),r1=40.+(260.+500.*s2)*(1.-exp(-b*2.6))*.62,ln=8.+120.*exp(-b*3.4)*min(b*12.,1.);vec2 dr=vec2(cos(an),sin(an)),q2=w-dr*r1;float al=clamp(dot(q2,dr),-ln,0.),ds=length(q2-dr*al);
+sp+=flight(.2+s3*2.2+b*2.4)*(exp(-ds*ds/(s2<.4?18.:7.))*1.6+.22*exp(-ds/14.))*exp(-b*1.9)*min(b*20.,1.)*pow(max(1.+al/ln,0.),1.5);}k+=sp*Q0.w;}
 /* each letter: a flash on the line, and the mark it leaves, which slides away and changes */
 for(int i=2;i<14;i++){vec4 w=WD[i];if(w.w<=0.)continue;float a=w.z,s1=fract(w.w*7.31),s2=fract(w.w*3.77);vec2 c=w.xy+vec2((s1-.5)*190.,-(34.+120.*s2))*UN*(1.-exp(-a/1.9));float r=length(p-c)/UN;if(r>230.)continue;float hot=exp(-a*8.);
 k+=(vec3(1.5)*(exp(-r*r/60.)*1.5+.35*exp(-r/15.))+vec3(.95,.13,.07)*.75*exp(-r/52.))*hot;
@@ -115,7 +117,7 @@ f.light=f.light*mix(1.,gap,.8)+k*Q0.w;f.base*=.5;f.ghost*=.35;f.ghost+=N*vec3(.9
     const seam = line ? line.top + line.height - 7 : S.oy + S.vh * 0.52; this.seam = this.seam === undefined || quick || Math.abs(this.seam - seam) < 12 ? seam : U.lerp(this.seam, seam, 1 - Math.pow(0.6, f)); const typed = this.typed(line, S), y0 = Math.min(at[1] + (ph ? 26 : 44) * un, this.seam - 60 * un), Hu = y0 - S.oy - (ph ? 128 : 92) * un, Hl = this.seam - y0;
     return { unit: un, things: [], keep: 0.8, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), dust: 0.7, words: far ? desk : [typed || { left: -99, top: -99, width: 1, height: 1 }],
       data: [[...this.g, this.pu[0], this.pu[1]], [og[0], og[1], 0.9 + oa * 1.7, quick ? 0 : 0.85 * Math.exp(-oa / 1.1)], ...Array.from({ length: 12 }, (_, i) => { const m = (this.marks || [])[i]; return m ? [m[0], m[1], Math.max(0, S.t - m[2]), m[3]] : [0, 0, 0, 0]; })],
-      retina: [at[0], at[1], (ph ? 1020 : 1400) * un, far ? 0.4 : 1], dye: [quick ? 9 : 0.04 + st.since * 0.42, far ? 1 : S.dark ? 0.9 : 0.55, this.op * (1 - 0.35 * U.clamp(old / 30)), Math.min(7, 1.75 + old * 0.5)],
+      retina: [at[0], at[1], (ph ? 1020 : 1400) * un, far ? 0.4 : 1], dye: [quick ? 9 : 0.04 + st.since * 0.42, far ? 1 : S.dark ? 0.9 : 0.55, this.op * (1 - 0.35 * U.clamp(old / 30)) * (hit < 0 ? 1 : U.smooth(0.25, 1.5, hit)), Math.min(7, 1.75 + old * 0.5)],
       lids: far ? [[S.w / 2, S.oy + S.vh / 2, S.w * 3, -1], [S.h * 2, S.h * 2, 1, 0]] : [[S.w / 2, y0, S.w * (ph ? 0.80 : 0.60), hit], [Hu, Hl * this.l, this.o, 1]] };
   },
   uniforms(gl, u, S, st, api, cue) { api.G.bind(u.X0, 7, this.tree(api)); gl.uniform4f(u.Q0, ...cue.retina); gl.uniform4f(u.Q1, ...cue.dye); gl.uniform4f(u.Q2, ...cue.lids[0]); gl.uniform4f(u.Q3, ...cue.lids[1]); },

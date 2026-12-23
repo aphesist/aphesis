@@ -154,10 +154,21 @@
     .prose h3{font-size:28px}
   }
   &[data-sec="book"] #aph-host .title{font-size:clamp(64px,19vw,104px);margin:0}
-  &[data-sec="music"] #aph-host{.n-title{font-size:30px}.m-seek .s-track{height:40px}.m-deck{grid-template-columns:176px minmax(0,1fr);column-gap:14px}.m-cover{width:176px;height:176px}.m-now{margin-top:26px}.m-ctl{gap:2px}}
   &[data-sec="archive"] #aph-host{.entry::after{display:none}.entry-name{font-size:30px}.entry{padding:18px 0 22px}}
   /* here the words lie on the picture: the quieter ones are nearer to white */
   &:not(.is-dark):is([data-sec="forum"],[data-sec="music"]) #aph-host{--ink-soft:#c9ccd4}
+}
+/* music on one column: the disc is the room. It rises under the head of the page at the right edge, cut by it, and what is said
+   about it stands at its left; the strip of the time lies where the light on the disc ends */
+@media (max-width:899px){
+  &[data-sec="music"] #aph-host{--w:min(134vw,62vh);--off:min(18vw,12vh);
+    .m-deck{position:relative;grid-template-columns:minmax(0,1fr)}
+    .m-cover{position:absolute;grid-area:auto;margin:0;width:var(--w);height:var(--w);top:calc(var(--w)*.015 + 8px);right:calc(var(--w)*-.5 - var(--off));pointer-events:none}
+    .m-now{grid-area:1/1;max-width:calc(100vw - 14px + var(--off) - var(--w)*.515);.n-title,.n-by{white-space:normal}.n-title{font-size:30px;margin-bottom:6px}.n-by{line-height:1.5}}
+    .m-ctl{grid-area:2/1;gap:4px;margin:14px 0 calc(var(--w)*.745 - 150px) -6px}
+    .m-seek{grid-area:3/1;margin-top:0;.s-track{height:40px}}
+    .m-modes,.m-vol{grid-area:4/1}
+    .m-queue{grid-area:5/1}}
 }
 ::selection{background:var(--burn);color:var(--dark)}
 @media (prefers-reduced-motion:reduce){&.v-moving #aph-ring a{animation:none!important}#aph-ring a .ico .k{animation:none!important}#aph-seal .em{animation:none!important}}

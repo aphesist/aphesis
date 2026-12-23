@@ -63,6 +63,8 @@ o=vec4(c*smoothstep(0.,.10,k),0.);}`,
 /* where things of the screen on show stand, in stage pixels */
 const rectOf = (el) => { const r = el.getBoundingClientRect(); return { el, left: r.left, top: r.top + S.oy, width: r.width, height: r.height }; };
 const places = (sel) => V.find(sel).map(rectOf).filter((r) => r.width > 2 && r.height > 2);
+/* the same, but only as wide as what is written in them */
+const written = (sel) => V.find(sel).map((el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return { el, left: r.left, top: r.top + S.oy, width: r.width, height: r.height }; }).filter((r) => r.width > 2 && r.height > 2 && seen(r));
 const seen = (r) => r.top < S.h && r.top + r.height > 0 && r.left < S.w && r.left + r.width > 0;
 
 /* the title of a screen, for the outlines it leaves: the same letters once more, as a field of distances */
