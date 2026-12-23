@@ -61,6 +61,8 @@
   #caption{color:#f4f6dc}
   .edge{color:#f8f8e2}
 }
+/* the site gives words a halo of its fog; light words on the grass have a halo of its shade */
+&:not(.is-dark)[data-sec="book"] #aph-host :is(#head,#caption),&:not(.is-dark)[data-sec="experimental"] #aph-host .aph-on-fog{text-shadow:0 0 2px rgba(18,46,14,.55),0 0 6px rgba(18,46,14,.6),0 0 14px rgba(18,46,14,.45)}
 &.is-dark[data-sec="book"] #aph-host{#head{.title{color:#e4f0ee}.gloss-title{color:#a9d4e4}}#caption,.edge{color:#d5e7e6}}
 
 /* by day the wall is a white sky, and on a phone the sheet of the book and the mist of the archive lie under the marks too */
