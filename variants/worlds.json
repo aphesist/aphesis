@@ -1,0 +1,10 @@
+[
+  { "id": "hum", "name": "hum", "gl": "murmur" },
+  { "id": "city", "name": "city", "gl": "urbs" },
+  { "id": "shaft", "name": "shaft", "gl": "puteus" },
+  { "id": "field", "name": "field", "gl": "pratum" },
+  { "id": "orbit", "name": "orbit", "gl": "orbis" },
+  { "id": "vesper", "name": "vesper", "gl": "vesper" },
+  { "id": "buffer", "name": "buffer", "gl": "memoria" },
+  { "id": "afterimage", "name": "afterimage", "gl": "vestigium" }
+]

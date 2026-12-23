@@ -1,0 +1,282 @@
+"""Build the variants: aphes.ist with other worlds to put on.
+
+  python3 variants/build.py                 # writes variants/dist/ (index.html and v/<id>.js, one file per world)
+  python3 variants/build.py --sample        # the same, with example content in every section, for looking at it
+  python3 variants/build.py --only hum,city # only some worlds (quicker while working on one)
+  python3 variants/build.py --out DIR       # another place
+  python3 variants/build.py --page FILE     # join the worlds to a page the site's build has just written (site/build.py does)
+  anything else is handed to the site's own build (--local, --music-index URL, --content-api URL, NAME=REF...)
+
+Nothing of the site is copied here. The page is made by site/build.py: the one beside this folder, or, on a branch that
+has only the variants, the site branch's own, run on a `git archive` of it. This script then does two things to it:
+  - it puts core/ between the runtime and the sections (core.css after the shell's stylesheet), and
+  - it joins the shell to it at the places listed in HOOKS. Each must be found exactly once, or the build stops: if the
+    shell changes under the variants, the build says where, instead of making a page that half works.
+A world is themes/<id>/: theme.js, theme.css, icons/*.svg, assets/. It becomes one script, v/<id>.js, loaded when a
+visitor asks for that world, with all it needs inside but its larger files (BESIDE), which go to v/<id>/ and are fetched
+when they are used. The site's own theme loads none of them.
+"""
+import argparse, base64, hashlib, io, json, mimetypes, os, re, shutil, subprocess, sys, tarfile, tempfile
+
+D = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(D)
+sys.path.insert(0, D)
+
+# the worlds, in the order the ring shows them (after the fog, which is the site as it is)
+WORLDS = json.load(open(os.path.join(D, 'worlds.json'), encoding='utf-8'))
+
+
+def git(*a, binary=False, env=None):
+    out = subprocess.run(['git', '-C', REPO] + list(a), capture_output=True, check=True, env=env).stdout
+    return out if binary else out.decode('utf-8')
+
+
+def read(*p):
+    return open(os.path.join(D, *p), encoding='utf-8').read()
+
+
+def site_page(extra):
+    """the page as the site builds it, without the worlds"""
+    with tempfile.TemporaryDirectory(prefix='aph-variants-') as tmp:
+        script, plain, env, ref = os.path.join(REPO, 'site', 'build.py'), ['--plain'], None, 'HEAD'
+        if not os.path.exists(script):
+            ref = 'origin/site' if '--local' not in extra else 'site'
+            if ref != 'site':
+                try:
+                    git('fetch', '-q', 'origin', 'site')
+                except subprocess.CalledProcessError:   # no network, or another build is fetching: the branch as it was last fetched
+                    print('  the site branch could not be fetched now: building it as it was last seen')
+            tarfile.open(fileobj=io.BytesIO(git('archive', ref, 'site', binary=True))).extractall(tmp, filter='data')
+            script, plain = os.path.join(tmp, 'site', 'build.py'), []   # no variants/ beside it there: it makes the page alone
+            env = dict(os.environ, GIT_DIR=os.path.abspath(os.path.join(REPO, git('rev-parse', '--git-common-dir').strip())))
+        out = os.path.join(tmp, 'index.html')
+        r = subprocess.run([sys.executable, script, '--out', out] + plain + extra, env=env, capture_output=True, text=True)
+        if r.returncode:
+            sys.exit('the site did not build:\n' + (r.stderr or r.stdout)[-2000:])
+        return open(out, encoding='utf-8').read(), git('rev-parse', '--short', ref).strip()
+
+
+# ---------- where the shell is joined to the variants: (what is there, what stands there instead) ----------
+HOOKS = [
+    # the passages of the world on show are typed with the site's own
+    ("function pick() { let i; do { i = Math.floor(Math.random() * PASSAGES.length); } while (PASSAGES.length > 1 && i === pIdx); pIdx = i; return PASSAGES[i]; }",
+     "function pick() { const P = APHV.passages(PASSAGES); let i; do { i = Math.floor(Math.random() * P.length); } while (P.length > 1 && i === pIdx); pIdx = i; return P[i]; }"),
+    # a world's own classes on <html> are nobody's section's
+    ("const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark'];",
+     "const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark', 'v-on', 'v-wait', 'v-moving', 'v-turning', 'v-choosing'];"),
+    # one frame for the page: the world is drawn after the doors are placed
+    ("  placeInscription();\n  requestAnimationFrame(loop);\n}",
+     "  placeInscription();\n  APHV.frame(now, dt);\n  requestAnimationFrame(loop);\n}"),
+    # the shell hands itself over before it opens
+    ("/* ---------- opening ---------- */\n",
+     """/* ---------- the variants (variants/core/core.js) ---------- */
+APHV.attach({
+  links, ring, host, centerBox, cornerBox, newPassage,
+  get route() { return route === null ? '' : ROUTE[route] || route; }, get u() { return u; }, get sealBox() { return sealBox; },
+  get spin() { return spin; }, set spin(v) { spin = v; }, get mounted() { return cur && cur.name; },
+  phi: (k) => caminho(geometria(estadoT(k))),
+  measure() { measured = false; },
+  /* once the owner's words have been read, or are given up: what the first section waits for as well */
+  texts(f) { if (textsSettled) f(); else textsQueue.push(f); },
+  /* another world: what is resting is let go (it is made anew when it is next entered), and the section on screen
+     leaves and comes back as itself, at the same address, drawn by the world that is there now */
+  remount() {
+    const let_go = (d) => { giveBack(d); delete DORMANT[d.name]; for (let i = GL.length - 1; i >= 0; i--) if (GL[i].owner === d) GL.splice(i, 1); };
+    Object.values(DORMANT).forEach((d) => { if (d !== cur && d !== leaving && d.dormant) let_go(d); });
+    const c = cur; if (!c) return;
+    leave(); delete DORMANT[c.name]; setTimeout(() => let_go(c), 1100); requestMount(c.name, 0);
+  },
+});
+
+/* ---------- opening ---------- */
+"""),
+]
+
+
+def one(page, old, new, what):
+    n = page.count(old)
+    if n != 1:
+        sys.exit(f'variants: {what} was found {n} times in the site\'s page, not once. the shell has changed: see HOOKS in variants/build.py')
+    return page.replace(old, new)
+
+
+MIME = {'.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.avif': 'image/avif', '.glb': 'application/octet-stream', '.bin': 'application/octet-stream', '.mp4': 'video/mp4', '.webm': 'video/webm', '.m4a': 'audio/mp4'}
+
+
+def uri(path):
+    ext = os.path.splitext(path)[1].lower()
+    return 'data:' + (MIME.get(ext) or mimetypes.guess_type(path)[0] or 'application/octet-stream') + ';base64,' + base64.b64encode(open(path, 'rb').read()).decode('ascii')
+
+
+def svg_icon(path):
+    """an icon as the page wants it: no fixed size, no xml head, its ids its own"""
+    s = open(path, encoding='utf-8').read()
+    s = re.sub(r'<\?xml[^>]*\?>|<!DOCTYPE[^>]*>|<!--.*?-->', '', s, flags=re.S)
+    name = re.sub(r'\W', '', os.path.splitext(os.path.basename(path))[0])
+    s = re.sub(r'\bid="([^"]+)"', lambda m: f'id="v-{name}-{m.group(1)}"', s)
+    s = re.sub(r'url\(#([^)]+)\)', lambda m: f'url(#v-{name}-{m.group(1)})', s)
+    s = re.sub(r'(xlink:href|href)="#([^"]+)"', lambda m: f'{m.group(1)}="#v-{name}-{m.group(2)}"', s)
+    head = re.search(r'<svg\b[^>]*>', s).group(0)
+    clean = re.sub(r'\s(width|height|x|y|style|class|aria-hidden|focusable|role|aria-label)="[^"]*"', '', head)
+    clean = clean[:-1].rstrip('/') + ' aria-hidden="true" focusable="false">'
+    return re.sub(r'\s*\n\s*', ' ', s.replace(head, clean, 1)).strip()
+
+
+def split(s, sep):
+    """s cut at each `sep` that is in no bracket and no quotes"""
+    out, depth, q, a = [], 0, '', ''
+    for c in s:
+        if q:
+            q = '' if c == q else q
+        elif c in '"\'':
+            q = c
+        elif c in '([':
+            depth += 1
+        elif c in ')]':
+            depth -= 1
+        elif c == sep and not depth:
+            out.append(a); a = ''; continue
+        a += c
+    return out + [a]
+
+
+def nest(css, root):
+    """A theme's stylesheet is written nested, as if it all stood inside the world's own root rule (`&` is that root),
+    and is laid flat here: older browsers read it, and no world can reach another."""
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    def body(i):
+        """from just after a brace to its partner: (declarations, [(head, start, end)])"""
+        decl, rules, a, q, par = [], [], i, '', 0
+        while i < len(css):
+            c = css[i]
+            if q:
+                q = '' if c == q else q
+            elif c in '"\'':
+                q = c
+            elif c == '(':
+                par += 1
+            elif c == ')':
+                par -= 1
+            elif par:
+                pass
+            elif c == ';':
+                decl.append(css[a:i].strip()); a = i + 1
+            elif c == '{':
+                head = css[a:i].strip(); d, r, j = body(i + 1); rules.append((head, d, r, i + 1, j)); i = j; a = j + 1
+            elif c == '}':
+                if css[a:i].strip():
+                    decl.append(css[a:i].strip())
+                return decl, rules, i
+            i += 1
+        return decl, rules, i
+    def join(parents, head):
+        out = []
+        for h in split(head, ','):
+            h = h.strip()
+            for p in parents:
+                out.append(h.replace('&', p) if '&' in h else p + ' ' + h)
+        return out
+    def flat(rules, parents):
+        out = []
+        for head, d, r, a, b in rules:
+            if head.startswith(('@font-face', '@keyframes', '@property')):
+                out.append(head + '{' + css[a:b].strip() + '}')
+            elif head.startswith('@'):
+                inner = ('' if not d else ','.join(parents) + '{' + ';'.join(d) + '}') + flat(r, parents)
+                out.append(head + '{' + inner + '}')
+            else:
+                sel = join(parents, head)
+                if d:
+                    out.append(','.join(sel) + '{' + ';'.join(d) + '}')
+                out.append(flat(r, sel))
+        return '\n'.join(x for x in out if x)
+    _, rules, _ = body(0)
+    return re.sub(r'\s*\n\s*', '\n', flat(rules, [root]))
+
+
+BESIDE = 24 * 1024   # a file larger than this is not written into the script (fonts are: a page must not be set twice)
+
+
+def world(w):
+    """themes/<id>/ as one script, and the files that go beside it: {name: path}"""
+    T = os.path.join(D, 'themes', w)
+    beside = {}
+    def place(rel):
+        """where the page finds a file of the world: inside the script, or `@@/<id>/<name>`, @@ being the folder of the scripts"""
+        path = os.path.join(T, rel)
+        if os.path.getsize(path) <= BESIDE or path.endswith('.woff2'):
+            return uri(path)
+        name = re.sub(r'^assets/', '', os.path.normpath(rel).replace(os.sep, '/')).replace('../', '').replace('/', '-')
+        beside[name] = path
+        return '@@/' + w + '/' + name + '?' + hashlib.sha1(open(path, 'rb').read()).hexdigest()[:8]
+    css = nest(open(os.path.join(T, 'theme.css'), encoding='utf-8').read(), f':root[data-variant="{w}"]')
+    css = re.sub(r'url\(asset:([^)]+)\)', lambda m: 'url(' + place(m.group(1)) + ')', css)
+    icons = {os.path.splitext(f)[0]: svg_icon(os.path.join(T, 'icons', f)) for f in sorted(os.listdir(os.path.join(T, 'icons'))) if f.endswith('.svg')} if os.path.isdir(os.path.join(T, 'icons')) else {}
+    js = ''
+    for f in sorted(f for f in os.listdir(T) if f.endswith('.js') and f != 'theme.js'):
+        js += open(os.path.join(T, f), encoding='utf-8').read() + '\n'
+    js += open(os.path.join(T, 'theme.js'), encoding='utf-8').read()
+    assets = {}
+    def asset(m):
+        assets[m.group(1)] = place('assets/' + m.group(1))
+        return 'ASSETS[' + json.dumps(m.group(1)) + ']'
+    js = re.sub(r"asset\('([^']+)'\)", asset, js)
+    shared = re.findall(r'/\* uses: ([\w./, -]+) \*/', js)
+    pre = ''.join(read('core', 'kit', k.strip() + '.js') + '\n' for line in shared for k in line.split(','))
+    text = lambda v: json.dumps(v, ensure_ascii=False)
+    out = (f'/* aphes.ist variants: {w} */\n(function () {{\n"use strict";\n'
+           'const V = window.APHV, A = V.A, U = V.u, S = V.S, BASE = String(window.APH_VBASE || "v/").replace(/[/]$/, "");\n'
+           f'const CSS = {text(css)}.split("@@/").join(BASE + "/");\nconst ICONS = {text(icons)};\nconst ASSETS = {json.dumps(assets)};\n'
+           'for (const k in ASSETS) ASSETS[k] = ASSETS[k].replace(/^@@/, BASE);\n' + pre + js + '\n})();\n')
+    r = subprocess.run(['node', '--check', '--input-type=commonjs', '-'], input=out, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f'{w}: does not parse:\n' + r.stderr.strip()[:1500])
+    return out, beside
+
+
+def main():
+    ap = argparse.ArgumentParser(add_help=True)
+    ap.add_argument('--out', default='')
+    ap.add_argument('--page', default='', help="a page the site's build has written: the worlds are joined to it where it is")
+    ap.add_argument('--only', default='')
+    ap.add_argument('--sample', action='store_true')
+    ap.add_argument('--worlds-only', action='store_true', help='rebuild v/*.js and leave the page as it is')
+    a, extra = ap.parse_known_args()
+    a.out = a.out or (os.path.dirname(os.path.abspath(a.page)) if a.page else os.path.join(D, 'dist'))
+    if a.page and extra:
+        sys.exit(f'variants: {extra[0]} is for the site\'s build, and --page is already built')
+    os.makedirs(os.path.join(a.out, 'v'), exist_ok=True)
+    have = [w for w in WORLDS if os.path.exists(os.path.join(D, 'themes', w['id'], 'theme.js'))]
+    build = [w for w in have if not a.only or w['id'] in a.only.split(',')]
+    for w in build:
+        js, beside = world(w['id'])
+        open(os.path.join(a.out, 'v', w['id'] + '.js'), 'w', encoding='utf-8').write(js)
+        for name, path in beside.items():
+            os.makedirs(os.path.join(a.out, 'v', w['id']), exist_ok=True)
+            shutil.copyfile(path, os.path.join(a.out, 'v', w['id'], name))
+        print(f'  v/{w["id"]}.js {len(js.encode()) // 1024} KB' + (f' and {len(beside)} files, {sum(os.path.getsize(p) for p in beside.values()) // 1024} KB' if beside else ''))
+    if a.worlds_only:
+        return
+    if a.sample and '--content-api' not in extra:
+        extra += ['--content-api', 'https://content-api.aphes.ist']   # answered in the page by sample.js: nothing is asked of it
+    if a.sample and '--music-index' not in extra:
+        extra += ['--music-index', 'sample/music/index.json']
+    page, commit = (open(a.page, encoding='utf-8').read(), '') if a.page else site_page(extra)
+    for i, (old, new) in enumerate(HOOKS):
+        page = one(page, old, new, f'hook {i + 1}')
+    page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
+    chips = [dict(id=w['id'], name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
+    head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'
+    core = '<script>\n' + head + '\n' + read('core', 'core.js') + read('core', 'plate.js') + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+(window.APH_VBASE||\'v/\')+APHV.pending+\'.js"><\\/script>\')</script>\n'
+    if a.sample:
+        import sample
+        core = '<script>\n' + sample.script(git) + '</script>\n' + core
+        sample.music(git, os.path.join(a.out, 'sample', 'music'))
+    page = one(page, '<script>\n/* the sections: each script in a function of its own', core + '<script>\n/* the sections: each script in a function of its own', 'the sections\' script')
+    out = a.page or os.path.join(a.out, 'index.html')
+    open(out, 'w', encoding='utf-8').write(page)
+    print(f'{out} {len(page.encode()) // 1024} KB, {len(have)} worlds' + (f' (site @ {commit}{", with example content" if a.sample else ""})' if commit else ''))
+
+
+if __name__ == '__main__':
+    main()

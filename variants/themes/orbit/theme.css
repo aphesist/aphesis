@@ -1,0 +1,199 @@
+/* orbit. A sheet printed in blue, one earth ink and black, held under a glass with an instrument cut into it.
+   Colour: none of its own. The instrument, the letters and the signs are ink where the picture is light and cream where it is
+   dark, and whatever else has a hue has it from the pictures: the sky, the rock, the sea, a dragon painted in 1540. One thing on a
+   screen may stand out, and it is the sun, a soft saffron, once: it stands where one is (the hour at home, the bead on the thread,
+   what is playing). It is drawn, never written with: words and links are ink or cream, and what is reached for is underlined
+   or set in reverse. With the eye closed the sun is the moon, and has no hue at all. */
+@font-face{font-family:"orbit";src:url(asset:../../fonts/orbit.woff2) format("woff2");font-display:swap;unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-2BFF,U+FB00-FB06,U+FEFF,U+FFFD}
+@font-face{font-family:"orbit";src:url(asset:../../fonts/orbit-italic.woff2) format("woff2");font-style:italic;font-display:swap;unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-2BFF,U+FB00-FB06,U+FEFF,U+FFFD}
+&{
+  --bg:#f3e9cf;--ink:#111314;--ink-soft:#35393a;--line:#111314;--fog:#5b83b4;--accent:#111314;--accent-text:#111314;--seal:#111314;--rubedo:#111314;--rubedo-text:#111314;--font-text:"orbit","Aphesis Script",Georgia,serif;--font-gloss:"Aphesis Script";
+  --o-ink:#111314;--o-paper:#f8f1dc;--mark:#fcf6e4;--o-in:#f8f1dc;--slip:#f3e8c8;--slip-ink:#111314;--sun:#f0b23e;--v-ico:66px;--v-ico-s:44px;--v-gap:14px;--v-dim:.45;color-scheme:light}
+&.is-dark{--bg:#0c1636;--ink:#f2edda;--ink-soft:#c9ccd2;--line:#f2edda;--fog:#8ea2c4;--accent:#f2edda;--accent-text:#f2edda;--seal:#f2edda;--rubedo:#f2edda;--rubedo-text:#f2edda;--o-ink:#0a1024;--o-paper:#efe9d6;--o-in:#0a1024;--mark:#f2edda;--slip:#efe9d6;--slip-ink:#0b1128;--sun:#f2edda;color-scheme:dark}
+
+/* the φ: black and full of stars by day, pale at night */
+#aph-seal{.o-scan{fill:var(--o-in);opacity:.16}.o-star{fill:var(--o-in)}.o-lines-in{fill:none;stroke:var(--o-in);stroke-width:1.7;opacity:.42}}
+&.is-dark #aph-seal{.o-scan{opacity:.22}.o-lines-in{opacity:.5}}
+&[data-sec] #aph-seal .o-in{opacity:0}
+/* while the moon stands on it */
+&[data-p="shade"]{--seal:#fcf6e4}
+&.v-moving #aph-ring a .ico{opacity:var(--come,0);transition:none}
+&.v-moving :is(#aph-controls,#aph-passage,#v-hands){opacity:var(--o-lit,0);transition:none}
+
+/* the doors */
+#aph-ring a{
+  &.on .ico{transform:scale(1.1)}
+  .nm{font:400 34px/1 "orbit",Georgia,serif;letter-spacing:.01em;color:var(--at,var(--ink))}
+  .gl{color:var(--at,var(--ink));margin-top:5px}
+}
+#v-hands{.nm{font:400 25px/1 "orbit",Georgia,serif;letter-spacing:.01em}.nm,.gl{color:var(--at,var(--ink))}}
+#aph-controls{color:var(--mark);svg{color:var(--mark)}}
+#aph-passage{color:var(--mark);font-size:16px;line-height:1.35;letter-spacing:.02em}
+#aph-np{color:var(--mark);text-shadow:none}
+.aph-tip{font:400 16px/1.3 "orbit",Georgia,serif;background:var(--slip);color:var(--slip-ink);padding:6px 11px 7px;border:1px solid var(--slip-ink);text-shadow:none;letter-spacing:.01em;max-width:320px}
+.aph-gloss,.gloss-title,.m-gloss{color:var(--ink)}
+&[data-sec] #aph-host :is(.aph-gloss,.gloss,.gloss-title,.m-gloss){color:var(--ink);opacity:1;font-variation-settings:"wght" 500,"slnt" -12}
+&.is-dark[data-sec] #aph-host :is(.aph-gloss,.gloss,.gloss-title,.m-gloss){font-variation-settings:"wght" 660,"slnt" -12}
+::selection{background:var(--ink);color:var(--bg)}
+@keyframes o-come{0%{opacity:0}34%{opacity:.5}67%{opacity:.8}100%{opacity:1}}
+/* small pictures: the line, laid over where the cells were */
+.o-has{position:relative;color:var(--ink)!important;opacity:1!important}
+.o-has>svg{visibility:hidden}
+.o-coin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:currentColor;-webkit-mask:center/100% 100% no-repeat;mask:center/100% 100% no-repeat;animation:o-come .5s steps(1,end);pointer-events:none}
+
+/* ---------- what every screen shares ---------- */
+&[data-sec] #aph-host{
+  &,*{text-shadow:none!important}
+  body,&{font-size:19px;line-height:1.5;letter-spacing:0;--type-label-tracking:.01em;--type-meta-tracking:.01em}
+  .title,h1,.m-title,.post-title{font-family:"orbit",Georgia,serif;font-weight:400;font-variation-settings:normal;letter-spacing:-.022em;line-height:.82;color:var(--ink);text-shadow:none}
+  .title,h1,.m-title{font-size:clamp(76px,10vw,146px)}
+  .post-title{font-size:clamp(46px,5.6vw,80px);line-height:.96}
+  .heading,.prose h2,.prose h3{font-family:"orbit",Georgia,serif;font-weight:400;font-variation-settings:normal;letter-spacing:-.008em;line-height:1.02}
+  .heading{font-size:clamp(38px,3.9vw,56px)}
+  .lede{font-size:23px;line-height:1.35;color:var(--ink);font-style:italic}
+  .aph-meta,.aph-label,.m-stats,.m-cols{font-size:16px;letter-spacing:.012em}
+  .aph-label{font-size:19px;font-style:italic}
+  .prose em,.note em{font-family:"orbit",Georgia,serif;font-style:italic}
+  .note a,.prose a{text-decoration-thickness:1px;text-underline-offset:4px}
+}
+
+/* ---------- descent: it is dark in the middle of the day ---------- */
+&[data-sec="experimental"]{--bg:#0d1a33;--ink:#fcf6e4;--ink-soft:#d8d6cb;--line:#fcf6e4;--accent:#fcf6e4;--accent-text:#fcf6e4;--seal:#fcf6e4;--rubedo:#fcf6e4;--rubedo-text:#fcf6e4;--mark:#fcf6e4;
+  #aph-host #caption{font-size:18px;font-style:italic}}
+&[data-sec="experimental"][data-o="light"]{--bg:#f3e9cf;--ink:#111314;--ink-soft:#26292a;--line:#111314;--accent:#111314;--accent-text:#111314;--seal:#111314;--rubedo:#111314;--rubedo-text:#111314;--mark:#111314}
+/* the last line has closed over the corners */
+&[data-sec="experimental"][data-o="light"][data-shut]{--mark:#fcf6e4}
+&.is-dark[data-sec="experimental"]{--bg:#0a1024;--ink:#f2edda;--accent:#f2edda;--accent-text:#f2edda;--seal:#f2edda;--mark:#f2edda}
+
+/* ---------- book: a table of the sky with paper discs; the words are on the sheet that lies over them ---------- */
+&[data-sec="book"]{--mark:#111314}
+&.is-dark[data-sec="book"]{--mark:#f2edda}
+&[data-sec="book"] #aph-host{
+  #spine{display:none}
+  #head{padding-left:26px;.title{font-size:clamp(66px,6.7vw,98px)}.gloss-title{color:var(--ink);margin-bottom:0}}
+  #caption{background:var(--slip);color:var(--slip-ink);padding:7px 14px 8px;width:auto;max-width:360px;border:1px solid var(--slip-ink);box-shadow:3px 4px 0 -1px rgba(17,19,20,.38);transform:rotate(-1.1deg);font-style:italic;line-height:1.25}
+  #eMeta{font-style:italic}
+  #eQuote p{color:var(--ink);font-size:22px;font-style:italic;line-height:1.35}
+  #index{ol{gap:0}
+    button{padding:9px 6px 9px;border-top:1px solid var(--ink);transition:none;&:hover,&:focus-visible{background:var(--ink);.t,.by,.no{color:var(--bg)}}}
+    li:last-child button{border-bottom:1px solid var(--ink)}
+    .t{font:400 27px/1.05 "orbit",Georgia,serif}.no{font:italic 400 21px/1 "orbit",Georgia,serif;color:var(--ink)}}
+  #bIndex .name{font:italic 400 22px/1 "orbit",Georgia,serif;letter-spacing:0}
+  .edge{color:var(--ink);svg{width:44px;height:44px}}
+}
+
+/* ---------- archive: the page stands in the glass, and every post is a layer of the rock ---------- */
+&[data-sec="archive"]{--bg:#f1e6cb;--seal:#fcf6e4}
+&.is-dark[data-sec="archive"]{--bg:#0d1734}
+.stage-icon svg{visibility:hidden}
+.stage-icon{background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10' stroke-width='1.15'/%3E%3Cpath stroke-width='1.02' d='M8.9 2.5H15.1M6.2 3.8H17.8M4.7 5.2H19.3M3.6 6.6H20.4M2.9 7.9H21.1M2.4 9.3H21.6M2.1 10.6H21.9M2.0 12.0H22.0M2.1 13.4H21.9M2.4 14.7H21.6M2.9 16.1H21.1M3.6 17.4H20.4M4.7 18.8H19.3M6.2 20.2H17.8M8.9 21.5H15.1'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10' stroke-width='1.15'/%3E%3Cpath stroke-width='1.02' d='M8.9 2.5H15.1M6.2 3.8H17.8M4.7 5.2H19.3M3.6 6.6H20.4M2.9 7.9H21.1M2.4 9.3H21.6M2.1 10.6H21.9M2.0 12.0H22.0M2.1 13.4H21.9M2.4 14.7H21.6M2.9 16.1H21.1M3.6 17.4H20.4M4.7 18.8H19.3M6.2 20.2H17.8M8.9 21.5H15.1'/%3E%3C/svg%3E") center/contain no-repeat;color:var(--ink)}
+.stage-icon[data-stage="albedo"]{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10' stroke-width='1.15'/%3E%3Cpath stroke-width='.9' d='M8.9 2.5H12.0M6.2 3.8H12.0M4.7 5.2H12.0M3.6 6.6H12.0M2.9 7.9H12.0M2.4 9.3H12.0M2.1 10.6H12.0M2.0 12.0H12.0M2.1 13.4H12.0M2.4 14.7H12.0M2.9 16.1H12.0M3.6 17.4H12.0M4.7 18.8H12.0M6.2 20.2H12.0M8.9 21.5H12.0'/%3E%3Cpath stroke-width='.9' d='M12 2A0.01 10 0 0 0 12 22'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10' stroke-width='1.15'/%3E%3Cpath stroke-width='.9' d='M8.9 2.5H12.0M6.2 3.8H12.0M4.7 5.2H12.0M3.6 6.6H12.0M2.9 7.9H12.0M2.4 9.3H12.0M2.1 10.6H12.0M2.0 12.0H12.0M2.1 13.4H12.0M2.4 14.7H12.0M2.9 16.1H12.0M3.6 17.4H12.0M4.7 18.8H12.0M6.2 20.2H12.0M8.9 21.5H12.0'/%3E%3Cpath stroke-width='.9' d='M12 2A0.01 10 0 0 0 12 22'/%3E%3C/svg%3E")}
+.stage-icon[data-stage="citrinitas"]{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10' stroke-width='1.15'/%3E%3Cpath stroke-width='.9' d='M8.9 2.5H10.3M6.2 3.8H8.8M4.7 5.2H8.0M3.6 6.6H7.4M2.9 7.9H7.0M2.4 9.3H6.7M2.1 10.6H6.6M2.0 12.0H6.5M2.1 13.4H6.6M2.4 14.7H6.7M2.9 16.1H7.0M3.6 17.4H7.4M4.7 18.8H8.0M6.2 20.2H8.8M8.9 21.5H10.3'/%3E%3Cpath stroke-width='.9' d='M12 2A5.5 10 0 0 0 12 22'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10' stroke-width='1.15'/%3E%3Cpath stroke-width='.9' d='M8.9 2.5H10.3M6.2 3.8H8.8M4.7 5.2H8.0M3.6 6.6H7.4M2.9 7.9H7.0M2.4 9.3H6.7M2.1 10.6H6.6M2.0 12.0H6.5M2.1 13.4H6.6M2.4 14.7H6.7M2.9 16.1H7.0M3.6 17.4H7.4M4.7 18.8H8.0M6.2 20.2H8.8M8.9 21.5H10.3'/%3E%3Cpath stroke-width='.9' d='M12 2A5.5 10 0 0 0 12 22'/%3E%3C/svg%3E")}
+.stage-icon[data-stage="rubedo"]{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10' stroke-width='1.15'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10' stroke-width='1.15'/%3E%3C/svg%3E")}
+&[data-sec="archive"] #aph-host{
+  .entry-name{font:400 29px/1.06 "orbit",Georgia,serif;letter-spacing:-.004em}
+  .entry-summary{color:var(--ink);font-size:18px;line-height:1.42}
+  .entry-link{padding-top:20px;padding-bottom:20px;transition:none}
+  .entry + .entry{margin-top:6px}
+  .uline{height:5px}
+  /* what stands at the end lies on the sand that has run down */
+  .foot .aph-meta,.notes,.notes li::marker{color:var(--ink)}
+  .prose{h2{font-size:clamp(34px,3.6vw,48px)}h3{font-size:29px}blockquote p{font-size:25px;line-height:1.3;font-style:italic}.code,pre,code{font-size:15px}}
+  .sim-canvas{inset:0;width:100%;height:100%}
+}
+
+/* ---------- wall: the inside of the sky; every line has its star ---------- */
+&[data-sec="wall"]{--bg:#dfe3d8;--mark:#fcf6e4}
+&.is-dark[data-sec="wall"]{--bg:#0c1636;--mark:#f2edda}
+&[data-sec="wall"] #aph-host{
+  #wallHead .title{font-size:clamp(76px,9.4vw,136px)}
+  .line-text{font-size:calc(var(--size)*1.36);line-height:1.22;letter-spacing:0;filter:none;opacity:calc(.72 + var(--alpha)*.34);color:var(--ink);text-align:left}
+  .line{padding-left:34px;filter:none!important;&::before{content:"";position:absolute;left:4px;top:calc(.55em + 1px);width:calc(var(--size)*.86);height:calc(var(--size)*.86);background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.1 8.4L20.5 3.5 15.6 9.9 24 12l-8.4 2.1 4.9 6.4-6.4-4.9L12 24l-2.1-8.4-6.4 4.9 4.9-6.4L0 12l8.4-2.1L3.5 3.5l6.4 4.9z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.1 8.4L20.5 3.5 15.6 9.9 24 12l-8.4 2.1 4.9 6.4-6.4-4.9L12 24l-2.1-8.4-6.4 4.9 4.9-6.4L0 12l8.4-2.1L3.5 3.5l6.4 4.9z'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .5s steps(6,end)}
+    &.fwd::before{transform:rotate(90deg) scale(1.5)}
+    &.mine .line-text{font-style:italic}
+    &.fwd .line-text{transform:none}}
+  .line-owner{filter:none}
+  #line,.mirror,.caret,.ghost{font-size:24px;letter-spacing:0}
+  #send{font-size:23px;color:var(--ink)}
+  .baseline{opacity:0}
+  #status,#count,#retry{color:var(--ink);font-size:16px}#line::placeholder{color:var(--ink);opacity:1;font-style:italic}#send{font-style:italic}
+  #hush{.aph-gloss{font-size:28px}}
+}
+
+/* ---------- forum: two bodies and what lies between them ---------- */
+&[data-sec="forum"]{--bg:#f1e7d0;--mark:#fcf6e4;--seal:#fcf6e4}
+&.is-dark[data-sec="forum"]{--bg:#0d1734;--mark:#f2edda;--seal:#f2edda}
+&[data-sec="forum"] #aph-host{
+  .act{font-size:21px;font-style:italic;text-decoration-thickness:1px;text-underline-offset:5px}
+  .threads li{position:relative}
+  .row{transition:none;.thumb{color:var(--ink)}.meta{color:var(--ink);font-size:16px}.txt{padding-right:74px}.first{font-size:21px;line-height:1.28;color:var(--ink)}
+    &::before,&::after{content:"";position:absolute;right:var(--near,34px);top:50%;width:30px;height:30px;margin-top:-15px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M8.9 2.5H15.1M5.5 4.4H18.5M3.8 6.3H20.2M2.8 8.2H21.2M2.2 10.1H21.8M2.0 12.0H22.0M2.2 13.9H21.8M2.8 15.8H21.2M3.8 17.7H20.2M5.5 19.6H18.5M8.9 21.5H15.1'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M8.9 2.5H15.1M5.5 4.4H18.5M3.8 6.3H20.2M2.8 8.2H21.2M2.2 10.1H21.8M2.0 12.0H22.0M2.2 13.9H21.8M2.8 15.8H21.2M3.8 17.7H20.2M5.5 19.6H18.5M8.9 21.5H15.1'/%3E%3C/svg%3E") center/contain no-repeat;transition:right .55s steps(7,end)}
+    &::after{right:4px;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M2.5 8.9V15.1M4.4 5.5V18.5M6.3 3.8V20.2M8.2 2.8V21.2M10.1 2.2V21.8M12.0 2.0V22.0M13.9 2.2V21.8M15.8 2.8V21.2M17.7 3.8V20.2M19.6 5.5V18.5M21.5 8.9V15.1'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M2.5 8.9V15.1M4.4 5.5V18.5M6.3 3.8V20.2M8.2 2.8V21.2M10.1 2.2V21.8M12.0 2.0V22.0M13.9 2.2V21.8M15.8 2.8V21.2M17.7 3.8V20.2M19.6 5.5V18.5M21.5 8.9V15.1'/%3E%3C/svg%3E")}
+    &:hover,&:focus-visible{.first{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}&::before{right:4px;-webkit-mask-image:radial-gradient(circle,#000 0 11.6px,transparent 12.2px);mask-image:radial-gradient(circle,#000 0 11.6px,transparent 12.2px);z-index:1}&::after{background:var(--sun);-webkit-mask-image:radial-gradient(circle,#000 0 14.4px,transparent 15px);mask-image:radial-gradient(circle,#000 0 14.4px,transparent 15px)}}}
+  .posts{position:relative}
+  .o-arcs{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;fill:var(--ink);pointer-events:none}
+  .tools button,.tools #note,.pm,.pm button,.pm .op,.hint,.count,.status,.crumbs,.body .q,.pic figcaption,.pic figcaption *{color:var(--ink);opacity:1}
+  .post{.body{font-size:19px}.sigil{color:var(--ink)}.num{font-size:22px;font-style:italic}}
+  a.ref{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+  textarea{font-size:20px}
+  #scroller{filter:none;transition:opacity .5s linear .55s;&.away{filter:none;transition:opacity .35s linear}}
+  #vbar{--ink:var(--mark);--ink-soft:var(--mark);color:var(--mark);font-size:18px;p{color:var(--mark)}.vctl a,.vctl button,button,a{color:var(--mark);font-style:italic;font-size:21px;&:hover,&:focus-visible{color:var(--mark);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}}}
+}
+
+/* ---------- music: one string, and the sun that turns on it ---------- */
+&[data-sec="music"]{--bg:#d9dfdb;--mark:#111314;--ink-soft:#111314;--fog:#111314}
+&.is-dark[data-sec="music"]{--bg:#0b1430;--mark:#f2edda;--ink-soft:#f2edda;--fog:#f2edda}
+&[data-sec="music"] #aph-host{
+  .m-title{font-size:clamp(76px,9.4vw,132px)}
+  .m-views button,.m-here button{font-style:italic;color:var(--ink);font-size:19px}
+  .m-stats,.m-crumbs,.m-here,.m-cols,.n-by,.n-tech,.s-times,.q-head{font-size:16px;letter-spacing:.008em}
+  .m-search input::placeholder{color:var(--ink);opacity:.86}.m-search-line,.s-line,.s-fill{color:var(--ink);opacity:1}
+  .m-cols{border-bottom:1px solid var(--ink)}
+  /* how far: a line that swells and thins, as everything drawn here does */
+  .s-fill{top:11px;height:6px;opacity:1;background:var(--ink);-webkit-mask:radial-gradient(closest-side,#000 96%,transparent) center/100% 100% no-repeat;mask:radial-gradient(closest-side,#000 96%,transparent) center/100% 100% no-repeat}
+  .s-fill-cells{display:none}
+  .row{border-radius:0;.r-n{font-size:20px}.r-g,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-m,.r-x{color:var(--ink);opacity:1}.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-m,.r-x{font-size:16px;letter-spacing:.008em}&:hover,&.active{background:var(--ink);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:var(--bg);text-decoration:none}}
+    &.on:not(:hover):not(.active){box-shadow:inset 0 0 0 1px var(--ink)}}
+  .m-cover{background:none;border:0;box-shadow:none}
+  .n-title{font:400 32px/1.06 "orbit",Georgia,serif}
+}
+/* what is chosen: the ink here is the only colour, so the sun says it (by night the moon), a bead on its line */
+&{--bead:radial-gradient(circle,var(--sun) 0 3.4px,var(--ink) 3.9px 4.6px,transparent 5.1px) 50% 50% no-repeat}
+#aph-host :is(.place[aria-selected="true"],.m-modes button[aria-pressed="true"],#index [aria-current] .no){position:relative;&::after{content:"";position:absolute;pointer-events:none;background:var(--bead)}}
+#aph-host .place[aria-selected="true"]::after{left:0;right:0;bottom:-10px;height:12px;background:var(--bead),linear-gradient(var(--ink),var(--ink)) 0 50%/100% 1px no-repeat}
+#aph-host .m-modes button[aria-pressed="true"]::after{left:50%;bottom:-5px;width:12px;height:12px;margin-left:-6px}
+#aph-host #index [aria-current] .no::after{left:-19px;top:.42em;width:12px;height:12px}
+#aph-host .opt[aria-checked="true"]:not(.switch) .aph-gloss{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+
+&[data-sec="gate"]{--mark:#111314}
+&.is-dark[data-sec="gate"]{--mark:#f2edda}
+&[data-sec="gate"] #aph-host{#eye svg{visibility:hidden}.gate-line .baseline,.gate-line:focus-within .baseline,.caret,.marks{color:var(--ink)}}
+
+@media (max-width:640px),(max-aspect-ratio:1/1){
+  &[data-sec] #aph-host{body,&{font-size:18px}.title,h1,.m-title{font-size:clamp(66px,20vw,92px)}}
+  #aph-ring a .nm{font-size:27px}
+  &[data-sec="book"] #aph-host #head .title{font-size:58px}
+  &[data-sec="gate"]:not(.is-dark,.v-flat):not([data-o="light"]){--mark:#fcf6e4}
+}
+
+/* where the glass lies across the page the words fade before they come to the land (the same width as `slim` in f-rooms.js) */
+@media (max-width:1239.98px),(max-aspect-ratio:1/1){
+  &{--o-sb:env(safe-area-inset-bottom,0px);--o-fade:34px}
+  /* the talk fades along the edge of the glass, a little before it */
+  &[data-sec="forum"] #aph-host #scroller{top:calc(96px + env(safe-area-inset-top,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));--limb:linear-gradient(transparent,#000 16px),radial-gradient(circle at 50% calc(var(--o-lo,-900px) - 96px - env(safe-area-inset-top,0px)),#000 calc(var(--o-r,1600px) - 46px),transparent calc(var(--o-r,1600px) - 16px)),radial-gradient(circle at 50% calc(var(--o-hi,1500px) - 96px - env(safe-area-inset-top,0px)),#000 calc(var(--o-r,1600px) - 14px),transparent calc(var(--o-r,1600px) - 2px));-webkit-mask-image:var(--limb);-webkit-mask-composite:source-in;mask-image:var(--limb);mask-composite:intersect}
+  &[data-sec="archive"] #aph-host{
+    #scroller{--limb:linear-gradient(transparent var(--o-a,98px),#000 calc(var(--o-a,98px) + var(--o-fade)),#000 calc(100% - var(--o-b,98px) - var(--o-fade)),transparent calc(100% - var(--o-b,98px)));-webkit-mask-image:var(--limb);mask-image:var(--limb)}
+    .col{padding-bottom:calc(var(--o-b,98px) + 56px)}
+  }
+}
+@media (max-height:520px){&{--o-fade:14px}}
+&.v-calm{&[data-sec="wall"] #aph-host .line::before,&[data-sec="forum"] #aph-host .row::before,&[data-sec="forum"] #aph-host .row::after{transition:none}}
+
+/* while the shadow of the earth goes over the page the letter keeps the colour it had until the edge has come to it */
+&:not(.is-dark)[data-phi="night"]{--seal:#f2edda;--o-in:#0a1024}
+&.is-dark[data-phi="day"]{--seal:#111314;--o-in:#f8f1dc}
+&.is-dark[data-phi="day"]:is([data-sec="archive"],[data-sec="forum"],[data-sec="experimental"]){--seal:#fcf6e4}
+
+/* without webgl the sheet is bare paper by day, and everything on it is ink; only the descent stays dark until the light comes back */
+&.v-flat:not(.is-dark){--mark:#111314;--seal:#111314}
+&.v-flat:not(.is-dark)[data-sec="experimental"]:not([data-o="light"]){--mark:#fcf6e4;--seal:#fcf6e4}

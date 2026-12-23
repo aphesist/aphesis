@@ -1,0 +1,196 @@
+/* afterimage. The colours come from the thing itself. Film is silver and black, and so is everything here that is there. A
+   colour is what an eye goes on seeing after a flash: white, then yellow-green, blue-green, blue, violet, a dull rose, and at
+   the end a deep blue-violet that does not quite go. So no colour is fixed: --accent and --accent-text are moved along that
+   scale by the letter's clock (flight.js), white when something happens, cooling for half a minute, and whatever ages on the
+   screens takes its colour from the same scale. With the eye closed it is the negative: the orange-brown mask of colour film,
+   lit from behind, which is also the colour a closed lid lets through; what was light is dense on it, and nothing else in this
+   world is orange. */
+@font-face{font-family:"v-title";src:url(asset:../../fonts/after-title.woff2) format("woff2");font-weight:400;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:"v-text";src:url(asset:../../fonts/after-text.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"v-text";src:url(asset:../../fonts/after-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@keyframes v-em{0%{opacity:1}33.4%,100%{opacity:0}}
+&{
+  --bg:#0a0a0c;--ink:#eceef2;--ink-soft:#a9adb6;--line:#5b6069;--fog:#eceef2;--accent:#5a4bf2;--accent-text:#a59fff;--seal:#5a4bf2;--rubedo:#5a4bf2;--rubedo-text:#a59fff;
+  --font-text:"v-text","Courier Prime",monospace;--font-gloss:"Aphesis Script";--v-ico:70px;--v-ico-s:46px;--v-gap:12px;--v-dim:1;
+  --cream:#eceef2;--burn:var(--accent);--dark:#09090b;color-scheme:dark}
+&.is-dark{--bg:#c8713a;--ink:#130905;--ink-soft:#2b1208;--line:#6d3517;--fog:#130905;--accent:#10192c;--accent-text:#0e1626;--seal:#10192c;--rubedo:#10192c;--rubedo-text:#0e1626;
+  --cream:#150a07;--dark:#d07a42;color-scheme:light}
+#aph-seal .em{opacity:0;&.o0.lit{opacity:1}}
+#aph-seal .all .em{animation:v-em .5s step-end infinite}
+#aph-seal .em.o1{animation-delay:-.1666s!important}
+#aph-seal .em.o2{animation-delay:-.3333s!important}
+@keyframes v-hold{0%{opacity:1}100%{opacity:0}}
+@keyframes v-stay{0%,100%{opacity:1}}
+@keyframes v-run{0%{opacity:1}8.34%,100%{opacity:0}}
+.ico{.c{fill:var(--cream)}.b{fill:var(--burn)}.d,.y{fill:var(--dark)}.y{stroke:var(--dark)}.cl{stroke:var(--cream)}.bl{stroke:var(--burn)}.dl{stroke:var(--dark)}
+  .k1{--i:1}.k2{--i:2}.k3{--i:3}.k4{--i:4}.k5{--i:5}.k6{--i:6}.k7{--i:7}.k8{--i:8}.k9{--i:9}.k10{--i:10}.k11{--i:11}}
+/* reached for, a door's icon moves on by its next frames and stays at the last; the horse runs as long as it is looked at */
+#aph-ring a.on .ico .k{animation:v-hold .1s step-end calc(var(--i,0)*.1s) 1 forwards}
+#aph-ring a.on:not([data-icon="descent"],[data-icon="archive"],[data-icon="me"],[data-icon="music"]) .ico .k2,#aph-ring a.on .ico .k3{animation:v-stay 1s linear calc(var(--i)*.1s) 1 forwards}
+#aph-ring a.on[data-icon="music"] .ico .k{animation:v-run 1s step-end calc(var(--i,0)*83.4ms) infinite}
+/* while the world comes, its doors wait for the flash, and then they are found one after the other */
+@keyframes v-come{0%{opacity:0}40%{opacity:.35}70%{opacity:.7}100%{opacity:1}}
+&.v-moving #aph-ring a{animation:v-come .5s step-end 1.1s both;&:nth-child(2n){animation-delay:1.35s}&:nth-child(3n){animation-delay:1.6s}&:nth-child(5n){animation-delay:1.9s}}
+#aph-ring a{
+  .nm{font:400 34px/1 "v-title",Impact,sans-serif;font-variation-settings:normal;font-stretch:88%;letter-spacing:.035em;color:var(--ink);text-transform:lowercase}
+  .gl{color:var(--accent-text);margin-top:5px}
+}
+#aph-controls{color:var(--accent)}
+#aph-passage{color:var(--accent-text);text-shadow:none}
+/* on the negative the corner is a mask as dense as ink; round what is typed there the mask is burnt thinner */
+&.is-dark #aph-passage{color:#0a0402;text-shadow:0 0 2px #e58a4c,0 0 6px #e58a4c,0 0 12px rgba(229,138,76,.8)}
+&:not(.is-dark)[data-sec="book"] #aph-host #bIndex .gl{color:#c0bbff}
+.aph-tip{font-family:var(--font-text);background:var(--dark);color:var(--ink);border:1px solid var(--accent);letter-spacing:0;text-shadow:none}
+
+/* ---------- every screen ---------- */
+/* a word reached for is underlined in the colour of what was just there. (The titles leave the last places they were seen at
+   behind them; small type that did would look struck out.) */
+&[data-sec] #aph-host{
+  &{font-size:15px;line-height:1.72;letter-spacing:0}
+  .title,h1,.m-title,.post-title,#eTitle,.heading,.prose h2,.prose h3{font-family:"v-title",Impact,sans-serif;font-weight:400;font-stretch:87.5%;font-variation-settings:normal;letter-spacing:.012em;line-height:.92;padding:0;color:var(--ink);text-shadow:none;text-transform:lowercase}
+  .title,h1,.m-title{font-size:clamp(96px,11.6vw,176px);margin:0 0 .10em -.02em}
+  .post-title{font-size:clamp(56px,5.4vw,84px);margin-bottom:.1em;color:inherit}
+  .heading,.prose h2{font-size:44px}
+  .prose h3{font-size:32px}
+  .lede{font-size:16px;line-height:1.65;color:var(--ink)}
+  .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+  .aph-meta,.aph-label,.m-stats{letter-spacing:.01em}
+  .col,.music,.prose,textarea,#controls button,.act,.desk{text-shadow:none}
+  .prose em,.note em{font-family:"Aphesis Script"}
+  .act:hover,.act:focus-visible,.m-views button:hover,.h-acts button:hover,#send:hover,#send:focus-visible,.back:hover .aph-label,#bIndex:hover .name{color:var(--ink);text-decoration:underline 1px var(--accent);text-underline-offset:.26em}
+}
+&[data-sec="archive"] #aph-host{
+  #scroller{scroll-snap-type:y proximity}
+  /* the top of the page is a place to rest as well: in a low window the first frame would pull the page down by itself */
+  .head{scroll-snap-align:start;scroll-margin-top:60vh}
+  .stages{gap:6px 22px;li::after{display:none}}
+  .entry{position:relative;scroll-snap-align:center;padding:22px 0 26px;color:var(--ink);& + .entry{margin-top:16px}
+    &::after{content:attr(data-edge);position:absolute;right:calc(100% + 122px);top:0;height:100%;writing-mode:vertical-rl;transform:rotate(180deg);font:400 12.5px/1 "v-text",monospace;letter-spacing:.06em;color:var(--fog);opacity:.8;white-space:nowrap;text-align:center;overflow:hidden;
+      -webkit-mask-image:linear-gradient(transparent var(--cut,-30px),#000 calc(var(--cut,-30px) + 26px));mask-image:linear-gradient(transparent var(--cut,-30px),#000 calc(var(--cut,-30px) + 26px))}}
+  .entry-link{padding:0}
+  .entry-name{font:400 34px/1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.02em}
+  .entry-summary{color:inherit;margin-top:9px;max-width:27em}
+  .entry-title{color:inherit;line-height:1}
+  .uline{display:none}
+  .entry .stage-icon,.entry .entry-stage,.entry .entry-meta time,.entry .entry-meta .aph-meta{color:inherit;opacity:1}
+  .entry .entry-meta time{font-size:13.5px}
+  .entry[data-stage="albedo"],.entry[data-stage="citrinitas"]{color:#0a0a0c}
+  .entry-link:hover .entry-name,.entry-link:focus-visible .entry-name{text-shadow:-.10em 0 0 color-mix(in srgb,currentColor 42%,transparent),-.20em 0 0 color-mix(in srgb,currentColor 22%,transparent),-.30em 0 0 color-mix(in srgb,currentColor 10%,transparent)}
+  .post-head{color:var(--ink);.post-stage,.post-stage .aph-gloss,.post-stage .aph-meta,.post-stage .stage-icon,.lede{color:inherit}}
+  .post-head:has([data-stage="albedo"]),.post-head:has([data-stage="citrinitas"]){color:#0a0a0c}
+  .back-row{margin-bottom:46px}
+  .post-head{margin-bottom:74px}
+  .prose{font-size:16px;line-height:1.75;
+    h2{margin-top:1.5em}
+    blockquote{color:var(--ink);padding-left:30px;&::before{content:"";position:absolute;left:0;top:.5em;bottom:.4em;width:9px;background:repeating-linear-gradient(var(--fog) 0 7px,transparent 7px 13px);border-radius:2px;opacity:.75}.q-rule{display:none}}
+    pre{border-left:0;padding-left:0}
+    .cite,code{color:var(--ink-soft)}
+    a{text-decoration-color:var(--accent);&:hover{text-decoration-thickness:2px}}}
+  .sim-canvas{inset:0;width:100%;height:100%}
+}
+&[data-sec="archive"].is-dark #aph-host{.entry[data-stage="albedo"],.entry[data-stage="citrinitas"],.post-head:has([data-stage="albedo"]),.post-head:has([data-stage="citrinitas"]){color:#eba56c}}
+&[data-sec="forum"] #aph-host{
+  .row{padding:15px 0;.first{font-size:16px;line-height:1.6;color:var(--ink)}.meta{color:var(--age,var(--ink-soft));font-size:13px}&:hover .first,&:focus-visible .first{color:var(--ink);text-decoration:underline 1px var(--accent);text-underline-offset:.26em}}
+  .act{letter-spacing:0;font-size:16px;border-bottom:1px solid var(--accent);padding-bottom:5px}
+  .tools button{color:var(--ink-soft);&:hover{color:var(--ink);text-decoration:underline 1px var(--accent);text-underline-offset:.26em}}
+  .is-thread h1,h1{color:var(--ink)}
+  .pm{.num{font:400 24px/1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.03em;color:var(--ink)}.sigil{color:var(--age,var(--ink-soft))}.aph-meta,time{color:var(--age,var(--ink-soft))}}
+  .post{padding:22px 0}
+  .body{font-size:16px;max-width:60ch;margin-top:12px}
+  /* the ghost of what this answers, still there under it */
+  .body[data-ghost]:not([data-ghost=""])::before{content:attr(data-ghost);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:-2px 0 3px -14px;padding-left:14px;font-size:14px;line-height:1.5;color:var(--was,var(--accent-text));text-shadow:-5px 0 0 color-mix(in srgb,currentColor 34%,transparent),-10px 0 0 color-mix(in srgb,currentColor 15%,transparent)}
+  a.ref{color:var(--accent-text)}
+  .status.err{color:var(--accent-text)}
+}
+&[data-sec="music"] #aph-host{
+  .m-title{font-size:clamp(84px,8.6vw,132px)}
+  .m-lede{color:var(--ink);font-size:16px}
+  .m-views button[aria-pressed="true"]{text-decoration-thickness:2px}
+  .m-cols{border-bottom:1px solid var(--line);margin-bottom:4px}
+  .row{font-size:15px;.r-g{color:var(--ink-soft)}.r-by,.r-t,.r-f,.r-d,.r-r{color:var(--ink-soft)}&:hover .r-n,&.active .r-n{text-decoration:underline 1px var(--accent);text-underline-offset:.26em}&.on{.r-n,.r-g{color:var(--accent-text)}}}
+  .n-title{font:400 36px/1.1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.015em}
+  .m-seek{.s-line,.s-fill{opacity:0}.s-track{height:44px}}
+}
+&[data-sec="wall"] #aph-host{--l1:#b7e52a;--l2:#2f68ff;--l3:#ff4a86;--mix:screen;
+  .gloss-title{color:var(--ink);opacity:.9}
+  .title,.line-text,#hush .aph-gloss{position:relative;isolation:isolate;color:var(--l1);filter:none;font-family:"v-title",Impact,sans-serif;font-stretch:87.5%;
+    &::before,&::after{content:attr(data-t);position:absolute;inset:0;padding:inherit;mix-blend-mode:var(--mix);pointer-events:none;text-align:inherit}
+    &::before{color:var(--l2);transform:translate(calc(var(--off,0)*-1),calc(var(--off,0)*.22))}
+    &::after{color:var(--l3);transform:translate(var(--off,0),calc(var(--off,0)*-.16))}}
+  .title{padding:0 .06em;margin:0}
+  /* silence is a line like any other */
+  #hush{.aph-gloss{display:block;width:max-content;margin:0 auto;padding:0 .08em;font-size:clamp(54px,5.4vw,82px);line-height:1.12;letter-spacing:.022em;font-style:normal;font-variation-settings:normal;text-shadow:none}.aph-meta{color:var(--ink);margin-top:10px;font-size:15px}}
+  .line-text{font-size:calc(var(--size)*1.95);line-height:1.12;letter-spacing:.022em;opacity:calc(.52 + var(--alpha)*.5);text-shadow:none}
+  .line.fwd .line-text{opacity:1;filter:none}
+  .line-owner{filter:none;opacity:1;color:var(--ink);.owner-name,.owner-eye{color:var(--ink)}}
+  #line,.mirror,.caret,.ghost{font-size:17px}
+  #line::placeholder,#status,#count,#send{color:var(--ink)}
+  .baseline{color:var(--ink)}
+}
+&[data-sec="wall"].is-dark #aph-host{--l1:#46218f;--l2:#7d4a00;--l3:#00604a;--mix:multiply}
+&[data-sec="book"] #aph-host{
+  #spine{display:none}
+  .title{font-size:clamp(84px,min(10.4vw,16.6vh),160px);padding:0}
+  #head{pointer-events:none}
+  #caption{color:var(--ink)}
+  #leaf,#foot,#closed{--ink:#0d0e11;--ink-soft:#363a42;--line:#6d727c;--accent:var(--accent-ink,#3527bd);--accent-text:var(--accent-ink,#3527bd);color:var(--ink)}
+  @media (min-aspect-ratio:1/1){
+    /* what does not fit begins at its beginning, and ends above the foot */
+    #leaf{justify-content:flex-start;left:calc(50vw + 24px*var(--un,1));right:auto;width:min(calc(50vw - 92px*var(--un,1)),calc(640px*var(--un,1)));top:calc(64px*var(--un,1));bottom:calc(98px*var(--un,1) + 58px);padding:34px calc(54px*var(--un,1)) 34px calc(48px*var(--un,1));
+      /* the paper is on the canvas and keeps its edge; only what is written goes under its margins as it is scrolled */
+      -webkit-mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent)}
+  }
+  #entry,#index,#closed .gl{text-shadow:none}
+  @media (min-aspect-ratio:1/1){#closed{left:calc(50vw + 24px*var(--un,1) + min(calc(50vw - 92px*var(--un,1)),calc(640px*var(--un,1)))/2);top:calc(50vh - 17px*var(--un,1) - 29px);translate:-50% -50%;white-space:nowrap}}   /* the middle of the paper */
+  .heading{font-size:clamp(46px,4.6vw,72px);margin-bottom:.16em}
+  .note p,.note li,#eQuote p{font-size:16px;line-height:1.72}
+  #eQuote p{color:var(--ink);&::before{color:var(--accent)}}
+  #foot{#bIndex .gl{color:var(--accent-text)}#folio{color:var(--ink);text-shadow:none}}
+  @media (min-aspect-ratio:1/1){#foot{left:calc(50vw + 72px*var(--un,1));bottom:calc(98px*var(--un,1))}}
+  @media (max-aspect-ratio:1/1){#leaf{padding:20px 30px 26px}.title{font-size:clamp(64px,19vw,104px)}.heading{font-size:42px}}
+  #index{ol{gap:0}button{padding:7px 0 8px}.no{color:var(--accent-text);font-size:14px}.t{font:400 25px/1.1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.02em}.by{color:var(--ink-soft)}button:hover .t,button:focus-visible .t,[aria-current] .t{text-shadow:-.13em 0 0 color-mix(in srgb,var(--accent) 45%,transparent),-.26em 0 0 color-mix(in srgb,var(--accent) 24%,transparent),-.39em 0 0 color-mix(in srgb,var(--accent) 11%,transparent)}}
+  .edge{color:var(--ink);&:hover,&:focus-visible{color:var(--accent-text)}}
+}
+&[data-sec="book"].is-dark #aph-host{#leaf,#foot,#closed{--ink:#eba56c;--ink-soft:#d08c58;--line:#a5683b;--accent:#f0b27c;--accent-text:#f0b27c}}
+&[data-sec="experimental"] #aph-host{#door:focus-visible{outline-offset:10px;border-radius:50%}#caption{color:var(--ink);font-size:15px}}
+/* the lids are the world's own, and so is the line: it is where they meet */
+&[data-sec="gate"]:not(.v-flat) #aph-host{.gate-eye svg,.gate-line .baseline{visibility:hidden}}
+&[data-sec="gate"] #aph-host{.gate-line .mirror,.gate-line .marks{color:var(--ink)}.gate-line .marks{bottom:9px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ink) 60%,transparent))}#one .caret{bottom:6px;color:var(--ink)}}
+/* ---------- a narrow page ---------- */
+@media (max-width:820px){
+  &[data-sec] #aph-host{
+    .title,h1,.m-title{font-size:clamp(76px,25vw,124px);margin-bottom:.08em}
+    .post-title{font-size:clamp(46px,13.4vw,72px)}
+    .heading,.prose h2{font-size:40px}
+    .prose h3{font-size:28px}
+  }
+  &[data-sec="book"] #aph-host .title{font-size:clamp(64px,19vw,104px);margin:0}
+  &[data-sec="archive"] #aph-host{.entry::after{display:none}.entry-name{font-size:30px}.entry{padding:18px 0 22px}}
+  /* here the words lie on the picture: the quieter ones are nearer to white */
+  &:not(.is-dark):is([data-sec="forum"],[data-sec="music"]) #aph-host{--ink-soft:#c9ccd4}
+}
+/* music on one column: the disc is the room. It rises under the head of the page at the right edge, cut by it, and what is said
+   about it stands at its left; the strip of the time lies where the light on the disc ends */
+@media (max-width:899px){
+  &[data-sec="music"] #aph-host{--w:min(134vw,62vh);--off:min(18vw,12vh);
+    .m-deck{position:relative;grid-template-columns:minmax(0,1fr)}
+    .m-cover{position:absolute;grid-area:auto;margin:0;width:var(--w);height:var(--w);top:calc(var(--w)*.015 + 8px);right:calc(var(--w)*-.5 - var(--off));pointer-events:none}
+    .m-stats{letter-spacing:0}
+    .m-now{grid-area:1/1;max-width:calc(100vw - 14px + var(--off) - var(--w)*.515);.n-title,.n-by{white-space:normal}.n-title{font-size:30px;margin-bottom:6px}.n-by{line-height:1.5}}
+    .m-ctl{grid-area:2/1;gap:4px;margin:14px 0 calc(var(--w)*.745 - 150px) -6px}
+    .m-seek{grid-area:3/1;margin-top:0;.s-track{height:40px}}
+    .m-modes,.m-vol{grid-area:4/1}
+    .m-queue{grid-area:5/1}}
+}
+/* ---------- a browser without webgl: what the canvas draws under the words is plain paper and plain film there ---------- */
+&.v-flat[data-sec="book"] #aph-host{#leaf,#foot,#closed{background:#cdd1d8}#foot{padding:6px 12px}#closed{padding:34px 48px}}
+&.v-flat.is-dark[data-sec="book"] #aph-host{#leaf,#foot,#closed{background:#150a07}}
+&.v-flat[data-sec="archive"] #aph-host{.entry,.post-head{--fr:#17181c;background:var(--fr);box-shadow:0 0 0 7px var(--fr)}
+  .entry[data-stage="albedo"],.post-head:has([data-stage="albedo"]){--fr:#e6e9ef}.entry[data-stage="citrinitas"],.post-head:has([data-stage="citrinitas"]){--fr:#bccf45}.entry[data-stage="rubedo"],.post-head:has([data-stage="rubedo"]){--fr:#571a24}}
+&.v-flat.is-dark[data-sec="archive"] #aph-host{.entry,.post-head{--fr:#d78447}
+  .entry[data-stage="albedo"],.post-head:has([data-stage="albedo"]),.entry[data-stage="citrinitas"],.post-head:has([data-stage="citrinitas"]){--fr:#170b07}.entry[data-stage="rubedo"],.post-head:has([data-stage="rubedo"]){--fr:#c27038}}
+&.v-flat[data-sec="experimental"] #aph-host #door{border-radius:50%;background:radial-gradient(circle,var(--ink) 0 30%,transparent 31% 66%,var(--accent) 67% 70%,transparent 71%)}
+/* what is chosen and marked by its colour alone stands on a run of the ring's own dashes: on the negative that colour is the ink's */
+#aph-host :where(.place[aria-selected="true"] .aph-label,.opt[aria-checked="true"]:not(.switch) .aph-gloss,.m-modes button[aria-pressed="true"]:not(.c-loop)){padding-bottom:2px;margin-bottom:-2px;background:repeating-linear-gradient(90deg,var(--accent-text) 0 5px,transparent 5px 7px) 0 100%/100% 2px no-repeat}
+::selection{background:var(--burn);color:var(--dark)}
+&.v-calm{&.v-moving #aph-ring a{animation:none!important}#aph-ring a .ico .k{animation:none!important}#aph-seal .em{animation:none!important}}

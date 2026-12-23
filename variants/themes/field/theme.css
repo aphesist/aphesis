@@ -1,0 +1,170 @@
+/* field. Paper is the mist, ink the dark of the grass at its foot; what is lettered is set in a type cut for seed
+   catalogues, soft at its edges.
+   The colours are what grows in a field. On mist and on paper the accent is a leaf held to the light, and its darker side
+   for words; on grass it is pollen, the yellow of a dandelion, and the cream of its seeds. By night everything belongs to
+   the blueprint, white and a pale Prussian blue, and the only warm thing is a firefly. Red is not a colour of the page: it
+   is there where it grows, in a poppy, a ladybird and the wing of a maple's seed. */
+@font-face{font-family:"fd-text";src:url(asset:assets/text.woff2) format("woff2");font-weight:400;font-display:swap}
+&{
+  --bg:#eef1e6;--ink:#152e1c;--ink-soft:#334a2f;--line:#152e1c;--fog:#5c7a48;--accent:#4e7414;--accent-text:#36540c;--seal:#1d3a20;--rubedo:#4e7414;--rubedo-text:#36540c;--pollen:#f6d04c;--seed:#fbfdf0;
+  --font-text:"fd-text","Goudy Bookletter 1911",Georgia,serif;--font-gloss:"Aphesis Script";--v-ico:108px;--v-ico-s:66px;--v-gap:-4px;--v-dim:.5;color-scheme:light;
+  background:#a9b8bc}
+&.is-dark{--bg:#0f2329;--ink:#e2eee4;--ink-soft:#a9c2ba;--line:#cfe3d8;--fog:#7fa39b;--accent:#c4f07a;--accent-text:#b9dcec;--seal:#cfe3d8;--rubedo:#c4f07a;--rubedo-text:#cfeea0;--pollen:#c4f07a;--seed:#e4f0ee;color-scheme:dark;background:#0a1624}
+.fd-plain{background:linear-gradient(#b9c4c2,#f4f5ee 50%,#a9c07e 52%,#3f6b2a)}
+&.is-dark .fd-plain{background:linear-gradient(#0a1624,#3a5a65 50%,#1f3a3c 52%,#040c10)}
+
+/* the plants */
+.fd{display:block;width:100%;height:100%;background:url(asset:assets/doors.webp) calc(var(--f,0)*14.2857%) calc(var(--r)*16.6667%)/800% 700% no-repeat;transform-origin:50% 96%;transition:filter 1.6s ease;will-change:transform}
+/* when the meadow takes the place of another world, they come up one after another */
+@keyframes fd-sprout{0%{scale:0 0}60%{scale:.9 1.12}100%{scale:1 1}}
+&.v-moving .fd{animation:fd-sprout .8s cubic-bezier(.3,1.2,.4,1) calc(.45s + var(--r)*.2s) both}
+&.v-calm{&.v-moving .fd{animation:none}}
+&.is-dark .fd{filter:brightness(.92) saturate(.6) contrast(1.08) drop-shadow(0 0 5px rgba(176,222,214,.38))}
+#aph-ring a{
+  .nm{font:400 21px/1.05 var(--font-text);letter-spacing:.01em;text-transform:lowercase;color:var(--ink)}
+  .gl{color:var(--accent-text);margin-top:3px}
+}
+
+/* the φ in its corner */
+#aph-seal{color:var(--seal);.fd-rim{fill:none;stroke:#f6f8dc;stroke-width:26;stroke-linejoin:round;opacity:var(--rim,0);transition:opacity .9s ease,stroke 1.6s ease}.fd-paint{transition:filter 1.6s ease}}
+&.is-dark #aph-seal{.fd-paint{filter:saturate(.45) brightness(1.5) hue-rotate(38deg)}.fd-rim{stroke:#cfe6de}}
+&[data-sec]{--rim:.8}
+
+/* the marks in the corners stand on grass */
+#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#fbfdf0}
+&:where(:not(.is-dark):not([data-sec="wall"]):not([data-sec="gate"])) #aph-passage{text-shadow:0 0 2px rgba(20,48,14,.5),0 0 7px rgba(20,48,14,.55)}
+&.is-dark #aph-controls svg,&.is-dark #aph-controls,&.is-dark #aph-controls button.aph-mark,&.is-dark #aph-passage{color:#dcebe2}
+
+/* ---------- what every screen shares ---------- */
+&[data-sec] #aph-host{
+  body,&{font-size:16.5px;line-height:1.62;letter-spacing:.002em}
+  .title,h1,.m-title,.post-title{font-family:var(--font-text);font-weight:400;font-style:normal;font-variation-settings:normal;letter-spacing:-.012em;line-height:.96;color:var(--ink);text-shadow:none}
+  .title,h1,.m-title{font-size:clamp(64px,8.2vw,122px)}
+  .post-title{font-size:clamp(40px,5vw,72px);line-height:1.02}
+  .heading,.prose h2,.prose h3{font-family:var(--font-text);font-weight:400;font-style:normal;font-variation-settings:normal;letter-spacing:-.004em;line-height:1.08}
+  .heading{font-size:clamp(34px,3.6vw,50px)}
+  .lede{font-size:21px;line-height:1.5;color:var(--ink)}
+  .aph-meta,.aph-label,.m-stats,.m-cols{letter-spacing:.05em}
+  .col,.music,.prose,textarea,.title,p{text-shadow:none}
+  .prose em,.note em{font-family:"Aphesis Script"}
+}
+.aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+&[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
+::selection{background:#d9e58f;color:#152e1c}
+
+/* ---------- book: a sheet of a herbarium among ferns ---------- */
+&[data-sec="book"]{--ink:#1a2716;--ink-soft:#3a492b;--line:#6a7050}
+&.is-dark[data-sec="book"]{--ink:#eaf2f4;--ink-soft:#b3cbd8;--line:#9dbccb;--accent-text:#cfe7f2}
+&[data-sec="book"] #aph-host{
+  #head{.title{color:#f8f8e2;font-size:clamp(64px,7.4vw,108px)}.gloss-title{color:#f4f8d4}}
+  #spine{display:none}
+  #caption{color:#f4f6dc}
+  .edge{color:#f8f8e2}
+}
+/* the site gives words a halo of its fog; light words on the grass have a halo of its shade */
+&:not(.is-dark)[data-sec="book"] #aph-host :is(#head,#caption),&:not(.is-dark)[data-sec="experimental"] #aph-host .aph-on-fog{text-shadow:0 0 2px rgba(18,46,14,.55),0 0 6px rgba(18,46,14,.6),0 0 14px rgba(18,46,14,.45)}
+&.is-dark[data-sec="book"] #aph-host{#head{.title{color:#e4f0ee}.gloss-title{color:#a9d4e4}}#caption,.edge{color:#d5e7e6}}
+
+/* by day the wall is a white sky, and on a phone the sheet of the book and the mist of the archive lie under the marks too */
+&[data-sec="wall"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#17300f}}
+@media (max-aspect-ratio:1/1){&[data-sec="book"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#2b3b22}#aph-passage{text-shadow:none}}}
+@media (max-width:640px){&[data-sec="archive"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#2b3b22}#aph-passage{text-shadow:none}}}
+
+/* ---------- descent: the burrow is the door ---------- */
+&[data-sec="experimental"]{--ink:#f6f8e4;--ink-soft:#eef2d2;--accent:var(--pollen);--accent-text:#f3e29a}
+&.is-dark:is([data-sec="forum"],[data-sec="archive"]){--ink-soft:#d3e6dd;--accent-text:#cfe8f2}   /* a leaf with a firefly on it is lighter than the night round it */
+&.is-dark[data-sec="experimental"]{--ink:#e4f0ee;--ink-soft:#cfe2dc;--accent-text:#b9dcec}
+&[data-sec="experimental"] #aph-host{
+  #doorway{opacity:0}
+  #door:focus-visible{outline:1.5px solid #f6f8dc;outline-offset:10px;border-radius:50%}
+  #caption{color:var(--ink)}
+}
+
+/* ---------- archive: the list is a bunch of poppies ---------- */
+&[data-sec="archive"]{--ink:#17301b;--ink-soft:#3c5236}
+&.is-dark[data-sec="archive"]{--ink:#e6f1ee;--ink-soft:#b4ccd2}
+&[data-sec="archive"] #aph-host{
+  .stage-icon{background:url(asset:assets/small.webp) 0 0/1000% 200% no-repeat;transform-origin:50% 96%;transition:scale .5s cubic-bezier(.2,1.4,.4,1),filter 1.6s ease;svg{display:none}}
+  .stage-icon[data-stage="nigredo"]{background-position:0 0}
+  .stage-icon[data-stage="albedo"]{background-position:11.1111% 0}
+  .stage-icon[data-stage="citrinitas"]{background-position:22.2222% 0}
+  .stage-icon[data-stage="rubedo"]{background-position:33.3333% 0}
+  .entry-link .stage-icon{width:66px;height:66px;margin:-22px 0 0 -46px}
+  .entry-link:hover .stage-icon,.entry-link:focus-visible .stage-icon{transform:none;scale:1.22}
+  .entry-link:hover .stage-icon[data-stage="rubedo"]{background-position:44.4444% 0}
+  .stage-icon.small{width:34px;height:34px;margin:-8px -2px -4px -5px}
+  .stages{gap:6px 14px}
+  .stages li:not(:last-child)::after{margin-left:4px}
+  .entry-title{font-size:23px;line-height:1.3}
+  .entry-name{font-size:inherit}
+}
+&.is-dark[data-sec="archive"] #aph-host .stage-icon{filter:saturate(.42) brightness(.98) contrast(1.05) drop-shadow(0 0 5px rgba(176,222,214,.35))}
+@media (max-width:600px){&[data-sec="archive"] #aph-host{.entry-link .stage-icon{width:54px;height:54px;margin:-14px 0 0 -18px}.stages{flex-wrap:nowrap;justify-content:space-between;gap:0;max-width:380px}.stages li{gap:3px}.stages .aph-gloss{font-size:clamp(14.5px,4.1vw,17px)}.stages li:not(:last-child)::after{display:none}}}
+
+/* ---------- wall: the lines hang from seeds in the sky ---------- */
+&[data-sec="wall"]{--ink:#17301b;--ink-soft:#3b5140;--line:#3b5140}
+&.is-dark[data-sec="wall"]{--ink:#eef5f2;--ink-soft:#b8ced6;--line:#b8ced6}
+&[data-sec="wall"] #aph-host{
+  .title{font-size:clamp(60px,7vw,104px)}
+  .line{padding:calc(var(--space-1) + 2px) var(--space-2)}
+  .line-text{font-size:calc(var(--size)*1.14);line-height:1.34;letter-spacing:.004em;transform-origin:50% calc(var(--size)*-2.4)}
+  .line-text,.line-owner{opacity:calc(.42 + var(--alpha)*.58);filter:blur(calc(var(--blur)*.6))}
+  .line.fwd .line-text,.line.fwd .line-owner{opacity:1;filter:none}
+  .line-owner{justify-content:center;transform-origin:50% calc(var(--size)*-2.4)}
+  .line-owner,.line-owner .owner-eye,.line-owner .owner-name{color:var(--accent-text)}
+  #line,.mirror,.caret,.ghost{font-size:21px}
+  .baseline{color:#5f8a34}
+}
+&.is-dark[data-sec="wall"] #aph-host .baseline{color:#9fc0c4}
+
+/* ---------- forum: a leaf for every thread, and every thread a leaf ---------- */
+&[data-sec="forum"]{--ink:#12290f;--ink-soft:#1f3b17;--line:#24401b;--accent:#2f5a0a;--accent-text:#264807}
+&.is-dark[data-sec="forum"]{--ink:#eef6f0;--ink-soft:#cfe2e0;--line:#b6ced0;--accent:#c4f07a;--accent-text:#cfeea0}
+&[data-sec="forum"] #aph-host{
+  #forum,.aph-on-fog{text-shadow:none}
+  h1 .w{font-size:clamp(64px,7.4vw,110px)}
+  .threads{margin-top:28px}
+  .row{transform-origin:-62px 50%;padding:14px 0}
+  .row .thumb svg,.pic .open svg{opacity:0}
+  .row .first{font-size:19px;line-height:1.36}
+  .row .meta{margin-top:2px;font-size:14px}
+  .act,.tools button,.tools #note{color:var(--ink);font-size:14.5px}
+  .act:hover,.act:focus-visible,.tools button:hover,.pm button:hover,.pm .num:hover{color:var(--accent-text)}
+  .post{padding:22px 0}
+  .post .body{font-size:18px;line-height:1.55}
+  .post .pm{font-size:14px}
+  .post .sigil{color:var(--ink-soft)}
+  .post.hit .sigil,.post:focus-visible .sigil{color:var(--accent)}
+  .pic{margin-top:9px}
+  #vbar{--ink:#f6fae6;--ink-soft:#dfeac6;--accent-text:#d8f08a;color:var(--ink);text-shadow:0 0 14px rgba(4,20,8,.8)}
+  .pic figcaption{margin-top:17px}
+}
+
+/* ---------- music: cream words in the shade, and the player on a leaf with the light behind it ---------- */
+&[data-sec="music"]{--ink:#f8fbee;--ink-soft:#f3f8e3;--line:#b4c896;--fog:#eaf1d2;--accent:#f0cf62;--accent-text:#f6dd86}
+&.is-dark[data-sec="music"]{--ink:#eef6f4;--ink-soft:#b9d0d4;--line:#8fb0b6;--fog:#d8ece8;--accent:#c4f07a;--accent-text:#d2f29a}
+&[data-sec="music"] #aph-host{
+  .music,.m-away{text-shadow:none}
+  .m-title{font-size:clamp(60px,7.4vw,112px);line-height:.95}
+  .m-cover canvas{opacity:0!important}
+  .row{font-size:16px}
+  .row .r-g{color:var(--ink-soft)}
+  .row:hover .r-g,.row.on .r-g{color:var(--accent)}
+}
+
+/* ---------- gate: inside a daisy that has shut ---------- */
+&[data-sec="gate"]{--ink:#1a3216;--ink-soft:#3a552c;--line:#3a552c;--accent:#335e14;--accent-text:#2c520a}
+&.is-dark[data-sec="gate"]{--ink:#eef6f0;--ink-soft:#bcd3d8;--line:#a9c6cc;--accent:#c4f07a;--accent-text:#cfeea0}
+&[data-sec="gate"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#14290f}}
+&:not(.is-dark)[data-sec="gate"] #aph-host{.place[aria-selected="true"] .aph-label,.opt[aria-checked="true"]:not(.switch) .aph-gloss{color:var(--ink);background:linear-gradient(transparent 56%,color-mix(in srgb,var(--pollen) 88%,transparent) 56% 94%,transparent 94%)}}   /* what is chosen: a stroke of pollen (by night its green is enough) */
+&[data-sec="gate"] #aph-host{.desk{text-shadow:none}.gate-eye svg{opacity:0}}
+
+/* ---------- what follows the hand: a drop of dew ---------- */
+.aph-cursor{mix-blend-mode:normal;background:
+  radial-gradient(ellipse 17% 11% at 35% 25%,rgba(255,255,255,.98) 0 55%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle at 54% 100%,rgba(255,255,240,.9) 0,rgba(240,250,205,.4) 24%,rgba(240,250,205,0) 48%),
+  radial-gradient(circle at 50% 50%,rgba(255,255,255,.05) 0 55%,rgba(16,46,18,.30) 82%,rgba(10,32,12,.74) 100%);box-shadow:0 3px 7px rgba(8,26,10,.34)}
+&.is-dark .aph-cursor{background:
+  radial-gradient(ellipse 17% 11% at 35% 25%,rgba(255,255,255,.98) 0 55%,rgba(255,255,255,0) 100%),
+  radial-gradient(circle at 54% 100%,rgba(226,246,246,.9) 0,rgba(160,206,214,.4) 24%,rgba(160,206,214,0) 48%),
+  radial-gradient(circle at 50% 50%,rgba(220,240,244,.06) 0 55%,rgba(130,176,190,.30) 82%,rgba(190,222,228,.62) 100%);box-shadow:0 3px 7px rgba(0,6,12,.4)}

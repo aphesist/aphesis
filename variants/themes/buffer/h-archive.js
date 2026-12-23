@@ -1,0 +1,82 @@
+/* the archive. A platter, seen at a slant, wide enough to go round the page. What is written on it is what is kept here:
+   each text has a band of tracks of its own, and its letters stand in them, eight bits to a letter, once round and on to
+   the next track. The metal is grooved, so the light lies on it in two long wedges that turn against the hand; a bit is
+   a place where that light is turned over. Pointed at, a text is read: the arm goes to its band and the band turns over
+   behind it, all the way round. Reading turns the platter. */
+const PLATTER = HEAD + LIB + OUTS + `
+uniform vec4 PC;uniform vec4 TL;uniform vec4 RR;uniform vec4 SEL;uniform vec3 HL;uniform float CELL,DEEP;uniform sampler2D BITSOF;
+/* PC centre, distance of the eye, spin   TL cos and sin of the slant, cos and sin of the turn on the page   RR inner and outer edge, breadth of a track, bits to a turn
+   SEL first and last track of the band that is read, how far round it is read, where the head stands */
+float bitAt(int t,int i){ivec2 z=textureSize(BITSOF,0);int k=t*int(RR.w)+i;return texelFetch(BITSOF,ivec2(k%z.x,(k/z.x)%z.y),0).r;}
+void main(){
+  vec2 p=gl_FragCoord.xy*CELL-PC.xy;p=vec2(TL.z*p.x+TL.w*p.y,-TL.w*p.x+TL.z*p.y);
+  float dn=PC.z*TL.x+p.y*TL.y;if(dn<=1.)discard;float Y=p.y*PC.z/dn,s=PC.z/(PC.z-Y*TL.y);if(s<=0.)discard;vec2 q=vec2(p.x/s,Y);
+  float r=length(q);if(r<RR.x-6.||r>RR.y+9.)discard;
+  float a=atan(q.y,q.x),far=ss(.10,-.95,q.y/RR.y),tk=(RR.y-r)/RR.z;int t=int(floor(tk));float ft=tk-float(t),fb=fract((a+PC.w)/6.28318+1.)*RR.w;int i=int(floor(fb));
+  /* the light on grooves: brightest where they run across the way from the light to the eye */
+  vec2 tg=vec2(-q.y,q.x)/r;float w=1.-abs(dot(tg,HL.xy)),wide=ss(.16,.90,pow(w,HL.z)+.07*(hj(ivec3(t,7,3))-.5));
+  float v=t<0?0.:bitAt(t,i),line=step(.3,v)*step(v,.7),one=step(.9,v)*step(.13,ft)*step(ft,.87);
+  /* towards the hub less and less of it is left, whole runs at a time */
+  float kept=step(hj(ivec3(t,i/3,11)),ss(-.04,.52,(r-RR.x)/(RR.y-RR.x)));one*=kept;
+  float d=mod(SEL.w-a+12.56636,6.28318)/6.28318,on=step(SEL.x,float(t))*step(float(t),SEL.y)*step(d,SEL.z);
+  float rim=step(RR.y-r,7.)*step(r,RR.y+7.),lip=step(abs(r-RR.x),1.7);
+  float ink=max(one*mix(1.,.20,wide),(1.-one)*.20*(1.-ss(.0,.35,wide))*kept),lit=max(one*(.30+.7*wide),.03);vec4 k=vec4(.015,0.,0.,1.);
+  if(line>.5){ink=step(abs(ft-.5),.10);k=vec4(1.,0.,0.,1.);lit=ink*.6;}
+  if(on>.5){float x=step(.9,v)*step(.13,ft)*step(ft,.87);ink=.995;lit=mix(.34,1.,x);k=vec4(0.,x,0.,1.);}
+  if(rim>.5){ink=mix(1.,.45,wide);lit=.9;k=vec4(0.,0.,0.,1.);}
+  if(lip>.5){ink=.9;lit=.5;k=vec4(1.,0.,0.,1.);}
+  if(ink<.004&&lit<.004)discard;
+  Z=vec4(ink,lit,(1.06+1.3*far+DEEP)/8.,.10*far);K=k;}`;
+function archive(E) {
+  const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, PLATTER), W = 512, H = 64, tex = G.tex(W, H, { nearest: true, internal: gl.R8, format: gl.RED });
+  const heads = beside(E, '.view:not(.leaving) .col', '.entries,.prose,.blank'); let key = '', list = [], pointed = -1, read = 0, sel = [-1, -1], spin = 0, was = 0, tip = 0.5, post = 0, strips = new Set(), arm = null;
+  let RINGS = 26; const TURN = 160;
+  /* every text on the platter, its band as broad as it is long */
+  function gather() {
+    const A = V.find('.view.post[data-slug]'), L = V.find('a.entry-link[data-slug]'), k = L.map((e) => e.dataset.slug).join(); if (!L.length || (k === key && list.every((q) => q.el.isConnected))) return; key = k;
+    list = L.map((el) => { const slug = el.dataset.slug, art = A.find((q) => q.dataset.slug === slug), t = (art || el).textContent.replace(/\s+/g, ' ').trim(); return { el, slug, text: t, bits: bitsOf(t) }; });
+    RINGS = Math.round(U.clamp(list.length * 4 + 10, 26, 90)); const all = list.reduce((n, q) => n + Math.sqrt(q.bits.length), 0), data = new Uint8Array(W * H); let at = 0; list.forEach((q, i) => { const n = Math.max(3, Math.round(RINGS * Math.sqrt(q.bits.length) / all)); q.a = at; q.b = Math.min(RINGS - 1, at + n - 2); at += n; if (q.b + 1 < RINGS) for (let c = 0; c < TURN; c++) data[((q.b + 1) * TURN + c) % (W * H)] = 128; for (let r = q.a; r <= q.b; r++) for (let c = 0; c < TURN; c++) { const o = ((r - q.a) * TURN + c) % q.bits.length, k = r * TURN + c; data[k % (W * H)] = q.bits[o] ? 255 : 0; } });
+    gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+    /* under each entry its first bits, and the strip as long as the text is against the longest */
+    const top = Math.max(...list.map((q) => q.bits.length)); list.forEach((q) => { const li = q.el.closest('.entry') || q.el; strips.add(li); const n = Math.min(300, q.bits.length >> 2), c = U.canvas(n, 4), x = U.ctx(c); x.fillStyle = '#1a0aee'; for (let i = 0; i < n * 4; i++) if (q.bits[i]) x.fillRect(Math.floor(i / 4), i % 4, 1, 1); li.style.setProperty('--bits', 'url(' + c.toDataURL() + ')'); li.style.setProperty('--len', (18 + 82 * q.bits.length / top).toFixed(1) + '%'); });
+  }
+  /* where a point of the platter is on the page */
+  const slant = () => { if (S.phone) { const w = S.w / 390, a = 60 * Math.PI / 180, b = -24 * Math.PI / 180; return { ph: true, ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), D: 900 * w, x: 300 * w, y: (60 - 30 * post) * w, r0: 70 * w, r1: 300 * w }; }
+    /* in a tall window so large that the head of the arm, wherever it reads, stands between the column and the edge */
+    const ph = S.tall; if (ph) { const a = 60 * Math.PI / 180, b = -38 * Math.PI / 180, x = S.w * 0.52, out = (X) => { const t = (X - x) / 0.7454; return t / (1 - 8.64e-5 * t); }, k = 1 + 0.06 * post, r0 = out(S.w * 0.5 + 274); return { ph, ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), D: 1200, x, y: S.h * 0.5, r0: r0 * k, r1: Math.max(r0 + 120, out(S.w - 24)) * k }; }
+    const a = 64 * Math.PI / 180, b = -25 * Math.PI / 180, z = (1 + 0.2 * post) * S.w / 1440; return { ph, ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), D: 1420, x: S.w * (0.5 + 0.02 * (1 - post)), y: S.h * 0.55, r0: 400 * z, r1: 850 * z }; };
+  const on = (q, r, a) => { const X = r * Math.cos(a), Y = r * Math.sin(a), s = q.D / (q.D - Y * q.sa), x = X * s, y = Y * q.ca * s; return [q.x + x * q.cb - y * q.sb, q.y + x * q.sb + y * q.cb]; };
+  return {
+    often: 5200, get words() { return S.phone ? 0 : 26; }, get close() { return S.phone ? 13 : 34; }, quiet(add) { if (S.phone) heads(add, 22); else if (post > 0.5) add({ left: S.w - 62, top: S.h * 0.5 - 350, width: 62, height: 700 }, 1, 0, 20, 0); },
+    draw() {
+      const dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; gather();
+      const open = V.find('.view.post:not([hidden])').find((e) => e.offsetParent !== null || e.getClientRects().length), slug = open && !open.closest('[hidden]') && open.getBoundingClientRect().height > 10 ? open.dataset.slug : '', inPost = slug ? 1 : 0; post = V.hold ? inPost : U.clamp(post + Math.sign(inPost - post) * dt / 1.1);
+      const over = slug ? list.findIndex((q) => q.slug === slug) : list.findIndex((q) => q.el.isConnected && (q.el.matches(':hover') || q.el.matches(':focus-visible')));
+      if (over !== pointed) { if (over >= 0) { pointed = over; read = 0; } else if (read <= 0) pointed = -1; } const want = over >= 0 ? 1 : 0; read = V.hold ? want : U.clamp(read + (want ? dt / 1.15 : -dt / 0.7)); if (over < 0 && read <= 0) pointed = -1;
+      if (pointed >= 0 && list[pointed]) sel = [list[pointed].a, list[pointed].b]; spin = E.t * 0.045 + S.scroll * 0.0011;
+      const q = slant(), u = (prog.use(), prog.u), w = (q.r1 - q.r0) / RINGS, mid = pointed >= 0 ? (sel[0] + sel[1]) / 2 : RINGS * 0.5, aim = 1 - (mid + 0.5) / RINGS; tip += (aim - tip) * (V.hold ? 1 : Math.min(1, dt * 5)); const r = q.r0 + (q.r1 - q.r0) * tip, at = S.phone ? 1.56 : q.ph ? -0.12 : 0.035; arm = { q, r, at };
+      gl.disable(gl.DEPTH_TEST); G.bind(u.BITSOF, 0, tex); gl.uniform1f(u.CELL, E.fine); gl.uniform4f(u.PC, q.x, q.y, q.D, spin); gl.uniform4f(u.TL, q.ca, q.sa, q.cb, q.sb); gl.uniform4f(u.RR, q.r0, q.r1, w, TURN); gl.uniform4f(u.SEL, sel[0], sel[1], pointed >= 0 ? U.MJ(read) * 1.001 : -1, at);
+      const la = 0.9 + (S.ptr.sx / S.w - 0.5) * 1.1 + 0.12 * Math.sin(E.t * 0.21); gl.uniform3f(u.HL, Math.cos(la), Math.sin(la), 1.2); gl.uniform1f(u.DEEP, 0.2 * post); G.full();
+      /* a pack has more than one of them, on one axle: at the foot of a phone the far edge of the next */
+      const foot = footOf(S); if (foot) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round((S.h - foot - 26) / E.fine), E.fw, E.fh); gl.uniform4f(u.PC, q.x, S.h + 22, q.D, spin); gl.uniform4f(u.SEL, -1, -1, -1, 0); G.full(); gl.disable(gl.SCISSOR_TEST); }
+      gl.enable(gl.DEPTH_TEST);
+      V.pictures.filter((p) => p.kind === 'figure').forEach((p) => E.relief(p, { yaw: 0.07 * Math.sin(Math.floor(E.t) * 0.5), pitch: -0.03, depth: 0.2, z: 20, reach: 0.9, outward: 2.4, pad: 0.42 }));
+    },
+    marks(m) {
+      const c = E.cell; if (arm && S.route === 'archive') {
+        /* the arm */
+        /* on a phone it is put aside as soon as the page is read on */
+        const { q, r, at } = arm, [x, y] = on(q, r, at), ph = S.phone, off = ph ? 150 * U.smooth(0, 110, S.scroll + 110 * post) : 0, px = ph ? S.w - 24 : S.w - 34, py = ph ? S.w * 0.826 : S.h * 0.70, X = (x + off) / c, Y = y / c, P = (px + off) / c, Q = py / c, l = Math.hypot(P - X, Q - Y), nx = (Q - Y) / l, ny = -(P - X) / l, th = ph ? 0.62 : 1, R = ph ? 8 : 11;
+        if (X < E.cw + 20) {
+          const y0 = Math.floor(Math.min(Y, Q)) - 8, y1 = Math.ceil(Math.max(Y, Q)) + 8; for (let j = y0; j <= y1; j++) { let a = 1e9, b = -1e9; for (let i = Math.floor(Math.min(X, P)) - 10; i <= Math.max(X, P) + 10; i++) { const t = ((i - X) * (P - X) + (j - Y) * (Q - Y)) / (l * l); if (t < 0 || t > 1) continue; if (Math.abs((i - X) * nx + (j - Y) * ny) <= (1.4 + 4.4 * t) * th) { a = Math.min(a, i); b = Math.max(b, i); } } if (b >= a) { m.r('paper', a - 2, j, b - a + 5, 1); m.r('black', a, j, b - a + 1, 1); } }
+          for (let j = -R; j <= R; j++) { const w = Math.round(Math.sqrt(R * R + 4 - j * j)); m.r('paper', P - w - 2, Q + j, 2 * w + 4, 1); m.r('black', P - w, Q + j, 2 * w, 1); } m.r('paper', P - 3, Q - 3, 6, 6); m.r('paper', X - 7, Y - 6, 14, 12); m.r('black', X - 5, Y - 4, 10, 8); m.lit(X, Y, 4);
+        }
+      }
+      if (S.route === 'archive' && post > 0.5) {
+        /* the open text as a map of its blocks, and where in it the eye is */
+        const t = list[pointed]; if (t && !S.phone) { const cols = 8, z = 2, rows = Math.min(170, Math.ceil(t.text.length / 16)), x0 = E.cw - Math.round(22 / c) - cols * z, y0 = Math.round(S.h * 0.5 / c) - rows, n = rows * cols, seen = Math.floor(S.scrollK * (rows - 1)); for (let i = 0; i < n; i++) { const o = Math.floor(i / n * t.bits.length); if (t.bits[o]) m.r(Math.floor(i / cols) <= seen ? 'blue' : 'black', x0 + (i % cols) * z, y0 + Math.floor(i / cols) * z, z, z); } m.r('blue', x0 - 3, y0 + seen * z - 1, cols * z + 5, z + 2); m.r('lit', x0 - 2, y0 + seen * z, cols * z + 3, z); }
+      }
+    },
+    end() { strips.forEach((li) => { li.style.removeProperty('--bits'); li.style.removeProperty('--len'); }); },
+  };
+}
