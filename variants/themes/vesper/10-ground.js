@@ -107,6 +107,17 @@ void main(){
   }else if(uM<2.5){ // under the water
     float y=mix(1.18,-.12,uE);float s=(vn(vec2(p.x*.013,uT*.7))-.5)*.05+(vn(vec2(p.x*.05,uT*1.3))-.5)*.014;k=step(y+s,1.-q.y);
     a=q+vec2(0.,-uE*.20);b=q+vec2(0.,(1.-uE)*.10);
+  }else if(uM>3.5){ // taken by its edge and turned round, so that one sees the back of it
+    float asp=uS.x/uS.y,th=.021,D=1.75,an=uE*PI*uV.x,ca=cos(an),sa=sin(an);vec2 s=(p/uS-.5)*vec2(asp,1.)*(1.+.12*sin(uE*PI));
+    vec3 o=vec3(0.,0.,-(D+th)),d=vec3(s,D),bx=vec3(asp*.5,.5,th);o.xz=vec2(ca*o.x+sa*o.z,ca*o.z-sa*o.x);d.xz=vec2(ca*d.x+sa*d.z,ca*d.z-sa*d.x);
+    vec3 iv=1./(d+1e-6),t0=(-bx-o)*iv,t1=(bx-o)*iv,mn=min(t0,t1),mx=max(t0,t1);float tn=max(max(mn.x,mn.y),mn.z),tf=min(min(mx.x,mx.y),mx.z);
+    // the wall it hung on: where it was the plaster has kept its colour
+    float pt=fb(p*.011)*.5+vn(p*vec2(.21,.17))*.10,hu=max(abs(s.x)-asp*.5,abs(s.y)-.5);vec3 wl=vec3(.150,.118,.084)*(.45+pt)*mix(1.,.52,ss(-.002,.004,hu+(vn(p*.05)-.5)*.006))*(1.-.65*ss(.0,.9,length(s*vec2(.6,1.))));
+    oC=vec4(wl*(1.-.75*ss(.25,.0,abs(s.x)/asp-.5*abs(ca)+.02)*step(tf,tn)),0.);oM=vec4(.5+pt*.03,.2,.5,.3);
+    if(tn<tf&&tn>0.){vec3 w=o+d*tn;float fa=.30+.70*abs(ca);
+      if(tn==mn.z){vec2 u=vec2(d.z>0.?w.x/asp+.5:.5-w.x/asp,.5-w.y);oC=d.z>0.?texture(uA0,u):texture(uA1,u);oM=d.z>0.?texture(uB0,u):texture(uB1,u);oC.rgb*=fa;oM.b=.5+(oM.b-.5)*fa;}
+      else{float y=tn==mn.x?w.y:w.x,tc=length(vec2((fract(y*17.)-.5)/17.,w.z*.9))-.0045,li=vn(vec2(y*420.,w.z*90.))*.5+vn(vec2(y*40.,w.z*500.))*.5;oC=vec4(mix(vec3(.34,.27,.185)*(.5+.7*li)*(.5+.5*abs(sa)),vec3(.05,.04,.035),1.-ss(-.0008,.0008,tc)),0.);oM=vec4(.5+(li-.5)*.05,.2,.5,0.);}}
+    return;
   }else{ // the paint comes off in its own islands
     vec3 c=textureLod(uCq,ckat(p),0.).rgb;float d=length((p-uV*uS)/uS.y);float t=uE*2.05-d*.72-c.b*.34;k=step(0.,t);
   }

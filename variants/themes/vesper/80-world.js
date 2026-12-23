@@ -1,7 +1,7 @@
 /* ---------- the walk, the lamp and the light ---------- */
 /* how one goes from the picture to each place, and back */
-const WAYS = { along: 0, into: 1, under: 2, flake: 3 };
-const PATHS = { book: ['into', [0.86, 0.5]], descent: ['under', [0, 1]], archive: ['along', [0, -1]], wall: ['flake', [0.5, 0.86]], forum: ['along', [-1, 0]], music: ['along', [-1, 0]], gate: ['into', [0.5, 0.5]] };
+const WAYS = { along: 0, into: 1, under: 2, flake: 3, turn: 4 };
+const PATHS = { book: ['into', [0.86, 0.5]], descent: ['under', [0, 1]], archive: ['along', [0, -1]], wall: ['flake', [0.5, 0.86]], forum: ['along', [-1, 0]], music: ['along', [-1, 0]], gate: ['turn', [1, 0]] };
 function World(V, box) {
   const R = Ground(box); if (!R) return null;
   const { G, gl } = R, S = V.S, rate = +(V.q.get('fps') || 0), hz = (f) => (rate ? Math.min(rate, f) : f);
@@ -76,7 +76,7 @@ function World(V, box) {
     /* the place one is in */
     const want = S.route && ROOMS[S.route] ? S.route : S.route ? 'gate' : 'home';
     if (want !== st.room) {
-      R.keep(mixed ? R.mix : R.now); const back = want === 'home', w = PATHS[back ? st.room : want] || PATHS.gate; st.from = st.room; st.room = want; st.k = 0; st.way = WAYS[w[0]]; st.dir = back && st.way === 0 ? [-w[1][0], -w[1][1]] : w[1]; st.back = back; st.since = 0; first = true;
+      R.keep(mixed ? R.mix : R.now); const back = want === 'home', w = PATHS[back ? st.room : want] || PATHS.gate; st.from = st.room; st.room = want; st.k = 0; st.way = WAYS[w[0]]; st.dir = back && (st.way === 0 || st.way === 4) ? [-w[1][0], -w[1][1]] : w[1]; st.back = back; st.since = 0; first = true;
     }
     st.since = (st.since || 0) + dt; const walking = st.k < 1; if (walking) { st.k = V.hold || STILL ? 1 : Math.min(1, st.k + dt / 1.9); }
     S.doors.forEach((d, i) => { const on = S.focus === i ? S.focusK : 0; st.focus[i] += (on - st.focus[i]) * (V.hold ? 1 : Math.min(1, dt * 5)); });

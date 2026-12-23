@@ -5,6 +5,12 @@
    letters lie on the boards. Each is closed with wax, with the sign of who wrote it pressed into it. A picture in a letter is
    shown the way it can be on a boat at night: on a sail, with a lantern behind it. */
 const STRO = LAKE.slice(LAKE.indexOf('float dab('), LAKE.indexOf('vec3 lake(')).replace('float dab(', 'float stro(').replace('d/165.', 'min(d,330.)/165.');
+const WOOD = `vec3 wood(vec2 v,float k,out float hh){
+  float s=h11(k*7.3+1.7);vec2 g=vec2(v.x*.085+vn(vec2(v.x*.03,v.y*.004)+k*5.)*2.2,v.y*.0052+s*40.);float a=vn(g*vec2(3.1,1.)),b=vn(g*vec2(9.,2.1)+7.),c=vn(vec2(v.x*1.1,v.y*.028)+k*3.);
+  vec2 kn=vec2(v.x-(h11(k+4.)-.5)*50.,mod(v.y+s*700.,640.)-320.);float r=length(kn*vec2(1.,.34));a=mix(a,.5+.5*sin(r*1.5+vn(kn*.1)*3.),ss(22.,5.,r)*.7);float t=a*.46+b*.32+c*.22;t-=.3*ss(6.,2.,r);hh=t;
+  return mix(vec3(.020,.0118,.0062),vec3(.118,.068,.033),clamp(t,0.,1.))*(.70+.62*s);
+}
+`;   // oak, v across and along the board in css pixels, k which board; hh how high
 const SKIFFS = [[41, 359], [5, 395], [55, 345], [47, 353], [2, 398]];   // where each boat begins and ends in its cell of 400 x 136; its water line is at 110
 ROOMS.forum = {
   frag: PICS + STRO + `
@@ -72,12 +78,7 @@ float glints(vec2 z,float L,float n,float s0,float a,float b,float c){
   for(int j=-1;j<=1;j++){float k=k0+float(j);if(k<0.||k>m-.5)continue;float x=m>1.5?-.78*L+k*dx:-.70*L;g+=ss(3.4+z.y*.05,.4,abs(x0-x));}
   return min(g,1.4)*exp(-z.y/(26.*s0))*ss(-.16,.20,b+a*.6)*ss(0.,5.,z.y);
 }
-vec3 wood(vec2 v,float k,out float hh){
-  float s=h11(k*7.3+1.7);vec2 g=vec2(v.x*.085+vn(vec2(v.x*.03,v.y*.004)+k*5.)*2.2,v.y*.0052+s*40.);float a=vn(g*vec2(3.1,1.)),b=vn(g*vec2(9.,2.1)+7.),c=vn(vec2(v.x*1.1,v.y*.028)+k*3.);
-  vec2 kn=vec2(v.x-(h11(k+4.)-.5)*50.,mod(v.y+s*700.,640.)-320.);float r=length(kn*vec2(1.,.34));a=mix(a,.5+.5*sin(r*1.5+vn(kn*.1)*3.),ss(22.,5.,r)*.7);float t=a*.46+b*.32+c*.22;t-=.3*ss(6.,2.,r);hh=t;
-  return mix(vec3(.020,.0118,.0062),vec3(.118,.068,.033),clamp(t,0.,1.))*(.70+.62*s);
-}
-/* one letter: laid paper, folded once or twice, with its shadow. q is on the stage, dir the way the light comes from */
+${WOOD}/* one letter: laid paper, folded once or twice, with its shadow. q is on the stage, dir the way the light comes from */
 void letter(int i,vec2 q,vec2 dir,float wd,inout vec3 S,inout float paper,inout float hb,inout float va,inout float ck){
   vec4 r=uLe[i];if(r.z<2.)return;vec2 a=q-r.xy,b=r.zw-a;if(min(min(a.x,b.x),min(a.y,b.y))<-60.)return;float se=uLf[i].z*3.7+float(i)*1.3+floor(r.w)*.013;
   a.x+=(a.y/r.w-.5)*(h11(se)-.5)*7.;b.x=r.z-a.x;float ee=min(min(a.x,b.x),min(a.y,b.y))+(vn(a*.09+se)-.5)*3.4+(vn(a*.42+se)-.5)*1.5;

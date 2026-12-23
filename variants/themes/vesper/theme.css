@@ -131,6 +131,7 @@
 &[data-sec="music"] #aph-host{
   .music{text-shadow:0 0 3px rgba(20,10,3,.92),0 0 9px rgba(20,10,3,.7)}
   .m-lede{font-size:18px}
+  .m-caption{color:var(--ink-soft);opacity:1;font-size:12.5px}
   .row{font-size:16.5px}
   .m-views button,.h-acts button,.m-search input{font-size:16px}
   .row .r-t,.row .r-f,.row .r-d,.row .r-r,.row .r-m,.row .r-x,.row .r-sub,.m-cols{font-size:12.5px}
@@ -141,3 +142,23 @@
   .s-fill{color:var(--accent);opacity:1}
 }
 &.is-dark[data-sec="music"] #aph-host .music{text-shadow:0 0 3px rgba(5,8,14,.92),0 0 9px rgba(5,8,14,.7)}
+
+/* ---------- the gate: light that comes through a cloth ---------- */
+&[data-sec="gate"]{--bg:#0e0803;--ink:#ffe9bd;--ink-soft:#ecc484;--line:#c99a4e;--fog:#ecc484;--accent:#ffcf80;--accent-text:#ffdc9d;--rubedo:#ffcf80;--rubedo-text:#ffdc9d}
+&[data-sec="gate"].is-dark{--bg:#05080e;--ink:#eaf1fb;--ink-soft:#b8c8dd;--line:#8ba0ba;--fog:#c8d6e8;--accent:#f0bd6c;--accent-text:#ffd795;--rubedo:#f0bd6c;--rubedo-text:#ffd795}
+&[data-sec="gate"] #aph-host{
+  .gate-eye{color:#ffd890}
+  .gate-eye svg{filter:drop-shadow(0 0 3px rgba(255,196,104,.65)) drop-shadow(0 0 14px rgba(255,150,50,.40));
+    -webkit-mask:repeating-linear-gradient(90deg,#000 0 2px,rgba(0,0,0,.60) 2px 2.9px),repeating-linear-gradient(0deg,#000 0 2.2px,rgba(0,0,0,.60) 2.2px 3.1px);-webkit-mask-composite:source-in;
+    mask:repeating-linear-gradient(90deg,#000 0 2px,rgba(0,0,0,.60) 2px 2.9px),repeating-linear-gradient(0deg,#000 0 2.2px,rgba(0,0,0,.60) 2.2px 3.1px);mask-composite:intersect}
+  .gate-line{--accent:#ffdc9d;--ink-soft:#f0c278}
+  .gate-line :is(.baseline,.marks,.mirror,.caret){filter:drop-shadow(0 0 4px rgba(255,180,84,.75))}
+  .gate-line :is(.marks,.mirror){color:#fff0cd}
+}
+&.is-dark[data-sec="gate"] #aph-host{
+  .gate-eye{color:#e2ebf9}
+  .gate-eye svg{filter:drop-shadow(0 0 3px rgba(190,214,250,.65)) drop-shadow(0 0 14px rgba(120,160,225,.42))}
+  .gate-line{--accent:#eef4fd;--ink-soft:#c3d2e6}
+  .gate-line :is(.baseline,.marks,.mirror,.caret){filter:drop-shadow(0 0 4px rgba(170,200,245,.75))}
+  .gate-line :is(.marks,.mirror){color:#f6f9ff}
+}

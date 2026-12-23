@@ -10,10 +10,11 @@ uniform sampler2D uSe,uCp;
 uniform vec4 uSun,uMu,uHp;   // the disc: middle, radius, how loud it is; how far the track is, how far the evening is, how gilded the rays are, the horizon; the strings: the first, their distance, the pillar's axis, its scale
 uniform vec4 uSc;            // the picture's scale: across, up into the sky, down over the sea; how wide the last string stands
 uniform vec4 uSt[12];        // how far each of 48 strings swings
+uniform vec4 uDk,uCa;         // where the player's words begin and end, and the line under the cover
 uniform vec4 uRw[2];         // the row that sounds and the row reached for: left, right, their line, how much
 const vec3 LO=vec3(1.,.56,.17);
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
-vec3 gilt(float x){return mix(vec3(.060,.022,.006),mix(vec3(.62,.335,.070),vec3(1.10,.86,.46),ss(.55,1.15,x)),ss(0.,.62,x));}
+vec3 gilt(float x){return mix(vec3(.050,.019,.004),mix(vec3(.66,.330,.045),vec3(1.14,.80,.29),ss(.55,1.10,x)),ss(0.,.60,x));}
 vec3 silv(float x){return mix(vec3(.012,.016,.024),mix(vec3(.27,.32,.39),vec3(.86,.93,1.),ss(.55,1.15,x)),ss(0.,.62,x));}
 void room(vec2 p,out vec4 c,out vec4 m){
   float hz=uMu.w,px=uS.x/uR.x,wd=textureLod(uTr,p/uS,0.).g,h=.5,va=.40,em=0.,ck=.40,ga=0.,Rs=uSun.z;vec2 q=p-uSun.xy;float r=length(q),cx=uSc.x;
@@ -32,19 +33,20 @@ void room(vec2 p,out vec4 c,out vec4 m){
     vec3 D=s*mix(vec3(1.05,1.,.95),vec3(.98,.82,.74),go)*(.17+(.98-.26*go)*exp(-pow(k/420.,1.2)))*(1.+n*.5),N=(L*vec3(.26,.37,.55)*.62+vec3(.0016,.0030,.0062))*(.40+1.1*exp(-k/330.))*(1.+n*.6);
     C=mix(D,N,uN);C*=1.-.52*wd;h+=n*.05+(L-.1)*.10;va=.30;ck=.24;
     // the road that leads to the sun is laid in dabs of shell gold
-    float rw=Rs/cx*.16+d*.23,ro=ss(.12,.30,b*.8+e*.55)*exp(-pow((g.x-1120.+e*22.)/rw,2.))*ss(0.,5.,d)*(1.-.94*wd)*(1.-.5*ss(120.,420.,d));
+    float rw=Rs/cx*.16+d*.23,ro=ss(.12,.30,b*.8+e*.55)*exp(-pow((g.x-1120.+e*22.)/rw,2.))*ss(0.,5.,d)*(1.-.80*wd)*(1.-.55*ss(120.,420.,d));
     // and a light runs along the row that sounds
     for(int i=0;i<2;i++){vec4 w=uRw[i];if(w.w<.01)continue;float y=p.y-w.z,li=ss(-.10,.14,b+a*.6)*exp(-y*y/9.)*ss(w.x-10.,w.x+70.,p.x)*ss(w.y+10.,w.y-160.,p.x)*w.w;ro=max(ro,li*.75);}
-    vec3 au=mix(gilt(.62+n*.8),silv(.60+n*.8),uN);C=mix(C,au,ro*.92);ga=ro*.8;h+=ro*.03;em=ro*.10;ck*=1.-ro;
+    vec3 au=mix(gilt(.52+n*.7),silv(.52+n*.7),uN);C=mix(C,au,ro*.90);ga=ro*.8;h+=ro*.03;em=ro*.05;ck*=1.-ro;
   }
   // ---- the sun
+  float sh=0.;if(uCa.z>0.){vec2 o=max(max(uCa.xy-p,p-uCa.xy-uCa.zw),0.);o*=vec2(.34,1.);sh=exp(-dot(o,o)/620.);C*=1.-.46*sh;ga*=1.-sh;}
   float an=fract(atan(q.x,-q.y)/6.2831853+1.),ro0=Rs*1.052;
   if(r<Rs*2.3){
     float N=132.,sc=max(Rs/128.,.55);
     // rays: scratched all round, gilded as far as the track has come; louder is longer
-    float t=an*N,k=floor(t),x=(t-k-.5)/N*6.2831853*r,hs=h11(k*3.7),big=step(.5,1.-min(mod(k,11.),1.)),ln=Rs*(.13+.10*hs+.20*big)+Rs*uSun.w*(.16+.42*h11(k*1.9+floor(uT*6.)*7.)),e=(r-ro0-4.*sc)/max(ln,1.),on=ss(0.,.012,uMu.x-an)*uMu.z;
-    float ray=step(0.,e)*ss(1.,.88,e)*ss((1.05-.55*e)*sc*(1.+.5*big)+px*.5,max((1.05-.55*e)*sc*(1.+.5*big)-px*.5,0.),abs(x));
-    vec3 au=mix(gilt(.80+.2*hs),silv(.80+.2*hs),uN);C=mix(C,mix(C*.52,au,.22+.78*on),ray*(1.-.8*wd));ga=max(ga,ray*(.25+.7*on));h-=ray*.018*(1.-on);em=max(em,ray*on*.20*(1.-.5*uN));
+    float t=an*N,k=floor(t),x=(t-k-.5)/N*6.2831853*r,hs=h11(k*3.7),big=step(.5,1.-min(mod(k,11.),1.)),ln=Rs*(.19+.12*hs+.30*big)+Rs*uSun.w*(.16+.42*h11(k*1.9+floor(uT*6.)*7.)),e=(r-ro0-4.*sc)/max(ln,1.),on=ss(0.,.012,uMu.x-an)*uMu.z;
+    float ray=step(0.,e)*ss(1.,.88,e)*ss((1.75-1.35*e)*sc*(1.+.45*big)+px*.5,max((1.75-1.35*e)*sc*(1.+.45*big)-px*.5,0.),abs(x));
+    ray*=1.-.92*sh;vec3 au=mix(gilt(.80+.2*hs),silv(.80+.2*hs),uN);C=mix(C,mix(C*.66,au,.44+.56*on),ray*(1.-.8*wd));ga=max(ga,ray*(.25+.7*on));h-=ray*.018*(1.-on);em=max(em,ray*on*.20*(1.-.5*uN));
     if(r<ro0+3.*sc){
       float A=ss(ro0+.6*px,ro0-.6*px,r),nn=fb(q*.028/sc+3.),sq=0.;
       // leaf in its squares, worn to the red ground here and there
@@ -54,10 +56,10 @@ void room(vec2 p,out vec4 c,out vec4 m){
       D=clamp(D,0.,1.);float in1=ss(Rs*.955,Rs*.925,r);D*=in1;Dx*=in1;Dy*=in1;
       float pg=5.4*sc;vec2 hx=vec2(q.x/pg,q.y/(pg*.866));float od=mod(floor(hx.y),2.)*.5;vec2 hc=vec2(fract(hx.x+od)-.5,fract(hx.y)-.5)*vec2(pg,pg*.866);float pr=length(hc),pun=ss(.9*sc,.25*sc,abs(pr-1.45*sc))*(1.-ss(.10,.55,D))*in1;
       float rim=ss(1.6*sc,.5*sc,abs(r-Rs*.945))+ss(1.6*sc,.5*sc,abs(r-Rs*1.035)),bt=(an*110.-floor(an*110.)-.5)/110.*6.2831853*r,bd=length(vec2(bt,r-Rs*.99)),bead=ss(3.3*sc,2.3*sc,bd);
-      float x1=tone-.30*pun-.24*(1.-ss(.05,.60,D))*in1+.42*pow(D,.8)+(-Dx*.42-Dy*.55)*1.15-.34*rim+bead*(.20)-.18*ss(4.4*sc,3.2*sc,bd)*(1.-bead);
-      float wear=ss(.60,.72,fb(q*.045/sc+11.)+.10*sq-.20*D),lg=mix(1.06-.26*r/Rs,.92-.10*r/Rs,uN);
-      vec3 S=mix(gilt(x1*1.12*lg),silv(x1*1.06*lg),uN);S=mix(S,mix(vec3(.30,.075,.024),vec3(.045,.050,.062),uN),wear*.70);
-      C=mix(C,S,A);ga=mix(ga,.62*(1.-wear*.8),A);h=mix(h,.53+D*.030-pun*.020+bead*.045-rim*.03,A);em=mix(em,mix(.20,.12,uN)*(1.-wear)*clamp(x1,0.,1.),A);ck=mix(ck,.55,A);va=mix(va,.12,A);}
+      float x1=tone-.30*pun-.22*(1.-ss(.05,.60,D))*in1+pow(D,.8)*(.17-.17*dot(q,vec2(.45,.9))/Rs+.10*sin(length(q-vec2(-.5,-.9)*Rs)/Rs*9.))+(-Dx*.42-Dy*.55)*1.15-.34*rim+bead*(.20)-.18*ss(4.4*sc,3.2*sc,bd)*(1.-bead);
+      float wear=ss(.655,.74,fb(q*.060/sc+11.)+.10*sq-.20*D),lg=mix(1.06-.26*r/Rs,.92-.10*r/Rs,uN);
+      vec3 S=mix(gilt(x1*1.12*lg),silv(x1*1.06*lg),uN);S=mix(S,mix(vec3(.115,.046,.015),vec3(.030,.034,.044),uN),wear*.62);
+      C=mix(C,S,A);ga=mix(ga,.34*(1.-wear*.8),A);h=mix(h,.53+D*.030-pun*.020+bead*.045-rim*.03,A);em=mix(em,mix(.10,.075,uN)*(1.-wear)*clamp(x1,0.,1.),A);ck=mix(ck,.55,A);va=mix(va,.12,A);}
   }
   // ---- the pillar
   float pl=1e4;
@@ -66,7 +68,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
     if(abs(u)<124.&&v<488.){vec4 t=textureLod(uCp,vec2((u+125.)/250.,v/500.),max(0.,log2(1.25/s*px)));T=lin(t.rgb);A=t.a;nx=clamp(u/mix(92.,54.,ss(0.,440.,v)),-1.,1.);ridge=lum(T)*.25;}
     float sh=ss(484.,487.,v);if(sh>0.){float hw=47.5,x=u/hw,a1=asin(clamp(x,-.999,.999)),ft=a1*9.,fl=cos(ft*2.),rg=ss(505.,503.,v)+ss(1.6,.6,abs(v-512.));   // the shaft: flutes with a flat edge between them
       float cc=ss(-.25,.55,fl),slope=-sin(ft*2.)*step(-.25,fl);nx=x;float lit=clamp(.40-.62*x+.46*slope*cc,0.,1.);vec3 G=mix(vec3(.040,.017,.004),vec3(.60,.35,.075),lit);G+=vec3(1.,.80,.42)*pow(clamp(.5-.55*x+.5*slope,0.,1.),7.)*.8;
-      G*=.82+.36*fb(vec2(u*.10,v*.012)+5.);G=mix(G,vec3(.20,.055,.02)*(.3+lit),ss(.60,.68,fb(vec2(u*.05,v*.02)+15.)+.10*(1.-cc))*.8);
+      G*=.82+.36*fb(vec2(u*.10,v*.012)+5.);G=mix(G,vec3(.13,.050,.018)*(.3+lit),ss(.62,.72,fb(vec2(u*.16,v*.0065)+15.)+.13*(1.-cc))*.7);
       if(rg>0.){float rl=clamp(.55-.6*x,0.,1.);G=mix(G,mix(vec3(.05,.02,.005),vec3(.72,.44,.11),rl)+vec3(1.,.8,.4)*pow(rl,6.)*.5,min(rg,1.));}
       float As=ss(hw+px/s,hw-px/s,abs(u));T=mix(T,G,sh);A=mix(A,As,sh);ridge=mix(ridge,cc*-.05+rg*.05,sh);}
     if(A>.003){
@@ -81,10 +83,10 @@ void room(vec2 p,out vec4 c,out vec4 m){
   float le=p.y/uS.y-.5,sp=uHp.y*(1.+.075*le),i=floor((p.x-uHp.x+38.*uHp.y*.075*le)/sp+.5);
   if(i>=0.&&i<48.&&p.x<pl){
     int ii=int(i);float xi=uHp.x-38.*uHp.y*.075*le+i*sp,f=i/uSc.w,Am=uSt[ii/4][ii%4],w=mix(.85,2.9,pow(clamp(f,0.,1.),1.5))*max(uHp.y/29.,.72),env=Am*.40*uHp.y*sin(PI*clamp((p.y+.10*uS.y)/(uS.y*1.2),0.,1.)),pos=env*sin(uT*(31.+i*3.3)+i*2.1),d=p.x-xi,aa=.6*px;
-    float cv=ss(w*.5+aa,max(w*.5-aa,0.),abs(d-pos)),bl=env>.35?step(abs(d),env)*clamp(w*.36/(env*sqrt(max(1.-d*d/(env*env),.05))),0.,.75):0.;float A=max(cv*(env>.35?.80:1.),bl)*(1.-.84*wd)*step(xi,pl-3.);
+    float cv=ss(w*.5+aa,max(w*.5-aa,0.),abs(d-pos)),bl=env>.35?ss(env+.8*px,max(env-.8*px,0.),abs(d))*clamp(w*.36/(env*sqrt(max(1.-d*d/(env*env),.05))),0.,.75):0.;float dk=ss(uDk.y-26.,uDk.y+10.,p.y)*ss(uDk.x-14.,uDk.x,p.x)*ss(uDk.w+34.,uDk.w,p.y),A=max(cv*(env>.35?.80:1.),bl)*(1.-.84*wd)*(1.-dk)*step(xi,pl-3.);
     if(A>.003){
-      float kd=mod(i,7.);vec3 b=kd==3.?vec3(.035,.085,.40):kd==0.?vec3(.52,.20,.065):f>.80?vec3(.42,.39,.35):vec3(.55,.43,.27);if(uN>0.)b=mix(b,mix(vec3(lum(b)),b,kd==3.?.8:.35)*vec3(.8,.92,1.12),uN);
-      if(f>.80)b*=.70+.45*step(.5,fract(p.y/(3.1*px/max(px,.5))));   // the wire they are wound with
+      float kd=mod(i,7.);vec3 b=kd==3.?vec3(.055,.15,.80):kd==0.?vec3(.62,.25,.085):f>.80?vec3(.42,.39,.35):vec3(.55,.43,.27);if(uN>0.)b=mix(b,mix(vec3(lum(b)),b,kd==3.?.8:.35)*vec3(.8,.92,1.12),uN);
+      if(f>.80)b*=.84+.22*step(.5,fract(p.y/3.2))*ss(1.2,.6,px);   // the wire they are wound with
       float sx=exp(-abs(xi-uSun.x)/(560.*cx)),sy=.10+.90*exp(-pow((p.y-uSun.y)/(150.*cx),2.)),sd=ss(-w*.6,w*.6,(d-pos)*sign(uSun.x-xi+.1));
       vec3 K=b*(.16+.30*sx)+mix(LO*vec3(1.1,1.35,1.9),vec3(.72,.84,1.),uN)*sx*sy*(.35+.65*sd)*mix(1.05,.62,uN)*(1.+1.4*Am);
       // the lamp finds each of them at its own height
@@ -107,11 +109,12 @@ void room(vec2 p,out vec4 c,out vec4 m){
     /* a hand that goes across them */
     const P = S.ptr; if (P.seen && !now) { const x1 = st.mX === undefined ? P.x : st.mX, v = Math.abs(P.x - x1) / Math.max(dt, 0.03); if (Math.abs(P.x - x1) > 0.5 && dt > 0) { const lo = Math.min(P.x, x1), hi = Math.max(P.x, x1); for (let i = 0; i <= nS; i++) { const x = x0 + i * gap; if (x > lo && x <= hi) a[i] = Math.max(a[i], Math.min(0.95, 0.22 + v / 2200)); } } st.mX = P.x; }
     if (now) for (let i = 0; i < 48; i++) a[i] = on && U.hash(i, 5) > 0.8 ? 0.7 : 0;
+    const cb = r && r.width > 20 ? r.bottom + 8 + S.oy : 0, dk = V.find('.m-deck')[0], dr = dk && !ph && dk.getBoundingClientRect(), qe = dr && V.find('.m-queue')[0], qr = qe && qe.getBoundingClientRect(), ce = V.find('.m-caption')[0], cr = ce && ce.textContent.trim() && ce.getClientRects().length ? (() => { const g = document.createRange(); g.selectNodeContents(ce); return g.getBoundingClientRect(); })() : null;
     st.mV = on || a.some((v) => v > 0.03); gl.uniform4fv(p.u['uSt[0]'], a);
     const rw = new Float32Array(8), row = (e, i, g) => { if (!e) return; const b = e.getBoundingClientRect(), pa = e.closest('.m-pane'), q = pa && pa.getBoundingClientRect(); if (q && (b.bottom < q.top + 6 || b.bottom > q.bottom + 8)) return; rw.set([b.left - 6, b.right, b.bottom - 3 + S.oy, g], i * 4); };
     row(V.find('.m-list .row.on')[0], 0, 1); row(V.find('.m-list .row:hover')[0], 1, 0.55); gl.uniform4fv(p.u['uRw[0]'], rw);
     const cx = ph ? (S.w - D[0]) / 318 : Math.max(D[0] / 1112, S.w / 1440, Math.min((S.w - D[0]) / 318, 1.35)), hz = D[1] + D[2] + 47 * cx; st.sM = D[1];
-    return { uSun: [D[0], D[1], D[2], st.mL * (on ? 1 : 0)], uMu: [du ? T / du : 1, du ? T / du : 0.3, st.mP, hz], uHp: [x0, gap, ax, sc], uSc: [cx, (hz - D[1]) / 175, Math.max((S.h + S.oy - hz) / 461, ph ? 0.9 : 0.5), nS] };
+    return { uSun: [D[0], D[1], D[2], st.mL * (on ? 1 : 0)], uMu: [du ? T / du : 1, du ? T / du : 0.3, st.mP, hz], uHp: [x0, gap, ax, sc], uDk: dr && cb ? [dr.left, cb, dr.right, Math.max(cb, Math.min(qr ? qr.bottom + S.oy : dr.bottom + S.oy, S.h - 60))] : [0, 1e5, 0, -1e5], uCa: cr && cr.width > 4 ? [cr.left, cr.top + S.oy, cr.width, cr.height] : [0, 0, 0, 0], uSc: [cx, (hz - D[1]) / 175, Math.max((S.h + S.oy - hz) / 461, ph ? 0.9 : 0.5), nS] };
   },
   soft: (S) => (S.phone ? 30 : 60),
   follow: (st) => { const c = V.find('.m-cover')[0], y = c ? c.getBoundingClientRect().top : 0, m = y !== st.mY; st.mY = y; return m && st.S.phone; },
