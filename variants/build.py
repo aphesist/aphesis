@@ -4,10 +4,11 @@
   python3 variants/build.py --sample        # the same, with example content in every section, for looking at it
   python3 variants/build.py --only hum,city # only some worlds (quicker while working on one)
   python3 variants/build.py --out DIR       # another place
+  python3 variants/build.py --page FILE     # join the worlds to a page the site's build has just written (site/build.py does)
   anything else is handed to the site's own build (--local, --music-index URL, --content-api URL, NAME=REF...)
 
-Nothing of the site is copied here. The page is made by the site branch's own build.py, run on a `git archive` of
-that branch, and this script then does two things to it:
+Nothing of the site is copied here. The page is made by site/build.py: the one beside this folder, or, on a branch that
+has only the variants, the site branch's own, run on a `git archive` of it. This script then does two things to it:
   - it puts core/ between the runtime and the sections (core.css after the shell's stylesheet), and
   - it joins the shell to it at the places listed in HOOKS. Each must be found exactly once, or the build stops: if the
     shell changes under the variants, the build says where, instead of making a page that half works.
@@ -35,19 +36,21 @@ def read(*p):
 
 
 def site_page(extra):
-    """the page as the site branch builds it"""
-    ref = 'origin/site' if '--local' not in extra else 'site'
-    if ref != 'site':
-        try:
-            git('fetch', '-q', 'origin', 'site')
-        except subprocess.CalledProcessError:   # no network, or another build is fetching: the branch as it was last fetched
-            print('  the site branch could not be fetched now: building it as it was last seen')
-    common = os.path.abspath(os.path.join(REPO, git('rev-parse', '--git-common-dir').strip()))
+    """the page as the site builds it, without the worlds"""
     with tempfile.TemporaryDirectory(prefix='aph-variants-') as tmp:
-        tarfile.open(fileobj=io.BytesIO(git('archive', ref, 'site', binary=True))).extractall(tmp, filter='data')
+        script, plain, env, ref = os.path.join(REPO, 'site', 'build.py'), ['--plain'], None, 'HEAD'
+        if not os.path.exists(script):
+            ref = 'origin/site' if '--local' not in extra else 'site'
+            if ref != 'site':
+                try:
+                    git('fetch', '-q', 'origin', 'site')
+                except subprocess.CalledProcessError:   # no network, or another build is fetching: the branch as it was last fetched
+                    print('  the site branch could not be fetched now: building it as it was last seen')
+            tarfile.open(fileobj=io.BytesIO(git('archive', ref, 'site', binary=True))).extractall(tmp, filter='data')
+            script, plain = os.path.join(tmp, 'site', 'build.py'), []   # no variants/ beside it there: it makes the page alone
+            env = dict(os.environ, GIT_DIR=os.path.abspath(os.path.join(REPO, git('rev-parse', '--git-common-dir').strip())))
         out = os.path.join(tmp, 'index.html')
-        r = subprocess.run([sys.executable, os.path.join(tmp, 'site', 'build.py'), '--out', out] + extra,
-                           env=dict(os.environ, GIT_DIR=common), capture_output=True, text=True)
+        r = subprocess.run([sys.executable, script, '--out', out] + plain + extra, env=env, capture_output=True, text=True)
         if r.returncode:
             sys.exit('the site did not build:\n' + (r.stderr or r.stdout)[-2000:])
         return open(out, encoding='utf-8').read(), git('rev-parse', '--short', ref).strip()
@@ -231,11 +234,15 @@ def world(w):
 
 def main():
     ap = argparse.ArgumentParser(add_help=True)
-    ap.add_argument('--out', default=os.path.join(D, 'dist'))
+    ap.add_argument('--out', default='')
+    ap.add_argument('--page', default='', help="a page the site's build has written: the worlds are joined to it where it is")
     ap.add_argument('--only', default='')
     ap.add_argument('--sample', action='store_true')
     ap.add_argument('--worlds-only', action='store_true', help='rebuild v/*.js and leave the page as it is')
     a, extra = ap.parse_known_args()
+    a.out = a.out or (os.path.dirname(os.path.abspath(a.page)) if a.page else os.path.join(D, 'dist'))
+    if a.page and extra:
+        sys.exit(f'variants: {extra[0]} is for the site\'s build, and --page is already built')
     os.makedirs(os.path.join(a.out, 'v'), exist_ok=True)
     have = [w for w in WORLDS if os.path.exists(os.path.join(D, 'themes', w['id'], 'theme.js'))]
     build = [w for w in have if not a.only or w['id'] in a.only.split(',')]
@@ -252,7 +259,7 @@ def main():
         extra += ['--content-api', 'https://content-api.aphes.ist']   # answered in the page by sample.js: nothing is asked of it
     if a.sample and '--music-index' not in extra:
         extra += ['--music-index', 'sample/music/index.json']
-    page, commit = site_page(extra)
+    page, commit = (open(a.page, encoding='utf-8').read(), '') if a.page else site_page(extra)
     for i, (old, new) in enumerate(HOOKS):
         page = one(page, old, new, f'hook {i + 1}')
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
@@ -264,8 +271,9 @@ def main():
         core = '<script>\n' + sample.script(git) + '</script>\n' + core
         sample.music(git, os.path.join(a.out, 'sample', 'music'))
     page = one(page, '<script>\n/* the sections: each script in a function of its own', core + '<script>\n/* the sections: each script in a function of its own', 'the sections\' script')
-    open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8').write(page)
-    print(f'{os.path.join(a.out, "index.html")} {len(page.encode()) // 1024} KB (site @ {commit}{", with example content" if a.sample else ""})')
+    out = a.page or os.path.join(a.out, 'index.html')
+    open(out, 'w', encoding='utf-8').write(page)
+    print(f'{out} {len(page.encode()) // 1024} KB, {len(have)} worlds' + (f' (site @ {commit}{", with example content" if a.sample else ""})' if commit else ''))
 
 
 if __name__ == '__main__':
