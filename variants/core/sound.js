@@ -103,7 +103,7 @@
       if (!isFinite(sum)) throw new Error('sound: a bake with a hole in it (NaN)');   /* one of these in a filter, and nothing is heard any more */
       all = C.length * b.length; const k = rec.raw ? 1 : rec.loop ? 0.1 / Math.sqrt(sum / all + 1e-20) : 1 / (top + 1e-9);
       if (k !== 1 && isFinite(k)) for (const d of C) for (let i = 0; i < d.length;) { for (const e = Math.min(d.length, i + 131072); i < e; i++) d[i] *= k; yield; }
-      return { buf: b, f: rec.f || 0 };
+      return { buf: b, f: typeof rec.f === 'number' ? rec.f : 0 };   /* a tone's is a law, and that no thread can give away */
     }
 
     /* ---------- noises, and the slow walk ---------- */
@@ -377,8 +377,9 @@
       o = o || {}; const q = this.h.take(name, o); if (!q) return 0;
       const x = this.x, t = Math.max(o.at || 0, x.currentTime + 0.004), k = (o.rate || 1) * (o.f && q.f ? o.f / q.f : 1), from = o.from || 0, len = Math.min(o.dur || 1e9, (q.buf.duration - from) / k), n = x.createBufferSource(), g = x.createGain(), v = o.gain === undefined ? 1 : o.gain, l = [n];
       n.buffer = q.buf; n.playbackRate.value = k; if (o.low) { const f = x.createBiquadFilter(); f.frequency.value = o.low; f.Q.value = -3; l.push(f); } l.push(g);
-      if (o.pan && x.createStereoPanner) { const p = x.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); l.push(p); } for (let i = 1; i < l.length; i++) l[i - 1].connect(l[i]); const z = l[l.length - 1]; z.connect(o.to || this.out); if (o.send) this.send(z, o.send[0], o.send[1], l);
-      const p = g.gain; if (o.att) { p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + Math.min(o.att, len)); } else p.setValueAtTime(v, t); const rel = o.rel || (o.dur ? 0.02 : 0); if (rel) { const u = Math.max(t + (o.att || 0), t + len - rel); p.setValueAtTime(v, u); p.linearRampToValueAtTime(0, Math.max(u + 0.002, t + len)); }
+      if (o.pan && x.createStereoPanner) { const p = x.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); l.push(p); } for (let i = 1; i < l.length; i++) l[i - 1].connect(l[i]); const z = l[l.length - 1]; z.connect(o.to || this.out); if (o.send) this.send(z, o.send[0], o.send[1], l, t + len);
+      /* a gain stands at 1 until it is told otherwise, and one sample of that would be a click */
+      const p = g.gain; p.value = o.att ? 0 : v; if (o.att) { p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + Math.min(o.att, len)); } else p.setValueAtTime(v, t); const rel = o.rel || (o.dur ? 0.02 : 0); if (rel) { const u = Math.max(t + (o.att || 0), t + len - rel); p.setValueAtTime(v, u); p.linearRampToValueAtTime(0, Math.max(u + 0.002, t + len)); }
       n.onended = () => { l.forEach((e) => e.disconnect()); this.plays.delete(n); }; n.start(t, from); n.stop(t + len + 0.01); this.plays.add(n); this.last = Math.max(this.last, t + len); return t + len;
     }
     /* a cloud of grains out of one buffer: one about every `every` seconds, each `dur` long with soft ends, read where a finger stands that goes through it in `through` seconds
@@ -421,7 +422,9 @@
     pointer(fn) { this.hands.push(fn); return this; }
 
     /* places. send: also into a room of the world's (its `rooms`), as loud as k; what is sent fades with the bench */
-    send(node, name, k, l) { let w = this.ways[name]; if (!w) w = this.ways[name] = this.gain(this.k * this.lvl, this.h.hall(name)); const g = this.x.createGain(); g.gain.value = k; node.connect(g); g.connect(w); if (l) l.push(g); else this.own(g); return node; }
+    send(node, name, k, l, till) {
+      const to = this.h.hall(name), q = this.h.sleep[name]; let w = this.ways[name]; if (!w) w = this.ways[name] = this.gain(this.k * this.lvl, to); if (q) q.wake(l ? till : this); const g = this.x.createGain(); g.gain.value = k; node.connect(g); g.connect(w); if (l) l.push(g); else this.own(g); return node;
+    }
     /* A room made of delays that hear one another, through a mirror that loses nothing (Householder's), and thickened by a short burst of noise. A long impulse would sound no better, and costs
        five times as much and a frame of the page's when it is put in. Returns where to send to.
          size  how far its walls are, in metres     t     seconds until it is silent       tone   what its walls still give back, in hertz
@@ -448,7 +451,7 @@
     fade(v, secs, at) { this.k = v; const t = Math.max(at || 0, this.now); go(this.out.gain, v * this.lvl, secs, t); for (const k in this.ways) go(this.ways[k].gain, v * this.lvl, secs, t); }
     end() {
       if (this.over) return; this.over = true; for (const n of this.plays) { n.onended = null; try { n.stop(); } catch (_) { /* it never began */ } n.disconnect(); } for (const [a, b] of this.taps) try { a.disconnect(b); } catch (_) { /* it went first */ }
-      for (const n of this.nodes) n.disconnect(); this.nodes = []; this.plays.clear(); this.tasks = []; this.nights = this.looks = this.hands = this.taps = [];
+      for (const k in this.ways) if (this.h.sleep[k]) this.h.sleep[k].leave(this); for (const n of this.nodes) n.disconnect(); this.nodes = []; this.plays.clear(); this.tasks = []; this.nights = this.looks = this.hands = this.taps = [];
     }
   }
 
@@ -468,13 +471,14 @@
   }
   class House {
     constructor(id, def, x, o) {
-      Object.assign(this, { id, def, x, r: o.r || Math.random, S: o.S || S, dark: !!o.dark, run: o.run || run, bufs: o.bufs || new Map(), benches: new Set(), halls: {}, fired: {}, first: [], oven: null, stocked() {}, cur: null, next: null, job: null, baker: null, heard: { rms: 0, peak: 0 }, heardAt: -1e9, wave: new Float32Array(512), over: false });
+      Object.assign(this, { id, def, x, r: o.r || Math.random, S: o.S || S, dark: !!o.dark, run: o.run || run, bufs: o.bufs || new Map(), benches: new Set(), halls: {}, sleep: {}, fired: {}, first: [], oven: null, stocked() {}, cur: null, next: null, job: null, baker: null, heard: { rms: 0, peak: 0 }, heardAt: -1e9, wave: new Float32Array(512), over: false });
       /* everything goes through this: what is too low to be anything but heat, a hand on what is suddenly loud, a little less air at the top, and a lid (-16 dBFS) that is hardly ever reached.
          The hand's own make-up gain is taken out again: what is put in at -30 dBFS comes out at -30 */
       const g = (v) => { const n = x.createGain(); n.gain.value = v; return n; }, f = (t, h, d) => { const n = x.createBiquadFilter(); n.type = t; n.frequency.value = h; if (d) n.gain.value = d; return n; };
       const c = x.createDynamicsCompressor(); c.threshold.value = -24; c.knee.value = 8; c.ratio.value = 4; c.attack.value = 0.006; c.release.value = 0.25;
-      const lid = x.createWaveShaper(), cv = new Float32Array(4097), a = 0.1, b = 0.16, up = K.db((def.top || -16) + 16) /* a world with a higher lid goes through all this smaller, and comes out of the curve as large as it was */; for (let i = 0; i < 4097; i++) { const v = i / 2048 - 1, m = Math.abs(v); cv[i] = Math.sign(v) * (m < a ? m : a + (b - a) * Math.tanh((m - a) / (b - a))) * up; } lid.curve = cv;
-      this.mix = g((def.level || 1) / up); this.lean = x.createStereoPanner ? x.createStereoPanner() : g(1); this.gate = g(0); this.ducks = g(1); this.an = x.createAnalyser(); this.an.fftSize = 512;
+      const lid = x.createWaveShaper(), cv = new Float32Array(1025), a = 0.1, b = 0.16, up = K.db((def.top || -16) + 16) /* a world with a higher lid goes through all this smaller, and comes out of the curve as large as it was */; for (let i = 0; i < 1025; i++) { const v = i / 512 - 1, m = Math.abs(v); cv[i] = Math.sign(v) * (m < a ? m : a + (b - a) * Math.tanh((m - a) / (b - a))) * up; } lid.curve = cv;
+      /* always two ears wide: the panner after it takes three decibels from what is mono, so everything would jump whenever something panned came or went */
+      this.mix = g((def.level || 1) / up); this.mix.channelCount = 2; this.mix.channelCountMode = 'explicit'; this.lean = x.createStereoPanner ? x.createStereoPanner() : g(1); this.gate = g(0); this.ducks = g(1); this.an = x.createAnalyser(); this.an.fftSize = 512;
       this.chain = [this.mix, this.lean, f('highpass', 24), c, g(MAKEUP), f('highshelf', 4800, -7), lid, this.gate, this.ducks]; this.chain.reduce((p, q) => (p.connect(q), q)); plug.call(this.ducks, x.destination); this.ducks.connect(this.an);
     }
     /* what is baked: take gives it if it is there, ask has it made before the others. c.out: the thread is at it, and not the page */
@@ -504,9 +508,17 @@
     }
     *open(place, secs, alone) {
       if (!stock.walk) { const there = new Promise((ok) => { this.stocked = ok; }); this.bake(alone); if (!alone) yield there; yield* stocking(); } else this.bake(alone); if (this.over) return;
-      this.base = new Bench(this, this.x, this.mix); this.benches.add(this.base); if (this.def.always) this.base.me = safe(() => this.def.always(this.base)); yield; const p = place(); this.go(p.name, p.o, secs);
+      this.base = new Bench(this, this.x, this.mix); this.benches.add(this.base); if (this.def.always) this.base.me = safe(() => this.def.always(this.base));
+      for (const n in this.def.rooms) { yield 0; this.hall(n); }   /* put up beforehand, each in a frame of its own: they cost the page two milliseconds, and nothing at all while they sleep */
+      yield 0; const p = place(); this.go(p.name, p.o, secs);
     }
-    hall(name) { return this.halls[name] || (this.halls[name] = this.base.room((this.def.rooms || {})[name], this.mix)); }
+    /* A room of the world's. A loop of delays never ends for the browser, which would work it out for ever; so it is unplugged when nothing has been said in it for longer than it rings, and plugged in again for the next thing.
+       wake(till): something sounds in it until then, or for as long as a bench stands */
+    hall(name) {
+      if (this.halls[name]) return this.halls[name]; const o = { t: 2.2, ...(this.def.rooms || {})[name] }, x = this.x, out = this.base.gain(1), of = new Set(), tail = o.t * 1.3 + 0.3; let on = false, end = 0;
+      this.sleep[name] = { wake: (till) => { if (typeof till === 'number') end = Math.max(end, till + tail); else of.add(till); if (!on) { on = true; out.connect(this.mix); } }, leave(b) { if (of.delete(b)) end = Math.max(end, x.currentTime + tail); }, tick(now) { if (on && !of.size && now > end) { on = false; out.disconnect(); } } };
+      return (this.halls[name] = this.base.room(o, out));
+    }
 
     /* to a screen: it is built, what it asked for is waited for (not for ever), and then the last one gives way to it */
     find(name) { const l = this.def.scenes; let f = l[name === 'experimental' ? 'descent' : name]; for (let i = 0; typeof f === 'string' && i < 4; i++) f = l[f]; return f || l.home; }
@@ -533,11 +545,11 @@
       const now = this.x.currentTime; for (const b of this.benches) {
         b.plan(now, now + AHEAD); for (const q of b.looks) if (now >= q.next) { q.next = now + q.gap; safe(q.fn, this.S); }
         if (b.until && !b.f && b.last + 0.3 > b.until) b.until = b.last + 0.3; if (b.until && now > b.until) { b.end(); this.benches.delete(b); }
-      }
+      } for (const k in this.sleep) this.sleep[k].tick(now);
     }
     level() { const n = performance.now(); if (n - this.heardAt < 40) return this.heard; this.heardAt = n; const d = this.wave; this.an.getFloatTimeDomainData(d); let s = 0, p = 0; for (let i = 0; i < d.length; i++) { const v = d[i]; s += v * v; if (v > p) p = v; else if (-v > p) p = -v; } return (this.heard = { rms: Math.sqrt(s / d.length), peak: p }); }
     rest() { if (this.job) this.job.stop(); if (this.baker) this.baker.stop(); if (this.oven) this.oven.end(); }
-    end() { if (this.over) return; this.over = true; this.rest(); if (this.next) this.next.end(); for (const b of this.benches) b.end(); this.benches.clear(); this.chain.forEach((n) => n.disconnect()); this.an.disconnect(); this.halls = {}; }
+    end() { if (this.over) return; this.over = true; this.rest(); if (this.next) this.next.end(); for (const b of this.benches) b.end(); this.benches.clear(); this.chain.forEach((n) => n.disconnect()); this.an.disconnect(); this.halls = this.sleep = {}; }
   }
 
   /* ================================================== the door ================================================== */
@@ -550,7 +562,7 @@
 
   const was = { start: O.start, scene: O.scene, event: O.event, duck: O.duck, mute: O.mute, level: O.level }, HUSH = 1.2, PAGE = 2.4, SCREEN = 3.6;
   /* where the page is, what it has asked for, and the house that stands, if one does. bufs: what the world that is on has baked, kept while it is on (a context may be made again) */
-  let place = { name: 'home', o: {} }, duck = 1, fade = PAGE, id = 'fog', house = null, old = null, bufs = null, timer = 0, ctx = null, open = 0, quiet = 0, lvl = '';
+  let place = { name: 'home', o: {} }, duck = 1, fade = PAGE, id = 'fog', house = null, old = null, dawn = null, bufs = null, timer = 0, ctx = null, open = 0, quiet = 0, lvl = '';
   const mine = () => id !== 'fog' && V.defs[id] && V.defs[id].sound, runs = () => !!ctx && ctx.state === 'running';
   /* the site's engine is put away once it is silent, on its stillest voice (it plans nothing then), and taken out again as it was */
   function away(ms) { clearTimeout(quiet); was.duck(0, Math.max(1, ms)); quiet = setTimeout(() => { if (mine()) { was.scene('music', { transition: 0 }); engine(false); } }, ms + 400); }
@@ -560,16 +572,19 @@
   const rests = () => { clearTimeout(timer); timer = 0; };
   /* everything that may have changed comes here (the world, the ear, the page, the state of the context, the context itself), and here it is seen what is to be done about it */
   function look() {
-    const c = O.context; if (c !== ctx) { if (ctx) ctx.removeEventListener('statechange', look); ctx = c; if (c) c.addEventListener('statechange', look); for (const h of [house, old]) if (h) h.end(); house = old = null; open = 0; if (c && mine()) away(0); }
+    const c = O.context; if (c !== ctx) { if (ctx) ctx.removeEventListener('statechange', look); ctx = c; if (c) c.addEventListener('statechange', look); for (const h of [house, old]) if (h) h.end(); if (dawn) dawn.stop(); house = old = dawn = null; open = 0; if (c && mine()) away(0); }
     const m = mine(); if (house && (!m || house.id !== id)) { leave(house, PAGE); house = null; open = 0; } if (!m) { bufs = null; return rests(); }
     /* a context that was stopped in the middle of a sound begins again from silence */
     if (!runs()) { if (house && open) { open = 0; cut(house.gate.gain, ctx.currentTime); } return rests(); }
-    const want = !O.muted && !document.hidden ? 1 : 0;
-    if (want && !house) {
-      if (!bufs || bufs.id !== id) { bufs = new Map(); bufs.id = id; } const h = house = new House(id, { ...m(K), text: String(m) }, ctx, { dark: V.isDark(), bufs }); h.ducks.gain.value = duck;
-      h.ready = () => { if (house !== h) return; away(PAGE * 1000); if (h.def.cut && fade === PAGE) fade = 0.02; look(); if (open) h.fire('arrive'); }; h.job = h.run(h.open(() => place, SCREEN), { now: true });
+    const want = !O.muted && !document.hidden ? 1 : 0; if (dawn && (!want || dawn.id !== id)) { dawn.stop(); dawn = null; }
+    if (want && !house) { if (!dawn) { dawn = run(rise(m), { now: true }); if (dawn) dawn.id = id; }
     } else if (house && house.cur && want !== open) { open = want; gate(house, want, want ? fade : O.muted ? HUSH : 1.6); if (want) fade = PAGE; }
     if (!timer) timer = setTimeout(beat, 60);
+  }
+  /* a world's sound is read, and in the next frame its house is built */
+  function* rise(m) {
+    const def = safe(() => ({ ...m(K), text: String(m) })); if (!def) return; yield 0; dawn = null; if (house || !mine()) return; if (!bufs || bufs.id !== id) { bufs = new Map(); bufs.id = id; } const h = house = new House(id, def, ctx, { dark: V.isDark(), bufs }); h.ducks.gain.value = duck; yield 0;
+    h.ready = () => { if (house !== h) return; away(PAGE * 1000); if (h.def.cut && fade === PAGE) fade = 0.02; look(); if (open) h.fire('arrive'); }; if (house === h) h.job = h.run(h.open(() => place, SCREEN), { now: true });
   }
   function beat() {
     timer = 0; if (!house || !runs() || O.context !== ctx) return look(); timer = setTimeout(beat, 280); safe(() => house.tick()); if (old && !old.over) safe(() => old.tick());
