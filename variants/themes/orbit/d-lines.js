@@ -55,6 +55,10 @@ function moonFace(x, X, Y, r, e, lit, dark, rim, face) {
   if (rim) { x.beginPath(); x.arc(X, Y, r, 0, TAU); x.lineWidth = 1; x.strokeStyle = rim; x.stroke(); }
 }
 
+/* a star, as large as it is bright, and the lines between those that belong together */
+const starDot = (x, X, Y, m, q) => { x.beginPath(); if (m < 1.35) { const r = (4.4 + (1.35 - m) * 1.5) * q; for (let i = 0; i < 8; i++) { const w = i % 2 ? r * 0.2 : r, u = UP + i * Math.PI / 4; x[i ? 'lineTo' : 'moveTo'](X + w * Math.cos(u), Y + w * Math.sin(u)); } } else { x.globalAlpha = Math.min(1, 1.25 - m * 0.13); x.arc(X, Y, (0.42 + Math.pow(Math.max(0, 5 - m), 1.15) * 0.36) * q, 0, TAU); } x.fill(); x.globalAlpha = 1; };
+const figure = (x, place, most, a = 0.34) => { x.lineWidth = 0.8; x.globalAlpha = a; x.beginPath(); SKY.figures().forEach((l) => { let c = null; l.forEach((p) => { const b = place(p[0], p[1]); if (c && b) { const n = Math.hypot(b[0] - c[0], b[1] - c[1]), e = 5.5 / n; if (n > 14 && n < most) { x.moveTo(c[0] + (b[0] - c[0]) * e, c[1] + (b[1] - c[1]) * e); x.lineTo(b[0] - (b[0] - c[0]) * e, b[1] - (b[1] - c[1]) * e); } } c = b; }); }); x.stroke(); x.globalAlpha = 1; };
+
 /* the measures of the instrument at home; z: how much larger than at rest (it opens when a door is gone through) */
 function ring(S, z = 1) {
   const c = S.center, tall = S.tall, R = c.s * (tall ? 0.522 : 0.4946), cx = c.x + c.s / 2, cy = c.y + c.s * 0.5197; const t = (tall ? 64.6 : 16.2) * SKY.G;

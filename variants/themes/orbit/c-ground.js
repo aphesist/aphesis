@@ -32,7 +32,7 @@ vec3 printed(vec4 q,float n){
 /* specks on the plate: some took no ink, some took too much */
 float dust(vec2 p){vec2 c=floor(p/83.),f=p-(c+.5)*83.;float h=h1(c);if(h>.17)return 0.;vec2 o=(vec2(h1(c+7.),h1(c+13.))-.5)*66.;float r=.35+h*5.5;return (1.-smoothstep(r-.5,r+.5,length(f-o)))*(h1(c+3.)>.42?1.:-1.);}
 float corner(vec2 p){vec2 q=(p/R-.5)*vec2(1.05,1.);return smoothstep(.42,.86,length(q));}
-vec2 lap(vec2 u){return vec2(1.-abs(mod(u.x,2.)-1.),clamp(u.y,0.,1.));}
+vec2 lap(vec2 u){return vec2(1.-abs(mod(u.x,2.)-1.),min(abs(u.y),1.));}
 /* the φ's own small disc in the corner of a screen: 1 on it */
 float boss(vec2 p){return clamp((C.z-distance(p,C.xy))*D+.5,0.,1.);}
 /* the disc stays one lamp while things pass through it: what is light or dark over a large part of a round picture is taken out of it, and the drawing stays */
@@ -74,19 +74,19 @@ vec3 paint(vec2 p){
   float k=dust(p);a.z=max(a.z,-k*.8);return printed(vec4(a,max(s,k*.55)),n);}` },
 
   /* the gate: an eye over the same mountain. It is the glass, lying down; what lies behind it stands on its head in it, and a round thing in its middle looks out.
-     LU and LL the circles of the upper and of the lower lid (LU.w 0: it is shut), EC its middle, IR the ring of the iris, PU the pupil */
+     LU and LL the circles of the upper and of the lower lid (LU.w 0: it is shut), EC its middle, IR the ring of the iris (IR.w: at night it is the sky that is in it), PU the pupil */
   oculus: { ink: 'land', maps: ['home'], glsl: LANDS + `
-uniform sampler2D A,B;uniform vec4 LU,LL,IR,RK;uniform vec2 EC;uniform float PU;
+uniform sampler2D A,B;uniform vec4 LU,LL,IR,RK;uniform vec2 EC;uniform float PU,FT;
 float cut(float d,float per,float v){return v<.03?0.:clamp((v-abs(fract(d/per)*2.-1.))*per*D*.5+.5,0.,1.);}
 vec3 paint(vec2 p){
   float n=night(p),c=corner(p),q=quiet(p,46.),k=dust(p);vec2 u=(p-LA.xy)/LA.zw;float l=inland(u),up=1.-clamp(p.y/R.y*1.5,0.,1.);
-  vec3 a=texture(A,lap(u)).rgb;a+=(a-textureLod(A,lap(u),4.5).rgb)*.30;a.y*=mix(1.-.62*(1.-l)*smoothstep(.58,.30,u.y),1.,n);a*=mix(vec3(.80,1.02,.88),vec3(1.18),n);a=mix(a,textureLod(A,lap(u),5.).rgb*mix(.62,1.2,n),q*.8*(1.-l));a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05;
+  vec3 a=texture(A,lap(u)).rgb;a+=(a-textureLod(A,lap(u),4.5).rgb)*.30;a.y*=mix(1.-.62*(1.-l)*smoothstep(.58,.30,u.y),1.,n);a*=mix(vec3(.80,1.02,.88),vec3(1.18),n);a=mix(a,textureLod(A,lap(u),5.).rgb*mix(.62,1.2,n),q*.8*(1.-l));a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05+FT*(1.-n)*l*smoothstep(R.y-190.,R.y-40.,p.y);
   float s=n>0.?texture(ST,p/R).r*(1.-l)*n*(1.-q*.8):0.,e1=distance(p,LU.xy)-LU.z,e2=distance(p,LL.xy)-LL.z,e=max(e1,e2),in1=clamp(-e*D+.5,0.,1.)*LU.w;
   a.z=max(a.z+(.05*exp(-max(e,0.)/20.)+.46*cut(e,5.,.52*exp(-max(e,0.)/30.)))*(1.-in1)*LU.w,-k*.8);vec3 o=printed(vec4(a,max(s,k*.55)),n);if(in1<=0.)return o;
   /* the white of it is paper, and the lids throw their shade on it */
   vec3 b=textureLod(A,lap((EC-(p-EC)*1.9-LA.xy)/LA.zw),2.6).rgb;float lid=exp(min(e1,0.)/34.),low=exp(min(e2,0.)/16.);float sh=max(cut(e1,4.2,.86*lid),cut(e2,4.2,.62*low));vec3 v=b*vec3(.13,.17,.10)+vec3(.0,.03,.0);v.z+=.78*sh+.05*lid;v.x+=.22*sh;
   vec2 d=(p-IR.xy)/max(IR.z,1.);float r=length(d),on=0.;
-  if(r<1.02&&IR.z>1.){vec3 w=roundInk(lamp(B,.5+d*RK.z*vec2(1.,1./RK.w)),RK.y)*mix(1.,1.1,n);float ag=atan(d.y,d.x)/TAU,rim=smoothstep(.70,1.,r);w.z+=.14*rim+.80*max(clamp((.96*rim-abs(fract(ag*216.)*2.-1.))*r*IR.z*TAU/216.*D*.5+.5,0.,1.)*step(.03,rim),cut(e1,4.2,.74*lid));w=mix(w,vec3(1.,.5,1.15),clamp((PU-r*IR.z)*D+.5,0.,1.));on=clamp((1.-r)*IR.z*D+.5,0.,1.);v=mix(v,w,on);}
+  if(r<1.02&&IR.z>1.){vec3 w=roundInk(lamp(B,.5+d*RK.z*vec2(1.,1./RK.w)),RK.y)*mix(1.,1.1,n);w=mix(w,vec3(.42+.38*r*r,.03,.02+.09*r),IR.w*n);float ag=atan(d.y,d.x)/TAU,rim=smoothstep(.70,1.,r);w.z+=.14*rim+.80*max(clamp((.96*rim-abs(fract(ag*216.)*2.-1.))*r*IR.z*TAU/216.*D*.5+.5,0.,1.)*step(.03,rim),cut(e1,4.2,.74*lid));w=mix(w,vec3(1.,.5,1.15),clamp((PU-r*IR.z)*D+.5,0.,1.));on=clamp((1.-r)*IR.z*D+.5,0.,1.);v=mix(v,w,on);}
   vec3 o1=printed(vec4(v,0.),n);if(n>0.)o1=mix(o1,shade(indigo(p,1.02)*(1.14-.36*(b.z+.5*b.x))*(1.-.10*lid)*(1.-.62*sh),n),n*(1.-on));return mix(o,o1,in1);}` },
 
   /* totality over the same mountain; at night the moon in the earth's shadow. LT how much of the daylight is there: when it has come back, the middle of the sheet is bare paper and the land is only at its edges. DK the disc; DH the diamond: its angle, how much of it, how much of the corona is there, how much of the disc;
@@ -120,6 +120,7 @@ vec3 paint(vec2 p){
     if(ry<z2+1.){float o=clamp((z2-ry)*D+.5,0.,1.);t=mix(t,K2.x>0.?well(B2,K2,x/z2,q):q+vec3(.25,0.,.2),o);g0=mix(g0,K2.x>0.?0.:1.,o);rim=max(rim*(1.-o),exp(-abs(z2-ry)*1.1));}
     q=mix(q,t,on);hi=mix(hi,rim*.8,on);add*=1.-on;lt=mix(lt,g0,on);rm=rim*on;}}
   float k=dust(p);q.z=max(q.z,-k*.8);vec3 o=printed(vec4(q,max(hi,k*.3)),n)+add*(1.-n);if(lt>0.&&n<1.)o=mix(o,sheet(p,u,c,max(rm,-k*.6)),lt*(1.-n));
+  if(lt>0.&&n>0.){float v=length((p-R*.5)/(R*vec2(.50,.51)))+(fb(p*.0050+7.)-.5)*.46+(n1(vec2(p.x*.003,p.y*.16))-.5)*.16,e=smoothstep(.70,1.46,v);o=mix(o,mix(mix(shade(indigo(p,.98-.10*v),n)+max(k,0.)*.2,o,.06+.80*e),IK[9],rm*.7),lt*n);}
   if(n>0.&&r<1.4){vec4 h=screen(vec4(.5));vec3 m=texture(M2,.5+d*.4818).rgb;m=pow(m,vec3(.92))*(.90+.22*h.y);float s=clamp((1.-r)*DK.z*D+.5,0.,1.)*DH.w*n*(1.-TN.z);o=mix(o+m*.0,m,s);o+=vec3(.20,.10,.07)*exp(-max(r-1.,0.)*7.)*(1.-s)*DH.z*n*(1.-l);}
   return o;}` },
 
@@ -147,7 +148,7 @@ vec3 paint(vec2 p){
     o.z+=m*.18;I*=1.-.45*m;a=mix(a,o,in1);}
   float hi=.55*exp(-sq((e0+5.)*.55))*step(e,1.)*smoothstep(.2,.9,n1(vec2(p.y*.006+(x>0.?3.:0.),2.)));float k=dust(p);a.z=max(a.z,-k*.7);vec3 o=printed(vec4(a,hi*.7*(1.-n)),n);if(n>0.)o=mix(o,shade(I,n),in1*n);return mix(o,mix(IK[4],IK[9],n),max(hi*.45*n,max(k,0.)*.4));}` },
 
-  /* two who look at the same thing. LN the lens the talk is in: middle x, y, half its width, the radius of both circles. What is seen on its left (LA) and on its right (LB) are two places of one picture; if it lies on its side (LO.z), over it and under it. LC the picture as it is seen through the glass */
+  /* two who look at the same thing. LN the lens the talk is in: middle x, y, half its width, the radius of both circles. What is seen on its left (LA) and on its right (LB) are two places of one picture; if it lies on its side (LO.z), over it and under it; LO.w when both are the one place behind an opened picture. LC the picture as it is seen through the glass */
   men: { ink: 'land', maps: ['twomen'], glsl: `
 uniform sampler2D A;uniform vec4 LA,LB,LC,LN,SO,LO;
 vec3 seen(vec2 p,float l){float w=LO.z>.5?46.:60.,s=smoothstep(-w,w,(LO.z>.5?p.y-LN.y:p.x-LN.x)+80.*(n1(p*.026)-.5));vec3 a=s<1.?textureLod(A,clamp((p-LA.xy)/LA.zw,0.,1.),l).rgb:vec3(0.),b=s>0.?textureLod(A,clamp((p-LB.xy)/LB.zw,0.,1.),l).rgb:vec3(0.);return mix(a,b,s);}
@@ -156,7 +157,7 @@ vec3 paint(vec2 p){
   vec3 a=seen(p,log2(max(float(textureSize(A,0).x)/(LA.z*D),1.)));float y=p.y/R.y,dk=smoothstep(.32,1.1,a.z+a.y*.35);
   float glow=exp(-dot((p-SO.xy)/vec2(R.x*.42,R.y*.40),(p-SO.xy)/vec2(R.x*.42,R.y*.40)));
   vec3 day=a*vec3(.66,.60,.74);day+=vec3(.40*smoothstep(.75,.0,y),.10*glow,-.10*glow)*(1.-dk);day.x*=1.-.5*glow*(1.-dk);day.z+=c*.10+.12*dk+LO.z*.34*boss(p);
-  float nd=smoothstep(.55,.95,a.x*.4+a.y*.65+a.z*.95);vec3 ng=mix(vec3(.62-.32*exp(-sq((y-.58)/.30)),.02,.02),a*vec3(.80,.75,.80)+vec3(.36,.02,.06),nd);ng+=vec3(c*.1,0.,c*.08);
+  float nd=smoothstep(.55,.95,a.x*.4+a.y*.65+a.z*.95);vec3 ng=mix(vec3(.62-.32*exp(-sq((y-.58)/.30)),.02,.02),mix(a*vec3(.80,.75,.80)+vec3(.36,.02,.06),a*vec3(.61,.21,.58)+vec3(.32,.0,-.09),LO.w*smoothstep(.36,.60,y)),nd);ng+=vec3(c*.1,0.,c*.08);
   a=mix(day,ng,n);a.z+=mix(.20,.12,n)*exp(-max(e,0.)/26.);
   vec3 b=textureLod(A,clamp((p-LC.xy)/LC.zw,0.,1.),2.2).rgb;float far1=b.z+.5*b.x;b=b*vec3(.08,.10,.05)+vec3(.015,.03,.0)+vec3(.05,.0,.0)*smoothstep(.6,.0,y);
   a=mix(a,b,in1);a=LO.z>.5?a+mix(vec3(.06,.05,.13),vec3(.08,0.,.04),n)*q*(1.-in1):mix(a,mix(a*.5,a+vec3(.12,0.,.10),n),q*.7*(1.-in1));

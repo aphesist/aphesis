@@ -161,4 +161,7 @@
   &[data-sec] #aph-host{body,&{font-size:18px}.title,h1,.m-title{font-size:clamp(66px,20vw,92px)}}
   #aph-ring a .nm{font-size:27px}
   &[data-sec="book"] #aph-host #head .title{font-size:58px}
+  /* the talk fades along the edge of the glass, a little before it */
+  &[data-sec="forum"] #aph-host #scroller{top:calc(96px + env(safe-area-inset-top,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));--limb:linear-gradient(transparent,#000 16px),radial-gradient(circle at 50% calc(var(--o-lo,-900px) - 96px),#000 calc(var(--o-r,1600px) - 46px),transparent calc(var(--o-r,1600px) - 16px)),radial-gradient(circle at 50% calc(var(--o-hi,1500px) - 96px),#000 calc(var(--o-r,1600px) - 14px),transparent calc(var(--o-r,1600px) - 2px));-webkit-mask-image:var(--limb);-webkit-mask-composite:source-in;mask-image:var(--limb);mask-composite:intersect}
+  &[data-sec="gate"]:not(.is-dark):not([data-o="light"]){--mark:#fcf6e4}
 }

@@ -12,7 +12,9 @@ function world(V, box) {
   /* ---------- where things lie ---------- */
   let home = null, plans = {}, fields = {}, starAt = '';
   const landAt = (x, y, R) => landRect(S, x, y, 1.03 * Math.max(x / CRATER[0], (S.w - x) / (1 - CRATER[0]), (S.h - y) / ((1 - CRATER[1]) * LAND), y / (CRATER[1] * LAND), R * 6.7));
-  const measure = () => { const r = ring(S); home = landAt(r.cx, r.cy + r.R * 0.17, r.R); plans = {}; fields = {}; starAt = ''; };
+  const measure = () => { const r = ring(S); home = landAt(r.cx, r.cy + r.R * 0.17, r.R); plans = {}; fields = {}; starAt = ''; limb(S.tall ? ROOMS.forum.plan(S) : null); };
+  /* on a narrow page the talk fades along the edge of the glass it is seen through */
+  const limb = (P) => { const s = document.documentElement.style; [['--o-r', P && P.R], ['--o-lo', P && P.yb - P.R - S.oy], ['--o-hi', P && P.yt + P.R - S.oy]].forEach(([n, v]) => { if (P) s.setProperty(n, v.toFixed(1) + 'px'); else s.removeProperty(n); }); };
   const plan = (name) => plans[name] || (plans[name] = ROOMS[name].plan(S));
 
   /* ---------- the shadow of the earth: where its edge is ---------- */
@@ -22,8 +24,7 @@ function world(V, box) {
   };
 
   /* ---------- the stars ---------- */
-  const starDot = (x, X, Y, m, q) => { x.beginPath(); if (m < 1.35) { const r = (4.4 + (1.35 - m) * 1.5) * q; for (let i = 0; i < 8; i++) { const w = i % 2 ? r * 0.2 : r, u = UP + i * Math.PI / 4; x[i ? 'lineTo' : 'moveTo'](X + w * Math.cos(u), Y + w * Math.sin(u)); } } else { x.globalAlpha = Math.min(1, 1.25 - m * 0.13); x.arc(X, Y, (0.42 + Math.pow(Math.max(0, 5 - m), 1.15) * 0.36) * q, 0, TAU); } x.fill(); x.globalAlpha = 1; };
-  const figure = (x, place, most) => { x.lineWidth = 0.8; x.globalAlpha = 0.34; x.beginPath(); SKY.figures().forEach((l) => { let a = null; l.forEach((p) => { const b = place(p[0], p[1]); if (a && b) { const n = Math.hypot(b[0] - a[0], b[1] - a[1]), e = 5.5 / n; if (n > 14 && n < most) { x.moveTo(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e); x.lineTo(b[0] - (b[0] - a[0]) * e, b[1] - (b[1] - a[1]) * e); } } a = b; }); }); x.stroke(); x.globalAlpha = 1; };
+
   /* over the volcano, as they stand there at the hour of whoever looks */
   let milky = null;
   function stars(d, land) {
@@ -101,7 +102,7 @@ function world(V, box) {
       m.seen += dt; if (now - looked > 120) { looked = now; const p = plans.gate, q = ROOMS.gate.plan(S); if (!p || Math.abs(p.y - q.y) > 0.5 || p.w !== q.w || p.ok !== q.ok || p.land[1] !== q.land[1]) { plans.gate = q; delete fields.gate; } const w = one('#gate .mirror'), n = V.find('#gate .marks > *').length + (w ? w.textContent.length : 0); if (n !== m.typed) { m.typed = n; m.turns++; } }
       if (b === 'closed' && m.blink !== 'closed') m.turns++; m.blink = b; m.gaze = e && e.dataset.gaze;
       const i = m.turns % IRIS.length; [i, (i + 1) % IRIS.length, (i + 2) % IRIS.length].forEach((j) => g.round(IRIS[j])); if (g.hasRound(IRIS[i])) m.iris = IRIS[i];
-      const dk = one('#desk'); m.page = M.page.at(dk && dk.getBoundingClientRect().width > 20 ? 1 : 0, dt);
+      const dk = one('#desk'); m.page = M.page.at(dk && dk.getBoundingClientRect().width > 20 ? 1 : 0, dt); lit(!S.dark && m.page > 0.5);
     },
     music(now, dt) { let l = 0; try { const p = window.AphesisMusic && window.AphesisMusic.player, s = A.Sound && A.Sound.level(); l = s ? Math.min(1, (s.rms || 0) * 3.4 + (s.peak || 0) * 0.35) : 0; m.playing = !!(p && p.playing); } catch (_) { /* silent */ } m.tone = M.tone.at(+l.toFixed(2), dt); if (!calm) m.spin = (m.spin + dt * (m.playing ? 0.42 : 0.0)) % (TAU * 100); if (now - looked > 160) { looked = now; delete plans.music; m.gaps = gaps(plan('music').hz, 9); } },
     book(now, dt) {
@@ -161,7 +162,7 @@ function world(V, box) {
       if (door && reach > 0.12) { const e = door.a.querySelector('.tx'), r = e && e.getBoundingClientRect(); if (r && r.width > 4) L.wipe((x) => x.rect(r.left - 8, r.top + S.oy + 1, r.width + 16, r.height - 2)); }
       const [c0, c1] = field(); L.colour(c0, c1, nf); moons(L, S, o, dark); if (I > 0) { L.x.globalCompositeOperation = 'destination-out'; L.x.globalAlpha = 1 - a * a; L.x.fillRect(0, 0, S.w, S.h); L.x.globalAlpha = 1; L.x.globalCompositeOperation = 'source-over'; } lineSig = '';
     } else {
-      const P = plan(inner), s2 = JSON.stringify([inner, S.scrollK.toFixed(4), minute, nf.map(Math.round), S.w, S.h, S.secK.toFixed(3), m.here.toFixed(2), m.lit, m.gaps.length && m.gaps[0], room.live || (m.figure && m.figure.k) || m.sand > 0 || m.here !== 1 && m.here > 0 ? now : 0, m.wrote, m.turn, m.view, (m.open || 0).toFixed(3), m.blink, m.gaze, m.page && m.page.toFixed(3), m.blink === 'drawing' && m.seen, m.layers.length, m.playing, P.x, P.y, document.documentElement.dataset.next]);
+      const P = plan(inner), s2 = JSON.stringify([inner, S.scrollK.toFixed(4), minute, nf.map(Math.round), S.w, S.h, S.secK.toFixed(3), m.here.toFixed(2), m.lit, m.gaps.length && m.gaps[0], room.live || (m.figure && m.figure.k) || m.sand > 0 || m.here !== 1 && m.here > 0 ? now : 0, m.wrote, m.turn, m.view, (m.open || 0).toFixed(3), m.blink, m.gaze, m.turns, m.page && m.page.toFixed(3), m.blink === 'drawing' && m.seen, m.layers.length, m.playing, P.x, P.y, document.documentElement.dataset.next]);
       if (s2 !== lineSig) { lineSig = s2; L.clear(); L.sun = L.stages = null; if (room.field) { margins(L, S, q); room.lines(L, S, P, q, m); const key = inner + (P.hz || '') + m.lit + (inner === 'forum' && m.open > 0 ? 'o' : ''); if ((inner === 'forum' && m.open > 0) || (inner === 'gate' && m.blink !== m.fieldOf)) { delete fields[key]; m.fieldOf = m.blink; } const [c0, c1] = fields[key] || (fields[key] = room.field(S, P, g.has('home') && g.map('home').im, m)); L.colour(c0, c1, nf); if (room.after) room.after(L.x, L, dark); if (L.sun && S.secK > 0.4) { const u = L.sun; L.x.save(); if (u.clip) { L.x.beginPath(); L.x.rect(0, 0, S.w, u.clip - 0.6); L.x.clip(); } sun(L.x, u.X, u.Y, u.r, dark); L.x.restore(); } } }
     }
   }
@@ -174,7 +175,7 @@ function world(V, box) {
     frame, resize,
     eye() { want = true; },
     still(x, w, h) { compose(mode0, S, S.now); x.drawImage(cg, 0, 0, w, h); x.drawImage(L.c, 0, 0, w, h); },
-    destroy() { gone = true; clearTimeout(later); lit(false); shadeOn(false); comeOut(S, null); S.doors.forEach((d) => d.a.style.removeProperty('--at')); V.find('.o-arcs,.o-coin').forEach((e) => e.remove()); V.find('.o-has').forEach((e) => e.classList.remove('o-has')); V.find('.threads a.row').forEach((r) => { delete r.dataset.near; r.style.removeProperty('--near'); }); g.end(); L.c.width = L.c.height = 1; },
+    destroy() { gone = true; clearTimeout(later); lit(false); limb(null); shadeOn(false); comeOut(S, null); S.doors.forEach((d) => d.a.style.removeProperty('--at')); V.find('.o-arcs,.o-coin').forEach((e) => e.remove()); V.find('.o-has').forEach((e) => e.classList.remove('o-has')); V.find('.threads a.row').forEach((r) => { delete r.dataset.near; r.style.removeProperty('--near'); }); g.end(); L.c.width = L.c.height = 1; },
   };
 }
 
