@@ -30,6 +30,8 @@
 :root:not([data-variant="fog"]) #aph-ring.aph-blend.visible:not(.phone) a:not(.on,.named,:focus-visible)>.tx{opacity:0}
 :root:not([data-variant="fog"]) #aph-ring.focus a:not(.on){opacity:var(--v-dim,.42)}
 :root:not([data-variant="fog"]) #aph-passage{text-shadow:none}
+/* in a wide, low window the book's long text would run under its own foot: the leaf ends above it, as the site has it on a tall page */
+@media (min-aspect-ratio:1/1) and (min-height:521px){:root:not([data-variant="fog"])[data-sec="book"] #leaf{bottom:100px;padding-bottom:28px;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}}
 /* three marks stand opposite the passage now, not two: on a narrow page it keeps clear of the hand */
 @media (max-width:600px){:root #aph-passage{max-width:min(230px,calc(100vw - 188px))}}
 

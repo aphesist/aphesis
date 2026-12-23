@@ -18,7 +18,8 @@
        cfg.place   (S) => the name of another set than the section's own (a chamber of the descent has its own place), or nothing
        cfg.after   (S, { G, gl, D, W, H, tick, view, depth }) => anything more to draw over the finished sheet, with the same WebGL2
                    context; view is how the scene was last looked at (vp, near, far, pose), depth its depth texture
-       cfg.busy    (S) => true while something else than the camera moves, so the sheet is drawn at the quicker of the two rates
+       cfg.busy    (S) => true while something else than the camera moves, so the sheet is drawn at a quicker rate
+       cfg.fps, cfg.busyFps, cfg.moveFps    drawings a second at rest (9), while something moves (18), and on a journey (8)
        cfg.beam    (S, name, pose) => { at: [x, y, z], from: [x, y, z], r, a, b, k }: the light of the night. It comes from another
                    side than the sun (while the eye closes, the shadows run from the one to the other), and only through an
                    opening of radius r, and it falls on `at`. What it falls on is drawn as by day, on look.nightLight; k is
@@ -28,7 +29,10 @@
        cfg.bend    water, or anything else the scene is seen in (GLSL, `vec3 bend(vec2 q,float z)`: q a point of the page, z how
                    far what stands there is): .xy how far from q, in px, the drawing is looked up, .z how much of the accent
                    lies on it there. Its uniforms are set with cfg.uniforms
-   Nothing here moves by itself: the camera does, in held frames, and the line trembles. */
+   Nothing here moves by itself: the camera does, in held frames, and the line trembles. While the camera is carried from one
+   place to another nothing is inked: only the lines are drawn that run along the way it goes (look.plan: how much of the accent
+   is in them; look.trace: how much is left of all the others; look.fade: how much the distance takes of a line), and the
+   ink comes when it stands. */
 function Ink(box, cfg) {
   const cv = document.createElement('canvas'); box.appendChild(cv);
   const G = V.gl(cv, { antialias: false }); if (!G) return null;
@@ -129,7 +133,7 @@ precision mediump float;void main(){}`;
 precision highp float;precision highp sampler2DShadow;
 out vec4 O;
 uniform sampler2D G0,G1,GZ,HM;uniform sampler2DShadow SM;
-uniform mat4 IVP,SVP;uniform vec3 EYE,SUN;uniform vec2 R,NF;uniform float PX,D,T,TK,NIGHT,FL,FAR,WIN,WK,GREY,WEIGHT,SCRATCH,LEAVE,WASH,HAZE;
+uniform mat4 IVP,SVP,NVP;uniform vec3 EYE,SUN;uniform vec2 R,NF;uniform float PX,D,T,TK,NIGHT,FL,FAR,WIN,WK,GREY,WEIGHT,SCRATCH,LEAVE,WASH,HAZE,RUN,PLAN,TRACE,FADE;
 uniform vec3 PAPER,PAPER2,INKC,ACC,NPAPER,NINK,NACC;uniform vec4 Z[14];uniform float ZK[14];uniform int ZN;uniform vec4 HB;uniform vec3 LAMP;
 uniform vec3 BA,BB,BC,NLIT;uniform vec4 BEAM;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -166,12 +170,17 @@ void main(){
  float mat=floor(g.b*255.+.5);vec3 n=oct(g.rg);
  /* the line: how many of the eight neighbours are another piece, another face, or far behind */
  float e=0.,rim=0.,lw=sky?1.:clamp(WEIGHT/pow(max(z,1.),.42),.42,2.5)*D*WEIGHT/7.;
- float nearest=z;
- for(int i=0;i<8;i++){float a=float(i)*.7854+.39;vec2 o=vec2(cos(a),sin(a))*max(lw,.75);ivec2 q=lim(c+o);vec4 gi=texelFetch(G0,q,0);float zi=lin(texelFetch(GZ,q,0).r);
-  nearest=min(nearest,zi);if(gi.b*255.>8.5)continue;
+ float nearest=z,nd=dz;
+ for(int i=0;i<8;i++){float a=float(i)*.7854+.39;vec2 o=vec2(cos(a),sin(a))*max(lw,.75);ivec2 q=lim(c+o);vec4 gi=texelFetch(G0,q,0);float di0=texelFetch(GZ,q,0).r,zi=lin(di0);
+  if(zi<nearest){nearest=zi;nd=di0;}if(gi.b*255.>8.5)continue;
   bool di=abs(gi.a-g.a)>.002,dn=dot(oct(gi.rg),n)<.86,dd=abs(zi-z)>.012*z+.05;
   if(di||dn||dd)e+=1.;if(zi>z*1.04+.4)rim+=1.;}
  e=smoothstep(.6,3.6,e);rim=smoothstep(.6,3.6,rim);
+ /* while one is carried only what runs along its own way over the page is drawn, as when something rushes past */
+ if(RUN>0.){vec4 w=IVP*vec4(c/R*2.-1.,nd*2.-1.,1.),q=NVP*vec4(w.xyz/w.w,1.);vec2 f=(q.xy/max(q.w,1e-3)*.5+.5)*R-c;f=length(f)>1e-3?normalize(f):vec2(0.,1.);vec2 s=vec2(-f.y,f.x);float al=0.,ac=0.;
+  for(int i=0;i<8;i++){float k=(i&1)==0?1.:-1.,j=float(i>>1);vec2 o=i<4?s*k*max(lw,.75)*(1.+.7*j):f*k*D*(j<3.?4.:9.);ivec2 q=lim(c+o);vec4 gi=texelFetch(G0,q,0);float zi=lin(texelFetch(GZ,q,0).r);
+   float d=gi.b*255.<=8.5&&(abs(gi.a-g.a)>.002||dot(oct(gi.rg),n)<.86||abs(zi-z)>.012*z+.05)?1.:0.;if(i<4)al+=d;else ac+=d;}
+  e=mix(e,max(smoothstep(.4,2.2,al)*(1.-smoothstep(.5,1.5,ac)),e*TRACE),RUN);}
  float zz=sky?nearest:z;
  float mist=1.-exp(-pow(zz/FAR,HAZE));
  float line=e*(1.-smoothstep(.55,.98,mist)*.75);
@@ -212,7 +221,7 @@ void main(){
   }
   if(mat==2.&&fa.w>2.){float jn=mod(fa.y+rs*3.,mix(2.6,6.,rs));float px1=mpp*D;seam=max(seam,(1.-smoothstep(.05,.05+px1,abs(jn-.3)))*det);}
   /* the blacks, with the pen's white scratched back in, and the hatching between black and paper */
-  tone*=mix(.25,1.,keep);
+  tone*=mix(.25,1.,keep)*(1.-RUN);seam*=1.-RUN;hole*=1.-RUN;   /* RUN: see carried() below */
   float black=smoothstep(.74,.8,tone+(fb(P.xy*.31+P.z*.23)-.5)*.2);
   float w1=smoothstep(.1,.76,tone);
   float hat=strokes(su,mpp,mix(7.4,3.1,w1)*D,mix(.07,.3,w1),floor(rs*8.)+n.x*3.,mix(.52,.12,w1))*smoothstep(.12,.2,tone);
@@ -224,10 +233,10 @@ void main(){
   ink=max(hat*(1.-black),black);
   white=black*max(max(scr*(1.-far*.6),line*step(.24,fract(id*5.1))),seam*step(.72,fract(id*2.3))*.9);
   ink=max(ink,max(line,seam*.92)*(1.-black));ink=max(ink,hole*(1.-black*.99));white=max(white,hole*black*step(.5,fract(id*8.1)));
-  ink=mix(ink,ink*step(.5,1.-0.)*(1.-far)+far*strokes(vec2(P.x+P.z*.7,P.y),mpp,3.2*D,mix(.34,.02,far*far),2.,.2),far*.85);white*=1.-far;
+  ink=mix(ink,ink*step(.5,1.-0.)*(1.-far)+far*strokes(vec2(P.x+P.z*.7,P.y),mpp,3.2*D,mix(.34,.02,far*far),2.,.2)*(1.-RUN),far*.85);white*=1.-far;ink=mix(ink,line*(1.-FADE*far)*.8,RUN);
   dark=black;
   if(mat==3.){acc=1.;ink=max(line,hat*.55*step(.4,tone));white=0.;}
-  if(mat==8.){acc=1.;ink=0.;white=0.;}if(mat==9.){ink=0.;white=1.;}if(mat>9.5){acc=1.;ink=0.;white=0.;}
+  if(mat==8.){acc=1.;ink=0.;white=0.;}if(mat==9.){ink*=RUN;white=1.-RUN;}if(mat>9.5){acc=1.;ink=0.;white=0.;}
   white=max(white,0.);
  }else{ink=line*(1.-mist);}
 /*crest*/ float cut=smoothstep(.0,.55,keep);
@@ -240,26 +249,26 @@ void main(){
  /* by day: black on paper, white over black; by night the same hand scratches light out of a black sheet */
  vec3 day,ngt;
  float wash=0.;if(WASH>0.){float gr=fb(sp/D*vec2(.011,.013))*.5+n1(sp/D*.55)*.22+h1(floor(sp/D/1.2))*.2;wash=clamp(WASH*(.12+.62*smoothstep(-.1,1.15,uv.x*.72+(1.-uv.y)*.4)+(gr-.46)*.5),0.,1.)*mix(.3,1.,keep);dots=wash;}
- {float bg=WASH>0.?wash:sky?dots*.62:dots*.62*smoothstep(.1,.95,mist)*(1.-ink);vec3 pap=mix(PAPER,PAPER2,sky?bg:bg*.8);
-  if(!sky&&WASH<=0.)pap=mix(PAPER,pap,smoothstep(.2,.9,mist));
-  float gouache=LEAVE;if(gouache>.0&&!sky){pap=mix(pap*(1.-.2*smoothstep(.0,.5,.5-lit)*(1.-mist)),vec3(.97,.965,.94),smoothstep(.3,.62,lit+(fb(sp/D*.05)-.5)*.3)*gouache*cut*(1.-smoothstep(.2,.8,mist)));}
-  day=mix(pap,INKC,ink);day=mix(day,gouache>0.?vec3(.95,.94,.92):PAPER,white*(1.-acc));day=mix(day,mix(ACC,INKC,ink),acc);
+ {float bg=WASH>0.?wash:sky?dots*.62:dots*.62*max(RUN,smoothstep(.1,.95,mist))*(1.-ink);vec3 pap=mix(PAPER,PAPER2,sky?bg:bg*mix(.8,1.,RUN));
+  if(!sky&&WASH<=0.)pap=mix(PAPER,pap,max(RUN,smoothstep(.2,.9,mist)));
+  float gouache=LEAVE*(1.-RUN);if(gouache>.0&&!sky){pap=mix(pap*(1.-.2*(1.-.7*RUN)*smoothstep(.0,.5,.5-lit)*(1.-mist)),vec3(.97,.965,.94),smoothstep(.3,.62,lit+(fb(sp/D*.05)-.5)*.3)*gouache*cut*(1.-smoothstep(.2,.8,mist)));}
+  day=mix(pap,mix(INKC,ACC,RUN*PLAN),ink);day=mix(day,gouache>0.?vec3(.95,.94,.92):PAPER,white*(1.-acc));day=mix(day,mix(ACC,INKC,ink),acc);
   day+=grain*(WASH>0.?.075:.035);if(WASH>0.)day+=(n1(p/D*.8)-.5)*.05*(1.-ink);}
  {float l=max(line,0.)*cut*(sky?1.-mist:mix(1.,.25,smoothstep(.2,1.,mist)));float glow=0.;
   float lam=0.;if(!sky){vec4 w=IVP*vec4(c/R*2.-1.,dz*2.-1.,1.);vec3 P=w.xyz/w.w;vec3 lv=LAMP-P;float ld=length(lv);lam=max(0.,dot(n,lv/ld)*.6+.4)/(1.+ld*ld*.0016);
    float mpp=z*PX;vec2 su=abs(n.y)>.6?P.xz:abs(n.x)>abs(n.z)?vec2(P.z,P.y):vec2(P.x,P.y);float t=mat==6.?0.:clamp(lam*1.25*(1.-dark*.35),0.,.95)*(1.-smoothstep(.3,1.,mist));
-   glow=strokes(su,mpp,mix(9.,3.4,t)*D,mix(.03,.3,t),floor(g.a*8.),mix(.6,.15,t))*smoothstep(.04,.2,t);glow=max(glow,smoothstep(.72,.9,t));glow*=cut;}
+   glow=strokes(su,mpp,mix(9.,3.4,t)*D,mix(.03,.3,t),floor(g.a*8.),mix(.6,.15,t))*smoothstep(.04,.2,t);glow=max(glow,smoothstep(.72,.9,t));glow*=cut*(1.-RUN);}
   float nw=max(l*mix(.35,1.,h1(floor(sp/D/60.)+g.a)),max(glow,white*.5));
   float star=0.;
-  ngt=mix(NPAPER,NINK,clamp(nw,0.,1.));float nd=WASH>0.?wash*.3:dots*GREY*.5*(sky?1.:0.);ngt=mix(ngt,mix(NPAPER,NINK,.22),nd);
+  ngt=mix(NPAPER,mix(NINK,NACC,RUN*PLAN),clamp(nw*(1.-.3*RUN),0.,1.));float nd=WASH>0.?wash*.3:dots*GREY*.5*(sky?1.:0.);ngt=mix(ngt,mix(NPAPER,NINK,.22),nd);
   /* the light that comes down: rays in the air where nothing stands before them, and where they fall, the drawing as by day */
   if(BEAM.w>0.&&NIGHT>.001){
    vec4 fw=IVP*vec4(p/R*2.-1.,1.,1.);vec3 dir=normalize(fw.xyz/fw.w-EYE),V=BC-EYE,N=normalize(V-dot(V,SUN)*SUN),X=cross(SUN,N);float dn=dot(dir,N),t=dot(V,N)/(abs(dn)<1e-3?1e-3:dn),far2=sky?1e6:z/max(.2,dot(dir,normalize((IVP*vec4(0.,0.,1.,1.)).xyz/(IVP*vec4(0.,0.,1.,1.)).w-EYE)));
    if(t>0.&&t<far2){vec3 Q=EYE+dir*t-BC;float s=dot(Q,X)/BEAM.x,h=dot(Q,SUN)/BEAM.x;vec2 l=s*vec2(dot(X,BA),dot(X,BB));l+=.21*vec2(-dot(X,BB),dot(X,BA));
-    float a=opening(l,.05)*smoothstep(-.7,.25,h)*(1.-smoothstep(3.2,7.,h))*BEAM.w*mix(.36,1.,cut);   /* in front of the dark round the words, only fainter */
+    float a=opening(l,.05)*smoothstep(-.7,.25,h)*(1.-smoothstep(3.2,7.,h))*BEAM.w*mix(.36,1.,cut)*(1.-.8*RUN);   /* in front of the dark round the words, only fainter */
     float ry=strokes(vec2(s*BEAM.x,h*BEAM.x),t*PX/max(.2,abs(dn)),4.4*D,.34*a,7.,.3);ngt=mix(ngt,NLIT,max(ry*.56,a*.09)*a*(1.-acc));}
    if(!sky){vec4 w=IVP*vec4(c/R*2.-1.,dz*2.-1.,1.);vec3 P=w.xyz/w.w-BC;float a=opening(vec2(dot(P,BA),dot(P,BB))/BEAM.x,.05)*min(1.,lit*2.4),g2=fb(sp/D*.06),sk=strokes(abs(n.y)>.6?w.xz/w.w:abs(n.x)>abs(n.z)?w.zy/w.w:w.xy/w.w,z*PX,3.6*D,.3,2.,.2);
-    a=smoothstep(.26,.42,a+(g2-.5)*.16-sk*.3*(1.-smoothstep(.55,.95,a)))*cut*BEAM.w*(1.-smoothstep(.35,.95,mist)*.7);
+    a=smoothstep(.26,.42,a+(g2-.5)*.16-sk*.3*(1.-smoothstep(.55,.95,a)))*cut*BEAM.w*(1.-smoothstep(.35,.95,mist)*.7)*(1.-RUN);
     vec3 up=mix(NLIT*(.92+.16*g2),NPAPER,ink*(1.-white));ngt=mix(ngt,up,a*(1.-acc));}}
   ngt=mix(ngt,mix(NACC,NPAPER,line*.5),acc);ngt+=grain*.03;}
  float turn=smoothstep(.42,.58,NIGHT*1.3+(fb(sp/D*.02)-.5)*.6-.15);if(NIGHT<.001)turn=0.;if(NIGHT>.999)turn=1.;
@@ -372,7 +381,7 @@ void main(){
     const bm = cfg.beam && !win ? cfg.beam(S, name, p) : null;
     if (bm && bm.from) { const a = norm(s.sun), c = norm(bm.from), k = S.night * S.night * (3 - 2 * S.night), d = norm(a.map((v, i) => v + (c[i] - v) * k)); if (Math.hypot(...d.map((v, i) => v - s.now[i])) > 1e-4) light(s, s.lit, d); }
     let vw = W, vh = H, vx = 0, vy = 0; if (win) { vx = Math.floor(hb[0]); vy = Math.floor(H - hb[1] - hb[3]); vw = Math.ceil(hb[2]); vh = Math.ceil(hb[3]); }
-    const lens = persp(p.fov, vw / vh, n, f); if (p.shift && !win) { lens[8] = -p.shift[0]; lens[9] = -p.shift[1]; } const VPm = mul(lens, lookAt(p.eye, p.look, p.roll));
+    const through = (p) => { const lens = persp(p.fov, vw / vh, n, f); if (p.shift && !win) { lens[8] = -p.shift[0]; lens[9] = -p.shift[1]; } return mul(lens, lookAt(p.eye, p.look, p.roll)); }, VPm = through(p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(vx, vy, vw, vh); gl.enable(gl.SCISSOR_TEST); gl.scissor(vx, vy, vw, vh); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clearColor(0.5, 0.5, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const first = (q) => { q.use(); gl.uniformMatrix4fv(q.u.VP, false, VPm); gl.uniform1f(q.u.FL, FLOATS ? 1 : 0); }, use = pX ? (part) => first(part.own ? pX : pG) : null;
     first(pG); drawSet(s, use); if (s.live) alive(s, p, use);
@@ -384,7 +393,7 @@ void main(){
     const sx = W / vw, sy = H / vh, ox = (W - 2 * vx) / vw - 1, oy = (H - 2 * vy) / vh - 1, M = mul(inv(VPm), new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, ox, oy, 0, 1]));
     gl.uniformMatrix4fv(u.IVP, false, M); gl.uniformMatrix4fv(u.SVP, false, s.svp); gl.uniform3fv(u.EYE, p.eye); gl.uniform3fv(u.SUN, s.now); gl.uniform2f(u.R, W, H); gl.uniform2f(u.NF, n, f);
     gl.uniform1f(u.PX, 2 * Math.tan(p.fov / 2) / vh); gl.uniform1f(u.D, D); gl.uniform1f(u.T, tick % 5 * 0.37); gl.uniform1f(u.TK, tick % 5040); gl.uniform1f(u.NIGHT, S.night); gl.uniform1f(u.FL, FLOATS ? 1 : 0); gl.uniform1f(u.FAR, s.far); gl.uniform1f(u.WIN, win ? 1 : 0); gl.uniform1f(u.WK, win || 0);
-    gl.uniform1f(u.GREY, s.grey === undefined ? k.grey : s.grey); gl.uniform1f(u.WEIGHT, k.weight || 7); gl.uniform1f(u.SCRATCH, k.scratch === undefined ? 1 : k.scratch); gl.uniform1f(u.LEAVE, k.gouache || 0); gl.uniform1f(u.WASH, k.wash || 0); gl.uniform1f(u.HAZE, s.haze); gl.uniform3fv(u.LAMP, s.follow ? p.lamp || p.eye.map((v, i) => v + s.lamp[i]) : s.lamp);
+    gl.uniform1f(u.GREY, s.grey === undefined ? k.grey : s.grey); gl.uniform1f(u.WEIGHT, k.weight || 7); gl.uniform1f(u.SCRATCH, k.scratch === undefined ? 1 : k.scratch); gl.uniform1f(u.LEAVE, k.gouache || 0); gl.uniform1f(u.WASH, k.wash || 0); gl.uniform1f(u.HAZE, s.haze); gl.uniform1f(u.RUN, win ? 0 : run); gl.uniformMatrix4fv(u.NVP, false, !win && run > 0 && trip ? through(ahead(p)) : VPm); gl.uniform1f(u.PLAN, k.plan || 0); gl.uniform1f(u.TRACE, k.trace === undefined ? 0.2 : k.trace); gl.uniform1f(u.FADE, k.fade === undefined ? 0.6 : k.fade); gl.uniform3fv(u.LAMP, s.follow ? p.lamp || p.eye.map((v, i) => v + s.lamp[i]) : s.lamp);
     if (cfg.beam) { const a = norm(cross(s.now, [0, 1, 0.001])); gl.uniform3fv(u.BA, a); gl.uniform3fv(u.BB, cross(a, s.now)); gl.uniform3fv(u.BC, bm ? bm.at : [0, 0, 0]); gl.uniform4f(u.BEAM, bm ? bm.r : 1, bm ? bm.a || 0 : 0, bm ? bm.b || 0 : 0, bm ? bm.k : 0); gl.uniform3fv(u.NLIT, k.nightLight || k.nightAccent || k.accent); }
     gl.uniform3fv(u.PAPER, k.paper); gl.uniform3fv(u.PAPER2, k.tone); gl.uniform3fv(u.INKC, k.ink); gl.uniform3fv(u.ACC, k.accent); gl.uniform3fv(u.NPAPER, k.nightPaper); gl.uniform3fv(u.NINK, k.nightInk); gl.uniform3fv(u.NACC, k.nightAccent || k.accent);
     const z = [], zk = [], K = win ? 0 : S.secK; let zn = 0;
@@ -399,9 +408,25 @@ void main(){
     if (cfg.uniforms) cfg.uniforms(gl, u, S, p, D, G);
     G.full(); gl.disable(gl.SCISSOR_TEST);
   }
-  let tick = 0, focusName = '', shownFocus = 0, scrolled = 0;
+  let tick = 0, focusName = '', shownFocus = 0, scrolled = 0, run = 0, trip = null;
+  /* how fast one is, or is about to be, carried from one place to another, 0..1. Nothing is inked meanwhile. Of what goes past only
+     the lines are drawn that run along their own way over the page, as when anything rushes past (of the others look.trace of
+     them; and as much of the accent in them as look.plan says), and the blacks come when one stands again. A line that runs
+     along its way stands still in the picture: it is also what keeps a fall past a hundred dark floors from flashing */
+  function carried(dt) {
+    let v = 0; if (from && !V.hold) {
+      const q = pose(at), e = cfg.ease || MJ; trip = [from.p, q]; const way = (o) => norm(o.look.map((c, i) => c - o.eye[i])), a = way(from.p), b = way(q);
+      let d = 0; for (let t = tm; t < 1; t += 0.05) d = Math.max(d, (e(Math.min(1, t + 0.01)) - e(Math.max(0, t - 0.01))) / 0.02);
+      v = d * 1000 / moveMs * Math.max(Math.hypot(...q.eye.map((c, i) => c - from.p.eye[i])) / build(q.set).far, Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)) * 0.45);
+    }
+    const w = clamp((v - 0.05) / 0.12); run += (w - run) * Math.min(1, dt / (w > run ? 0.1 : 0.42)); if (run < 0.004 || V.hold) run = 0;
+  }
+  /* the same view a little further on */
+  const ahead = (p) => { const [a, b] = trip, on = (k) => p[k] && p[k].map((v, i) => v + ((b[k] ? b[k][i] : 0) - (a[k] ? a[k][i] : 0)) * 0.03); return { ...p, eye: on('eye'), look: on('look'), shift: on('shift'), roll: p.roll + ((b.roll || 0) - (a.roll || 0)) * 0.03, fov: p.fov + (b.fov - a.fov) * 0.03 }; };
   const FPS = +(V.q.get('fps') || 0);
-  const slow = U.held(FPS || cfg.fps || 9), quick = U.held(FPS || cfg.moveFps || 18);
+  /* three rates: at rest; while something in the place moves; and while one is carried, when nothing on the sheet stays where it
+     was: then on threes, as a cartoon is drawn. More drawings than that would flash */
+  const slow = U.held(FPS || cfg.fps || 9), quick = U.held(FPS || cfg.busyFps || 18), threes = U.held(FPS || cfg.moveFps || 8);
   function draw() {
     tick++;
     const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at), nm = from && tm < 0.5 ? from.set : pose(at).set;
@@ -416,10 +441,10 @@ void main(){
       if ((fitW !== st.w || fitH !== st.h) && (!fitW || performance.now() - fitAt > 260)) { fitW = st.w; fitH = st.h; }
       const want = (cfg.place && cfg.place(st)) || (st.route && cfg.sets[st.route] ? st.route : st.route ? 'book' : 'home');
       if (want !== at) { const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at); from = { p, set: from && tm < 0.5 ? from.set : pose(at).set }; at = want; tm = 0; moveMs = st.t < 0.6 || V.hold ? 1 : cfg.moveMs || 2000; }
-      if (from) { tm = clamp(tm + dt * 1000 / moveMs); if (tm >= 1) from = null; }
+      if (from) { tm = clamp(tm + dt * 1000 / moveMs); if (tm >= 1) from = null; } carried(dt);
       if (st.focus >= 0 && st.focusK > 0) { const n = st.doors[st.focus].id; if (cfg.sets[n] || cfg.sets[n + '~'] || n === 'me') focusName = n; }
-      const busy = from || Math.abs(st.focusK - shownFocus) > 0.001 || Math.abs((st.scroll || 0) - scrolled) > 1 || document.documentElement.classList.contains('v-turning') || (cfg.busy && cfg.busy(st));
-      if (!(busy ? quick(now) : slow(now))) return;
+      const busy = Math.abs(st.focusK - shownFocus) > 0.001 || Math.abs((st.scroll || 0) - scrolled) > 1 || document.documentElement.classList.contains('v-turning') || (cfg.busy && cfg.busy(st));
+      if (!(from || run > 0 ? threes(now) : busy ? quick(now) : slow(now))) return;
       shownFocus = st.focusK; scrolled = st.scroll || 0; draw();
     },
     still(x, w, h) { draw(); x.drawImage(cv, 0, 0, w, h); },

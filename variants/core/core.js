@@ -467,7 +467,9 @@
   /* the line's canvas, cleared where the ellipse is, its opacity following the doors' (nothing is drawn in a section) */
   let lineK = 0;
   V.lines = function (draw) {
-    const x = V.lineCtx, e = V.ellipse(), k = S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0; lineK += (k - lineK) * Math.min(1, S.dt * 3.2);
+    const x = V.lineCtx, e = V.ellipse(), k = S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0;
+    /* a world that draws in held frames calls this less often than there are frames */
+    const dt = Math.max(S.dt, Math.min(0.3, S.t - (V.lines.t || S.t))); V.lines.t = S.t; lineK += (k - lineK) * (1 - Math.exp(-dt * 3.2));
     if (lineK < 0.004) { if (V.lines.dirty) { clearLine(); V.lines.dirty = false; } lineK = k ? lineK : 0; return; }
     x.setTransform(S.px, 0, 0, S.px, 0, 0); const m = 60; x.clearRect(e.cx - e.Rx - m, e.cy + S.oy - e.Ry - m, 2 * (e.Rx + m), 2 * (e.Ry + m)); V.lines.dirty = true; x.globalAlpha = lineK; draw(x, e, lineK); x.globalAlpha = 1;
   };
@@ -492,7 +494,9 @@
     function open() { on = true; nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); all.forEach((v) => V.load(v.id).catch(() => {})); }
     function close() { on = false; nav.setAttribute('inert', ''); nav.classList.remove('on'); ROOT.classList.remove('v-choosing'); b.setAttribute('aria-expanded', 'false'); }
     V.chooser = { open, close, get on() { return on; } };
-    b.addEventListener('click', () => (on ? close() : open()));
+    /* opened with a key, the φ one stands in has the focus, and the arrows go round */
+    b.addEventListener('click', (e) => { if (on) return close(); open(); if (!e.detail) (items.find((a) => a.dataset.v === V.id) || items[0]).focus(); });
+    nav.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], i = items.indexOf(D.activeElement); if (d && i >= 0) { e.preventDefault(); e.stopPropagation(); items[(i + d + items.length) % items.length].focus(); } });
     addEventListener('keydown', (e) => { if (on && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); b.focus(); } }, true);
     D.addEventListener('pointerdown', (e) => { if (on && !(e.target.closest && e.target.closest('#v-hands button, #v-hand'))) close(); }, true);
     /* the φs turn on the doors' own ellipse */

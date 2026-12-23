@@ -72,9 +72,9 @@ For looking at it: `?eye=open|closed`, `?hold` (every movement is already over),
   `v/<id>/` when it is over 24 KB (so pictures can be fetched when they are wanted: `U.image(asset('name.webp'))`).
   Write it out in full, with quotes: the build looks for `asset('...')`.
 - `theme.css` is written nested, as if it all stood inside the world's own root rule; `&` is that root. `&{--ink:#000}`
-  sets tokens, `&.is-dark{...}` is the closed eye, `&[data-sec="forum"] #aph-host{ .post{...} }` is a screen. The build lays it
-  flat, so it needs no nesting from the browser and cannot leak into another world. `url(asset:file)` is relative to the
-  folder: `url(asset:../../fonts/city-title.woff2)`.
+  sets tokens, `&.is-dark{...}` is the closed eye, `&.v-flat{...}` a browser without WebGL2, `&[data-sec="forum"]
+  #aph-host{ .post{...} }` is a screen. The build lays it flat, so it needs no nesting from the browser and cannot leak
+  into another world. `url(asset:file)` is relative to the folder: `url(asset:../../fonts/city-title.woff2)`.
 - `icons/<key>.svg`: `book descent archive wall forum music me`. Any viewBox; the build drops their size and makes their
   ids their own. Every id in the page must be unique, so give ids a prefix.
 - `chip.webp`: the φ of this world in the ring (232×288), cut out of its home with a rim of its ground left on it, torn, and
@@ -178,7 +178,10 @@ it four things: `place(S)`, the set where pictures are seen; `after(S, { G, gl, 
 scene is drawn and before anybody sees it, to draw them in it, with its depth at hand; `busy(S)`, true while they move, for
 more held drawings; and a pose may have `shift: [x, y]`, a lens that is slid and not turned. Its night can have a light of its
 own: `beam(S, set, pose)` says where it comes from, what it falls on and how wide it is, and `opening` is the shape it comes
-through. And it can be seen in water: `bend` says how far from each point the drawing is looked up.
+through. And it can be seen in water: `bend` says how far from each point the drawing is looked up. While its camera is carried
+from one place to another nothing is inked: of what goes past only the lines are drawn that run along the way, as thin as a
+pencil's, and the blacks are laid when it stands (`look.plan`, `look.trace`). A line that runs along the way stands still on
+the page, so that a fall past a hundred dark floors does not flash.
 
 ### the gate
 
@@ -190,9 +193,9 @@ underneath: when that one blinks, looks aside, opens wide or is refused, the wor
 | hum | a bell with a camera at a stranger's door: somebody looks out |
 | city | a wall of shutters; behind them the mouth of a shaft, gallery under gallery, for an iris |
 | shaft | the water at the bottom of the well, and in it whoever leans over the rim |
-| field | a daisy, whose petals are the lids |
-| orbit | an engraved eye in the sky, over the mountain |
-| vesper | moonlight on oiled paper, and the same light again in the water |
+| field | the inside of a daisy, the day's eye, that has shut; the right word opens it |
+| orbit | an engraved eye in the sky, over the mountain; every other time it opens, Orion is in it |
+| vesper | the sun or the moon behind oiled paper, let through where it is pricked, and the same light again in the water |
 | buffer | a ring of memory, written to as one writes; the static closes over it |
 | afterimage | seen from inside: the lids, the vessels, and the window one looked at |
 

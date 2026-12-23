@@ -136,7 +136,8 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
   };
   const kindOf = (cv) => (cv.id === 'vcanvas' ? 'viewer' : cv.classList.contains('layer') ? 'chamber' : cv.classList.contains('plate-layer') ? 'leaf' : cv.classList.contains('sim-canvas') ? 'figure' : cv.closest && cv.closest('.m-cover') ? 'cover' : 'other');
   V.pictures = []; const clamp01 = (v) => U.clamp(v, 0, 1);
-  V.takes = (cv) => { const t = V.T && V.world && V.T.takes; return !!t && (typeof t === 'function' ? !!t(kindOf(cv), cv) : t.includes(kindOf(cv))); };
+  /* a browser without WebGL2 has no scene to make them of: there they are the site's own */
+  V.takes = (cv) => { const t = V.T && V.world && !document.documentElement.classList.contains('v-flat') && V.T.takes; return !!t && (typeof t === 'function' ? !!t(kindOf(cv), cv) : t.includes(kindOf(cv))); };
   let count = 0;
   V.taken = function (cv, o) {
     const kind = kindOf(cv), ms = (V.T.pictureMs && V.T.pictureMs[kind]) || (kind === 'chamber' ? [3000, 1700] : [2300, 1400]), dur = (i) => (V.hold ? 60 : ms[i]);
@@ -184,7 +185,8 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
   /* ---------- a world's own canvases ---------- */
   V.gl = function (cv, o) {
     const gl = V.getContext0.call(cv, 'webgl2', Object.assign({ alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, o || {}));
-    if (!gl) return null;
+    /* without it a world is its type, its marks and its doors on a plain ground: the root says so, for the world's css */
+    document.documentElement.classList.toggle('v-flat', !gl); if (!gl) return null;
     let gone = false;
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
     cv.addEventListener('webglcontextrestored', () => { if (!gone) V.restart(); });
