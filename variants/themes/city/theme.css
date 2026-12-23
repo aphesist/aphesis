@@ -1,0 +1,149 @@
+/* city. paper, black ink and one vermilion; lettering cut with stencils, the kind that is painted on a structure so that
+   somebody can find their way in it. Panels have square corners and a side you can see. */
+@font-face{font-family:"v-title";src:url(asset:../../fonts/city-title.woff2) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"v-text";src:url(asset:../../fonts/city-text.woff2) format("woff2");font-weight:400;font-display:swap}
+&{
+  --bg:#fbfaf4;--ink:#100f10;--ink-soft:#514e4a;--line:#100f10;--fog:#100f10;--accent:#f93a0c;--accent-text:#c52a04;--seal:#f93a0c;--rubedo:#f93a0c;--rubedo-text:#c52a04;
+  --font-text:"v-text","B612",Arial,sans-serif;--font-gloss:"Aphesis Script";--v-ico:80px;--v-ico-s:47px;--v-gap:12px;--v-dim:.5;--side:#100f10;--side2:#fbfaf4;color-scheme:light;
+  --truss:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='34'%3E%3Cpath fill='%23fbfaf4' d='M0 0h58v34H0z'/%3E%3Cpath fill='none' stroke='%23100f10' stroke-width='2.2' d='M0 12.2 29 28.6 58 12.2M0 28.6 29 12.2 58 28.6'/%3E%3Cpath fill='%23100f10' d='M0 0h58v1.6H0zM0 8.4h58v5H0zM0 27h58v4.6H0zM28 13h2.4v15H28zM0 13h1.6v15H0zM6 0h1.8v9H6zM35 0h1.8v9H35zM12 32h9v2h-9z'/%3E%3C/svg%3E")}
+&.is-dark{--bg:#09090a;--ink:#f4f1e7;--ink-soft:#b4b1a8;--line:#f4f1e7;--fog:#f4f1e7;--accent:#ff4a14;--accent-text:#ff6a3c;--seal:#ff4a14;--rubedo:#ff4a14;--rubedo-text:#ff6a3c;--side:#f4f1e7;--side2:#09090a;color-scheme:dark;
+  --truss:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='34'%3E%3Cpath fill='%2309090a' d='M0 0h58v34H0z'/%3E%3Cpath fill='none' stroke='%23d8d5cb' stroke-width='1.5' d='M0 12.2 29 28.6 58 12.2M0 28.6 29 12.2 58 28.6M0 1h58M0 8.6h58M0 13h58M0 27.4h58M0 31.4h58M29 13v15M7 1v8M36 1v8'/%3E%3C/svg%3E")}
+
+/* the φ */
+#aph-seal{
+  .rim{fill:#fffdf4;stroke:#fffdf4;stroke-width:15;stroke-linejoin:round}
+  .sh{fill:#0d0c0e;stroke:#0d0c0e;stroke-width:15;stroke-linejoin:round}
+  .w{fill:#ffd9c6;opacity:.62}
+  .k{fill:#0d0c0e}
+  .b{fill:none;stroke:#0d0c0e;stroke-width:2.6}
+  .reg{fill:none;stroke:#0d0c0e;stroke-width:2.2}
+}
+&.is-dark #aph-seal{.rim{fill:#09090a;stroke:#09090a}.sh{fill:#ff4a14;stroke:#ff4a14;opacity:.22}.reg{stroke:#f4f1e7}}
+&[data-sec] #aph-seal{.reg{opacity:0}.rim{stroke-width:44}.sh{stroke-width:44}}
+
+/* the doors, and what is said of the one that is reached for: a stencilled plate */
+#aph-ring a{
+  .ico{filter:drop-shadow(0 0 .8px #fffdf4) drop-shadow(0 0 1.4px #fffdf4) drop-shadow(0 0 7px rgba(255,253,244,.95)) drop-shadow(0 0 15px rgba(255,253,244,.7))}
+  &.on .ico{transform:scale(1.12)}
+  .tx{background:#0d0c0e;padding:10px 14px 11px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+  .nm{font:900 27px/1 "v-title",Impact,sans-serif;letter-spacing:.01em;color:#fffdf4}
+  .gl{color:#ff6a3c;margin-top:6px}
+}
+&.is-dark #aph-ring a .ico{filter:drop-shadow(0 0 .8px #fffdf4) drop-shadow(0 0 9px rgba(0,0,0,.9))}
+#v-hands{.nm{font:900 21px/1 "v-title",Impact,sans-serif;letter-spacing:.01em}.tx{background:var(--bg);padding:7px 10px}.ph svg{filter:drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 8px var(--bg))}}
+#aph-controls{color:var(--accent);button{background:var(--bg)}}
+#aph-passage{background:var(--bg);padding:6px 10px;color:var(--ink);text-shadow:none}
+#aph-np{background:var(--bg);text-shadow:none}
+.aph-tip{font-family:var(--font-text);background:#0d0c0e;color:#fffdf4;padding:8px 12px;text-shadow:none;letter-spacing:.02em;max-width:320px}
+.aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+::selection{background:#f93a0c;color:#fffdf4}
+
+/* ---------- what every screen shares ---------- */
+&[data-sec] #aph-host{
+  body,&{font-size:15px;line-height:1.72;letter-spacing:0}
+  .title,h1,.m-title,.post-title{font-family:"v-title",Impact,sans-serif;font-weight:900;font-variation-settings:normal;letter-spacing:-.012em;line-height:.8;padding:.02em 0 .06em;color:var(--ink);text-shadow:none}
+  .title,h1,.m-title{font-size:clamp(72px,11.4vw,164px)}
+  .post-title{font-size:clamp(46px,6.4vw,88px);line-height:.88}
+  .heading,.prose h2,.prose h3{font-family:"v-title",Impact,sans-serif;font-weight:900;font-variation-settings:normal;letter-spacing:0;line-height:.94}
+  .heading{font-size:clamp(38px,4.3vw,62px)}
+  .lede{font-size:18px;line-height:1.55;color:var(--ink)}
+  .aph-meta,.aph-label,.m-stats,.m-cols{letter-spacing:.035em}
+  .col,.music,.prose,textarea{text-shadow:none}
+  .prose em,.note em{font-family:"Aphesis Script"}
+  .note a,.prose a{text-decoration-thickness:2px}
+}
+
+/* ---------- book: two slabs, and between them a stair that goes down ---------- */
+&[data-sec="book"] #aph-host{
+  #spine{display:none}
+  #head{.title{font-size:clamp(72px,10vw,146px)}}
+  #caption{color:var(--ink-soft)}
+  #eQuote p{color:var(--ink);font-size:20px;background:linear-gradient(var(--accent),var(--accent)) 0 100%/100% 3px no-repeat;padding-bottom:4px;&::before{content:""}}
+  #index{ol{gap:0}
+    button{padding:11px 10px 10px;border-top:2px solid var(--ink);transition:none;&:hover,&:focus-visible{background:var(--ink);color:var(--bg);.t,.by,.no{color:var(--bg)}}}
+    li:last-child button{border-bottom:2px solid var(--ink)}
+    .t{font:900 25px/1 "v-title",Impact,sans-serif;letter-spacing:.005em}
+    .no{font:900 25px/1 "v-title",Impact,sans-serif;color:var(--accent)}}
+  #bIndex .name{font:900 21px/1 "v-title",Impact,sans-serif;letter-spacing:.01em}
+  .edge{color:var(--ink);svg{width:46px;height:46px}}
+}
+
+/* ---------- archive: drawers. each paper is a drawer front; reached for, it comes out of the wall ---------- */
+&[data-sec="archive"] #aph-host{
+  .stages{gap:6px 8px;li{border:2px solid var(--ink);background:var(--bg);padding:5px 11px 5px 8px;&::after{display:none}}.stage-icon{width:21px;height:21px}}
+  .entry + .entry{margin-top:20px}
+  .entry-link{position:relative;--d:9px;background:var(--bg);border:2.4px solid var(--ink);padding:19px 20px 20px 18px;margin-right:9px;transition:transform .34s steps(4,end);
+    &::before,&::after{content:"";position:absolute;background:repeating-linear-gradient(97deg,var(--side) 0 2.4px,var(--side2) 2.4px 3.3px,var(--side) 3.3px 7px,var(--side2) 7px 7.7px);transition:all .34s steps(4,end)}
+    &::before{left:calc(100% + 1px);top:-2.4px;bottom:-2.4px;width:var(--d);transform-origin:0 0;transform:skewY(42deg)}
+    &::after{top:calc(100% + 1px);left:-2.4px;right:-2.4px;height:calc(var(--d)*.9);transform-origin:0 0;transform:skewX(48deg);background:var(--side)}
+    &:hover,&:focus-visible{--d:30px;transform:translate(-21px,-19px);outline:0}}
+  .entry-name{font:900 28px/1.02 "v-title",Impact,sans-serif;letter-spacing:.004em}
+  .entry-summary{color:var(--ink)}
+  .uline{height:4px;bottom:-5px}
+  .stage-icon{color:var(--ink)}
+  .entry-meta{align-self:stretch;border-left:2px solid var(--ink);padding:0 0 0 14px;margin:-3px 0}
+  .prose{h2{font-size:clamp(34px,4.4vw,52px);margin-top:1.2em}h3{font-size:30px}
+    blockquote{background:var(--ink);color:var(--bg);padding:22px 26px 20px 30px;margin-left:-26px;.q-rule{display:none}.cite{color:var(--bg);opacity:.75}}
+    pre{border-left:5px solid var(--accent);padding-left:18px}.s-rule{display:none}}
+  .sim-canvas{inset:0;width:100%;height:100%}
+  .feed{text-decoration:underline;text-decoration-thickness:2px}
+}
+
+/* ---------- wall: a tunnel, and strips of paper pasted along it ---------- */
+&[data-sec="wall"] #aph-host{
+  #wallHead{top:16px}
+  .title{font-size:clamp(72px,10vw,142px);padding:.02em .1em .06em}
+  .line-text{background:var(--bg);color:var(--ink);padding:.34em .7em .4em;line-height:1.36;clip-path:polygon(0 5%,1.4% 0,24% 2.5%,61% 0,98.6% 3%,100% 9%,99.2% 52%,100% 95%,97.5% 100%,70% 97.4%,36% 100%,2% 97.6%,.6% 60%)}
+  .line:nth-child(4n+2) .line-text{background:var(--ink);color:var(--bg)}
+  .line.mine .line-text{background:var(--accent);color:#fffdf4}
+  .line.fwd .line-text{outline:0}
+  .line-owner{width:max-content;background:var(--ink);padding:.3em .7em;margin:0;.owner-name{font-size:calc(var(--size)*1.1)}}
+  #composer{background:var(--bg);border:2.6px solid var(--ink);padding:13px 20px 12px;box-shadow:7px 7px 0 -1px var(--ink);width:min(600px,calc(100vw - 40px));
+    .baseline{height:7px}}
+  #send{font:900 23px/1 "v-title",Impact,sans-serif;letter-spacing:.01em;color:var(--ink);&:hover{color:var(--accent-text)}}
+  #hush{.aph-gloss,.aph-meta{background:var(--bg);width:max-content;max-width:92vw;margin-left:auto;margin-right:auto;padding:4px 12px}}
+}
+
+/* ---------- forum: every thread is a bridge, and what is said stands on it ---------- */
+&[data-sec="forum"] #aph-host{
+  .board-top{margin-top:40px}
+  .act{font:900 24px/1 "v-title",Impact,sans-serif;letter-spacing:.006em;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:4px;text-underline-offset:7px;&:hover{color:var(--accent-text)}}
+  .threads{margin-top:26px;li{position:relative;padding-bottom:33px;margin-bottom:16px;
+    &::after{content:"";position:absolute;left:-100vw;right:-100vw;bottom:0;height:34px;background:var(--truss) 50% 0 repeat-x;pointer-events:none}
+    &:nth-child(3n+2)::after{background-position:18px 0;border-bottom:5px solid var(--accent)}}}
+  .row{position:relative;z-index:1;align-items:end;padding:8px 0 12px;
+    .first{font-size:17px;line-height:1.42}
+    .thumb{align-items:end;svg{display:block}}
+    &:hover .first,&:focus-visible .first{color:var(--ink);background:linear-gradient(var(--accent),var(--accent)) 0 100%/100% 3px no-repeat}}
+  .crumbs{margin-top:30px}
+  .post{position:relative;padding:18px 0 22px;border-top:2.4px solid var(--ink);
+    &::before{content:"";position:absolute;left:-19px;top:-7px;width:9px;height:12px;background:var(--ink)}
+    &.op::before,&:first-child::before{background:var(--accent)}}
+  .pm{.num{font:900 26px/1 "v-title",Impact,sans-serif;letter-spacing:.01em}.sigil{color:var(--ink);width:38px;height:38px}button{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}}
+  a.ref{color:var(--accent-text);font-weight:700}
+  .composer{border:2.6px solid var(--ink);padding:12px 18px 16px;background:var(--bg);box-shadow:8px 8px 0 -1px var(--ink);.baseline{height:7px}}
+}
+
+/* ---------- music: a control panel among the pipes ---------- */
+&[data-sec="music"] #aph-host{
+  .m-title{font-size:clamp(72px,10vw,138px)}
+  .m-views button[aria-pressed="true"]{text-decoration-thickness:4px}
+  .m-cols{border-bottom:2.4px solid var(--ink);margin-bottom:4px}
+  .row{&:hover,&.active{background:var(--ink);color:var(--bg);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:var(--bg);text-decoration:none}}
+    .r-g{color:var(--ink)}
+    &.on{background:var(--accent);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:#fffdf4}}}
+  .m-cover{border:2.6px solid var(--ink);box-shadow:9px 9px 0 -1px var(--ink)}
+  .n-title{font:900 31px/1.04 "v-title",Impact,sans-serif}
+  .s-fill{color:var(--accent);opacity:1}
+  .m-caption{margin-top:14px}
+}
+
+/* ---------- the descent ---------- */
+&[data-sec="experimental"] #aph-host{#caption{background:var(--bg);padding:9px 13px}}
+
+@media (max-width:640px),(max-aspect-ratio:1/1){
+  &[data-sec] #aph-host{.title,h1,.m-title{font-size:clamp(66px,21vw,96px)}}
+  &[data-sec="book"] #aph-host #head .title{font-size:74px}
+  &[data-sec="archive"] #aph-host{.entry-link{padding:15px 14px 15px 13px;column-gap:13px;margin-right:9px}.entry-meta{border-left:0;border-top:2px solid var(--ink);padding:9px 0 0;margin:9px 0 0}.entry-name{font-size:26px}.prose blockquote{margin-left:0}}
+  &[data-sec="wall"] #aph-host{#wallHead{top:14px}.title{font-size:78px}#composer{padding:10px 14px 9px}}
+}

@@ -1,0 +1,59 @@
+/* variants: what every world shares. The places are the shell's own (shell.css); this only adds the layers a world
+   paints on, says that the doors are wordless until one is reached for, and holds the ring of φs. Nothing here applies
+   to the site's own theme (data-variant="fog"), except the hand. */
+#v-stage,#v-line,#v-curtain,#v-front{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#v-stage{z-index:var(--z-fog);overflow:hidden}
+#v-line{z-index:var(--z-ray)}
+#v-curtain{z-index:var(--z-main);display:none}
+#v-front{z-index:var(--z-seal)}
+@supports (-webkit-touch-callout:none){
+  html:root #v-stage,html:root #v-line,html:root #v-curtain,html:root #v-front{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
+}
+:root[data-variant="fog"] #v-stage,:root[data-variant="fog"] #v-line,:root[data-variant="fog"] #v-front{display:none}
+:root:not([data-variant="fog"]) #aph-fog,:root:not([data-variant="fog"]) #aph-ray{visibility:hidden}
+.v-world{position:absolute;inset:0;overflow:hidden}
+.v-world canvas,#v-front canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+
+/* the doors: the icon alone, on the shell's ellipse; the name and its gloss come when one is reached for, on the side
+   away from the φ (on a phone, on the side away from the edge, as the shell has it) */
+:root:not([data-variant="fog"]) #aph-ring a{padding:0;gap:0;filter:none;letter-spacing:0;display:block;transition:opacity .5s ease,visibility 0s linear .5s}
+:root:not([data-variant="fog"]) #aph-ring.visible a{transition-delay:0s}
+:root:not([data-variant="fog"]) #aph-ring a .ico{display:block;width:var(--v-ico,70px);height:var(--v-ico,70px);color:var(--ink);transition:transform .5s var(--easing-settle)}
+:root:not([data-variant="fog"]) #aph-ring.phone a .ico{width:var(--v-ico-s,46px);height:var(--v-ico-s,46px)}
+:root:not([data-variant="fog"]) #aph-ring a .ico>svg,:root:not([data-variant="fog"]) #aph-ring a .ico>canvas{width:100%;height:100%;display:block;overflow:visible}
+:root:not([data-variant="fog"]) #aph-ring a .tx{position:absolute;top:50%;right:calc(100% + var(--v-gap,14px));left:auto;transform:translateY(-50%);text-align:right;pointer-events:none;opacity:0;filter:none;text-shadow:none;transition:opacity .35s ease}
+:root:not([data-variant="fog"]) #aph-ring a.left .tx{left:calc(100% + var(--v-gap,14px));right:auto;text-align:left}
+:root:not([data-variant="fog"]) #aph-ring.phone a .tx{left:calc(100% + 8px);right:auto;text-align:left}
+:root:not([data-variant="fog"]) #aph-ring.phone a.left .tx{left:auto;right:calc(100% + 8px);text-align:right}
+:root:not([data-variant="fog"]) #aph-ring a.on .tx,:root:not([data-variant="fog"]) #aph-ring a.named .tx,:root:not([data-variant="fog"]) #aph-ring a:focus-visible .tx{opacity:1}
+:root:not([data-variant="fog"]) #aph-ring.focus a:not(.on){opacity:var(--v-dim,.42)}
+:root:not([data-variant="fog"]) #aph-passage{text-shadow:none}
+
+/* the hand, beside the eye and the ear */
+#v-hand{font:inherit;color:inherit;background:none;border:1px solid transparent;padding:6px;margin:0;border-radius:0;cursor:pointer}
+#v-hand:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+#v-hand svg .palm{transition:opacity .5s ease}
+#v-hand[aria-expanded="false"] svg .palm{opacity:0}
+.v-wait #v-hand svg{animation:v-wait .5s steps(2,end) infinite}
+@keyframes v-wait{50%{opacity:.35}}
+
+/* the ring of φs: the doors step aside and the worlds take their ellipse */
+#v-hands{position:fixed;inset:0;z-index:var(--z-nav);pointer-events:none}
+@supports (-webkit-touch-callout:none){html:root #v-hands{position:absolute;inset:var(--run) auto auto 0;width:100%;height:100%}}
+#v-hands button{position:absolute;left:0;top:0;padding:0;margin:0;border:0;background:none;color:var(--ink);cursor:pointer;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s;font:inherit}
+#v-hands.on button{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+#v-hands .ph{display:block;position:relative;width:58px;height:72px}
+#v-hands .ph svg{position:absolute;left:50%;top:50%;width:96px;height:96px;transform:translate(-50%,-51%);overflow:visible;fill:currentColor}
+#v-hands .ph i{position:absolute;inset:0;background:center/contain no-repeat}
+#v-hands .ph svg:not(:only-child){display:none}
+#v-hands .tx{position:absolute;top:50%;right:calc(100% + 12px);transform:translateY(-50%);white-space:nowrap;text-align:right;opacity:0;transition:opacity .3s ease;pointer-events:none;color:var(--ink)}
+#v-hands .left .tx{right:auto;left:calc(100% + 12px);text-align:left}
+#v-hands .nm{display:block;font:400 14px/1 var(--font-text);letter-spacing:.14em;text-transform:lowercase}
+#v-hands .gl{display:block;margin-top:7px;font:400 18px/1 var(--font-gloss,var(--font-display));color:var(--ink-soft)}
+#v-hands button:hover .tx,#v-hands button:focus-visible .tx,#v-hands button[aria-pressed="true"] .tx{opacity:1}
+#v-hands button:focus-visible{outline:none}
+#v-hands button:focus-visible .ph{outline:1px solid var(--accent);outline-offset:6px}
+@media (max-width:600px){#v-hands .ph{width:40px;height:50px}#v-hands .ph svg{width:66px;height:66px}#v-hands .tx{display:none}}
+.v-choosing #aph-ring a{opacity:0!important;visibility:hidden!important;pointer-events:none}
+.v-choosing #aph-host{opacity:.12;pointer-events:none;transition:opacity .5s ease}
+.v-moving #aph-ring,.v-moving #v-hands,.v-moving #aph-controls{pointer-events:none}
