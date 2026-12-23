@@ -138,7 +138,6 @@ SETS.descent = (b) => {
   b.cyl(Math.cos(2.5) * (RAD - 5.4), -120, Math.sin(2.5) * (RAD - 5.4), 0.13, 260, 3);
   return { bounds: { c: [0, -50, 0], r: 66 }, far: 150, sun: [-0.22, 0.95, 0.18], lamp: [0, -34, 0], grey: 0.1 };
 };
-SETS.gate = SETS.descent;
 
 /* ---------- front: past the door. A wall of it, seen from across the void; the floors are drawn by front.js ---------- */
 SETS.front = (b, wide) => {
@@ -221,7 +220,7 @@ const POSES = (name, wide) => {
     home: wide ? { eye: [0, 0, 0], look: [0, 1.5, -100], fov: 0.96 } : { eye: [0, 0, 0], look: [0, 0, -100], fov: 1.06 },
     book: wide ? { eye: [0, 50, 15], look: [0, 0, -3.4], fov: 0.82 } : { eye: [2.1, 56, 7], look: [2.1, 0, -1], fov: 0.86, roll: Math.PI / 2 },
     'book~': { eye: [0, 3, 27], look: [0, -4, -14], fov: 1.15, set: 'book' },
-    descent: { eye: [2.2, 8, 1.6], look: [0, -100, 0], fov: wide ? 1.12 : 1.32 }, gate: { eye: [2.2, -20, 1.6], look: [0, -140, 0], fov: 1.2, set: 'descent' },
+    descent: { eye: [2.2, 8, 1.6], look: [0, -100, 0], fov: wide ? 1.12 : 1.32 }, gate: name === 'gate' ? Shut.pose() : null,
     front: { eye: [0, 0, 0], look: [0, 0.5, -100], fov: 0.62 },
     'descent~': { eye: [4, 6, 2], look: [0, -100, 0], fov: 0.95, set: 'descent' },
     archive: { eye: [0, 1, 6], look: [0, 1.8, -60], fov: wide ? 0.98 : 1.06 },
