@@ -247,7 +247,7 @@ void main(){
   day+=grain*(WASH>0.?.075:.035);if(WASH>0.)day+=(n1(p/D*.8)-.5)*.05*(1.-ink);}
  {float l=max(line,0.)*cut*(sky?1.-mist:mix(1.,.25,smoothstep(.2,1.,mist)));float glow=0.;
   float lam=0.;if(!sky){vec4 w=IVP*vec4(c/R*2.-1.,dz*2.-1.,1.);vec3 P=w.xyz/w.w;vec3 lv=LAMP-P;float ld=length(lv);lam=max(0.,dot(n,lv/ld)*.6+.4)/(1.+ld*ld*.0016);
-   float mpp=z*PX;vec2 su=abs(n.y)>.6?P.xz:abs(n.x)>abs(n.z)?vec2(P.z,P.y):vec2(P.x,P.y);float t=clamp(lam*1.25*(1.-dark*.35),0.,.95)*(1.-smoothstep(.3,1.,mist));
+   float mpp=z*PX;vec2 su=abs(n.y)>.6?P.xz:abs(n.x)>abs(n.z)?vec2(P.z,P.y):vec2(P.x,P.y);float t=mat==6.?0.:clamp(lam*1.25*(1.-dark*.35),0.,.95)*(1.-smoothstep(.3,1.,mist));
    glow=strokes(su,mpp,mix(9.,3.4,t)*D,mix(.03,.3,t),floor(g.a*8.),mix(.6,.15,t))*smoothstep(.04,.2,t);glow=max(glow,smoothstep(.72,.9,t));glow*=cut;}
   float nw=max(l*mix(.35,1.,h1(floor(sp/D/60.)+g.a)),max(glow,white*.5));
   float star=0.;
