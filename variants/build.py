@@ -36,7 +36,11 @@ def read(*p):
 def site_page(extra):
     """the page as the site branch builds it"""
     ref = 'origin/site' if '--local' not in extra else 'site'
-    git('fetch', '-q', 'origin', 'site')
+    if ref != 'site':
+        try:
+            git('fetch', '-q', 'origin', 'site')
+        except subprocess.CalledProcessError:   # no network, or another build is fetching: the branch as it was last fetched
+            print('  the site branch could not be fetched now: building it as it was last seen')
     common = os.path.abspath(os.path.join(REPO, git('rev-parse', '--git-common-dir').strip()))
     with tempfile.TemporaryDirectory(prefix='aph-variants-') as tmp:
         tarfile.open(fileobj=io.BytesIO(git('archive', ref, 'site', binary=True))).extractall(tmp, filter='data')

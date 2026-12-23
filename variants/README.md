@@ -1,0 +1,137 @@
+# variants
+
+Other worlds for aphes.ist to wear. The site keeps one layout: the φ in the middle, seven doors turning round it, the
+eye and the ear in the corner, the passage opposite, and behind each door a screen with its own parts. A variant
+changes what all of that is made of, and nothing about where it is or what it does.
+
+The site as it is stays the default (it is called `fog` here) and loads none of this but the hand in the corner, which
+opens the ring of φs where a world is chosen. `?v=<id>` opens the site in a world; the last choice is remembered.
+
+| world | gloss | what it is |
+|---|---|---|
+| hum | murmur | a street of poles and cables, printed in red and black; with the eye closed, the same street on a blue screen |
+| city | urbs | a structure that hangs over nothing, drawn with a pen |
+| shaft | puteus | one well, nine hundred metres of it; every section is a depth |
+| field | pratum | the meadow of me.aphes.ist, with the φ planted in it |
+| orbit | orbis | an engraved instrument over a landscape |
+| vesper | vesper | a lake at the end of the day, gold and cracked varnish |
+| buffer | memoria | chrome and ultramarine, everything on one grid of pixels |
+| afterimage | vestigium | black film: long exposures, strobes, prints |
+
+## build
+
+    python3 variants/build.py --sample                     # variants/dist/: index.html and v/<id>.js, with example content
+    python3 variants/build.py --sample --only city         # one world
+    python3 variants/build.py --only city --worlds-only    # only v/city.js: enough after a change in themes/city/
+    python3 variants/build.py --out DIR                    # another place
+
+Serve the folder and open `index.html?v=city`. The page is made by the `site` branch's own build from a `git archive` of
+that branch, so nothing of the site is copied here; `build.py` joins the shell to `core/` at the places in its `HOOKS`
+and stops if one of them is not found exactly once.
+
+For looking at it: `?eye=open|closed`, `?hold` (every movement is already over), `?fps=2` (fewer held drawings), `?scale=.6`
+(a world's canvas at less than its size).
+
+## folders
+
+    build.py  sample.py  worlds.json     the build, the example content, the worlds and their order in the ring
+    core/core.js                         stands between the site and the runtime; the world on show answers for the marks,
+                                         the doors, the plates, the ground and the eye. Also the ring of φs and the way
+                                         from one world to the next
+    core/core.css                        the layers a world paints on, doors without words, the ring
+    core/plate.js                        how a world shows a picture (V.plate), and WebGL2 for a world's own canvas (V.gl)
+    core/kit/ink.js                      built geometry, drawn by a hand in a second pass: Ink(box, cfg)
+    core/kit/pen.js                      other hands for the site's marks: Pen.ruled, Pen.hatch, Pen.cells
+    themes/<id>/                         a world: theme.js, theme.css, icons/, assets/, chip.webp
+    fonts/  licenses/                    open fonts (SIL OFL), cut to what is set; made by tools/fonts.py
+    tools/                               what made the icons and the fonts
+
+## a world
+
+`themes/<id>/` becomes one script, `v/<id>.js`, with everything inside it.
+
+- `theme.js` calls `V.define('<id>', {...})`. Other `.js` files in the folder are put before it, in alphabetical order.
+  In scope: `V` (the core), `A` (the runtime, `window.Aphesis`), `U` (small tools), `S` (the state), `CSS`, `ICONS`,
+  `ASSETS`. A first line `/* uses: ink, pen */` puts those files of `core/kit/` before everything.
+  `asset('name.webp')` is the file `assets/name.webp` as a data URI.
+- `theme.css` is written nested, as if it all stood inside the world's own root rule; `&` is that root. `&{--ink:#000}`
+  sets tokens, `&.is-dark{...}` is the closed eye, `&[data-sec="forum"] #aph-host{ .post{...} }` is a screen. The build lays it
+  flat, so it needs no nesting from the browser and cannot leak into another world. `url(asset:file)` is relative to the
+  folder: `url(asset:../../fonts/city-title.woff2)`.
+- `icons/<key>.svg`: `book descent archive wall forum music me`. Any viewBox; the build drops their size and makes their
+  ids their own. Every id in the page must be unique, so give ids a prefix.
+- `chip.webp`: the φ of this world in the ring (about 232×288, transparent round it).
+
+### what a world may define
+
+| field | what |
+|---|---|
+| `css`, `icons` | `CSS`, `ICONS`. An icon may also be a function `(state) => svg` |
+| `world(V, box)` | paints the ground in `box` (a div the size of the stage). Returns `{ frame(S, dt, now), resize(S), destroy(), still(x, w, h, S), eye(dark, origin), press(e, S) }`. `still` copies the world into a 2D context at stage size, for the change of worlds |
+| `brush(pts, w, seed, taper, amp)` | a stroke along points, as path data. Every line the site draws comes here |
+| `stipple(test, seed, count, size, box)` | a filled patch (`test(x, y)` says where, in a box of 24), as path data |
+| `seal: { defs, under, over }` | the φ's material: svg markup under and over the shell's own `#aph-ink`, made of `<use href="#aph-ink"/>` so that every layer follows it while it is drawn and while φ closes into Φ. Units: the seal's own, viewBox `-45 -90 1090 1090` |
+| `plate: { glsl, head, fps, scale, dpr, textures, inMs, outMs }` | how a picture is shown: `vec4 plate(vec2 p)`. See the head of `core/plate.js` |
+| `door(state)` | the threshold of the descent, `{ strokes, dots }`, path data in a box of 24; `dots` only squares, `M x y h s v s h -s z` |
+| `senses: { eye: [open, iris, closed], ear }`, `eyeIcon(state)`, `handIcon()` | the three signs in the corner, if the hand alone is not enough |
+| `dressDoor(a, key, i)` | the door's link, when the world is put on |
+| `passages(own)` | the passages typed in the corner: a list of `{ o: text, l: language, t: translation or '—', a: attribution }`. Return `own` with yours before it |
+| `arrive(x, a)`, `arriveMs`, `arriveFps` | how this world comes in: draws into `x` (everything drawn is taken away from a still picture of the world that leaves), `a` = `{ k, box, dpr, w, h, holes, paths, S, from }`, `k` from 0 to 1. At `k = 1` nothing of the last world may be left |
+| `nightMs` | how long the eye takes |
+| `ready()` | a promise the change of worlds waits for |
+
+### the state, `S`
+
+`w h` the stage in pixels, `oy` how far it runs above the screen (iPhone), `vh`, `dpr`, `t` seconds, `dt`, `now`. `center` and
+`corner` are the boxes of the φ at home and in a section, `seal` where it is now, `u` 0–1 between them (each `{x, y, s}`).
+`route` is the section on show (`''` at home; `book descent archive wall forum music gate`), `sec` the same but kept until it has
+faded, `secK` 0–1 how much a section is there. `doors[]` with `{id, a, x, y, on}`, `focus` and `focusK` the door reached
+for. `ptr` the pointer (`x y`, `sx sy` eased, `down`). `dark` and `night` (0–1, eased) the eye. `phone tall ring`.
+`scroll` and `scrollK` how far the section has been read. All places are in the stage's own pixels.
+
+### the tools
+
+- `V.words()`: the blocks of text of the screen on show, as rectangles, measured again a few times a second. `V.marks()`:
+  the corner signs, the passage, the φ in its corner, the name of a door reached for. A world that draws behind words
+  should know both.
+- `V.stretches(gap)`: the seven stretches of the ring between neighbouring doors. `V.lines(draw)`: the ring's own canvas,
+  faded in and out for you; call it from `frame`. `V.ellipse()`.
+- `V.phi`: `open` (path data), `mask(n)`, `holes()` (the two counters, `.d` their path), `place(ctx, box, dpr)`.
+- `V.find(selector)` inside the screen on show. `V.front`: a layer over the φ, under the doors.
+- `U`: `MJ lerp clamp smooth rng hash noise fbm canvas ctx image mover held svg rgb mix css spline`. `U.held(12)` is true
+  when the next held drawing is due; `U.mover(v, ms)` a value that travels.
+- `A.Sound.level()` `{rms, peak}` of what sounds now; `AphesisMusic.player` when a track is on.
+
+### what is dressed on every screen
+
+Selectors are the sections' own (`section-*` branches). The host is `#aph-host`; `:root[data-sec]` says which section:
+`book archive wall forum music experimental gate` (`experimental` is the descent).
+
+| screen | parts |
+|---|---|
+| home | `#aph-ring a` (`.ico`, `.tx .nm .gl`), `#aph-seal`, `#aph-passage`, `#aph-controls`, `#v-hand`, `#v-hands` |
+| book | `#head .title .gloss-title`, `#spine`, `#plate canvas.plate-layer`, `#caption`, `#leaf #entry` (`#eTitle #eMeta #eNote #eQuote`), `#index button` (`.no .t .by`), `#foot #bIndex #folio`, `.edge` |
+| archive | `.title .lede .stages li`, `.entry a.entry-link` (`.stage-icon .entry-name .entry-summary .entry-meta`), a post: `.back-row .post-title .prose` (`h2 h3 ul blockquote .code figure.sim .notes`) |
+| wall | `#wallHead .title`, `#lines .line` (`.mine .owner .faint`, `.line-text`, `--size --alpha --blur`), `#composer #line #send .baseline #status`, `#hush` |
+| forum | `#head h1 .w .gloss .lede .tools`, `.act`, `.threads a.row` (`.thumb .first .meta`), a thread: `.crumbs .posts .post` (`.pm .num .sigil .op`, `.body a.ref .pic`), `.composer`, `#viewer`, `#qtip` |
+| music | `.m-head .m-bar .m-views .m-search .m-crumbs .m-here .m-cols .m-list .row` (`.r-g .r-n .r-by .r-t …`, `.active .on`), `.m-deck` (`.m-cover .m-now .m-seek .m-ctl .m-modes .m-vol .m-queue`), `#aph-np` |
+| descent | `#door`, `#doorway`, `#caption`, `canvas.layer`, nine chambers through the plates |
+
+Tokens a world sets: `--bg --ink --ink-soft --line --fog --accent --accent-text --seal --rubedo --rubedo-text --font-text
+--font-gloss`, and the core's `--v-ico --v-ico-s` (a door's size, desktop and phone) `--v-gap --v-dim`. The glosses stay in
+"Aphesis Script" in every world: it is the voice they have in common. Titles there use variable axes, so a world with its
+own title face sets `font-variation-settings: normal`.
+
+## what does not change
+
+- where things are: the φ and its box, the doors and their ellipse, the columns, the order and the function of every part;
+- the gestures of the home: nothing is bound to pressing the φ, and a full turn round a door still means what it means;
+- the φ leaves nowhere: it goes to its corner, closes, and comes back;
+- one page that never reloads; one frame loop (`frame` is called from the shell's); every canvas is given back in `destroy`;
+- reduced motion, the keyboard, the names the doors have for a screen reader.
+
+## before a world is done
+
+Home, a door reached for, all six screens, a post, a thread, the index, a chamber, the ring of φs; each with the eye open and
+closed, at 1440×900 and at 390×844. No errors in the console. Every text can be read where it stands, over whatever is
+behind it. The change into the world and out of it leaves nothing behind.

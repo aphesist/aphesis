@@ -8,6 +8,8 @@
        cfg.sets    { name: (b, wide) => {...} }   builders; `home` and one for each section
        cfg.poses   (name, wide, S) => { eye, look, roll, fov }
        cfg.look    colours and habits of the hand
+       cfg.hand    another hand: the body of the second pass (GLSL, from `void main(){`), with cfg.uniforms(gl, u, S, p)
+       cfg.fit     names of sets measured on the screen they are seen on (b.at), so they are built again with its size
    Nothing here moves by itself: the camera does, in held frames, and the line trembles. */
 function Ink(box, cfg) {
   const cv = document.createElement('canvas'); box.appendChild(cv);
@@ -58,6 +60,11 @@ function Ink(box, cfg) {
       /* a hanging line, in a few straight pieces */
       sag(a, c, drop, rad, mat, n) { n = n || 9; let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = [lerp(a[0], c[0], t), lerp(a[1], c[1], t) - drop * 4 * t * (1 - t), lerp(a[2], c[2], t)]; b.pipe(p, q, rad, mat, 0.5); p = q; } return b; },
     };
+    /* one turn after another; and the place at depth d behind a point of the screen, seen from pose p */
+    b.turn = (a, c) => [a[3] * c[0] + a[0] * c[3] + a[1] * c[2] - a[2] * c[1], a[3] * c[1] - a[0] * c[2] + a[1] * c[3] + a[2] * c[0], a[3] * c[2] + a[0] * c[1] - a[1] * c[0] + a[2] * c[3], a[3] * c[3] - a[0] * c[0] - a[1] * c[1] - a[2] * c[2]];
+    b.at = (p, sx, sy, d, ref) => { const [w, h] = ref || [S.w, S.h], M = lookAt(p.eye, p.look, p.roll || 0), t = Math.tan((p.fov || 0.9) / 2), X = (sx - w / 2) / (h / 2) * t * d, Y = -(sy - h / 2) / (h / 2) * t * d; return [0, 1, 2].map((i) => p.eye[i] + M[i * 4] * X + M[i * 4 + 1] * Y - M[i * 4 + 2] * d); };
+    /* the same ray, stopped at height y */
+    b.level = (p, sx, sy, y, ref) => { const q = b.at(p, sx, sy, 1, ref), k = (y - p.eye[1]) / (q[1] - p.eye[1]); return q.map((v, i) => p.eye[i] + (v - p.eye[i]) * k); };
     return b;
   }
 
@@ -210,16 +217,19 @@ void main(){
  vec3 col=mix(day,ngt,turn);
  O=vec4(col,1.);
 }`;
-  const pG = G.prog(VS_G, FS_G), pD = G.prog(VS_D, FS_D), pI = G.prog(V.VS, FS_INK);
+  const pG = G.prog(VS_G, FS_G), pD = G.prog(VS_D, FS_D), pI = G.prog(V.VS, cfg.hand ? FS_INK.slice(0, FS_INK.indexOf('void main(){')) + cfg.hand : FS_INK);
 
   /* ---------- sets: built when first looked at, each with its own shadows ---------- */
   const KINDS = ['box', 'cyl', 'rod'], vb = {}; for (const k of KINDS) { vb[k] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb[k]); gl.bufferData(gl.ARRAY_BUFFER, mesh[k], gl.STATIC_DRAW); }
   const sets = {};
-  let wide = true;
+  let wide = true, fitW = 0, fitH = 0;
+  const fits = (n) => !!(cfg.fit && cfg.fit.includes(n));
+  function drop(key) { const s = sets[key]; if (!s) return; s.parts.concat(s.moving || []).forEach((p) => { gl.deleteBuffer(p.ib); gl.deleteVertexArray(p.va); }); gl.deleteTexture(s.shadow); gl.deleteFramebuffer(s.light); delete sets[key]; }
   function build(name) {
-    const key = name + (wide ? '' : ':tall'); if (sets[key]) return sets[key];
+    const key = name + (fits(name) ? ':' + fitW + 'x' + fitH : wide ? '' : ':tall'); if (sets[key]) return sets[key];
+    if (fits(name)) Object.keys(sets).forEach((k) => { if (k.split(':')[0] === name) drop(k); });
     const fn = cfg.sets[name] || cfg.sets.home, b = Builder(cfg.seed + name.length * 37 + name.charCodeAt(0)), info = fn(b, wide) || {};
-    const s = { parts: [], sun: info.sun || cfg.sun, bounds: info.bounds || { c: [0, 0, 0], r: 120 }, follow: info.follow, far: info.far || cfg.far, lamp: info.lamp || [0, 0, 0], grey: info.grey, haze: info.haze || cfg.haze || 1.6, live: info.live, n: 0 };
+    const s = { parts: [], sun: info.sun || cfg.sun, bounds: info.bounds || { c: [0, 0, 0], r: 120 }, follow: info.follow, far: info.far || cfg.far, lamp: info.lamp || [0, 0, 0], grey: info.grey, haze: info.haze || cfg.haze || 1.6, live: info.live, lean: info.lean === undefined ? 1 : info.lean, n: 0 };
     const part = (k, list, use) => {
       const d = new Float32Array(list), va = gl.createVertexArray(); gl.bindVertexArray(va);
       gl.bindBuffer(gl.ARRAY_BUFFER, vb[k]); [[0, 3, 0], [1, 3, 12], [2, 3, 24]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
@@ -270,7 +280,7 @@ void main(){
   }
 
   /* ---------- the sheet ---------- */
-  let W = 0, H = 0, D = 1, g0 = null, g1 = null, gz = null, fb = null, hm = null, hb = [0, 0, 1, 1];
+  let fitAt = 0, W = 0, H = 0, D = 1, g0 = null, g1 = null, gz = null, fb = null, hm = null, hb = [0, 0, 1, 1];
   function resize() {
     const max = S.phone ? 2 : cfg.dpr || 1.5; D = Math.min(max, S.dpr) * (+(V.q.get('scale') || 1));
     const w = Math.round(S.w * D), h = Math.round(S.h * D), ww = S.w > S.h * 0.95; if (ww !== wide) wide = ww;
@@ -281,7 +291,7 @@ void main(){
     gz = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, gz); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, W, H, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
     [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, v]) => gl.texParameteri(gl.TEXTURE_2D, a, v));
     fb = G.fbo([g0, g1]); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, gz, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    windows(); dirty = true;
+    windows(); dirty = true; fitAt = performance.now();
   }
   /* the φ's two counters as a mask: what a door leads to is seen through them */
   function windows() {
@@ -297,7 +307,7 @@ void main(){
   const cam = { eye: [0, 0, 0], look: [0, 0, -1], roll: 0, fov: 0.9 };
   let at = 'home', from = null, tm = 1, moveMs = 1, setNow = 'home', dirty = true;
   const mixP = (a, b, k) => ({ eye: a.eye.map((v, i) => lerp(v, b.eye[i], k)), look: a.look.map((v, i) => lerp(v, b.look[i], k)), roll: lerp(a.roll || 0, b.roll || 0, k), fov: lerp(a.fov, b.fov, k) });
-  function pose(name) { const p = cfg.poses(name, wide, S); return { eye: p.eye, look: p.look, roll: p.roll || 0, fov: p.fov || 0.9, set: p.set || name, lamp: p.lamp }; }
+  function pose(name) { const p = cfg.poses(name, wide, S, { w: fitW || S.w, h: fitH || S.h }); return { eye: p.eye, look: p.look, roll: p.roll || 0, fov: p.fov || 0.9, set: p.set || name, lamp: p.lamp }; }
   function moved(p, amt) {
     /* the pointer leans the camera a little, about what it looks at */
     const kx = (S.ptr.sx / S.w - 0.5) * amt, ky = (S.ptr.sy / S.h - 0.5) * amt, f = norm(p.look.map((v, i) => v - p.eye[i])), r = norm(cross(f, [0, 1, 1e-4])), u = cross(r, f), d = Math.hypot(...p.look.map((v, i) => v - p.eye[i]));
@@ -325,6 +335,7 @@ void main(){
     if (!win && cfg.marks) for (const q of cfg.marks(S)) lay(q, q.k === undefined ? 1 : q.k);
     if (K > 0.001) for (const q of (cfg.paper || V.words)(S)) lay(q, K);
     while (z.length < 56) z.push(0); while (zk.length < 14) zk.push(0); gl.uniform4fv(u.Z, z); gl.uniform1fv(u.ZK, zk); gl.uniform1i(u.ZN, zn); gl.uniform4f(u.HB, ...hb);
+    if (cfg.uniforms) cfg.uniforms(gl, u, S, p, D);
     G.full(); gl.disable(gl.SCISSOR_TEST);
   }
   let tick = 0, focusName = '', shownFocus = 0, scrolled = 0;
@@ -333,13 +344,14 @@ void main(){
   function draw() {
     tick++;
     const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at), nm = from && tm < 0.5 ? from.set : pose(at).set;
-    shoot(moved(p, from ? 0.4 : 1), nm);
+    shoot(moved(p, (from ? 0.4 : 1) * build(nm).lean), nm);
     if (S.focusK > 0.01 && focusName && at === 'home') { const q = pose(focusName + '~') || pose(focusName); shoot(moved(q, 0.6), q.set.replace('~', ''), S.focusK); }
     if (cfg.after) cfg.after(S);
   }
   return {
     cv, resize,
     frame(st, dt, now) {
+      if ((fitW !== st.w || fitH !== st.h) && (!fitW || performance.now() - fitAt > 260)) { fitW = st.w; fitH = st.h; }
       const want = st.route && cfg.sets[st.route] ? st.route : st.route ? 'book' : 'home';
       if (want !== at) { const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at); from = { p, set: from && tm < 0.5 ? from.set : pose(at).set }; at = want; tm = 0; moveMs = st.t < 0.6 || V.hold ? 1 : cfg.moveMs || 2000; }
       if (from) { tm = clamp(tm + dt * 1000 / moveMs); if (tm >= 1) from = null; }
