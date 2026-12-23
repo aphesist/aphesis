@@ -204,6 +204,37 @@ def nest(css, root):
     return re.sub(r'\s*\n\s*', '\n', flat(rules, [root]))
 
 
+GAP = re.compile(r'(?:\s+|//[^\n]*|/\*.*?\*/)+', re.S)
+WORD = re.compile(r"""'[^'\\\n]*(?:\\.[^'\\\n]*)*'|"[^"\\\n]*(?:\\.[^"\\\n]*)*"|\+\+|--|[\w$]+|.""", re.S)
+TEXT = re.compile(r'[^`\\$]*(?:(?:\\.|\$(?!\{))[^`\\$]*)*', re.S)   # in backquotes: to their end, or to the next ${
+PATTERN = re.compile(r'/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*')
+WAITS = set('return typeof case in of delete void throw new else do yield await'.split())   # a / after one of these begins a pattern
+
+
+def lean(js):
+    """a script as it is served: without its comments and its indents, a tenth to a sixth less to send. What stands in quotes and
+    backquotes is not touched, and every end of a line stays one, so that it is the same program."""
+    out, i, last, deep = [], 0, '', []   # last: the word or sign before; deep: for every ${ } we are in, how many braces are open there
+    while i < len(js):
+        c, m = js[i], GAP.match(js, i)
+        if m:
+            out.append('\n' if '\n' in m.group(0) else ' '); i = m.end(); continue
+        if c == '`' or (c == '}' and deep and not deep[-1]):
+            if c == '}':
+                deep.pop()
+            j, last = TEXT.match(js, i + 1).end() + 1, '`'
+            if js.startswith('${', j - 1):
+                deep.append(0); j, last = j + 1, '('
+        elif c == '/' and (last in WAITS or not re.match(r"""[\w$)\]`'"]|\+\+|--""", last)) and (m := PATTERN.match(js, i)):
+            j, last = m.end(), ')'
+        else:
+            last = WORD.match(js, i).group(0); j = i + len(last)
+            if deep and c in '{}':
+                deep[-1] += 1 if c == '{' else -1
+        out.append(js[i:j]); i = j
+    return ''.join(out)
+
+
 BESIDE = 24 * 1024   # a file larger than this is not written into the script (fonts are: a page must not be set twice)
 
 
@@ -237,7 +268,7 @@ def world(w):
     out = (f'/* aphes.ist variants: {w} */\n(function () {{\n"use strict";\n'
            'const V = window.APHV, A = V.A, U = V.u, S = V.S, BASE = String(window.APH_VBASE || "v/").replace(/[/]$/, "");\n'
            f'const CSS = {text(css)}.split("@@/").join(BASE + "/");\nconst ICONS = {text(icons)};\nconst ASSETS = {json.dumps(assets)};\n'
-           'for (const k in ASSETS) ASSETS[k] = ASSETS[k].replace(/^@@/, BASE);\n' + pre + js + '\n})();\n')
+           'for (const k in ASSETS) ASSETS[k] = ASSETS[k].replace(/^@@/, BASE);\n' + lean(pre + js) + '\n})();\n')
     r = subprocess.run(['node', '--check', '--input-type=commonjs', '-'], input=out, capture_output=True, text=True)
     if r.returncode:
         sys.exit(f'{w}: does not parse:\n' + r.stderr.strip()[:1500])
@@ -267,7 +298,7 @@ def main():
             os.makedirs(os.path.join(a.out, 'v', w['id']), exist_ok=True)
             shutil.copyfile(path, os.path.join(a.out, 'v', w['id'], name))
         print(f'  v/{w["id"]}.js {len(js.encode()) // 1024} KB' + (f' and {len(beside)} files, {sum(os.path.getsize(p) for p in beside.values()) // 1024} KB' if beside else ''))
-    shutil.copyfile(os.path.join(D, 'core', 'perf.js'), os.path.join(a.out, 'v', 'perf.js'))   # asked for with ?perf only
+    open(os.path.join(a.out, 'v', 'perf.js'), 'w', encoding='utf-8').write(lean(read('core', 'perf.js')))   # asked for with ?perf only
     if a.worlds_only:
         return
     if a.sample and '--content-api' not in extra:
@@ -280,7 +311,7 @@ def main():
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
     chips = [dict(id=w['id'], at=at.get(w['id'], ''), name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
     head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'
-    core = '<script>\n' + head + '\n' + read('core', 'core.js') + read('core', 'plate.js') + read('core', 'sound.js') + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
+    core = '<script>\n' + head + '\n' + lean(read('core', 'core.js') + read('core', 'plate.js') + read('core', 'sound.js')) + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
     if a.sample:
         import sample
         core = '<script>\n' + sample.script(git) + '</script>\n' + core

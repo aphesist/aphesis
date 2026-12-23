@@ -46,6 +46,9 @@ that has only the variants, the `site` branch's own, from a `git archive` of it)
 The page that is published is made the other way round: `python3 site/build.py` writes the page and calls this script with
 `--page FILE`, which joins the worlds to it where it is and writes `v/` beside it.
 
+Scripts are served without their comments and their indents (`lean` in `build.py`, a tenth to a sixth less to send), so a file may say
+as much as helps whoever reads it.
+
 For looking at it: `?eye=open|closed`, `?hold` (every movement is already over), `?calm` (a world that stands still),
 `?fps=2` (fewer held drawings), `?scale=.6` (a world's canvas at less than its size). `APHV.go('shaft', { hold: .4 })` stops
 the change of worlds on its way. `?perf` says in a corner how it runs on this very machine, writes down every change, screen,
