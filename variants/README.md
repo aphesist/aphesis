@@ -187,18 +187,23 @@ the page, so that a fall past a hundred dark floors does not flash.
 ### the gate
 
 The eye at the gate belongs to the world as well. The site's drawing of it is hidden by the world's css and goes on
-underneath: when that one blinks, looks aside, opens wide or is refused, the world's does.
+underneath: when that one blinks, looks aside, opens wide or is refused, the world's does. The owner's desk is what one finds
+behind that eye.
 
-| world | the eye |
-|---|---|
-| hum | a bell with a camera at a stranger's door: somebody looks out |
-| city | a wall of shutters; behind them the mouth of a shaft, gallery under gallery, for an iris |
-| shaft | the water at the bottom of the well, and in it whoever leans over the rim |
-| field | the inside of a daisy, the day's eye, that has shut; the right word opens it |
-| orbit | an engraved eye in the sky, over the mountain; every other time it opens, Orion is in it |
-| vesper | the sun or the moon behind oiled paper, let through where it is pricked, and the same light again in the water |
-| buffer | a ring of memory, written to as one writes; the static closes over it |
-| afterimage | seen from inside: the lids, the vessels, and the window one looked at |
+| world | the eye | the desk |
+|---|---|---|
+| hum | a bell with a camera at a stranger's door: somebody looks out | what the bell prints, a strip of paper hanging out of it |
+| city | a wall of shutters; behind them the mouth of a shaft, gallery under gallery, for an iris | the one blank wall between the buildings |
+| shaft | the water at the bottom of the well, and in it whoever leans over the rim | the bottom, with the daylight that gets there; by night drawn in blue |
+| field | the inside of a daisy, the day's eye, that has shut; the right word opens it | in it, among the petals; by night with the fireflies |
+| orbit | an engraved eye in the sky, over the mountain; every other time it opens, Orion is in it | the white of that eye |
+| vesper | the sun or the moon behind oiled paper, let through where it is pricked, and the same light again in the water | the painting turned round: canvas, stretcher, labels and wax |
+| buffer | a ring of memory, written to as one writes; the static closes over it | the static sorted, zeros in the middle, ones at both ends |
+| afterimage | seen from inside: the lids, the vessels, and the window one looked at | the same with the lids wide open |
+
+What the site marks by its colour alone (the place and the option chosen at the desk, shuffle and random in the music, the
+number of the open plate in the book) needs a mark of the world's own wherever its accent is as dark as its ink: a bead on a
+line in orbit, pollen in field, a run of dashes in afterimage.
 
 ## what does not change
 
