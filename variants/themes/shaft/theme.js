@@ -4,7 +4,7 @@
    blue that no press can see: it is meant to vanish and here it was left in, under the ink. What measures is in it, and a
    picture is in it before it is a picture. */
 const PENCIL = ['#2f8fd6', '#8ccdf4'];
-const LOOK = { paper: U.rgb('#e9e8e3'), tone: U.rgb('#6f6e6b'), ink: U.rgb('#0b0a0c'), accent: U.rgb(PENCIL[0]), nightPaper: U.rgb('#070708'), nightInk: U.rgb('#dedbd1'), nightAccent: U.rgb(PENCIL[1]), nightLight: U.rgb('#9fd3f3'), grey: 0.6, weight: 6.2, scratch: 1.1, gouache: 1, wash: 1 };
+const LOOK = { paper: U.rgb('#e9e8e3'), tone: U.rgb('#6f6e6b'), ink: U.rgb('#0b0a0c'), accent: U.rgb(PENCIL[0]), nightPaper: U.rgb('#070708'), nightInk: U.rgb('#dedbd1'), nightAccent: U.rgb(PENCIL[1]), nightLight: U.rgb('#9fd3f3'), grey: 0.6, weight: 6.2, scratch: 1.1, gouache: 1, wash: 1, plan: 0.85 };
 
 const wear = (() => {
   const r = A.rng(23); let b = '', w = '';

@@ -21,6 +21,7 @@
 #aph-passage{color:var(--ink);text-shadow:none;right:72px}
 .aph-tip{font-family:var(--font-text);background:#0d0c0e;color:#e9e8e3;border-left:3px solid #2f8fd6;letter-spacing:0;text-shadow:none}
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+&[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
 ::selection{background:#0d0c0e;color:#e9e8e3}
 
 &[data-sec] #aph-host{
