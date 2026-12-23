@@ -82,18 +82,21 @@ function lines(b, wide) {
   const live = (g, t, S, p) => {
     const E = Eye(g, p, S.w, S.h), ph = S.phone, dt = last < 0 ? 0 : clamp(t - last, 0, 0.3), L = Rows.read(S), night = S.night > 0.42, z = ph ? 0.8 : 1; last = t;
     const vx = S.ptr.x - seen[0], vy = S.ptr.y - seen[1], mv = Math.hypot(vx, vy), py = seen[1]; seen = [S.ptr.x, S.ptr.y]; sway = clamp(sway * 0.72 + ((S.scroll || 0) - was) * 0.12, -26, 26); was = S.scroll || 0;
-    const [pl, pr] = sky.poles(S), rl = ph ? 0 : 23, rr = ph ? 15 : 17, xl = ph ? -30 : pl + rl + 17, xr = ph ? pr - rr - 9 : pr - rr - 15, dl = SKY.dl, dr = SKY.dr, dep = (x) => lerp(dl, dr, clamp((x - xl) / (xr - xl), -0.3, 1.3)), D3 = (x, y, e) => E.at(x, y, dep(x) + (e || 0));
-    const A1 = ph ? null : mast(g, E, S, pl, dl, rl, 40, 2, -1), A2 = mast(g, E, S, pr, dr, rr, ph ? -400 : 74, 7, ph ? -1 : 1), sc = S.scroll || 0, Lp = 1360;
+    const [pl, pr] = sky.poles(S), one = pl < 0, bare = pl < 222, rl = one ? 0 : 23, rr = ph ? 15 : 17, xl = one ? -30 : pl + rl + 17, xr = ph ? pr - rr - 9 : pr - rr - 15, dl = SKY.dl, dr = SKY.dr, dep = (x) => lerp(dl, dr, clamp((x - xl) / (xr - xl), -0.3, 1.3)), D3 = (x, y, e) => E.at(x, y, dep(x) + (e || 0));
+    const A1 = one ? null : mast(g, E, S, pl, dl, rl, 40, 2, -1), A2 = mast(g, E, S, pr, dr, rr, ph ? -400 : 74, 7, ph ? -1 : 1), sc = S.scroll || 0, Lp = 1360;
     /* ---- what is on the poles ---- */
     sky.lamp = null;
     if (A1) for (let k = Math.max(0, Math.floor(sc / Lp) - 1); k <= Math.floor((sc + S.h) / Lp); k++) [['plate', 330], ['tank', 176], ['lamp', 470], ['box', 612], ['horn', 940], ['plate', 1190]].forEach(([n, y]) => { if (!A1.in(k * Lp + y - 60, 330)) return; GEAR[n](A1.f, A1.Y, k * Lp + y, rl, -1); if (n === 'lamp') sky.lamp = [pl - rl - 112, k * Lp + y + 20 - sc]; });
     if (!ph) for (let k = Math.max(0, Math.floor(sc / Lp) - 1); k <= Math.floor((sc + S.h) / Lp); k++) [['nest', 96], ['box', 384], ['plate', 640], ['horn', 780], ['tank', 1060]].forEach(([n, y]) => { if (A2.in(k * Lp + y - 60, 330)) GEAR[n](A2.f, A2.Y, k * Lp + y, rr, 1); });
     /* ---- their tops, and what comes in there ---- */
     if (!ph && sc < 200) {
-      const y = 72 - sc, a = [[pl - 118, 0], [pl - 62, 6], [pl + 58, 0], [pl + 92, 6]], ar = (x0, x1, y1, d, h) => { const q = E.at((x0 + x1) / 2, y1, d - 1); g.box(q[0], q[1], q[2], (x1 - x0) * E.u(d), h * E.u(d), 1, 1, null, 0.3); }; ar(pl - 132, pl + 104, y, dl, 11); ar(pl - 74, pl + 66, y + 44, dl, 8); g.pipe(E.at(pl - 90, y, dl - 1.4), E.at(pl, y + 66, dl - 1), 0.12, 1).pipe(E.at(pl + 78, y, dl - 1.4), E.at(pl, y + 66, dl - 1), 0.12, 1);
-      const tops = a.map(([x]) => { const f = on(g, E.at(x, y - 5, dl - 1), null, E.u(dl)); pin(f, 40, 24); return [x, y - 42]; }); ar(pr - 70, pr + 76, y + 14, dr, 9); const tr = [pr - 60, pr - 34, pr + 34].map((x) => { const f = on(g, E.at(x, y + 10, dr - 1), null, E.u(dr)); pin(f, 34, 20); return [x, y - 22]; });
+      /* the corner of the page belongs to the φ: where the left pole stands near it, its arms go to the other side only, and where it would
+         stand under it, it is beyond the edge. The upper arm hangs high enough to leave the gloss over the title its breathing (yl) */
+      const y = 72 - sc, yl = y - 12, a = [pl - 118, pl - 62, pl + 58, pl + 92], ar = (x0, x1, y1, d, h) => { const q = E.at((x0 + x1) / 2, y1, d - 1); g.box(q[0], q[1], q[2], (x1 - x0) * E.u(d), h * E.u(d), 1, 1, null, 0.3); };
+      if (!one) { ar(bare ? pl - 32 : pl - 132, pl + 104, yl, dl, 11); ar(bare ? pl - 32 : pl - 74, pl + 66, y + 44, dl, 8); g.pipe(E.at(pl + 78, yl, dl - 1.4), E.at(pl, y + 66, dl - 1), 0.12, 1); if (!bare) g.pipe(E.at(pl - 90, yl, dl - 1.4), E.at(pl, y + 66, dl - 1), 0.12, 1); }
+      const tops = a.map((x, i) => { if (one || (bare && i < 2)) return null; const f = on(g, E.at(x, yl - 5, dl - 1), null, E.u(dl)); pin(f, 40, 24); return [x, yl - 42]; }); ar(pr - 70, pr + 76, y + 14, dr, 9); const tr = [pr - 60, pr - 34, pr + 34].map((x) => { const f = on(g, E.at(x, y + 10, dr - 1), null, E.u(dr)); pin(f, 34, 20); return [x, y - 22]; });
       const hang = (a0, a1, sg, px, d0, d1) => { const q = arcs(22, (e) => E.at(lerp(a0[0], a1[0], e), lerp(a0[1], a1[1], e) + sg * 4 * e * (1 - e) + 1.4 * Math.sin(t * 0.8 + a0[0]) * e * (1 - e) * 4, lerp(d0, d1, e))); cable(g, q, (e) => px / 2 * E.u(lerp(d0, d1, e))); return q; };
-      hang(tops[2], tr[0], 26, 2.6, dl - 1, dr - 1); hang(tops[3], tr[1], 16, 2.2, dl - 1, dr - 1); hang(tops[0], [-60, y - 96], 18, 2.8, dl - 1, 60); hang(tops[1], [-60, y - 60], 22, 2.2, dl - 1, 64); hang([pl - 70, y + 44], [-60, y + 10], 24, 2, dl - 1, 66); hang(tr[2], [S.w + 60, y - 120], 20, 2.4, dr - 1, 70); hang([pr + 70, y + 12], [S.w + 60, y - 60], 16, 1.8, dr - 1, 70); hang([pl + 60, y + 44], [pr - 64, y + 20], 34, 1.6, dl + 1, dr + 1);
+      hang(tops[2] || [S.w * 0.2, y - 100], tr[0], 26, 2.6, dl - 1, dr - 1); hang(tops[3] || [S.w * 0.36, y - 104], tr[1], 16, 2.2, dl - 1, dr - 1); if (tops[0]) { hang(tops[0], [-60, y - 96], 18, 2.8, dl - 1, 60); hang(tops[1], [-60, y - 60], 22, 2.2, dl - 1, 64); hang([pl - 70, y + 44], [-60, y + 10], 24, 2, dl - 1, 66); } hang(tr[2], [S.w + 60, y - 120], 20, 2.4, dr - 1, 70); hang([pr + 70, y + 12], [S.w + 60, y - 60], 16, 1.8, dr - 1, 70);
     }
     /* ---- the lines ---- */
     /* somebody looks at a picture: then every line there is goes up between the poles, those who sat here leave, and nobody is on the telephone */
@@ -106,9 +109,9 @@ function lines(b, wide) {
       const y = (x) => { const e = clamp((x - xl) / (xr - xl)); return f(x) + (q.amp ? q.amp * 9 * Math.sin(e * 3.1416) * Math.cos(t * 41) + q.amp * 5 * Math.sin(e * 6.2832) * Math.sin(t * 57) : 0); }, n = 28, w = arcs(n, (e) => { const x = lerp(xl, xr, e); return D3(x, y(x)); }); cable(g, w, (e) => px / 2 * E.u(lerp(dl, dr, e)), o.hot ? 8 : 2);
       /* where it is held */
       const hold = (x, d, dir, r, k) => { const u = E.u(d), f1 = on(g, E.at(x, f(x), d), null, u * k); f1.put('pin', 0, -9, 0, 17, 27, 17, 6, null, q.s).cyl(0, -23, 0, 2.4, 9, 1, null, 0.4).box(-dir * (r * 0.5 + 9), -28, -2, r + 34, 6.4, 7, 1, null, q.s).cyl(0, 0, 0, 6.4, 3.4, 2, null, 0.4); g.pipe(E.at(x - dir * 5, f(x) + 0.6, d), E.at(x + dir * 9, f(x) + 0.4, d - 0.05), 2.1 * u, 2); };
-      if (!ph) hold(xl, dl, 1, rl, 1); hold(xr, dr, -1, rr, 0.86);
+      if (!one) hold(xl, dl, 1, rl, 1); hold(xr, dr, -1, rr, 0.86);
       /* it goes on past them */
-      if (!ph) { const fy = S.h * 0.56, e1 = [S.w + 70, fy + (o.y - fy) * 0.62 - 20]; o.out = arcs(12, (e) => [lerp(xr, e1[0], e), lerp(f(xr), e1[1], e) + (16 + q.s * 12) * 4 * e * (1 - e), lerp(dr, 84, e)]); if (o.y > -30 && o.y < S.h + 30) { cable(g, o.out.map((v) => E.at(...v)), (e) => px * 0.42 * E.u(lerp(dr, 84, e)), 2); if (q.s > 0.45 && opt !== 0) cable(g, arcs(9, (e) => E.at(lerp(xl, -60, e), f(xl) + (q.s - 0.9) * 90 * e + 20 * 4 * e * (1 - e), lerp(dl, 66, e) + 1.6 * Math.sin(e * 3.14))), (e) => px * 0.42 * E.u(lerp(dl, 66, e)), 2); } }
+      if (!ph) { const fy = S.h * 0.56, e1 = [S.w + 70, fy + (o.y - fy) * 0.62 - 20]; o.out = arcs(12, (e) => [lerp(xr, e1[0], e), lerp(f(xr), e1[1], e) + (16 + q.s * 12) * 4 * e * (1 - e), lerp(dr, 84, e)]); if (o.y > -30 && o.y < S.h + 30) { cable(g, o.out.map((v) => E.at(...v)), (e) => px * 0.42 * E.u(lerp(dr, 84, e)), 2); if (!one && q.s > 0.45 && opt !== 0) cable(g, arcs(9, (e) => E.at(lerp(xl, -60, e), f(xl) + (q.s - 0.9) * 90 * e + 20 * 4 * e * (1 - e), lerp(dl, 66, e) + 1.6 * Math.sin(e * 3.14))), (e) => px * 0.42 * E.u(lerp(dl, 66, e)), 2); } }
       /* what is sent along it */
       const run = (e, m, wd) => { const x = lerp(xl, xr, e); if (e > 0 && e < 0.97) g.pipe(D3(x, y(x)), D3(x + 15 * z, y(x + 15 * z)), wd * E.u(dep(x)), m); }; if (o.hot) for (let j = 0; j < 4; j++) run((t * 1.1 + j / 4) % 1, 8, 2.6); else if (!STILL && o.i !== undefined) { const c = Math.floor(t * 0.22 + q.s * 9), e = (t * 0.22 + q.s * 9) % 1; if (U.hash(c, q.s) > 0.66) run(e * 1.6, 8, 1.9); }
       o.f = y; o.q = q; o.w = w; return o;
@@ -137,7 +140,7 @@ function lines(b, wide) {
       [[y0 + 1, 1], [y1 + 1, -1]].forEach(([y, v]) => { const q = E.at(x, y, dl - 0.6), u = E.u(dl); g.box(q[0], q[1] - v * 2 * u, q[2], 9 * u, 11 * u, 7 * u, 1, null, 0.3); });
     })); }
     /* what the lines of a picture are held by: porcelain on both sides of either pole, one for every bundle */
-    if (vk > 0.01) { const B = ph ? 34 : 40; for (let i = 0; i <= S.h / B + 1; i++) [[pl, dl, rl], [pr, dr, rr]].forEach(([x, d, r], j) => { if (ph && !j) return; const e = clamp(vk * 2.4 - U.hash(i, 12 + j) * 1.2), u = E.u(d); if (e > 0) [-1, 1].forEach((v) => { g.pipe(E.at(x + v * r * 0.8, i * B, d), E.at(x + v * (r + 6 * e), i * B, d), 2.4 * u, 1).put('pin', ...E.at(x + v * (r + 11 * e), i * B, d - 0.2), 15 * u, 19 * u * e, 15 * u, 6, RZ(-v * Math.PI / 2), 0.4); }); }); }
+    if (vk > 0.01) { const B = ph ? 34 : 40; for (let i = 0; i <= S.h / B + 1; i++) [[pl, dl, rl], [pr, dr, rr]].forEach(([x, d, r], j) => { if (one && !j) return; const e = clamp(vk * 2.4 - U.hash(i, 12 + j) * 1.2), u = E.u(d); if (e > 0) [-1, 1].forEach((v) => { g.pipe(E.at(x + v * r * 0.8, i * B, d), E.at(x + v * (r + 6 * e), i * B, d), 2.4 * u, 1).put('pin', ...E.at(x + v * (r + 11 * e), i * B, d - 0.2), 15 * u, 19 * u * e, 15 * u, 6, RZ(-v * Math.PI / 2), 0.4); }); }); }
     /* the one who lives in the nest */
     if (!ph && sc < 220) { const h = U.hash(Math.floor(t * 0.6), 4); bird(g, E.at(pr + rr + 38, 92 - sc, dr), [-0.9, 0, 0.5], 14 * E.u(dr), true, 0, (h - 0.5) * 2); }
     sky.busy = !STILL && ((vw && vw.going) || L.some((o) => o.hot || (o.q && (o.q.amp || t - o.q.t < 1.2))) || Math.abs(sway) > 0.5);
@@ -145,4 +148,4 @@ function lines(b, wide) {
   return { bounds: { c: [0, 20, -160], r: 160 }, sun: [-0.52, 0.55, 0.66], far: 1500, haze: 1.25, lean: 0.5, live, off: [0, (SKY.hz - 0.5) * S.h] };
 }
 /* what the sky has to say to the rest: that something in it moves, and that a line was touched */
-const sky = { busy: false, pluck: null, lamp: null, /* where the two poles stand, across */ poles: (S) => { const W = Math.min(304, S.w / 2 - 16); return S.phone ? [-40, S.w + 3] : [S.w / 2 - W - 86, S.w / 2 + W + 90]; } };
+const sky = { busy: false, pluck: null, lamp: null, /* where the two poles stand, across */ poles: (S) => { const W = Math.min(304, S.w / 2 - 16); return S.phone ? [-40, S.w + 3] : [S.w < 1020 ? -40 : S.w / 2 - W - 86, Math.min(S.w / 2 + W + 90, S.w + 3)]; } };

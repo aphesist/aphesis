@@ -9,29 +9,33 @@ const gateAt = () => { const w = S.w, h = S.h, ew = Math.min(clamp(Math.min(w, h
 const gateLamp = () => { const q = gateAt(), wide = S.w > S.h * 0.95, k = S.h / 900; return wide ? [q.cx + 300 * k, 52 * k, 42 * k] : [S.w * 0.79, q.y0 - 188, 42]; };
 
 /* ---------- who it is ----------
-   Eight engraved eyes, on the tube one at a time. It looks round by being somebody else: the picture shuts as it does on a
-   set that loses its height, down to a line, and another one opens. They turn to where the visitor is; every letter that is
-   written is seen by one of them; and who comes up to the glass is looked at from near. At a wrong word it is shut in the
-   visitor's face for a second. At the right one the eye comes close, then the picture goes for good: somebody is on the way
-   to the gate, and only what has burnt into the glass over the years is left */
+   Eight engraved eyes, on the tube one at a time. The site's own eye goes on underneath, unseen, and this one lives by it: where
+   that blinks, the picture shuts as it does on a set that loses its height, down to a line, and as often as not it is somebody
+   else who opens. They turn to where the visitor is, or where the site's eye glances; every letter that is written is seen by one
+   of them; who comes up to the glass is looked at from near. At a wrong word it is shut in the visitor's face for a second. At the
+   right one the eye comes close, then the picture goes for good: somebody is on the way to the gate, and only what has burnt into
+   the glass over the years is left */
 const Peep = (() => {
   /* where each of them looks: to the right, and down */
-  const WAY = [[-1, 0.15], [1, -0.1], [0.1, -0.15], [-0.9, -0.1], [0.1, 0.1], [0.15, -1], [0.9, -0.5], [-0.6, -0.8]], SHUT = [0.5, 0.07, 0.015, 0.36, 0.84], NO = [0.07, 0.015, 0.015, 0.015, 0.015, 0.015, 0.015, 0.015, 0.36, 0.84], OUT = [0.5, 0.07, 0.015, 0.015];
-  let cell = 2, next = 2, shut = -9, how = SHUT, till = 3, near = 0, seen = [0, 0], moved = -9, n = 0, shake = 0, right = -1;
-  const go = (t, c, h) => { next = c; shut = t; how = h || SHUT; n++; till = t + 2.4 + 4.6 * U.hash(n, 5); }, other = () => (cell + 1 + Math.floor(U.hash(n, 9) * 7)) % 8;
+  const WAY = [[-1, 0.15], [1, -0.1], [0.1, -0.15], [-0.9, -0.1], [0.1, 0.1], [0.15, -1], [0.9, -0.5], [-0.6, -0.8]], SHUT = [0.5, 0.07, 0.015, 0.36, 0.84], ON = [0.015, 0.015, 0.05, 0.36, 0.84], NO = [0.07, 0.015, 0.015, 0.015, 0.015, 0.015, 0.015, 0.015, 0.36, 0.84], OUT = [0.5, 0.07, 0.015, 0.015];
+  let cell = 2, next = 2, shut = -9, how = SHUT, till = 9, near = 0, seen = [0, 0], moved = -9, n = 0, shake = 0, right = -1, lid = '', no = false, lit = false;
+  const go = (t, c, h) => { next = c; shut = t; how = h || SHUT; n++; till = t + 6 + 6 * U.hash(n, 5); }, other = () => (cell + 1 + Math.floor(U.hash(n, 9) * 7)) % 8;
   return {
-    /* somebody wrote a letter; or a word, and it was not the one */
-    hear(t) { shake = 1; if (t - shut > 0.6) go(t, other()); }, no(t) { shake = 1; go(t, other(), NO); },
-    at(S, k) {
-      const t = S.t, q = gateAt(), dx = (S.ptr.x - q.cx) / q.ew * 2, dy = (S.ptr.y - (q.y0 + q.y1) / 2) / (q.y1 - q.y0) * 2, here = S.ptr.seen && !S.phone, in_ = here && Math.max(Math.abs(dx), Math.abs(dy)) < 1;
-      const door = document.documentElement.dataset.gate, let_ = door === 'opening' || door === 'two' || door === 'desk'; if (!let_) right = -1; else if (right < 0) right = t;
-      if (STILL) return { cell: 2, open: 1, near: let_ ? 1 : 0, shake: 0, gone: door === 'two' || door === 'desk' ? 1 : 0 };
-      if (let_) { near += (1 - near) * 0.5; shake *= 0.7; const f = Math.floor((t - right - 1.1) * 9); return { cell, open: f < 0 || f >= OUT.length ? 1 : OUT[f], near, shake: shake * 0.4, gone: f < OUT.length ? 0 : 1 }; }
+    /* somebody wrote a letter: it is seen to tremble, and every second or so somebody else comes to look */
+    hear(t) { shake = 1; if (t - shut > 1.5) go(t, other()); },
+    /* on: its picture is there */
+    at(S, on) {
+      const G = V.gate, t = S.t, step = G.step(), in2 = step !== 'one', q = gateAt(), dx = (S.ptr.x - q.cx) / q.ew * 2, dy = (S.ptr.y - (q.y0 + q.y1) / 2) / (q.y1 - q.y0) * 2, here = S.ptr.seen && !S.phone, close = here && Math.max(Math.abs(dx), Math.abs(dy)) < 1;
+      if (!on) { lit = false; return { cell, open: 0, near: 0, shake: 0, gone: 0 }; }
+      if (STILL) return { cell: 2, open: 1, near: step === 'opening' ? 1 : 0, shake: 0, gone: step === 'two' || step === 'desk' ? 1 : 0 };
+      if (!lit) { lit = true; go(t, cell, ON); }
+      if (in2) { if (right < 0) right = t; } else if (right >= 0) { right = -1; go(t, other(), ON); } shake *= 0.7;
+      if (in2) { near += (1 - near) * 0.5; const f = Math.floor((t - right - 1.1) * 9); return f < OUT.length ? { cell, open: f < 0 ? 1 : OUT[f], near, shake: shake * 0.4, gone: 0 } : { cell: 2, open: 1, near: 0, shake: shake * 0.4, gone: 1 }; }
       if (Math.hypot(S.ptr.x - seen[0], S.ptr.y - seen[1]) > 4) moved = t; seen = [S.ptr.x, S.ptr.y];
-      const m = Math.max(Math.hypot(dx, dy), 1e-3), to = in_ ? [0, 0] : [dx / m, dy / m], fit = (c) => (in_ ? -Math.hypot(...WAY[c]) : (WAY[c][0] * to[0] + WAY[c][1] * to[1]) / Math.hypot(...WAY[c])), best = WAY.reduce((a, _, c) => (fit(c) > fit(a) ? c : a), 0), looks = here && t - moved < 3;
-      if (looks && best !== cell && fit(best) - fit(cell) > 0.25 && t - shut > 1.3) go(t, best); else if (t > till) go(t, U.hash(n, 3) < 0.4 ? cell : looks ? best : other());
-      const f = Math.floor((t - shut) * 9); if (f > 1) cell = next; near += ((in_ ? 1 : 0) - near) * 0.42; shake *= 0.7;
-      return { cell, open: k * (f >= 0 && f < how.length ? how[f] : 1), near, shake, gone: 0 };
+      const m = Math.max(Math.hypot(dx, dy), 1e-3), z = G.gaze(), to = close ? [0, 0] : here && t - moved < 4 ? [dx / m, dy / m] : z[0] || z[1] ? z : null, fit = (c) => (close ? -Math.hypot(...WAY[c]) : (WAY[c][0] * to[0] + WAY[c][1] * to[1]) / Math.hypot(...WAY[c])), best = to ? WAY.reduce((a, _, c) => (fit(c) > fit(a) ? c : a), 0) : cell;
+      const b = G.blink(), w = G.wrong(); if (w && !no) { shake = 1; go(t, other(), NO); } else if (to && best !== cell && fit(best) - fit(cell) > 0.25 && t - shut > 1.3) go(t, best); else if ((b === 'closed' && lid !== b && t - shut > 1.3) || t > till) go(t, to || U.hash(n, 3) < 0.45 ? cell : other()); no = w; lid = b;
+      const f = Math.floor((t - shut) * 9); if (f > 1) cell = next; near += ((close ? 1 : 0) - near) * 0.42;
+      return { cell, open: f >= 0 && f < how.length ? how[f] : 1, near, shake, gone: 0 };
     },
   };
 })();
@@ -83,7 +87,7 @@ function doorbell(b, wide) {
     const a = 5 * Math.sin(t * 0.8); cable(g, wr[0].map((p, i, l) => add3(p, [a * 0.02, 0.05 * a, 0], Math.sin(i / (l.length - 1) * Math.PI))), 1.7 * k * E.u(DP), 1);
     const vx = S.ptr.x - seen[0], vy = S.ptr.y - seen[1]; seen = [S.ptr.x, S.ptr.y]; const quick = Math.hypot(vx, vy) > 3;
     /* a letter was written: it is heard inside */
-    const mk = V.find('.gate-line:not([hidden]) .marks')[0], n = mk ? mk.childElementCount : 0; if (n > n0) { hit = t; Peep.hear(t); } else if (!n && n0 > 1) Peep.no(t); n0 = n; const on1 = t - hit < 0.35;
+    const mk = V.find('.gate-line:not([hidden]) .marks')[0], n = mk ? mk.childElementCount : 0; if (n > n0) { hit = t; Peep.hear(t); } n0 = n; const on1 = t - hit < 0.35;
     if (!STILL) flock.scare((o) => { const q = o.P[2] > -10 ? E.see(add3(o.P, sun, -(o.P[2] + DP) / sun[2])) : E.see(o.P); return (quick && S.ptr.seen && Math.hypot(q[0] - S.ptr.x, q[1] - S.ptr.y) < 90) || (on1 && U.hash(n, o.s) > 0.8); }); flock.draw(g, t, STILL);
     { const c = E.at(bt[0], bt[1], D0 - 1.05 + (on1 ? 0.16 : 0)); g.cyl(c[0], c[1], c[2], bt[2] * 0.62 * E.u(D0), 0.5, 8, RX(Math.PI / 2)); const v = E.at(lmp[0], lmp[1], D0 - 0.42); g.cyl(v[0], v[1], v[2], 7 * zs * E.u(D0), 0.3, on1 || Math.floor(t * 0.8) % 3 === 0 ? 8 : 3, RX(Math.PI / 2)); }
     /* by night there is always somebody round a lamp */

@@ -304,9 +304,11 @@ void main(){
 /* the last pass. By day the print is laid on its sheet: edges smoothed, ink that did not take everywhere. By night it is a
    tube: lines, a glow round what is bright, colours that do not quite meet. And between the two a set is switched:
    the picture falls into one line, the line into a point, and the other picture opens out of it, not steady at once.
-     C0   the middle of the page, 0..1     CALM   1: no switching, no tearing (reduced motion)
-     TL   how much of a tube it is: less where a picture hangs in the wires, which has a grain of its own */
-const SHEET = `uniform vec2 RI,C0;uniform float CK,CALM,TL;
+     C0   the middle of the page, 0..1     CALM   1: no switching, no tearing
+     TL   how much of a tube it is: less where a picture hangs in the wires, which has a grain of its own
+     GO   one is being carried from one room to the next: how far (0..1), how fast (0..1), px between two wires; and what was
+          up already if one turned round on the way: to 1 the part that was strung, from 1 to 2 the part let out again */
+const SHEET = `uniform vec2 RI,C0;uniform float CK,CALM,TL;uniform vec4 GO;
 vec3 at(vec2 q){return texture(PIC,vec2(q.x,R.y-q.y)/R).rgb;}
 float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
 vec3 fx(vec2 p){vec2 o=vec2(1.)*max(.75,R.x/RI.x);
@@ -314,8 +316,21 @@ vec3 fx(vec2 p){vec2 o=vec2(1.)*max(.75,R.x/RI.x);
  float lo=min(M,min(min(a,b),min(c,d))),hi=max(M,max(max(a,b),max(c,d)));if(hi-lo<.05)return m;
  vec2 dir=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float rm=1./(min(abs(dir.x),abs(dir.y))+max((a+b+c+d)*.03,.008));dir=clamp(dir*rm,-6.,6.)*o;
  vec3 A=.5*(at(p+dir*(1./3.-.5))+at(p+dir*(2./3.-.5))),Q=A*.5+.25*(at(p-dir*.5)+at(p+dir*.5));float l=lu(Q);return l<lo||l>hi?A:Q;}
+/* nobody walks here: one is sent over the line. What was seen is strung, wire by wire, from the middle to the edges, thick
+   where there was much of it; it goes along the wires in pieces, and out of the same wires the next room is let, wire by wire */
+bool sent(vec2 p,bool night,out vec3 c){
+ vec2 q=p/D,S=R/D;float k=clamp(GO.x/.24,0.,1.),a=max(k,min(GO.w,1.)),b=max(clamp((GO.x-.74)/.26,0.,1.),(GO.w-1.)*(1.-k)),v=GO.y,B=GO.z,e=q.x/S.x*2.-1.,sg=9.*(1.-e*e)*a+sin(q.x*.021+CK*41.)*1.1*v,y=(q.y-sg)/B+16.,r=floor(y),h=h1(vec2(r,11.)),far=abs(q.x/S.x-C0.x)/max(C0.x,1.-C0.x);
+ if(far>a*1.6-h*.6||far<b*1.6-h1(vec2(r,12.))*.6)return false;
+ float g=r;for(int i=0;i<14;i++){if(h1(vec2(g,15.))>.82)break;g-=1.;}
+ vec2 u=vec2(q.x+((h1(vec2(r,13.))-.5)*.1+(h1(vec2(g,14.))-.5)*.4)*v*S.x,(r-15.5)*B+sg);u.x=S.x-abs(S.x-abs(u.x));
+ vec3 s=(at(vec2(u.x-14.,u.y)*D)+at(vec2(u.x-5.,u.y)*D)+at(vec2(u.x+5.,u.y)*D)+at(vec2(u.x+14.,u.y)*D))*.25,ink,gd;float l=lu(s),w,rd=smoothstep(.12,.3,s.r-s.g);
+ if(night){gd=vec3(.014,.056,.07);w=.1+(.6-.26*v)*smoothstep(.05,.62,l);ink=mix(mix(vec3(.13,.36,.38),vec3(.8,.97,.93),smoothstep(.1,.7,l)),vec3(.72,.1,.19),rd);}
+ else{gd=vec3(.984,.969,.953);w=.09+(.71-.3*v)*pow(1.-l,1.2);ink=mix(vec3(.126,.11,.098),vec3(.55,.06,.11),rd);}
+ /* on some of them there is current */
+ if(h>.93&&fract(q.x/S.x*1.3-CK*1.7+h1(vec2(r,16.))*5.)<.22){w=max(w,.42);ink=night?vec3(.92,.29,.35):vec3(.55,.06,.11);}
+ c=mix(gd,ink,clamp((w*.5-abs(fract(y)-.5))*B*D+.5,0.,1.));return true;}
 vec3 post(vec2 p){
- bool night=NIGHT>=.42;vec2 q=p/D,z=p;float lamp=0.,out1=0.;
+ bool night=NIGHT>=.42;vec3 way;if(GO.x>0.&&sent(p,night,way))return way;vec2 q=p/D,z=p;float lamp=0.,out1=0.;
  if(CALM<.5&&NIGHT>.001&&NIGHT<.999){
   /* open: how tall and how wide the picture is; it hangs on the middle of the page */
   float n=NIGHT,tall=n<.42?1.-smoothstep(.1,.3,n):smoothstep(.5,.66,n),wide=n<.42?1.-smoothstep(.3,.41,n):smoothstep(.43,.5,n);

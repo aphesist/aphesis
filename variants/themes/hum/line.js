@@ -20,11 +20,11 @@ const Line = (() => {
   function want(S) {
     const w = S.w, h = S.h, ph = S.phone, all = [-200, -200, w + 200, h + 200];
     if (S.route === 'descent') { const c = S.chamber || name; return /gathering|chamber|closing/.test(step()) && c ? { key: c, f: chamber(S, c), rg: all, z: 14 } : null; }
-    if (S.route === 'book') { const o = V.pictures.find((q) => q.kind === 'leaf'); const f = o ? o.frame : { x: 0, y: 0, w: ph ? w : w / 2, h: ph ? h * 0.42 : h }; return { key: 'book', f: [2, ph ? 3.4 : 3.8, 0, 0, 0.5, 14, 0.9], rg: ph ? [-200, -200, w + 200, f.y + f.h] : [-200, -200, w / 2 - 34 * w / 1440, h * 0.93], z: 46 }; }
+    if (S.route === 'book') { const o = V.pictures.find((q) => q.kind === 'leaf'); const up = UP(S), f = o ? o.frame : { x: 0, y: 0, w: up ? w : w / 2, h: up ? h * 0.42 : h }; return { key: 'book', f: [2, ph ? 3.4 : 3.8, 0, 0, 0.5, 14, 0.9], rg: up ? [-200, -200, w + 200, f.y + f.h] : [-200, -200, w / 2 - 34 * w / 1440, h * 0.93], z: 46 }; }
     /* a figure of the archive: a loom from one wall of drives to the other, opened where the paper is torn */
     if (S.route === 'archive') { const o = V.pictures.find((q) => q.kind === 'figure' && q.k > 0.001); if (!o) return null; const f = o.box, c = o.clip || { x: 0, y: 0, w, h }; return { key: 'figure', f: [5, ph ? 3.6 : 4.2, f.x + f.w / 2, f.y + f.h / 2, 0.3, 26, 0.95], rg: [-200, Math.max(c.y, f.y - 40), w + 200, Math.min(c.y + c.h, f.y + f.h + 60)], z: 0 }; }
     /* a sleeve hangs in the leads that go down into the amplifier */
-    if (S.route === 'music') { const e = V.find('.m-cover')[0], r = e && e.getBoundingClientRect(); if (!r || r.width < 8) return null; const m = ph ? 12 : 44, y = r.top + S.oy; return { key: 'cover', f: [2.4, ph ? 2.3 : 2.8, 0, 0, 0.35, ph ? 3 : 7, 0.8], rg: ph ? [r.left - 1, y + 1, r.right + 1, r.bottom + S.oy + 1] : [r.left - m, -40, r.right + m, r.bottom + S.oy + 20], z: ph ? 0 : 32 }; }
+    if (S.route === 'music') { const e = V.find('.m-cover')[0], r = e && e.getBoundingClientRect(); if (!r || r.width < 8) return null; const sl = SLIM(S), m = sl ? 12 : 44, y = r.top + S.oy; return { key: 'cover', f: [2.4, sl ? 2.3 : 2.8, 0, 0, 0.35, sl ? 3 : 7, 0.8], rg: sl ? [r.left - 1, y + 1, r.right + 1, r.bottom + S.oy + 1] : [r.left - m, -40, r.right + m, r.bottom + S.oy + 20], z: sl ? 0 : 32 }; }
     /* a picture of the forum: every line there is between the poles, and the poles stand in front of it */
     if (S.route === 'forum') { const [a, c] = sky.poles(S); return V.pictures.some((q) => q.kind === 'viewer') ? { key: 'viewer', f: [6, ph ? 3.8 : 4.45, a, c, 0.3, ph ? 12 : 22, 0.85], rg: all, z: 52 } : null; }
     return null;
@@ -52,7 +52,7 @@ const Line = (() => {
         if (q) { G.picture(q, 5 + i); const im = q.img; const way0 = S.route === 'descent', iw = im.naturalWidth || im.width; P('HW' + n, [q.kind === 'viewer' && S.night > 0.42 ? Math.min(q.ceiling, 0.42) : q.ceiling, way0 ? q.accent : 0, DRAWN.has(iw + 'x' + (im.naturalHeight || im.height)) && (way0 || iw === 418) ? 1 : 0, q.key % 97]); } else P('HW' + n, [0.8, 0, 0, 0]);
       });
       const w = B || A, f = w ? w.f : [0, 8, 0, 0, 0, 0, 1], sc = two.length ? Math.max(...two.map((q) => q.scatter)) : 0.5, D0 = Math.hypot(S.w, S.h) * 0.62, o = Line.at(S), h = S.route === 'descent' || hole > 0.001 ? U.MJ(hole) : 0;
-      P('FC', [w && !win ? 1 : 0, f[6], w ? w.z : 0, loud * 5 + (S.gesture || 0) * 0.5]); P('FD', [f[4], f[5], tun, Math.max(0, sc - 0.55) * 1.4]); P('RG', w ? w.rg : none); P('TN', [...((w && ((S.night > 0.42 && READ[w.key + (S.phone && w.key === 'book' ? '~p' : '~')]) || READ[w.key])) || SEEN), S.route === 'descent' ? 0 : 1]); gl.uniform1f(u.HC, S.route === 'descent' ? 0.006 : 0.024); strungNow = B && !win ? B.in : 0;
+      P('FC', [w && !win ? 1 : 0, f[6], w ? w.z : 0, loud * 5 + (S.gesture || 0) * 0.5]); P('FD', [f[4], f[5], tun, Math.max(0, sc - 0.55) * 1.4]); P('RG', w ? w.rg : none); P('TN', [...((w && ((S.night > 0.42 && READ[w.key + (UP(S) && w.key === 'book' ? '~p' : '~')]) || READ[w.key])) || SEEN), S.route === 'descent' ? 0 : 1]); gl.uniform1f(u.HC, S.route === 'descent' ? 0.006 : 0.024); strungNow = B && !win ? B.in : 0;
       P('HO', h > 0.001 && !win ? [o[0], o[1], o[2] * Math.pow(D0 / o[2], h), 1] : [0, 0, 0, 0]);
     },
   };

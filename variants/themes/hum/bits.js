@@ -1,5 +1,8 @@
 /* the parts the neighbourhood is made of. One unit is ten centimetres. */
 const SEED = 1998, { lerp, clamp } = U;
+/* between a phone and a desktop every page of the site changes over at a width of its own: the book when it is taller than it is
+   wide, the music under 900. What is laid under their parts has to change over with them */
+const UP = (S) => S.phone || S.w <= S.h, SLIM = (S) => S.w < 900;
 const add3 = (a, b, k) => a.map((v, i) => v + b[i] * (k === undefined ? 1 : k)), sub3 = (a, b) => a.map((v, i) => v - b[i]), nrm = (v) => { const m = Math.hypot(...v) || 1; return v.map((x) => x / m); };
 const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);

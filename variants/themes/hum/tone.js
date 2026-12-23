@@ -28,6 +28,8 @@ function desk(S) {
   const bar = q('.m-bar'), pane = q('.m-pane'), deck = q('.m-deck'), cover = q('.m-cover'), now = q('.m-now'), ctl = q('.m-ctl'), find = q('.m-search'), list = q('.m-list'); if (!bar || !pane || !deck || !now) return null;
   const on = pane.el.querySelector('.row.on'), r = on && on.getBoundingClientRect(); return { bar, pane, deck, cover, now, ctl, find, list, top: pane.el.scrollTop || 0, on: r ? r.top + oy + r.height / 2 : null };
 }
+/* how far to the right the words of a part of the page go */
+const endOf = (s) => { const e = V.find(s)[0]; if (!e) return 0; const r = document.createRange(); r.selectNodeContents(e); return Math.max(0, ...[...r.getClientRects()].filter((q) => q.width > 1).map((q) => q.right)); };
 /* a horn whose mouth is at P and looks along m; D across the mouth */
 function horn(b, P, m, D, mat) {
   const v = nrm(m), l = D * 0.92, c = add3(P, v, -l / 2), q = b.onto(v.map((e) => -e)), e = add3(P, v, -l * 0.98); b.put('horn', ...c, D, l, D, mat, q);
@@ -49,17 +51,17 @@ function station(b, wide) {
     out.live = exchange(b, { horns, spots: [seat(a1, 0.06, 1, 0.3), seat(a1, 0.27, -1.1, 0.28), seat(far[1], 0.3, 1.1, 0.34), seat(far[1], 0.36, -1, 0.34)], E, u }, wide); return out;
   }
   [[60, 60, 26, 460, 0.9], [-10, 44, 15, 320, 0.8], [112, 52, 13, 260, 0.8], [1420, 50, 20, 420, 0.9], [1390, 64, 16, 260, 0.9]].forEach(([x, d, r, n, z], i) => { const q = E.at(X(x), hz + 30 * s, d); bush(b, [q[0], [6, 11, 3, 7, 13][i], q[2]], r * d / 60 * 0.62, n, z, 0.9); });
-  /* the pole and its horns; they stand behind the cabinet */
-  const horns = [], dp = 33, at = (x, y, d) => E.at(X(x), Y(y), d), u = (v, d) => v * s * E.u(d);
+  /* the pole and its horns; they stand behind the cabinet. On a smaller page they are hung further to the right and higher, clear of what is said there */
+  const nar = clamp((1200 - S.w) / 176), XH = (x) => X(x) + 44 * nar * clamp((x + 60) / 600), up = 34 * nar, horns = [], dp = 33, at = (x, y, d) => E.at(XH(x), Y(y), d), u = (v, d) => v * s * E.u(d);
   b.pipe(at(752, -40, dp), at(754, 420, dp), u(15, dp), 3, 0.31); [[34, 8], [150, 6], [240, 8]].forEach(([y, h]) => b.pipe(at(752, y - h, dp), at(752, y + h, dp), u(17, dp), 0)); for (let i = 0; i < 4; i++) b.box(...at(752 + (i % 2 ? 24 : -24), -10 + i * 66, dp - 0.3), u(26, dp), u(3.4, dp), u(3.4, dp), 1);
   const arm = (x0, y0, x1, y1, r) => { b.pipe(at(x0, y0, dp - 1), at(x1, y1, dp - 1), u(r, dp), 1); return arcs(8, (t) => at(lerp(x0, x1, t), lerp(y0, y1, t), dp - 1)); }, a1 = arm(576, 60, 924, 50, 5), a2 = arm(628, 176, 888, 170, 4.4); b.pipe(at(688, 57, dp - 1), at(752, 118, dp), u(3, dp), 1).pipe(at(824, 54, dp - 1), at(752, 118, dp), u(3, dp), 1);
-  [[628, 116, 28, 178, -0.5, 0.2], [862, 104, 28.6, 146, 0.52, 0.16], [712, 224, 29, 104, -0.16, 0.34], [812, 214, 29.4, 92, 0.95, 0.26]].forEach(([x, y, d, D, yw, pt], i) => {
+  [[628, 116, 28, 178, -0.5, 0.2], [862, 104, 28.6, 146, 0.52, 0.16], [712, 224 - up, 29, 104 - up * 0.3, -0.16, 0.34], [812, 214 - up, 29.4, 92 - up * 0.3, 0.95, 0.26]].forEach(([x, y, d, D, yw, pt], i) => {
     const P = at(x, y, d), m = [Math.sin(yw) * Math.cos(pt), -Math.sin(pt), Math.cos(yw) * Math.cos(pt)], h = horn(b, P, m, u(D, d), i === 2 ? 3 : 0), k = i < 2 ? a1 : a2, hk = along(k).at(clamp((x - (i < 2 ? 576 : 628)) / (i < 2 ? 348 : 260), 0.06, 0.94)); b.pipe(h.back, hk, u(4, d), 1);
     cable(b, curve([h.back, add3(add3(h.back, [0, -u(26, d), 0]), h.v, -u(20, d)), mix3(h.back, at(752, 150 + i * 30, dp - 0.6), 0.55).map((v, j) => (j === 1 ? v - u(26, d) : v)), at(752, 140 + i * 34, dp - 0.55)], 7), u(2.4, d), i === 1 ? 3 : 2); horns.push(h);
   });
   aerial(b, E, at(752, -10, dp), 0.6, 1, 0.3, 1);
   /* wires that go from here to every other pole there is */
-  const far = [[[576, 60, dp - 1], [408, 62, 50], [190, 22, 74], [-60, -48, 96]], [[576, 60, dp - 1], [390, 88, 50], [180, 70, 74], [-60, 8, 90]], [[628, 176, dp - 1], [548, 40, 40], [458, -30, 50]], [[924, 50, dp - 1], [978, 40, 34], [1030, 4, 30]], [[888, 170, dp - 1], [938, 150, 31], [998, 30, 27], [1028, 6, 26]]].map((l, i) => { const q = E.path(l.map(([x, y, d]) => [X(x), Y(y), d]), 10); cable(b, q, (t) => (i < 2 ? 1.1 : 1.5) * s * E.u(lerp(l[0][2], l[l.length - 1][2], t)), i === 4 ? 3 : 2); return q; });
+  const far = [[[576, 60, dp - 1], [408, 62, 50], [190, 22, 74], [-60, -48, 96]], [[576, 60, dp - 1], [390, 88, 50], [180, 70, 74], [-60, 8, 90]], [[628, 176, dp - 1], [548, 40, 40], [458, -30, 50]], [[924, 50, dp - 1], [978, 40, 34], [1030, 4, 30]], [[888, 170, dp - 1], [938, 150, 31], [998, 30, 27], [1028, 6, 26]]].map((l, i) => { const q = E.path(l.map(([x, y, d]) => [XH(x), Y(y), d]), 10); cable(b, q, (t) => (i < 2 ? 1.1 : 1.5) * s * E.u(lerp(l[0][2], l[l.length - 1][2], t)), i === 4 ? 3 : 2); return q; });
   const seat = (l, t, a, k) => ({ P: add3(along(l).at(t), [0, u(4, dp), 0]), a, k }), spots = [seat(a1, 0.03, 1, 0.36), seat(a1, 0.36, -1.1, 0.36), seat(a1, 0.43, 0.9, 0.33), seat(a1, 0.97, -1, 0.35), seat(far[0], 0.3, 1.1, 0.42), seat(far[1], 0.42, -1.2, 0.5), seat(far[1], 0.46, 1, 0.5)];
   out.live = exchange(b, { horns, spots, E, u }, wide); return out;
 }
@@ -67,7 +69,7 @@ function station(b, wide) {
 function exchange(b0, H, wide) {
   const flock = H ? Flock(H.spots, 77, 0.5) : null; const seen = [0, 0, 0, -9]; let needle = 0;
   return (g, t, S, p) => {
-    const E = Eye(g, p, S.w, S.h), Q = desk(S), ph = S.phone, D = TONE.d, z = ph ? 0.8 : 1, loud = Loud.now, on1 = Loud.on, u = E.u(D);
+    const E = Eye(g, p, S.w, S.h), Q = desk(S), ph = SLIM(S), D = TONE.d, z = ph ? 0.8 : 1, loud = Loud.now, on1 = Loud.on, u = E.u(D);
     const sl = (x0, y0, x1, y1, k, th, m, sd) => { const d = D - k, c = E.at((x0 + x1) / 2, (y0 + y1) / 2, d); if (y1 < -60 || y0 > S.h + 60) return; g.box(c[0], c[1], c[2] - th / 2, (x1 - x0) * E.u(d), (y1 - y0) * E.u(d), th, m, null, sd === undefined ? 0.4 : sd); }, disc = (x, y, r, k, th, m, sd) => { const c = E.at(x, y, D - k); g.cyl(c[0], c[1], c[2], r * u, th, m, RX(Math.PI / 2), sd === undefined ? 0.4 : sd); };
     if (H) {
       /* the horns: red comes up in their throats, and what comes out can be seen */
@@ -86,7 +88,7 @@ function exchange(b0, H, wide) {
     if (Q.list) { const h = ph ? 48 : 40; let y = Math.max(Q.list.y1, Q.pane.y0); for (let i = 0; y + h <= Q.pane.y1 + 4 && i < 12; i++, y += h) { sl(Q.pane.x0, y + 3, Q.pane.x1 - 40, y + h - 3, 0.12, 0.08, 35, 0.2 + 0.1 * (i % 3)); disc(Q.pane.x1 - 19, y + h / 2, 10.5, 0.14, 0.12, 0, 0.5); disc(Q.pane.x1 - 19, y + h / 2, 5, 0.2, 0.12, 29); } }
     /* the shelf below it: leads that nobody uses now stand there, and hang down behind it */
     if (F.y1 > -60 && F.y1 < S.h + 90) {
-      const y = F.y1 - (ph ? 14 : 20), n = ph ? 9 : 19, d = D - 1.5, v = E.u(d); sl(F.x0 + 6, y, F.x1 - 6, y + 13 * z, 1.7, 2.2, 0, 0.62); sl(F.x0 + 6, y + 13 * z, F.x1 - 6, y + 19 * z, 1.5, 1.8, 1, 0.3);
+      const y = F.y1 - (ph ? 14 : 20), n = ph ? clamp(Math.round((F.x1 - F.x0) / 41), 9, 19) : 19, d = D - 1.5, v = E.u(d); sl(F.x0 + 6, y, F.x1 - 6, y + 13 * z, 1.7, 2.2, 0, 0.62); sl(F.x0 + 6, y + 13 * z, F.x1 - 6, y + 19 * z, 1.5, 1.8, 1, 0.3);
       for (let i = 0; i < n; i++) { const x = lerp(F.x0 + 30 * z, F.x1 - (ph ? 26 : 44), i / (n - 1)), r = U.hash(i, 3), q = E.at(x, y, d), red = i % 6 === 4; if (r > 0.93) { g.cyl(q[0], q[1] + 0.6 * v, q[2], 5 * z * v, 1.4 * v, 29); continue; } const f = on(g, q, b0.turn(RZ((r - 0.5) * 0.12), RX(0.1)), z * v); f.cyl(0, 3, 0, 7, 6, 1).cyl(0, 15, 0, 5.4, 20, red ? 3 : 2, null, 0.4).cyl(0, 26, 0, 6, 3, 0).cyl(0, 32, 0, 3, 11, 0).put('ball', 0, 38, 0, 5.4, 6, 5.4, 0); }
       for (let i = 0; i < n - 1; i++) { const x = lerp(F.x0 + 30 * z, F.x1 - (ph ? 26 : 44), i / (n - 1)), r = U.hash(i, 9), w = (24 + r * 46) * z, h = (20 + U.hash(i, 4) * 40) * z; cable(g, arcs(9, (e) => E.at(x + w * e, y + 18 * z + h * 4 * e * (1 - e) * (0.8 + 0.3 * e) + (STILL ? 0 : 1.4 * Math.sin(t * 0.9 + i) * Math.sin(e * 3.14)), D - 0.9 - r * 0.5)), 2.1 * z * v, i % 6 === 4 ? 3 : 2); }
     }
@@ -97,8 +99,8 @@ function exchange(b0, H, wide) {
       else for (let i = 0; i < 5; i++) { f.box(w * 0.44, h * (0.36 - i * 0.17), 0.36, w * 0.5, 16 * u, 0.4, 1, null, 0.3); for (let j = 0; j < 7; j++) f.cyl(w * (0.24 + j * 0.067), h * (0.36 - i * 0.17), 0.6, 2.6 * u, 0.2, 0, RX(Math.PI / 2)); }
       const n = arcs(18, (e) => P(v < 0 ? 0.28 + 0.3 * e + 0.1 * Math.sin(e * 9) : 0.5 + 0.24 * Math.sin(e * 6 + 1), v < 0 ? 0.52 + e * 0.46 : 0.04 + e * 0.95, 0.5 + 0.2 * Math.sin(e * 9))); cable(g, n, 3 * u, 2); cable(g, n.map((c, i) => add3(c, [0.12 * Math.sin(i), 0.06, 0.1])), 2 * u, 3); if (v < 0) cable(g, n.map((c, i) => add3(c, [-0.2 - 0.1 * Math.cos(i), 0.02 * i, 0.06])), 1.6 * u, 2);
     });
-    /* somebody walks about up there */
-    if (!ph) { const e = STILL ? 0.3 : t * 0.05, w = Math.floor(e * 9) / 9, x = 700 + 190 * Math.sin(w * 2.1) * Math.cos(w * 0.7), v = Math.cos(w * 2.1) > 0 ? 1 : -1, f = U.hash(Math.floor(t * 0.8), 6); bird(g, E.at(F.x0 + (x - 136) * (F.x1 - F.x0) / 818, F.y0 - 9, D - 3), [v, 0, 0.35], 0.4, true, 0, (f - 0.5) * 2.4); }
+    /* somebody walks about up there, only not before anything that is written. Where that leaves no room, the corner of the amplifier will do */
+    if (!ph) { const w = Math.floor((STILL ? 0.3 : t * 0.05) * 9) / 9, f = U.hash(Math.floor(t * 0.8), 6), lo = Math.max(lerp(F.x0, F.x1, 0.46), endOf('.m-stats') + 36), hi = F.x1 - 64, walk = hi - lo > 60, x = walk ? lerp(lo, hi, 0.5 + 0.5 * Math.sin(w * 2.1) * Math.cos(w * 0.7)) : A1.x0 + 15; bird(g, E.at(x, walk ? F.y0 - 9 : A1.y0 - 8, D - 3), [walk && Math.cos(w * 2.1) <= 0 ? -1 : 1, 0, 0.35], 0.4, true, 0, (f - 0.5) * 2.4); }
     /* ---- the amplifier ---- */
     sl(A1.x0, A1.y0, A1.x1, A1.y1, 0.3, 5, 35, 0.77); sl(A1.x0 - 5 * z, A1.y0 - 8 * z, A1.x1 + 5 * z, A1.y0, 0.7, 6, 0, 0.31); sl(A1.x0 + 6, A1.y1, A1.x1 - 6, A1.y1 + 14 * z, -0.4, 4, 1, 0.3); [[A1.x0 + 10 * z, A1.y0 + 10 * z], [A1.x1 - 10 * z, A1.y0 + 10 * z], [A1.x0 + 10 * z, A1.y1 - 10 * z], [A1.x1 - 10 * z, A1.y1 - 10 * z]].forEach((v) => screw(...v));
     { const n = Q.now, e = ph ? 5 : 8; sl(n.x0 - e, n.y0 - e, n.x1 + e, n.y1 + e, 0.38, 0.12, 0, 0.44); sl(n.x0 - 2, n.y0 - 2, n.x1 + 2, n.y1 + 2, 0.44, 0.12, 29); }

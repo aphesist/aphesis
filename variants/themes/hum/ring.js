@@ -1,6 +1,6 @@
 /* the ring: seven lengths of cable hanging between the doors. They have weight and slack, the pointer plucks them, and
    now and then something is sent round. A door that is reached for throws a bundle of leads at the φ and plugs in. */
-const STILL = V.hold || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STILL = V.hold || V.calm;
 const BLACK = '#1a1514', RED = '#8d0f1c', PAPER = '#fbf7f3', LIT = '#bfe3dc', LITRED = '#d2263a', DEEP = '#04171c';
 
 function Ring() {

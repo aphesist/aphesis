@@ -208,12 +208,13 @@ function socket(b, wide) {
 const POSES = (name, wide, S, z) => {
   if (name === 'home') return wide ? { eye: [0, 16, 0], look: [0, 59, -100], fov: 0.88 } : { eye: [0, 16, 0], look: [0, 59, -100], fov: 1.06 };
   if (name === 'descent') return { eye: [0, 0, 60], look: [0, 0, 0], fov: 0.8 };
-  if (name === 'book' || name === 'book~') return { eye: [0, 0, 0], look: [0, 0, -100], fov: 0.8, set: 'book', shift: wide ? [(560 / 1440 - 0.5) * 2, (0.5 - 380 / 900) * 2] : [0, (0.5 - upTo(z.h) / z.h) * 2] };
+  /* the camera leans a little, about what it looks at. Where words lie on a thing that was built, it looks at that thing: so it stays under them */
+  if (name === 'book' || name === 'book~') return { eye: [0, 0, 0], look: [0, 0, -22], fov: 0.8, set: 'book', shift: wide ? [(560 / 1440 - 0.5) * 2, (0.5 - 380 / 900) * 2] : [0, (0.5 - upTo(z.h) / z.h) * 2] };
   if (name === 'archive' || name === 'archive~') { const z = -40 * (1 - Math.exp(-(S.route === 'archive' ? S.scroll || 0 : 0) / 3300)); return { eye: [0, 0, z], look: [0, 0, z - 100], fov: 0.8, set: 'archive', shift: [0, (0.5 - 330 / 900) * 2] }; }
   if (name === 'wall' || name === 'wall~') return { eye: [0, 0, 0], look: [0, 0, -100], fov: 0.8, set: 'wall', shift: [0, (0.5 - 430 / 900) * 2] };
   /* reading goes down the poles, at their distance as fast as the page does */
   if (name === 'forum' || name === 'forum~') { const y = 15 + Math.max(0, Rows.max() - (S.route === 'forum' ? S.scroll || 0 : 0)) * SKY.dl * Math.tan(0.4) * 2 / S.h; return { eye: [0, y, 0], look: [0, y, -100], fov: 0.8, set: 'forum', shift: [0, (0.5 - SKY.hz) * 2] }; }
-  if (name === 'music' || name === 'music~') return { eye: [0, 15, 0], look: [0, 15, -100], fov: 0.8, set: 'music', shift: [0, (0.5 - TONE.hz) * 2] };
+  if (name === 'music' || name === 'music~') return { eye: [0, 15, 0], look: [0, 15, -29], fov: 0.8, set: 'music', shift: [0, (0.5 - TONE.hz) * 2] };
   if (name === 'gate' || name === 'gate~') return { eye: [0, 15, 0], look: [0, 15, -GATE.d], fov: 0.8, set: 'gate', shift: [0, (0.5 - GATE.hz) * 2] };
   if (name === 'descent~') return { eye: [0, -3, 30], look: [0, -1, 0], fov: 0.8 };
   return { eye: [0, 16, 0], look: [0, 59, -100], fov: 0.88, set: 'home' };

@@ -57,6 +57,8 @@
 #aph-controls,#aph-passage{background:var(--bg);clip-path:var(--cut)}
 #aph-controls{bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:0}
 #aph-passage{max-width:min(420px,calc(100vw - 172px));font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink);text-shadow:none;padding:3px 10px 4px;.pre{color:var(--ink-soft);opacity:1}#aph-caret{width:8px;height:16px;margin-left:2px;vertical-align:-2px;opacity:1;background:var(--live)}}
+/* the pixel face has the plain greek letters and none with an accent: a greek passage is in the hand of the glosses, all of it */
+#aph-ptext[lang="grc"]{font:400 19px/24px var(--font-gloss);letter-spacing:.02em}
 
 /* the pointer is one dot of the kind the letters are made of; what it lies on is seen through it, printed the other way round */
 .aph-cursor{background:#dbdbda;border-radius:0;clip-path:polygon(28% 0,72% 0,72% 9%,82% 9%,82% 18%,91% 18%,91% 28%,100% 28%,100% 72%,91% 72%,91% 82%,82% 82%,82% 91%,72% 91%,72% 100%,28% 100%,28% 91%,18% 91%,18% 82%,9% 82%,9% 72%,0 72%,0 28%,9% 28%,9% 18%,18% 18%,18% 9%,28% 9%)}
@@ -93,6 +95,7 @@
   #spine{display:none}
   #head{background:var(--sign);padding:7px 14px 8px 15px;clip-path:var(--cut);.title{color:var(--sign-ink);span{color:inherit}}.gloss-title{color:var(--sign-soft);text-shadow:none}}
   #caption{background:var(--bg);padding:3px 10px 5px;clip-path:var(--cut);color:var(--ink);font-size:16px;line-height:20px}
+  #entry,#index{margin:auto 0}
   #eMeta{color:var(--ink-soft)}
   .note p{font-size:16px;line-height:28px}
   #eQuote p{color:var(--ink);font-size:20px;line-height:28px;border-left:8px solid var(--live);padding-left:14px;&::before{content:none}}
@@ -178,7 +181,10 @@
 &[data-sec="wall"] #aph-host{
   .gloss-title{color:var(--sign-soft);text-shadow:none;position:relative;z-index:1}
   .title{color:var(--sign-ink);text-shadow:3px 0 0 color-mix(in srgb,var(--live2) 34%,transparent);padding:0}
-  #wallHead{margin-top:6px}
+  /* the set on top is as large as the page is high, and the words stay in its middle */
+  #wallHead{margin-top:calc(6px + max(0px,(100vh - 900px)*.091))}
+  @media (max-height:839px) and (min-aspect-ratio:96/100){.title{font-size:64px;line-height:64px}}
+  @media (min-width:641px) and (max-aspect-ratio:95/100){#wallHead{margin-top:calc(9.36vh - 80px)}}
   /* a caption is switched on and off; it does not float in */
   .line{padding:0;text-transform:lowercase;filter:none!important;opacity:1!important;&:not(.faint) .line-text{animation:v-on .46s steps(1) both}}
   .line-text{display:inline;text-shadow:none;font-size:16px;line-height:27px;letter-spacing:0;filter:none;opacity:1;color:color-mix(in srgb,var(--sub-ink) calc(64% + var(--alpha)*36%),var(--sub));background:var(--sub);padding:3px 9px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:none}
@@ -337,19 +343,16 @@
 /* ---------- a phone ---------- */
 @media (max-width:640px){
   &[data-sec] #aph-host{
+    --edge:radial-gradient(circle 3px at 50% 50%,transparent 88%,var(--sheet) 100%);
+    --printout:var(--edge) 0 0/13px 28px repeat-y,var(--edge) 100% 0/13px 28px repeat-y,repeating-linear-gradient(0deg,var(--band) 0 28px,var(--sheet) 28px 56px) 50% 0/calc(100% - 26px) 100% no-repeat;
     .title,h1,.m-title{font-size:64px;line-height:64px}
     .post-title,.heading{font-size:32px;line-height:38px}}
-  &[data-sec="book"] #aph-host{
-    #caption{bottom:24px}
-    #foot{margin-left:0;padding:0 11px 0 9px;white-space:nowrap;width:max-content;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) rotate(-.7deg)}}
   &[data-sec="archive"] #aph-host{
     .head{margin-bottom:34px}
     .title{font-size:64px;line-height:64px;padding:0 16px 7px 16px}
     .entry-link{grid-template-columns:28px 1fr;padding:12px 12px 42px 10px;column-gap:10px;.entry-main::after{left:46px;width:134px}&::before{right:104px}}
     .entry-meta{grid-column:2;gap:14px;margin-top:4px}
     .post .col{--in:15px;padding-top:112px}
-    .post-head,.prose>*,.post-foot{--edge:radial-gradient(circle 3px at 50% 50%,transparent 88%,var(--sheet) 100%);
-      &::before{background:var(--edge) 0 0/13px 28px repeat-y,var(--edge) 100% 0/13px 28px repeat-y,repeating-linear-gradient(0deg,var(--band) 0 28px,var(--sheet) 28px 56px) 50% 0/calc(100% - 26px) 100% no-repeat}}
     .code pre{overflow-x:auto}}
   &[data-sec="wall"] #aph-host{
     .title{font-size:96px;line-height:96px}
@@ -358,6 +361,33 @@
   &[data-sec="forum"] #aph-host{
     #forum{padding-right:36px}
     .pic{margin-right:0}}
+  &[data-sec="gate"] #aph-host{
+    .desk{--in:15px;padding-left:20px;padding-right:20px}
+    .desk-head{.gloss-title,.title{margin-left:-15px}}
+    .places{gap:8px 22px;padding:24px 0 20px}}
+}
+/* the leaf is the glass of the set (see terminal() in rooms.js): what is longer than that is scrolled between its two edges, and the
+   passage keeps clear of the tape on its lip */
+@media (min-aspect-ratio:1/1){
+  &[data-sec="book"] #aph-host{
+    #leaf{left:calc(52.78vw + 4px);right:calc(5.8vw + 2px);top:13.8vh;bottom:calc(16.25vh + 2px);padding:10px 14px 32px 16px;justify-content:flex-start;
+      -webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent)}}
+  &[data-sec="book"] #aph-passage{max-width:max(230px,min(420px,calc(50vw - 350px)))}
+}
+@media (min-aspect-ratio:1/1) and (max-width:1199px){
+  &[data-sec="book"] #aph-host{
+    #leaf{bottom:max(16.25vh + 2px,157px)}
+    #foot{bottom:calc(70px + env(safe-area-inset-bottom,0px))}}
+  &[data-sec="book"] #aph-passage{max-width:min(420px,calc(100vw - 172px))}
+}
+/* the book on a page that is taller than it is wide: its set stands under the picture, and the tape is on the lip of that */
+@media (max-aspect-ratio:1/1){
+  &[data-sec="book"] #aph-host{
+    .title{font-size:64px;line-height:64px}
+    #caption{bottom:24px}
+    #leaf{bottom:calc(158px + 1.5vw + env(safe-area-inset-bottom,0px))}
+    #entry,#index{margin:0 auto}
+    #foot{margin-left:0;padding:0 11px 0 9px;white-space:nowrap;width:max-content;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) rotate(-.7deg)}}
 }
 @media (max-width:899px){
   &[data-sec="music"] #aph-host{

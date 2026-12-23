@@ -27,21 +27,23 @@ const rewire = (() => {
     [0, 1].forEach((red) => { p.beginPath(); rows.forEach((o) => trace(p, M1, o, red, (e) => [e * a.w, o.y], d)); p.fillStyle = red ? col.deep : col.wire; p.fill(); }); return M1;
   }
   /* a wire along a way; its thickness is the picture. red: only where it is darkest, and all of those that carry current */
-  function trace(x, M1, o, red, way, d, step) {
-    const { m, s, T } = M1, top = [], low = []; step = step || 1; const end = () => { if (top.length > 1) { top.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); for (let i = low.length - 1; i >= 0; i--) x.lineTo(low[i][0], low[i][1]); x.closePath(); } top.length = low.length = 0; };
+  function trace(x, M1, o, red, way, d, step, thin, bare) {
+    const { m, s, T } = M1, top = [], low = []; step = step || 1; if (thin === undefined) thin = 1; bare = bare || 0; const end = () => { if (top.length > 1) { top.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); for (let i = low.length - 1; i >= 0; i--) x.lineTo(low[i][0], low[i][1]); x.closePath(); } top.length = low.length = 0; };
     let p0 = way(0), nx = 0, ny = 1;
     for (let j = 0; j <= m; j += step) {
       const t = T[o.i * m + Math.min(m - 1, j)], on = red ? o.red || ((M1.dark ? t < 0.13 : t > 0.74) && Math.sin(j * 0.21 + o.i * 0.13) + Math.sin(j * 0.07 - o.i * 0.19) > 0.55) : !o.red, p = way(j / m), dx = p[0] - p0[0], dy = p[1] - p0[1], l = Math.hypot(dx, dy); if (l > 1e-3) { nx = -dy / l; ny = dx / l; } p0 = p; if (!on) { end(); continue; }
-      const h = (0.09 + 0.4 * t) * s * (1 + 0.16 * Math.sin(j * 1.7 + o.f)); top.push([(p[0] - nx * h) * d, (p[1] - ny * h) * d]); low.push([(p[0] + nx * h) * d, (p[1] + ny * h) * d]);
+      const h = (0.09 * Math.min(1, thin * 2 + bare) + 0.4 * t * thin) * s * (1 + 0.16 * Math.sin(j * 1.7 + o.f)); top.push([(p[0] - nx * h) * d, (p[1] - ny * h) * d]); low.push([(p[0] + nx * h) * d, (p[1] + ny * h) * d]);
     } end();
   }
   /* a wire of the length l that is held at (hx, y) and has been let go at the other end, v: to which side it lies. g: how far it has come down */
   function swung(hx, y, l, v, g, m) { const P = [[hx, y]], ds = l / m; let X = 0, Y = 0; for (let j = 1; j <= m; j++) { const e = j / m, dy = Math.min(ds * 0.9995, 2.4 * g * e * ds * (1 + 0.5 * e)); X += Math.sqrt(ds * ds - dy * dy); Y += dy; P.push([hx + v * X, y + Y]); } return P; }
   return function (x, a) {
-    const W = x.canvas.width, H = x.canvas.height, d = a.dpr, k = a.k; x.setTransform(1, 0, 0, 1, 0, 0);
+    /* while they fall it is drawn less often: a place that many wires pass must not turn from dark to light and back more than
+       three times in a second */
+    const W = x.canvas.width, H = x.canvas.height, d = a.dpr, q8 = 8 * REWIRE.ms / 1000, k = a.k > 0.37 && a.k < 1 ? Math.floor(a.k * q8) / q8 : a.k; if (M && M.a === a.old && M.k === k && k < 1) return; x.setTransform(1, 0, 0, 1, 0, 0);
     if (k >= 1) { x.clearRect(0, 0, W, H); M = null; return; }
-    x.globalCompositeOperation = 'copy'; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { x.globalAlpha = 1 - k; x.drawImage(a.old, 0, 0); x.globalAlpha = 1; return; }
-    if (!M || M.a !== a.old) M = make(a); x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'source-over';
+    x.globalCompositeOperation = 'copy'; if (V.calm) { x.globalAlpha = 1 - k; x.drawImage(a.old, 0, 0); x.globalAlpha = 1; return; }
+    if (!M || M.a !== a.old) M = make(a); M.k = k; x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'source-over';
     const { rows, leads, col, P, m, cx, cy } = M, C = Math.round(cx * d), fall = [];
     rows.forEach((o) => {
       const h = o.y1 - o.y0, t = (k - o.out) / o.len; if (t > 0) { x.clearRect(0, o.y0, W, h); if (t < 1.5) fall.push([o, t]); return; }
@@ -56,7 +58,9 @@ const rewire = (() => {
       x.beginPath(); Q.forEach((p, j) => (j ? x.lineTo(p[0] * d, p[1] * d) : x.moveTo(p[0] * d, p[1] * d))); x.lineCap = 'butt'; if (g <= 0) { x.lineWidth = 5 * d; x.strokeStyle = col.edge; x.stroke(); } x.lineWidth = (l.red ? 2.8 : 2.4) * d; x.strokeStyle = l.red ? col.live : col.lead; x.stroke();
       if (e < 1) { const p = Q[n], p0 = Q[n - 1], an = Math.atan2(p[1] - p0[1], p[0] - p0[0]); x.save(); x.translate(p[0] * d, p[1] * d); x.rotate(an); x.fillStyle = col.lead; x.fillRect(-9 * d, -4 * d, 15 * d, 8 * d); x.fillStyle = col.live; x.fillRect(-9 * d, -4 * d, 3 * d, 8 * d); x.fillStyle = col.wire; x.fillRect(6 * d, -1.5 * d, 8 * d, 3 * d); x.restore(); }
     });
-    /* what has been let go */
-    const st = Math.max(1, Math.round(m / 70)); [0, 1].forEach((red) => { x.beginPath(); fall.forEach(([o, t]) => { const g = t * t * 2.6, s0 = o.v < 0 ? -6 : a.w + 6, y = o.y + Math.max(0, t - 0.85) * Math.max(0, t - 0.85) * a.h * 6, Q = o.k === k && red ? o.Q : swung(s0, y, a.w + 12, -o.v, g, Math.ceil(m / st)); o.Q = Q; o.k = k; const N = Q.length - 1; trace(x, M, o, red, (e) => { const u = (o.v < 0 ? e : 1 - e) * N, i = Math.min(N - 1, Math.floor(u)); return [lerp(Q[i][0], Q[i + 1][0], u - i), lerp(Q[i][1], Q[i + 1][1], u - i)]; }, d, st); }); x.fillStyle = red ? col.deep : col.wire; x.fill(); });
+    /* what has been let go. There is no current on it any more, so the picture runs out of it while it comes down, but for one
+       here and there, and two of three burn out like a filament. (It also keeps the light quiet: a hundred thick wires that pass
+       a place in one second are a flicker) */
+    const tall = a.w < a.h, st = Math.max(1, Math.round(m / 70)); [0, 1].forEach((red) => { x.beginPath(); fall.forEach(([o, t]) => { const g = t * t * 2.6, s0 = o.v < 0 ? -6 : a.w + 6, y = o.y + Math.max(0, t - 0.85) * Math.max(0, t - 0.85) * a.h * 6, Q = o.k === k && red ? o.Q : swung(s0, y, a.w + 12, -o.v, g, Math.ceil(m / st)); o.Q = Q; o.k = k; const N = Q.length - 1; trace(x, M, o, red, (e) => { const u = (o.v < 0 ? e : 1 - e) * N, i = Math.min(N - 1, Math.floor(u)); return [lerp(Q[i][0], Q[i + 1][0], u - i), lerp(Q[i][1], Q[i + 1][1], u - i)]; }, d, st, o.i % (tall ? 9 : 6) === 3 ? 1 : clamp(1 - (tall ? 2.7 : 2) * t), o.i % 3 ? clamp(1.5 - 2.2 * t) : tall ? 0.8 : 1); }); x.fillStyle = red ? col.deep : col.wire; x.fill(); });
   };
 })();
