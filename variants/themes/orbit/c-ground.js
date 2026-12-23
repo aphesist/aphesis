@@ -77,16 +77,17 @@ vec3 paint(vec2 p){
      LU and LL the circles of the upper and of the lower lid (LU.w 0: it is shut), EC its middle, IR the ring of the iris, PU the pupil */
   oculus: { ink: 'land', maps: ['home'], glsl: LANDS + `
 uniform sampler2D A,B;uniform vec4 LU,LL,IR,RK;uniform vec2 EC;uniform float PU;
+float cut(float d,float per,float v){return v<.03?0.:clamp((v-abs(fract(d/per)*2.-1.))*per*D*.5+.5,0.,1.);}
 vec3 paint(vec2 p){
   float n=night(p),c=corner(p),q=quiet(p,46.),k=dust(p);vec2 u=(p-LA.xy)/LA.zw;float l=inland(u),up=1.-clamp(p.y/R.y*1.5,0.,1.);
   vec3 a=texture(A,lap(u)).rgb;a+=(a-textureLod(A,lap(u),4.5).rgb)*.30;a.y*=mix(1.-.62*(1.-l)*smoothstep(.58,.30,u.y),1.,n);a*=mix(vec3(.80,1.02,.88),vec3(1.18),n);a=mix(a,textureLod(A,lap(u),5.).rgb*mix(.62,1.2,n),q*.8*(1.-l));a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05;
   float s=n>0.?texture(ST,p/R).r*(1.-l)*n*(1.-q*.8):0.,e1=distance(p,LU.xy)-LU.z,e2=distance(p,LL.xy)-LL.z,e=max(e1,e2),in1=clamp(-e*D+.5,0.,1.)*LU.w;
-  a.z=max(a.z+.22*exp(-max(e,0.)/24.)*(1.-in1)*LU.w,-k*.8);vec3 o=printed(vec4(a,max(s,k*.55)),n);if(in1<=0.)return o;
-  /* the white of it is paper, darker under the lid */
-  vec3 b=textureLod(A,lap((EC-(p-EC)*1.9-LA.xy)/LA.zw),2.6).rgb;float lid=exp(min(e1,0.)/34.),low=exp(min(e2,0.)/16.);vec3 v=b*vec3(.13,.17,.10)+vec3(.0,.03,.0);v.z+=.30*lid+.10*low;v.x+=.10*lid;
+  a.z=max(a.z+(.05*exp(-max(e,0.)/20.)+.46*cut(e,5.,.52*exp(-max(e,0.)/30.)))*(1.-in1)*LU.w,-k*.8);vec3 o=printed(vec4(a,max(s,k*.55)),n);if(in1<=0.)return o;
+  /* the white of it is paper, and the lids throw their shade on it */
+  vec3 b=textureLod(A,lap((EC-(p-EC)*1.9-LA.xy)/LA.zw),2.6).rgb;float lid=exp(min(e1,0.)/34.),low=exp(min(e2,0.)/16.);float sh=max(cut(e1,4.2,.86*lid),cut(e2,4.2,.62*low));vec3 v=b*vec3(.13,.17,.10)+vec3(.0,.03,.0);v.z+=.78*sh+.05*lid;v.x+=.22*sh;
   vec2 d=(p-IR.xy)/max(IR.z,1.);float r=length(d),on=0.;
-  if(r<1.02&&IR.z>1.){vec3 w=roundInk(lamp(B,.5+d*RK.z*vec2(1.,1./RK.w)),RK.y)*mix(1.,1.1,n);w.z+=.60*smoothstep(.78,1.,r)+.34*lid;w=mix(w,vec3(1.,.5,1.15),clamp((PU-r*IR.z)*D+.5,0.,1.));on=clamp((1.-r)*IR.z*D+.5,0.,1.);v=mix(v,w,on);}
-  vec3 o1=printed(vec4(v,0.),n);if(n>0.)o1=mix(o1,shade(indigo(p,1.02)*(1.14-.36*(b.z+.5*b.x))*(1.-.52*lid)*(1.-.22*low),n),n*(1.-on));return mix(o,o1,in1);}` },
+  if(r<1.02&&IR.z>1.){vec3 w=roundInk(lamp(B,.5+d*RK.z*vec2(1.,1./RK.w)),RK.y)*mix(1.,1.1,n);float ag=atan(d.y,d.x)/TAU,rim=smoothstep(.70,1.,r);w.z+=.14*rim+.80*max(clamp((.96*rim-abs(fract(ag*216.)*2.-1.))*r*IR.z*TAU/216.*D*.5+.5,0.,1.)*step(.03,rim),cut(e1,4.2,.74*lid));w=mix(w,vec3(1.,.5,1.15),clamp((PU-r*IR.z)*D+.5,0.,1.));on=clamp((1.-r)*IR.z*D+.5,0.,1.);v=mix(v,w,on);}
+  vec3 o1=printed(vec4(v,0.),n);if(n>0.)o1=mix(o1,shade(indigo(p,1.02)*(1.14-.36*(b.z+.5*b.x))*(1.-.10*lid)*(1.-.62*sh),n),n*(1.-on));return mix(o,o1,in1);}` },
 
   /* totality over the same mountain; at night the moon in the earth's shadow. LT how much of the daylight is there: when it has come back, the middle of the sheet is bare paper and the land is only at its edges. DK the disc; DH the diamond: its angle, how much of it, how much of the corona is there, how much of the disc;
      TN a fall through round things, each inside the last: how far, their number, is it on */

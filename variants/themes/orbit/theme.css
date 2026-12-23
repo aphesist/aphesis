@@ -4,10 +4,10 @@
    screen may stand out, and it is the sun, a soft saffron, once: it stands where one is (the hour at home, the bead on the thread,
    what is playing). It is drawn, never written with: words and links are ink or cream, and what is reached for is underlined
    or set in reverse. With the eye closed the sun is the moon, and has no hue at all. */
-@font-face{font-family:"orbit";src:url(asset:../../fonts/orbit.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"orbit";src:url(asset:../../fonts/orbit-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+@font-face{font-family:"orbit";src:url(asset:../../fonts/orbit.woff2) format("woff2");font-display:swap;unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-2BFF,U+FB00-FB06,U+FEFF,U+FFFD}
+@font-face{font-family:"orbit";src:url(asset:../../fonts/orbit-italic.woff2) format("woff2");font-style:italic;font-display:swap;unicode-range:U+0000-036F,U+1E00-1EFF,U+2000-2BFF,U+FB00-FB06,U+FEFF,U+FFFD}
 &{
-  --bg:#f3e9cf;--ink:#111314;--ink-soft:#35393a;--line:#111314;--fog:#5b83b4;--accent:#111314;--accent-text:#111314;--seal:#111314;--rubedo:#111314;--rubedo-text:#111314;--font-text:"orbit",Georgia,serif;--font-gloss:"Aphesis Script";
+  --bg:#f3e9cf;--ink:#111314;--ink-soft:#35393a;--line:#111314;--fog:#5b83b4;--accent:#111314;--accent-text:#111314;--seal:#111314;--rubedo:#111314;--rubedo-text:#111314;--font-text:"orbit","Aphesis Script",Georgia,serif;--font-gloss:"Aphesis Script";
   --o-ink:#111314;--o-paper:#f8f1dc;--mark:#fcf6e4;--slip:#f3e8c8;--slip-ink:#111314;--sun:#f0b23e;--v-ico:66px;--v-ico-s:44px;--v-gap:14px;--v-dim:.45;color-scheme:light}
 &.is-dark{--bg:#0c1636;--ink:#f2edda;--ink-soft:#c9ccd2;--line:#f2edda;--fog:#8ea2c4;--accent:#f2edda;--accent-text:#f2edda;--seal:#f2edda;--rubedo:#f2edda;--rubedo-text:#f2edda;--o-ink:#0a1024;--o-paper:#efe9d6;--mark:#f2edda;--slip:#efe9d6;--slip-ink:#0b1128;--sun:#f2edda;color-scheme:dark}
 
@@ -153,7 +153,7 @@
   .m-cover{background:none;border:0;box-shadow:none}
   .n-title{font:400 32px/1.06 "orbit",Georgia,serif}
 }
-&[data-sec="gate"]{--mark:#fcf6e4}
+&[data-sec="gate"]{--mark:#111314}
 &.is-dark[data-sec="gate"]{--mark:#f2edda}
 &[data-sec="gate"] #aph-host{#eye svg{visibility:hidden}.gate-line .baseline,.gate-line:focus-within .baseline,.caret,.marks{color:var(--ink)}}
 
