@@ -18,6 +18,7 @@ const runs = () => {
 ROOMS.archive = {
   frag: PICS + `
 uniform sampler2D uAi,uPl,uCa,uFo;uniform vec4 uCo,uHv,uGl;uniform vec3 uHc;uniform float uSc,uEnd,uPar,uTu,uLe;   // the pillar: left, right, where its top and its foot are on the screen
+uniform vec2 uKo;        // by day: whether the marks on the left and the passage on the right stand on the pillar
 uniform vec4 uWc;uniform vec3 uRs;      // the column of words: middle, half its size; where the moon puts the window on a narrow wall, and whether it does
 const float UN=1.693;
 /* the rose: twelve petals, twelve rounds, a foil of six; colour of the pane, and how much light comes through (the tracery is dark) */
@@ -53,16 +54,20 @@ void room(vec2 p,out vec4 c,out vec4 m){
   float wd=max(textureLod(uTr,p/uS,0.).g,ss(26.,0.,length(max(abs(p-uWc.xy)-uWc.zw,0.)))*(1.-uN));   // by day the light keeps off the whole column, the moon only off the words
   // where there are words it is freshly limed: lighter, and quieter
   float calm=ss(0.,46.,min(p.x-x0,x1-p.x));float g=lum(S);vec3 lime=mix(vec3(1.02,.955,.80),vec3(.62,.74,.98),uN);
-  vec3 day=pow(S*2.25,vec3(.80))*vec3(1.06,1.0,.90);day=mix(day,vec3(.70,.645,.520)*mix(vec3(1.),pt,.75)*(.90+.12*cy),calm*.82*step(cu.y,99.)*ss(.80,1.02,cu.y)*(1.-ss(-.02,.04,fu.y)));
+  vec3 day=pow(S*2.25,vec3(.80))*vec3(1.06,1.0,.90);day=mix(day,vec3(.70,.645,.520)*mix(vec3(1.),pt,.75)*(.90+.12*cy),calm*.82*step(cu.y,99.)*ss(.73,.95,cu.y)*(1.-ss(-.02,.04,fu.y)));
   vec3 nit=pow(S,vec3(1.1))*vec3(.080,.112,.185)*1.5;nit=mix(nit,vec3(.0125,.0165,.0265)*pt*(.8+.4*cy),calm*.85*ss(.80,1.02,cu.y)*(1.-ss(-.02,.04,fu.y)));
-  S=mix(day,nit,uN);C=mix(C,S,sil);
+  S=mix(day,nit,uN);
+  // in a narrow window the marks and the passage stand on the pillar, not beside it: there the light of the windows ends above the floor
+  float ko=0.;if(uKo.x+uKo.y>0.){float hh=max(max(uKo.x*clamp((345.-p.x)/180.,0.,1.),uKo.y*clamp((p.x-uS.x+440.)/195.,0.,1.25)),uKo.x*uKo.y),u=sx*2.-1.,ye=uS.y+46.-hh*150.+10.*(1.-u*u)+(fb(p*.014+5.)-.5)*26.;
+    ko=ss(ye-20.,ye+34.,p.y)*(1.-uN);S*=mix(vec3(1.),vec3(.150,.128,.098),ko);}
+  C=mix(C,S,sil);
   // through the rose. it lies askew on the stone, turns with the reading, is bent round the pillar and pale under words
   for(int i=0;i<2;i++){
     vec2 ce=i==0?vec2(x1+76.*uSc,uS.y*(.42+.06*sin(uTu*.7))):vec2(x0-150.*uSc,uS.y*.80-uPar*.10);float R=(i==0?318.:205.)*uSc,sl=i==0?uRs.z*uN:0.;if(i==0)ce=mix(ce,uRs.xy,sl);vec2 q=p-ce;
     if(sil>.5){float u=clamp((p.x-x0)/W*2.-1.,-1.,1.);q.x+=(1.-sqrt(1.-u*u*.96))*R*.16*sign(u)*-1.;q.y+=(1.-sqrt(1.-u*u*.96))*R*.34;}else{q.y+=i==0?R*.10:0.;q.x-=i==0?R*.05:0.;}
     q+=(nz(p*.02).rg-.5)*5.*uSc;q=vec2(q.x*1.10+q.y*mix(.26,.58,sl),q.y*mix(.80,.70,sl)-q.x*mix(.05,.14,sl))/R;q=rot(uTu*(i==0?1.:-.8)+float(i)*.6)*q;
     vec4 g0=rose(q,i==0?.016:.030);if(g0.a<=0.)continue;float st=uGl.a*step(.25,h21(floor(q*9.)+3.));vec3 gc=mix(g0.rgb,uGl.rgb*(.7+.5*lum(g0.rgb)),st);
-    float A0=g0.a*uLe*(i==0?1.:.62)*mix(1.,mix(.16,.035,uN),wd)*mix(.9,1.,h21(floor(q*14.)));vec3 stn=mix(C,vec3(lum(C)),.35);
+    float A0=(1.-.75*ko)*g0.a*uLe*(i==0?1.:.62)*mix(1.,mix(.12,.035,uN),wd)*mix(.9,1.,h21(floor(q*14.)));vec3 stn=mix(C,vec3(lum(C)),.35);
     vec3 lit=mix(gc*(.25+1.55*lum(stn))*1.05,mix(vec3(lum(gc)*1.4),gc,.34)*vec3(.42,.56,.86)*(.10+lum(stn)*9.),uN);
     C=mix(C,mix(C*.42,C*.80,uN)+lit,A0);em=max(em,A0*lum(lit)*.5);
   }
@@ -79,7 +84,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
 }`,
   assets: (R) => ({ uAi: R.pic(asset('aisle.webp'), { empty: [120, 112, 92, 255], mip: true }), uPl: R.pic(asset('plaster.webp'), { empty: [120, 120, 120, 255], mip: true }), uCa: R.pic(asset('cap.webp'), { empty: [110, 108, 90, 255], mip: true, pre: true }), uFo: R.pic(asset('foot.webp'), { empty: [150, 142, 112, 255], mip: true, pre: true }) }),
   pictures: ['figure'],
-  words: runs, own: true,
+  words: runs, own: true, soft: (S, r) => (r.name ? 120 : 26),   // the shade in the corners has no edge
   values(st) {
     const S = st.S, v = V.find('.view:not([hidden]):not(.leaving) .col').find((e) => e.offsetWidth > 60) || V.find('.col').find((e) => e.offsetWidth > 60), r = v && v.getBoundingClientRect(), sc = V.find('#scroller')[0], w = S.w, phone = S.phone || w < 760;
     const L = r ? r.left + (parseFloat(getComputedStyle(v).paddingLeft) || 0) : w * 0.323, R2 = r ? r.right - (parseFloat(getComputedStyle(v).paddingRight) || 0) : w * 0.6875, pad = phone ? 0 : Math.min(62, w * 0.05);
@@ -90,10 +95,11 @@ void room(vec2 p,out vec4 c,out vec4 m){
     const stage = (e) => e && (e.dataset.stage || ((e.querySelector('[data-stage]') || e.closest('[data-stage]') || {}).dataset || {}).stage), of = stage(hs) || (po && po.dataset.stage) || '', G0 = GLASSES[of], dt = Math.min(0.25, S.t - (st.aT === undefined ? S.t : st.aT)); st.aT = S.t;
     const ease = (k, v2, sp) => { const o = st[k]; st[k] = o === undefined || V.hold || STILL ? v2 : o + (v2 - o) * Math.min(1, dt * sp); return st[k]; };
     if (G0) st.aG = G0; const ga = ease('aGa', G0 ? (hs ? 0.92 : 0.55) : 0, 4), g = st.aG || [1, 1, 1], es = stage(he), q = he && he.getBoundingClientRect(); if (q) { st.aH = [x1 - (phone ? w * 0.09 : 30), q.top + q.height / 2 + S.oy]; st.aC = GLASSES[es] || [1, 0.7, 0.2]; } const hv = ease('aHv', he ? 1 : 0, 6); st.aMove = (hv > 0.02 && hv < 0.98) || (ga > 0.02 && ga < 0.9) || Math.abs(y - st.tuY) > 1;
-    return { uCo: [x0, x1, 136 - 262 * un * 1 - y + S.oy, total - 96 - y + S.oy], uSc: scale, uPar: 60 * scale + y * 0.34, uTu: 0.32 + st.tuY * 0.00135 + (STILL ? 0 : S.t * 0.006), uLe: U.smooth(0.1, 1.8, STILL || V.hold ? 9 : st.since), uGl: [g[0], g[1], g[2], ga], uHv: [(st.aH || [0, 0])[0], (st.aH || [0, 0])[1], 0, hv], uHc: st.aC || [1, 1, 1], uEnd: total, uWc: r ? [(L + R2) / 2, (r.top + r.bottom) / 2 + S.oy, (R2 - L) / 2, r.height / 2] : [-9e3, 0, 1, 1], uRs: [w * 0.60, S.h * 0.66, phone ? 1 : 0] };
+    return { uCo: [x0, x1, 136 - 262 * un * 1 - y + S.oy, total - 96 - y + S.oy], uSc: scale, uPar: 60 * scale + y * 0.34, uTu: 0.32 + st.tuY * 0.00135 + (STILL ? 0 : S.t * 0.006), uLe: U.smooth(0.1, 1.8, STILL || V.hold ? 9 : st.since), uGl: [g[0], g[1], g[2], ga], uHv: [(st.aH || [0, 0])[0], (st.aH || [0, 0])[1], 0, hv], uHc: st.aC || [1, 1, 1], uEnd: total, uKo: phone ? [0, 0] : [U.smooth(192, 150, x0), U.smooth(w - 275, w - 235, x1)], uWc: r ? [(L + R2) / 2, (r.top + r.bottom) / 2 + S.oy, (R2 - L) / 2, r.height / 2] : [-9e3, 0, 1, 1], uRs: [w * 0.60, S.h * 0.66, phone ? 1 : 0] };
   },
   follow: (st) => st.S.scroll !== st.aY,
   fps: 4, live: (st) => st.since < 2.4 || st.aMove || V.pictures.some((q) => q.going) || !!V.find('a.entry-link:hover, .stages :hover')[0] !== !!(st.aHv > 0.5 || st.aGa > 0.8),
+  phi: { ink: 0.9 },
   light: { ab: [0.10, 0.17, 0.30], abN: [0.06, 0.06, 0.05], hz: [0.004, 0.003, 0.001], hzN: [0.0006, 0.0009, 0.0016], am: [1, 0.965, 0.90], amN: [0.95, 1.0, 1.10], lamp: [1, 0.86, 0.62], lampN: [1.0, 0.66, 0.34], li: 0.16, liN: 0.50, lr: 260, lrN: 190, vg: 0.30, vgN: 0.45, rl: 1.4, ck: 0.8, cs: 0.55, gn: 1.06, gnN: 1.15 },
 };
 /* the four glasses as they stand beside the words: a roundel in lead, five panes */

@@ -35,6 +35,7 @@ and every light are drawn by the world itself.
 | file | what it is |
 |---|---|
 | `craq.webp` | the net of cracks, grown by a program: each new crack starts in the widest whole island and runs until it meets an older one |
+| `flat.webp` | the φ and the seven jewels, in gold and in silver, as this world's own light draws them: only for browsers without WebGL 2 |
 
 ## type
 

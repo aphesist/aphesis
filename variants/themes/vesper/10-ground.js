@@ -4,7 +4,7 @@
    how far it stands up from the ground, how much varnish lies on it, how badly it has cracked. Then the light comes over
    that: old varnish takes the blue out of it, the lamp rakes across the brushwork, gold answers. What the lamp has passed
    over is cleaner for a while. All of it is one canvas and one context. */
-const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STILL = V.calm;   /* whether everything stands still: asked of the core, never of the browser */
 const ROOMS = {};
 
 /* ---------- what every room can call ---------- */

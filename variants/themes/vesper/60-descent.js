@@ -6,11 +6,12 @@ ROOMS.descent = {
   frag: PICS + `
 uniform sampler2D uCh;uniform vec4 uVw,uGo;uniform vec3 uDr;   // the view: a point of the painting, how near, which way round; how far the water has risen, the darkness, in a chamber or not, the gesture; the door: its light, how near one is, reached for
 uniform vec3 uFl[9];uniform vec3 uPi;   // how little light still counts as the figure, how much of its broad modelling is brought out, how much of the border is left away
+uniform vec4 uPj;uniform vec2 uPq;     // what of the picture is only its printed frame; how fast it begins at the top, how raggedly it ends
 float ywat(float x){float y=822.;y=mix(y,790.,ss(388.,412.,x));y=mix(y,745.,ss(493.,517.,x));y=mix(y,714.,ss(607.,617.,x));y=mix(y,738.,ss(828.,838.,x));y=mix(y,762.,ss(879.,891.,x));y=mix(y,772.,ss(990.,1010.,x));y=mix(y,806.,ss(1108.,1136.,x));return y-uGo.x*(.7+.7*(y-714.)/108.);}
 vec3 church(vec2 v,float l){return pow(textureLod(uCh,clamp(v/vec2(1440.,900.),.001,.999),l).rgb,vec3(2.2));}
 float nave(vec2 v){float x=(v.x-722.)/111.,top=8.+122.*(1.-sqrt(max(0.,1.-x*x)));return ss(111.,106.,abs(v.x-722.))*ss(top-3.,top+5.,v.y);}
 /* how far inside its picture a place lies, in design pixels; the border is not a line */
-float inside(int i,vec2 p){vec2 a=p-uPa[i].xy,b=uPa[i].xy+uPa[i].zw-p;return min(min(a.x,b.x),min(a.y*3.6,b.y))/uU-uPi.z;}
+float inside(int i,vec2 p){vec2 a=p-uPa[i].xy-uPj.xy*uPa[i].zw,b=uPa[i].xy+(1.-uPj.zw)*uPa[i].zw-p;return min(min(a.x,b.x),min(a.y*uPq.x,b.y))/uU-uPi.z-(uPq.y>0.?uPq.y*ss(.38,.72,vn(p*.0105/uU+3.3)*.7+vn(p*.034/uU+8.)*.3):0.);}
 /* how much of the pictures falls on this place, l sizes softer */
 float fall(vec2 p,float l){float s=0.;for(int i=0;i<2;i++){if(uPa[i].z<2.||uPb[i].x<.001)continue;vec2 g=(p-uPa[i].xy)/uPa[i].zw;float a=max(pic(i,g,picl(i,p)+l)-.055,0.)*1.06*uPb[i].x;a*=ss(4.,34.,inside(i,p)+(vn(p*.023/uU+float(i)*9.)-.5)*44.);s=s+a*(1.-s*.6);}return s;}
 float soft(vec2 p,float r,float l){vec2 d=vec2(r,0.)*uU;return (fall(p,l)*2.+fall(p+d,l)+fall(p-d,l)+fall(p+d.yx,l)+fall(p-d.yx,l))/6.;}
@@ -33,7 +34,7 @@ vec3 glass(vec2 p,out float I){
   if(fig){
     float d=fall(p,.0),d1=fall(p,1.7),lo=fall(p,3.6),de=ss(.02,.12,abs(d1-lo));   // fine drawing, broad light, how much there is to see here
     float hd=1.-ss(.05,.16,fall(p-vec2(0.,128.*uU),4.4));                          // the top of a figure: there a face is, or a hand
-    float fo=1e3;for(int i=0;i<2;i++)if(uPa[i].z>2.&&uPb[i].x>.001)fo=min(fo,length((p-uPa[i].xy-uPd[i].xy*uPa[i].zw)/uU));
+    float fo=1e3;for(int i=0;i<2;i++)if(uPa[i].z>2.&&uPb[i].x>.001){fo=min(fo,length((p-uPa[i].xy-uPd[i].xy*uPa[i].zw)/uU));hd*=step(-.1*uS.y,uPa[i].y);}   // (what is larger than the wall has no top)
     turn=ss(0.,.30,pr*1.5-h2*.35-.25-dc*.2);
     float l=clamp(d+(d-d1)*1.15+(d1-lo)*(.30+uPi.y)+(uPi.y>0.?(lo-fall(p,5.4))*uPi.y*1.3:0.)-.01,0.,1.2);float T=pow(l,1.22)*(.62+.36*ga);
     // the trace line, and the marks of a dry brush where it is dark
@@ -134,8 +135,9 @@ void room(vec2 p,out vec4 c,out vec4 m){
     const door = S.ptr.seen && Math.hypot(S.ptr.x - S.w / 2, S.ptr.y - S.h / 2) < Math.min(130, S.w * 0.2) && step === 'door' ? 1 : 0, hov = to('dHov', door, 2.5);
     const n = chamber ? 0 : next, g = p && p.u['uFl[0]'];
     if (g) { const f = new Float32Array(27), P = [[640, 742, 0.62], [806, 750, 0.66], [566, 775, 0.9], [886, 783, 0.95], [694, 768, 0.8], [980, 806, 1.15], [470, 804, 1.1], [772, 797, 1.05]]; for (let i = 0; i < n; i++) f.set([P[i][0], P[i][1], P[i][2]], i * 3); st.R.gl.uniform3fv(g, f); }
-    return { uVw: [U.clamp(cx, Math.min(720, hw), Math.max(720, 1440 - hw)), U.clamp(cy, Math.min(450, hh), Math.max(450, 900 - hh)), zoom, w[3]], uGo: [rise * 8.5, (chamber ? U.smooth(0, 1, (ch - 0.5) * 2.4) : 1 - U.smooth(0, 1, ch * 2.2)) * (1 - 0.045 * next), chamber ? 1 : 0, S.gesture], uPi: chamber && st.dAt === 5 ? [0.045, 0.9, 0] : chamber && st.dAt === 7 ? [0.135, 0, 26] : [0.135, 0, 0], uDr: [(1 - 0.05 * next) * (0.92 + 0.35 * hov + 2.6 * z * z), z, hov] };
+    return { uVw: [U.clamp(cx, Math.min(720, hw), Math.max(720, 1440 - hw)), U.clamp(cy, Math.min(450, hh), Math.max(450, 900 - hh)), zoom, w[3]], uGo: [rise * 8.5, (chamber ? U.smooth(0, 1, (ch - 0.5) * 2.4) : 1 - U.smooth(0, 1, ch * 2.2)) * (1 - 0.045 * next), chamber ? 1 : 0, S.gesture], uPi: chamber && st.dAt === 5 ? [0.045, 0.9, 0] : chamber && st.dAt === 7 ? [0.135, 0, 0] : [0.135, 0, 0], uPj: chamber && st.dAt === 7 ? [0.038, 0.050, 0.042, 0] : [0, 0, 0, 0], uPq: chamber && st.dAt === 7 ? [1.35, 58] : [3.6, 0], uDr: [(1 - 0.05 * next) * (0.92 + 0.35 * hov + 2.6 * z * z), z, hov] };
   },
+  soft: () => 64,
   fps: 8, live: (st) => { const D = document.documentElement.dataset; return D.step !== 'door' && D.step !== 'chamber' || (st.dCh > 0 && st.dCh < 1) || V.pictures.some((q) => q.going) || st.since < 1; },
   light: { ab: [0.34, 0.52, 0.86], abN: [0.30, 0.28, 0.24], hz: [0.0035, 0.0026, 0.0012], hzN: [0.0010, 0.0014, 0.0022], am: [1, 0.97, 0.92], amN: [0.86, 0.94, 1.08], li: 0.62, liN: 0.86, lr: 210, lrN: 175, vg: 0.52, vgN: 0.55, rl: 2.2, ck: 1, cs: 0.72, gn: 1 },
 };

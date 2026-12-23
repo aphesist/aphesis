@@ -12,12 +12,21 @@
 
 /* the φ and the jewels are drawn by the light */
 &.v-lit #aph-seal{opacity:0}
+&.v-flat{   /* no WebGL: what the light draws is a picture of it, or plain paper */
+  #aph-seal{opacity:var(--v-ink,1)}
+  &:not(.is-dark):is([data-sec="book"],[data-sec="archive"],[data-sec="wall"]){--seal:var(--accent)}
+  &:not(.is-dark)[data-sec="archive"]{--accent:#4c2d02;--accent-text:#2c1800;--rubedo-text:#2c1800;--ink-soft:#33260f;#aph-passage{color:#1d1206}}
+  #aph-ring a:is(:hover,:focus-visible) canvas.v-jewel{filter:brightness(1.3)}
+  &[data-sec="forum"] #aph-host :is(.post,.composer){background:linear-gradient(#dcc696,#cdb27c)}
+  &[data-sec="forum"] #aph-host :is(.pm .sigil,.pm .owner-eye){width:46px;height:46px;left:-37px;top:17px;border-radius:47% 53% 51% 49%/52% 47% 53% 48%;background:radial-gradient(circle at 36% 30%,#6ba487,#2f6a54 55%,#1b4335);color:#06130d;svg{width:30px;height:30px}}
+}
 #v-front canvas{width:auto;height:auto;transform-origin:0 0}
 #aph-ring a .ico{overflow:visible}
 #aph-ring a .ico>canvas.v-jewel{position:absolute;left:-20%;top:-20%;width:140%;height:140%}
 
 /* the pointer is the light itself: an ember, and a small halo over what can be taken */
 .aph-cursor{mix-blend-mode:screen;background:radial-gradient(circle,#fff3cf 0 5%,rgba(255,206,120,.85) 9%,rgba(255,170,70,.30) 26%,rgba(255,140,40,.10) 48%,transparent 70%)}
+#aph-passage .pre{opacity:1}
 #aph-ring a .tx{text-shadow:0 0 3px #1a120a,0 0 9px #1a120a,0 0 16px #1a120a}
 #aph-ring a .nm{font:500 19px/1 "v-title",serif;font-variation-settings:normal;letter-spacing:.02em}
 #aph-ring a[data-icon="wall"].on .tx,#aph-ring a[data-icon="wall"]:hover .tx{color:#2b1305;text-shadow:0 0 3px #f0c56a,0 0 8px #e9b957,0 0 14px #e9b957;.gl{color:#5a1c08}}
@@ -41,11 +50,21 @@
 #v-hands .gl{color:var(--accent-text);text-shadow:0 0 3px var(--bg),0 0 9px var(--bg)}
 #aph-np{font-family:var(--font-text);.np-play{color:var(--accent)}.np-fill{color:var(--accent)}.np-name{font-weight:500}}
 
+/* what is chosen is not told by its colour alone: the pen is set down three times under it */
+#aph-host :where(.place[aria-selected="true"],.opt[aria-checked="true"]:not(.switch) .aph-gloss,.m-modes button[aria-pressed="true"],#index [aria-current] .no){position:relative;
+  &::after{content:"";position:absolute;left:0;bottom:-7px;width:27px;height:7px;background:var(--accent);pointer-events:none;
+    clip-path:polygon(0 46%,12% 0,24% 54%,38% 46%,50% 0,62% 54%,76% 46%,88% 0,100% 54%,87% 100%,76% 46%,62% 54%,49% 100%,38% 46%,24% 54%,11% 100%)}}
+#aph-host .m-modes button[aria-pressed="true"]::after{left:50%;margin-left:-13px;bottom:-4px}
+#aph-host #index [aria-current] .no::after{bottom:auto;top:1.75em}
+#aph-host .opt[aria-checked="true"] .aph-gloss::after{bottom:-10px}
+/* the corner by which a field is drawn longer: two strokes of the pen, no black square */
+#aph-host textarea{&::-webkit-scrollbar-corner{background:transparent}&::-webkit-resizer{background:linear-gradient(135deg,transparent 0 48%,var(--line) 48% 57%,transparent 57% 71%,var(--line) 71% 80%,transparent 80%)}}
+
 /* ---------- the book: brown ink on vellum; by night silver on vellum dyed black ---------- */
-&[data-sec="book"]:not(.is-dark){--bg:#d3bd8f;--ink:#2a1608;--ink-soft:#5b3d1e;--line:#96743f;--fog:#5b3d1e;--accent:#855710;--accent-text:#74490b;--rubedo:#855710;--rubedo-text:#74490b;--gild:#7a4f0c;--azure:#24408f;color-scheme:light}
+&[data-sec="book"]:not(.is-dark){--bg:#d3bd8f;--ink:#2a1608;--ink-soft:#4a2f14;--line:#96743f;--fog:#5b3d1e;--accent:#74490b;--accent-text:#563405;--rubedo:#74490b;--rubedo-text:#563405;--gild:#5a3706;--azure:#1c3578;color-scheme:light}
 &[data-sec="book"]{
   #aph-passage,#aph-controls,#aph-np{text-shadow:none}
-  &:not(.is-dark) #aph-passage{color:var(--ink-soft)}
+  &:not(.is-dark){#aph-passage{color:var(--ink-soft)} .gloss-title{color:#482a04}}
   #aph-host{
     *{text-shadow:none!important}
     #spine{display:none}
@@ -54,7 +73,7 @@
     #index .t{font:500 25px/1.1 "v-title",serif;letter-spacing:.005em}
     #index .no{font:500 19px/1.2 "v-title",serif;color:var(--gild)}
     #index li:nth-child(even) .no{color:var(--azure)}
-    #entry{max-width:512px}
+    #entry,#index{max-width:512px}
     #eTitle{font-size:clamp(34px,4vw,56px);line-height:.95;letter-spacing:0}
     #eQuote{font-style:italic}
   }
@@ -62,14 +81,14 @@
 
 /* ---------- the descent: the door is the painting's own ---------- */
 &[data-sec="experimental"]{
-  #doorway,#fog{opacity:0!important}
+  &:not(.v-flat) :is(#doorway,#fog){opacity:0!important}
   #aph-host{#caption{color:var(--ink);text-shadow:0 0 4px #0c0905,0 0 12px #0c0905}}
 }
 
 /* ---------- the archive: dark ink on limewash; by night light on dark stone ---------- */
-&[data-sec="archive"]:not(.is-dark){--bg:#cdbf9f;--ink:#1d140a;--ink-soft:#46361f;--line:#7d6a45;--fog:#46361f;--accent:#6b4207;--accent-text:#5c3805;--rubedo:#6b4207;--rubedo-text:#5c3805;color-scheme:light}
+&[data-sec="archive"]:not(.is-dark){--bg:#cdbf9f;--ink:#1d140a;--ink-soft:#46361f;--line:#7d6a45;--fog:#46361f;--accent:#6b4207;--accent-text:#442803;--rubedo:#6b4207;--rubedo-text:#442803;color-scheme:light}
 &[data-sec="archive"].is-dark{--ink-soft:#b0bbc9}
-@media (min-width:760px){&[data-sec="archive"]:not(.is-dark) :is(#aph-controls,#aph-passage,#aph-np){--accent:#ecc981;--ink:#f3e2b8;--ink-soft:#ecd6a4;color:#f0dcae;text-shadow:0 0 3px #1c150a,0 0 9px #1c150a}}
+@media (min-width:760px){&[data-sec="archive"]:not(.is-dark):not(.v-flat) :is(#aph-controls,#aph-passage,#aph-np){--accent:#ecc981;--ink:#f3e2b8;--ink-soft:#ecd6a4;color:#f0dcae;text-shadow:0 0 3px #1c150a,0 0 9px #1c150a}}
 &[data-sec="archive"]{
   #aph-host{
     *{text-shadow:none!important}
@@ -80,10 +99,22 @@
     .stage-icon.small{width:22px;height:22px}
   }
 }
+/* in a narrow window the marks and the passage stand on the pillar, in the shade at its foot: the column dissolves above them, as it does on a phone */
+@media (min-width:641px) and (max-width:1180px) and (min-height:521px){&[data-sec="archive"]:not(.aph-shifting) #scroller{--up:linear-gradient(to top,transparent 66px,#000 118px);-webkit-mask-image:var(--up);mask-image:var(--up)}}
+@media (min-width:1001px) and (max-width:1180px) and (min-height:521px){&[data-sec="archive"]:not(.aph-shifting) #scroller{-webkit-mask-image:var(--up),linear-gradient(to left,transparent 290px,#000 350px);mask-image:var(--up),linear-gradient(to left,transparent 290px,#000 350px)}}
+@media (max-width:640px){&[data-sec="archive"] #aph-host{   /* the four glasses stand in one row, or two and two where that is too narrow */
+  .stages{flex-wrap:nowrap;justify-content:space-between;gap:4px}
+  .stages li{gap:5px;&::after{content:none}}
+  .stages .stage-icon.small{width:17px;height:17px}
+  .stages .aph-gloss{font-size:15.5px;letter-spacing:0}
+}}
+@media (max-width:344px){&[data-sec="archive"] #aph-host .stages{display:grid;grid-template-columns:repeat(2,max-content);gap:8px 26px}}
 
 /* ---------- the wall: scratched into gold and gesso ---------- */
-&[data-sec="wall"]:not(.is-dark){--bg:#c79a4e;--ink:#120801;--ink-soft:#331c06;--line:#4a2d0e;--fog:#3f260c;--accent:#4c2a05;--accent-text:#3d2104;--rubedo:#4c2a05;--rubedo-text:#3d2104;color-scheme:light}
+&[data-sec="wall"]:not(.is-dark){--bg:#c79a4e;--ink:#120801;--ink-soft:#331c06;--line:#4a2d0e;--fog:#3f260c;--accent:#4c2a05;--accent-text:#2a1502;--rubedo:#4c2a05;--rubedo-text:#2a1502;color-scheme:light}
 &[data-sec="wall"]:not(.is-dark) #wallHead .gloss-title{color:var(--ink)}
+&[data-sec="wall"]:not(.is-dark) :is(#aph-controls,#aph-passage){--accent:#2e1602;color:#0d0500;text-shadow:0 1px 0 rgba(255,232,176,.38)}
+&[data-sec="wall"]:not(.is-dark) #aph-passage{font-weight:600}
 &[data-sec="wall"].is-dark{--ink:#f6e6c2;--ink-soft:#e2d0a6}
 &[data-sec="wall"]{
   #aph-host{
@@ -111,7 +142,7 @@
     .row .meta{color:var(--ink-soft)}
     .row .thumb{transform:translate(var(--v-sail,-48px),-21px);color:#f0cf90;opacity:.9}
     .posts li{margin:0 0 30px}
-    .post,.composer{--ink:#160c04;--ink-soft:#2c1b09;--line:#6d4f22;--fog:#2c1b09;--accent:#64390a;--accent-text:#4c2c05;--rubedo:#64390a;--rubedo-text:#4c2c05;color:var(--ink);text-shadow:none;*{text-shadow:none}}
+    .post,.composer{--ink:#160c04;--ink-soft:#201307;--line:#6d4f22;--fog:#201307;--accent:#64390a;--accent-text:#4c2c05;--rubedo:#64390a;--rubedo-text:#4c2c05;color:var(--ink);text-shadow:none;*{text-shadow:none}}
     .post{position:relative;padding:24px 4px 30px 34px}
     .post .body{line-height:1.6}
     .pm,.pm *,.pic figcaption,.pic figcaption *,.post .aph-meta{font-size:13.5px;font-weight:500;color:var(--ink-soft);opacity:1}
@@ -131,8 +162,9 @@
 }}
 
 /* ---------- music: pale gold before the end of an evening; by night pale silver ---------- */
-&[data-sec="music"]{--bg:#160d05;--ink:#f8e7bf;--ink-soft:#e2c792;--line:#d0a65a;--fog:#f3d28e;--accent:#f4c05a;--accent-text:#ffd88a;--rubedo:#f4c05a;--rubedo-text:#ffd88a}
+&[data-sec="music"]{--bg:#160d05;--ink:#f8e7bf;--ink-soft:#ecd5a2;--line:#d0a65a;--fog:#f3d28e;--accent:#f4c05a;--accent-text:#ffd88a;--rubedo:#f4c05a;--rubedo-text:#ffd88a}
 &[data-sec="music"].is-dark{--bg:#070a10;--ink:#e8edf3;--ink-soft:#b9c4d1;--line:#8b97a8;--fog:#d3dce6;--accent:#f0bd6c;--accent-text:#ffd795;--rubedo:#f0bd6c;--rubedo-text:#ffd795}
+@media (max-width:899px){&[data-sec="music"]:not(.is-dark){--ink-soft:#f0dbac}}   /* there the small words stand close beside the sun */
 &[data-sec="music"] #aph-host{
   .music{text-shadow:0 0 3px rgba(20,10,3,.92),0 0 9px rgba(20,10,3,.7)}
   .m-lede{font-size:18px}

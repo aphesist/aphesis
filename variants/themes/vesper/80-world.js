@@ -63,7 +63,7 @@ function World(V, box) {
   let wordsWere = '';
   function still0() {
     const more = (ROOMS[st.room] || {}).words, l = ((ROOMS[st.room] || {}).own ? [] : V.words()).concat(V.marks().filter((q) => q.name !== 'seal'), more ? more() : []), part = (r) => (typeof r.k === 'number' ? Math.round(r.k * 10) / 10 : 1), key = l.map((r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v / 3)).join() + ',' + part(r)).join(';'); if (key === wordsWere) return; wordsWere = key;
-    const so = (ROOMS[st.room] || {}).soft, ay = S.h / TH, ax = S.w / TW, f = so ? so(S) : 26; for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { let m = 0; const px = (x + 0.5) * ax, py = (y + 0.5) * ay; for (const r of l) { const dx = Math.max(r.left - px, px - r.left - r.width, 0), dy = Math.max(r.top - py, py - r.top - r.height, 0), v = part(r) * (1 - Math.min(1, Math.hypot(dx, dy) / f)); if (v > m) m = v; } tb[(y * TW + x) * 2 + 1] = m * m * (3 - 2 * m) * 255; }
+    const so = (ROOMS[st.room] || {}).soft, ay = S.h / TH, ax = S.w / TW, F = l.map((r) => (so ? so(S, r) : 26)); for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { let m = 0; const px = (x + 0.5) * ax, py = (y + 0.5) * ay; for (let i = 0; i < l.length; i++) { const r = l[i], dx = Math.max(r.left - px, px - r.left - r.width, 0), dy = Math.max(r.top - py, py - r.top - r.height, 0), v = part(r) * (1 - Math.min(1, Math.hypot(dx, dy) / F[i])); if (v > m) m = v; } tb[(y * TW + x) * 2 + 1] = m * m * (3 - 2 * m) * 255; }
   }
   /* the pictures of the site that this place makes, at most two */
   function pictures(p, kinds, u, lie) {
@@ -110,20 +110,69 @@ function World(V, box) {
     eye() { first = true; },
   };
 }
-/* where there is no WebGL 2 the painting hangs there all the same, flat and still; the screens are their own ground */
+/* Where there is no WebGL 2 the painting hangs there all the same, flat and still. The φ and the jewels were gilded beforehand:
+   flat.webp, which nobody else loads. The dark rooms have their picture with little light on it, the light ones their ground, all
+   of them the cracks; the pictures in them are drawn by the site (theme.js, takes). */
+const FLAT = { dusk: asset('dusk.webp'), moon: asset('moon.webp'), near: asset('near.webp'), gilt: asset('flat.webp'), church: asset('church.webp'), sea: asset('sea.webp'), gold: asset('gold.webp'), gone: asset('gone.webp'), aisle: asset('aisle.webp'), cap: asset('cap.webp'), foot: asset('foot.webp'), ivy: asset('ivy.webp') };
+const HANGS = { descent: ['church', 'church', 0.30, 0.46], music: ['sea', 'sea'], forum: ['dusk', 'moon'], gate: ['dusk', 'moon'] };   /* the picture by day and by night, and how much of the ground's colour lies over it */
+/* the light rooms have no picture hung in them: each is its own stuff, as far as that can be painted flat */
+const MADE = new Map(), made = (im, key, f) => { if (!im) return null; let c = MADE.get(key); if (!c) { c = U.canvas(im.width, im.height); const t = U.ctx(c, { willReadFrequently: true }); t.drawImage(im, 0, 0); f(t, c.width, c.height); MADE.set(key, c); } return c; };
+const each = (f) => (t, w, h) => { const d = t.getImageData(0, 0, w, h), v = d.data; for (let i = 0; i < v.length; i += 4) f(v, i); t.putImageData(d, 0, 0); };
+const over = (x, S, a, c) => { x.globalAlpha = a; x.fillStyle = c; x.fillRect(0, 0, S.w, S.h); x.globalAlpha = 1; };
+const PLAIN = {
+  wall(x, S, n, bg, get) {   /* the gold, and the bare place in it */
+    const g = get('gold'), f = made(get('gone'), 'gone' + n, each((v, i) => { v[i + 3] = v[i]; v[i] = n ? 34 : 192; v[i + 1] = n ? 43 : 170; v[i + 2] = n ? 64 : 132; })), k = Math.max(S.w / 1440, S.h / 900), X = S.w / 2 - 720 * k, Y = S.h / 2 - 450 * k; if (!g || !f) return;
+    x.drawImage(g, X, Y, 1440 * k, 900 * k); if (n) { x.globalCompositeOperation = 'color'; over(x, S, 1, '#2b3a55'); x.globalCompositeOperation = 'source-over'; } over(x, S, n ? 0.66 : 0.40, bg); x.drawImage(f, X, Y, 1440 * k, 900 * k);
+  },
+  archive(x, S, n, bg, get, st) {   /* the pillar before its church */
+    const a = get('aisle'), [x0, x1, y0, y1] = st.uCo, W = x1 - x0, un = W / 378, sc = st.uSc, top = y0 + 290 * un, end = y1 + 6 * un, lit = (t, w, h) => { t.globalCompositeOperation = 'source-atop'; t.fillStyle = n ? 'rgba(10,14,24,.80)' : 'rgba(216,202,168,.40)'; t.fillRect(0, 0, w, h); };
+    if (a) { const q = a.width / 860; x.drawImage(a, 0, 0, 429 * q, a.height, x0 - 430 * sc, -st.uPar, 430 * sc, 2470 * sc); x.drawImage(a, 431 * q, 0, 429 * q, a.height, x1 - 1, -st.uPar, 430 * sc, 2470 * sc); } over(x, S, n ? 0.84 : 0.58, bg);
+    const g = x.createLinearGradient(x0, 0, x1, 0); for (const [o, v] of [[0, 0.46], [0.09, 0.12], [0.22, 0], [0.84, 0], [1, 0.34]]) g.addColorStop(o, 'rgba(' + (n ? '4,6,10' : '58,42,18') + ',' + v + ')');
+    for (const c of [n ? '#121824' : bg, g]) { x.fillStyle = c; x.fillRect(x0, top, W, end - top); }
+    for (const [k, X, Y, H] of [['cap', x0 - 119 * un, y0, 298 * un], ['foot', x0 - 112 * un, y1, 437 * un]]) { const c = made(get(k), k + n, lit); if (c) x.drawImage(c, X, Y, 600 * un, H); }
+  },
+  book(x, S, n, bg, get) {   /* two leaves, the border on the right one, the fold */
+    const tall = S.phone || S.h > S.w * 1.15, m = tall ? S.h * 0.4 : S.w / 2, r = tall ? 60 : 120, iv = n || tall ? null : made(get('ivy'), 'ivy', each((v, i) => { for (let j = 0; j < 3; j++) v[i + j] = Math.min(255, v[i + j] * 1.17); }));
+    if (iv) { const [s, y, up] = BORDER(S); x.save(); x.beginPath(); x.rect(S.w - 580 * s, 0, 580 * s, y + 136 * s); if (up) x.rect(S.w - 142 * s, 0, 142 * s, up); x.clip(); x.globalCompositeOperation = 'multiply'; x.drawImage(iv, S.w - 1440 * s, y, 1440 * s, 900 * s); x.restore(); }
+    const g = tall ? x.createLinearGradient(0, m - r, 0, m + r) : x.createLinearGradient(m - r, 0, m + r, 0); for (const [o, v] of [[0, 0], [0.34, 0.07], [0.46, 0.34], [0.5, 0.72], [0.54, 0.34], [0.66, 0.07], [1, 0]]) g.addColorStop(o, 'rgba(' + (n ? '0,0,0' : '52,30,8') + ',' + v * (tall ? 0.4 : 1) + ')');
+    x.fillStyle = g; if (tall) x.fillRect(0, m - r, S.w, 2 * r); else x.fillRect(m - r, 0, 2 * r, S.h);
+  },
+};
 function Flat(V, box) {
-  const cv = document.createElement('canvas'), x = U.ctx(cv), S = V.S, im = {}; box.appendChild(cv); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; let was = '';
-  [['sky', asset('dusk.webp')], ['moon', asset('moon.webp')], ['near', asset('near.webp')]].forEach(([k, src]) => U.image(src).then((i) => { im[k] = i; was = ''; }).catch(() => {}));
+  const S = V.S, root = document.documentElement, cv = document.createElement('canvas'), x = U.ctx(cv), fr = U.canvas(400, 500), fx = U.ctx(fr), im = {}, pillar = { S, since: 9, k: 1 }; let was = '', leaf = '', at = null;
+  box.appendChild(cv); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; V.front.appendChild(fr);
+  const get = (k) => { if (im[k] === undefined) { im[k] = null; U.image(FLAT[k]).then((i) => { im[k] = i; was = leaf = ''; }).catch(() => {}); } return im[k]; };
+  OAKREADY().then(() => { was = ''; });   /* the net of cracks, dark on white: 70-arrive.js */
+  const night = () => (S.night > 0.5 ? 1 : 0);
   const draw = () => {
-    const w = cv.width, h = cv.height, c = S.center, u = c.s / 558, s = Math.max(u, S.w / 1440), cx = c.x + c.s / 2, hz = c.y + c.s / 2 + (S.h > S.w * 1.15 ? c.s * 0.62 : 162 * u), sky = S.night > 0.5 ? im.moon : im.sky;
-    x.setTransform(w / S.w, 0, 0, h / S.h, 0, 0); x.globalAlpha = 1; x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#1a140b'; x.fillRect(0, 0, S.w, S.h); if (S.route || !sky) return;
+    const w = cv.width, h = cv.height, n = night(), c = S.center, u = c.s / 558, s = Math.max(u, S.w / 1440), cx = c.x + c.s / 2, cy = c.y + c.s / 2, hz = cy + (S.h > S.w * 1.15 ? c.s * 0.62 : 162 * u), hang = HANGS[S.route], sky = get(hang ? hang[n] : n ? 'moon' : 'dusk'), near = get('near');
+    x.setTransform(w / S.w, 0, 0, h / S.h, 0, 0); x.globalAlpha = 1; x.fillStyle = getComputedStyle(root).getPropertyValue('--bg') || '#1a140b'; x.fillRect(0, 0, S.w, S.h);
+    if (S.route) {
+      const own = PLAIN[S.route]; if (own) own(x, S, n, x.fillStyle, get, at);
+      else if (hang && sky) { const k = Math.max(S.w / sky.width, S.h / sky.height); x.drawImage(sky, (S.w - sky.width * k) / 2, (S.h - sky.height * k) / 2, sky.width * k, sky.height * k); x.globalAlpha = hang[2 + n] || (n ? 0.8 : 0.7); x.fillRect(0, 0, S.w, S.h); }
+      if (OAK.craq) { x.globalCompositeOperation = 'multiply'; x.globalAlpha = hang ? 0.5 : n ? 0.26 : 0.10; NET(x, OAK.craq, S.w, S.h, S.w / 2, 1); x.globalCompositeOperation = 'source-over'; } x.globalAlpha = 1; return;
+    }
+    if (!sky) return;
     x.drawImage(sky, cx - 720 * s, hz - 612 * s, 1440 * s, 618 * s); x.save(); x.beginPath(); x.rect(0, hz, S.w, S.h - hz); x.clip(); x.translate(0, 2 * hz); x.scale(1, -1); x.drawImage(sky, cx - 720 * s, hz - 612 * s, 1440 * s, 618 * s); x.restore();
     const g = x.createLinearGradient(0, hz, 0, S.h); g.addColorStop(0, 'rgba(16,12,6,.25)'); g.addColorStop(1, 'rgba(12,9,5,.85)'); x.fillStyle = g; x.fillRect(0, hz, S.w, S.h - hz);
-    if (im.near) { const n = im.near, k = u * Math.max(1, Math.min(1.28, S.w / 2 / (720 * u))), a = 565 / 1184 * n.width, y = hz - 612 * k; if (S.night > 0.5) x.globalAlpha = 0.55; x.drawImage(n, 0, 0, a, n.height, Math.min(0, cx - 196 * u - 332 * k), y, 424 * k, 768 * k); x.drawImage(n, a, 0, n.width - a, n.height, Math.max(S.w, cx + 196 * u + 372 * k) - 464 * k, y, 464 * k, 768 * k); }
+    if (near) { const m = near, k = u * Math.max(1, Math.min(1.28, S.w / 2 / (720 * u))), a = 565 / 1184 * m.width, y = hz - 612 * k; if (n) x.globalAlpha = 0.55; x.drawImage(m, 0, 0, a, m.height, Math.min(0, cx - 196 * u - 332 * k), y, 424 * k, 768 * k); x.drawImage(m, a, 0, m.width - a, m.height, Math.max(S.w, cx + 196 * u + 372 * k) - 464 * k, y, 464 * k, 768 * k); x.globalAlpha = 1; }
+    // the nimbus, and the ring the doors turn on
+    const e = V.ellipse(); x.strokeStyle = x.fillStyle = n ? '#c3cbd6' : '#e3b765'; x.lineWidth = 1.2; x.globalAlpha = 0.8;
+    for (const r of [264, 259]) { x.beginPath(); x.arc(cx, cy, r * u, 0, 6.2832); x.stroke(); }
+    x.beginPath(); for (let i = 0; i < 144; i++) { const a = i / 72 * Math.PI, r = i % 12 ? 274 + 6 * U.hash(i, 3) : 300; x.moveTo(cx + Math.cos(a) * 268 * u, cy + Math.sin(a) * 268 * u); x.lineTo(cx + Math.cos(a) * r * u, cy + Math.sin(a) * r * u); } x.stroke();
+    V.stretches(S.phone ? 30 : 50).forEach((q) => { x.beginPath(); x.ellipse(e.cx, e.cy + S.oy, e.Rx, e.Ry, 0, q.a0, q.a1); x.stroke(); const [X, Y] = q.at(0.5); x.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 4 * Math.PI, r = i % 2 ? 1.6 : 6; x.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); } x.fill(); });
+  };
+  /* leaf on what stands in front. The φ goes to its corner as a drawing, for on the way it closes, and this one cannot */
+  const gild = () => {
+    const n = night(), b = S.seal, gilt = get('gilt'), k = gilt ? 1 - U.smooth(0, 0.2, S.u) : 0, z = b.s * 1.12;
+    S.doors.forEach((d) => { const c = d.a.querySelector('canvas.v-jewel'), key = n + (gilt ? 'g' : 'p'); if (!c || c.dataset.k === key) return; c.dataset.k = key; c.width = c.height = 112; const t = U.ctx(c);
+      if (gilt) t.drawImage(gilt, KIND[d.id] * 112, n * 112, 112, 112, 0, 0, 112, 112); else { t.fillStyle = n ? '#c3cbd6' : '#d9a441'; t.beginPath(); t.arc(56, 56, 24, 0, 6.2832); t.fill(); } });
+    if (gilt && leaf !== 'g' + n) { leaf = 'g' + n; fx.clearRect(0, 0, 400, 500); fx.drawImage(gilt, n * 400, 224, 400, 500, 0, 0, 400, 500); }
+    fr.style.cssText = k <= 0 ? 'display:none' : 'opacity:' + k.toFixed(3) + ';width:' + (z * 0.64).toFixed(2) + 'px;height:' + (z * 0.8).toFixed(2) + 'px;transform:translate(' + (b.x - b.s * 0.06 + z * 0.18).toFixed(2) + 'px,' + (b.y - b.s * 0.06 + z * 0.13).toFixed(2) + 'px)'; root.style.setProperty('--v-ink', (1 - k).toFixed(3));
   };
   return {
-    frame() { const k = [cv.width, cv.height, S.route, S.night > 0.5, S.center.x, S.center.y, S.center.s].join(); if (k !== was) { was = k; draw(); } },
+    frame() { at = S.route === 'archive' ? ROOMS.archive.values(pillar) : null; const d = S.doors[0], k = [at ? at.uCo.map(Math.round).join() : S.route === 'book' ? BORDER(S).join() : '', cv.width, cv.height, S.route, root.dataset.sec, night(), S.center.x, S.center.y, S.center.s, d ? Math.round(d.x * 2) + ',' + Math.round(d.y * 2) : ''].join(); if (k !== was) { was = k; draw(); } gild(); },
     resize() { cv.width = Math.round(S.w * S.dpr); cv.height = Math.round(S.h * S.dpr); was = ''; },
-    still(y, w, h) { y.drawImage(cv, 0, 0, w, h); }, destroy() { cv.remove(); }, eye() { was = ''; },
+    still(y, w, h) { y.drawImage(cv, 0, 0, w, h); }, destroy() { cv.remove(); fr.remove(); root.style.removeProperty('--v-ink'); }, eye() { was = ''; },
   };
 }

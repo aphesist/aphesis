@@ -101,7 +101,7 @@ void aboard(vec2 p,inout vec3 C,inout float h,inout float va,inout float em,inou
   if(e<34.){float h2;vec3 R=wood(vec2(e,q.y),70.+sign(q.x),h2)*1.5;float rb=ss(25.5,24.,e);S*=1.-.7*ss(60.,24.,e)*(1.-rb);R*=.62+.5*ss(0.,9.,e)*ss(25.,16.,e);S=mix(S,R,rb);hb=mix(hb,.5+.13*sqrt(clamp(1.-pow((e-12.5)/13.,2.),0.,1.))+(h2-.5)*.03,rb);}else S*=1.-.6*ss(92.,26.,e);
   if(top<44.){float h2;vec3 R=wood(vec2(top,q.x),93.,h2)*1.35;float rb=ss(31.,29.,top);S*=1.-.7*ss(70.,30.,top)*(1.-rb);S=mix(S,R,rb);hb=mix(hb,.60+(h2-.5)*.03,rb);}
   float paper=0.;va=.62;ck=.12;for(int i=0;i<10;i++)letter(i,pq,dir,wd,S,paper,hb,va,ck);
-  vec3 amb=mix(vec3(.60,.64,.74),vec3(.24,.31,.46),uN);S*=mix(amb,vec3(.285,.315,.375),paper*uN)*mix(1.,mix(.50,1.,uN),paper)+LI*vec3(1.,1.12,1.45)*gl*mix(1.,.40,paper)*mix(1.,.8,uN);
+  vec3 amb=mix(vec3(.60,.64,.74),vec3(.24,.31,.46),uN);S*=mix(amb,vec3(.415,.455,.535),paper*uN)*mix(1.,mix(.74,1.,uN),paper)+LI*vec3(1.,1.12,1.45)*gl*mix(1.,.40,paper)*mix(1.,.8,uN);
   // wax, and the sign in it
   for(int i=0;i<10;i++){vec4 z=uLf[i];if(uLe[i].z<2.||z.z<0.)continue;vec2 d=pq-z.xy;float R=z.w>99.?21.:29.,an=atan(d.y,d.x+.001),r=length(d)*28./R+(vn(vec2(cos(an),sin(an))*2.1+z.z*3.)-.5)*9.+(vn(vec2(cos(an),sin(an))*5.+z.z)-.5)*3.;if(r>36.)continue;
     float col=mod(z.w,100.);vec3 wx=col<.5?vec3(.62,.36,.07):col<1.5?vec3(.020,.060,.36):col<2.5?vec3(.030,.135,.075):col<3.5?vec3(.040,.030,.024):vec3(.50,.21,.034);
@@ -137,7 +137,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
       vec3 cl=mix(vec3(.060,.036,.018),vec3(.020,.022,.028),uN)*(.75+.5*we)*(1.-.35*pa)*(.8+.35*sin(x*.11+yy*2.));cl+=LI*vec3(1.,.9,.8)*.060*exp(-max(yy,0.)*2.6)*on*(n>.5?1.:.35);C=mix(C,cl,sa);h=mix(h,.52,sa);ck*=1.-sa;va=mix(va,.4,sa);C=mix(C,vec3(.05,.03,.014),ss(1.8,.9,abs(z.y+20.*s0+Q.w))*step(abs(x),hw+7.));}
     vec4 B=skiff(zb,R.w,ll);C=mix(C,B.rgb*(mix(vec3(.24,.26,.30),vec3(.08,.105,.16),uN)+LI*vec3(1.,1.05,1.1)*gg*1.9),B.a);h=mix(h,.52+lum(B.rgb)*.05,B.a);C+=LI*gg*.035;C=mix(C,vec3(1.,.83,.50),bd);em=max(em,bd*.8);}
   if(ab>.01)aboard(p,C,h,va,em,ck,w0);
-  else{float pa=0.;vec3 S=C;letter(0,p,vec2(0.,-.6),w0,S,pa,h,va,ck);C=mix(S,S*mix(vec3(.46,.42,.40),vec3(.24,.31,.46),uN),pa);}   // a new one is written on a sheet that lies on the water
+  else{float pa=0.;vec3 S=C;letter(0,p,vec2(0.,-.6),w0,S,pa,h,va,ck);C=mix(S,S*mix(vec3(.48,.44,.42),vec3(.40,.435,.50),uN),pa);}   // a new one is written on a sheet that lies on the water
   // a picture is held up: the harbour goes dark, a sail is let down, and there is a lantern behind it
   if(uDim>.002){float k=uDim;C*=1.-.88*k;em*=1.-.9*k;
     for(int i=0;i<2;i++){vec4 b=uPa[i];float kk=uPb[i].x;if(b.z<2.||kk<.002)continue;

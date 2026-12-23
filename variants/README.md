@@ -202,8 +202,8 @@ behind that eye.
 | afterimage | seen from inside: the lids, the vessels, and the window one looked at | the same with the lids wide open |
 
 What the site marks by its colour alone (the place and the option chosen at the desk, shuffle and random in the music, the
-number of the open plate in the book) needs a mark of the world's own wherever its accent is as dark as its ink: a bead on a
-line in orbit, pollen in field, a run of dashes in afterimage.
+number of the open plate in the book) needs a mark of the world's own wherever its accent reads as its ink: a bead on a line in
+orbit, a stroke of pollen in field, a run of dashes in afterimage, three points of gold in vesper.
 
 ## what does not change
 

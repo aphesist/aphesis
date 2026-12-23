@@ -10,6 +10,7 @@ float picl(int i,vec2 p){vec2 s=vec2(i==0?textureSize(uPic0,0):textureSize(uPic1
 `;
 const VELLUM = `
 uniform sampler2D uIvy,uDia;uniform float uBs,uGrow,uTurn,uTall,uSplit;
+uniform vec4 uIv,uIl;   // the border on the right leaf: its scale, how far it is moved down, where the upright ends (0: there is none), how much of the branch shows; on the left leaf: where the sprig may begin, where the upright ends
 /* night comes into the leaf like dye: from the fold outwards, along the hair */
 float dyed(vec2 p){float d=uTall>.5?abs(p.y-uSplit)/uS.y*1.1:abs(p.x-uSplit)/uS.x*1.5;return ss(-.05,.05,uN*1.55-d-(fb(p*.011+2.)-.2)*.62-.06);}
 vec3 skin(vec2 p,out float h){
@@ -57,6 +58,14 @@ void stem(vec2 v,float ny,float gw,inout vec3 C,inout float a,inout float h){
   C=mix(C,mix(vec3(.030,.018,.012),vec3(.10,.12,.16),ny),ou*.86);C=mix(C,mix(vec3(.040,.105,.310),vec3(.06,.14,.34),ny),in0*(1.-q));C=mix(C,vec3(.72,.70,.62),hl*(1.-q)*.75);a=max(a*(1.-ou),in0*q);h+=in0*.03;
 }
 `;
+/* the border lies in the margins as they are. On the right leaf it is as wide as what is free beside the words, and where that is too
+   little only the branch along the top is painted, clear of the first line; it gives way when words are moved up under it. The
+   uprights end above what is written at the foot */
+const BORDER = (S) => {
+  const bs = S.h / 900, W = V.words(), of = (k) => W.find((r) => r.k === k), t = of('text'), n = of('note'), h = of('title'), b = t && t.el.getBoundingClientRect(), free = b ? S.w - b.right : 176 * bs, up = free >= 90, top = b ? b.top + S.oy + S.scroll + 10 : 1e4;
+  let s = Math.min(bs, (S.w / 2 - 12) / 562, up ? (free - 4) / 142 : 9), y = 0; if (145 * s > top) { s = Math.min(s, (top - 6) / 117); y = 6 - 28 * s; }
+  return [s, y, up ? S.h + S.oy - 74 : 0, b ? U.smooth(-30, 0, b.top + S.oy + 12 - y - 145 * s) : 1, h ? h.left + h.width + 6 : 0, n && n.left < 130 * bs + 12 ? n.top - 10 : S.h * 2, 0, 0].map((v) => Math.round(v * 500) / 500);
+};
 ROOMS.book = {
   frag: PICS + VELLUM + `
 void room(vec2 p,out vec4 c,out vec4 m){
@@ -69,9 +78,15 @@ void room(vec2 p,out vec4 c,out vec4 m){
   vec2 v2=vec2(left?720.-v.x:2160.-v.x,v.y);if(uTall<.5){vec3 th=ivyAt(v2,2.4);C*=mix(vec3(1.),th,.17*(1.-ny));}
   float rl=(uTall>.5)?0.:line((abs(v.x-(left?396.:1078.))-(left?318.:296.))*uBs,.35)*.30+line((abs(v.x-(left?396.:1078.))-(left?313.:291.))*uBs,.35)*.18;C*=1.-rl*.55*(1.-ny)*step(12.,v.y)*step(v.y,888.);C+=rl*ny*.012;
   float a=0.,F=0.;for(int i=0;i<2;i++)paint(i,p,ny,C,a,h,F);
-  // the border: it has grown out of the φ
-  vec3 r=(v.x<0.||v.y>900.)?vec3(1.):ivyAt(v,max(0.,log2(1.5*uS.x/uR.x/uBs)));float w=length((p-vec2(46.,46.)*uBs)/uBs)+60.*(vn(p*.02)-.5),gw=ss(0.,60.,uGrow*1900.-w);
-  if(uTall>.5)gw*=.0;else{gw*=1.-F;stem(v,ny,gw,C,a,h);}
+  // the border: it has grown out of the φ, and it keeps to the margins as they are
+  vec2 vi=v;float il=uBs,ig=1.,eg=(vn(p*.055)-.5)*28.;
+  if(left){if(v.x>160.){vi.x=720.+sx/uBs;ig=step(380.,vi.x)*step(v.y,150.)*ss(uIl.x,uIl.x+18.,p.x);}else ig=ss(-13.,13.,uIl.y-p.y+eg);}
+  else{il=uIv.x;vi=vec2(1440.-(uS.x-p.x)/il,(p.y-uIv.y)/il);
+    if(uIv.z>0.)ig=ss(-13.,13.,uIv.z-p.y+eg)*mix(uIv.w,1.,max(ss(1270.,1300.,vi.x),step(150.,vi.y)));
+    else{float li=vi.x<1349.2?152.:vi.x<1354.5?132.:vi.x<1371.?121.:136.;ig=ss(li+.8,li-.8,vi.y)*uIv.w;}
+    ig*=step(860.,vi.x);}   // the twig is cut where it would turn down
+  vec3 r=(vi.x<0.||vi.y<0.||vi.y>900.)?vec3(1.):ivyAt(vi,max(0.,log2(1.5*uS.x/uR.x/il)));float w=length((p-vec2(46.,46.)*uBs)/uBs)+60.*(vn(p*.02)-.5),gw=ss(0.,60.,uGrow*max(1900.,length(uS)/uBs+80.)-w);
+  if(uTall>.5)gw*=.0;else{gw*=1.-F;stem(v,ny,gw,C,a,h);gw*=ig;}
   float mn=min(r.r,min(r.g,r.b)),mx=max(r.r,max(r.g,r.b)),op=ss(.06,.34,1.-mn+max(mx-1.,0.)*1.4)*gw;vec3 V0=pow(vec3(.86,.78,.61),vec3(2.2)),pg=r*V0;
   float gold=ss(.46,.34,r.b/max(r.r,.02))*ss(.52,.66,r.g/max(r.r,.02))*ss(.16,.30,r.r)*op;
   C=mix(C,mix(C*r,pg,ss(.25,.8,op)),op*(1.-ny));C=mix(C,mix(pg*vec3(.80,.92,1.10)*1.5+.010,vec3(.46,.52,.60)*lum(r)*.62,.50),op*ny*.95);
@@ -84,7 +99,9 @@ void room(vec2 p,out vec4 c,out vec4 m){
     float t=abs(sx)/max(abs(ex),1.),cu=.50+.50*abs(cos(an))-.34*pow(t,3.)*sin(an)+.10*sin(t*3.);float hh;vec3 S=mix(pow(skin(p*vec2(1.,1.)+vec2(311.,77.),hh),vec3(2.2)),D,ny)*cu;float out0=(sx-ex)*(ex>0.?1.:-1.);
     C*=1.-.42*exp(-max(out0,0.)/(26.+90.*sin(an)))*step(0.,out0)*sin(an);if(in0>.5){C=S*(1.-.35*exp(-(1.-t)*abs(ex)/3.));a=0.;h=.5+(hh-.5);}}
   c=vec4(pow(clamp(C,0.,1.),vec3(1./2.2)),a);if(a>.003){vec3 au=mix(vec3(.96,.74,.31),vec3(.80,.85,.92),ny);c.rgb=mix(c.rgb,au,a);}
-  m=vec4(h,.30*(1.-a*.6),.5,ss(.0,.05,a)*.33);
+  // by day some light goes with whatever is written near the edges of the page and near the fold
+  vec2 co=(p/uS-.5)*vec2(1.,1.06);float wl=textureLod(uTr,p/uS,0.).g*max(ss(.14,.70,dot(co,co)*2.),min(1.,1.9*exp(-g/70.)))*(1.-ny);
+  m=vec4(h,.30*(1.-a*.6),.5+.052*wl,ss(.0,.05,a)*.33);
 }`,
   assets: (R) => ({ uIvy: R.pic(asset('ivy.webp'), { empty: [219, 219, 219, 255], mip: true }), uDia: R.pic(asset('diaper.webp'), { empty: [90, 90, 90, 255], mip: true, repeat: true }) }),
   pictures: ['leaf'],
@@ -95,8 +112,11 @@ void room(vec2 p,out vec4 c,out vec4 m){
     /* a leaf is turned when the picture on it changes */
     if (l && l.id + ':' + l.key !== st.leafOf) { if (st.leafOf && st.k >= 1) st.leafAt = S.t; st.leafOf = l.id + ':' + l.key; }
     const tn = st.leafAt === undefined || STILL || V.hold ? 1 : (S.t - st.leafAt) / 1.1; st.turning = tn < 1;
-    return { uBs: bs, uGrow: STILL ? 1 : Math.min(1, st.since / 2.6), uTurn: tn >= 1 ? 1 : A.MJ(tn), uTall: tall ? 1 : 0, uSplit: tall ? S.h * 0.40 : S.w / 2 };
+    const q = tall ? [1, 0, 0, 1, 0, 0, 0, 0] : BORDER(S); st.bQ = tall ? '' : q.join();
+    return { uIv: q.slice(0, 4), uIl: q.slice(4), uBs: bs, uGrow: STILL ? 1 : Math.min(1, st.since / 2.6), uTurn: tn >= 1 ? 1 : A.MJ(tn), uTall: tall ? 1 : 0, uSplit: tall ? S.h * 0.40 : S.w / 2 };
   },
-  fps: 6, live: (st) => st.turning || st.since < 3 || V.pictures.some((q) => q.going),
-  light: { ab: [0.30, 0.50, 0.95], abN: [0.10, 0.12, 0.14], hz: [0.002, 0.0016, 0.0006], am: [0.86, 0.80, 0.68], amN: [0.62, 0.72, 0.92], lamp: [1.0, 0.80, 0.52], lampN: [1.0, 0.66, 0.34], li: 0.62, liN: 1.05, lr: 330, lrN: 230, vg: 0.50, vgN: 0.55, rl: 0.9, ck: 1, cs: 0.30, gn: 1, gnN: 1.1 },
+  follow: (st) => !!st.bQ && BORDER(st.S).join() !== st.bQ,
+  soft: () => 84, fps: 6, live: (st) => st.turning || st.since < 3 || V.pictures.some((q) => q.going),
+  phi: { ink: 1 },
+  light: { ab: [0.30, 0.50, 0.95], abN: [0.10, 0.12, 0.14], hz: [0.002, 0.0016, 0.0006], am: [0.86, 0.80, 0.68], amN: [0.62, 0.72, 0.92], lamp: [1.0, 0.80, 0.52], lampN: [1.0, 0.66, 0.34], li: 0.62, liN: 1.05, lr: 330, lrN: 230, vg: 0.34, vgN: 0.55, rl: 0.9, ck: 1, cs: 0.30, gn: 1, gnN: 1.1 },
 };

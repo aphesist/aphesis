@@ -1,14 +1,16 @@
 /* ---------- the goldsmith: the φ, and the seven jewels of the doors ---------- */
 /* The φ is leaf over red clay on a raised bed of gesso, worn at its edges, cracked where the panel moved. The jewels are one
    workshop's: chiselled plate, round wire, grains, blue enamel, blue glass. All of them are lit by the same lamp as the picture;
-   each is painted into a corner of the world's canvas and copied to where it lives. */
+   each is painted into a corner of the world's canvas and copied to where it lives. In a room the φ is small and is the way home,
+   so where the ground is light it is made the way the workshops made it: drawn round with ink on vellum and lime, and on the gold
+   wall not laid on at all but cut, through the leaf and down to the dark, like every line there. */
 const PHI = HEAD + METAL + `
-uniform sampler2D uMk;uniform vec4 uBx,uPa;uniform float uQ,uLi,uLr,uDim;uniform vec3 uLc;
+uniform sampler2D uMk;uniform vec4 uBx,uPa;uniform float uQ,uLi,uLr,uCut,uInk;uniform vec3 uLc;
 out vec4 O;
 float bed(vec2 g){float a=textureLod(uMk,g,1.2).a,b=textureLod(uMk,g,3.4).a,c=textureLod(uMk,g,4.8).a;return a*.42+b*.36+c*.22;}
 void main(){
   vec2 f=gl_FragCoord.xy/uQ;f.y=1.-f.y;vec2 p=uPa.xy+f*uPa.z,g=(p-uBx.xy)/uBx.z;float s=uBx.z,e=1.5/640.;
-  float a=textureLod(uMk,g,max(0.,log2(640./(uQ*s/uPa.z))-.2)).a;
+  float lo=max(0.,log2(640./(uQ*s/uPa.z))-.2),a=textureLod(uMk,g,lo).a;
   float h0=bed(g),hx=bed(g+vec2(e,0)),hy=bed(g+vec2(0,e)),in3=textureLod(uMk,g,3.6).a,in5=textureLod(uMk,g,5.).a;
   vec2 w=g*1090.;                                    // the φ's own units
   vec2 t=w*.98+vec2(311.,97.);vec3 k=texture(uCq,t/1024.).rgb;float kx=texture(uCq,(t+vec2(2.4,0))/1024.).g,ky=texture(uCq,(t+vec2(0,2.4))/1024.).g;
@@ -37,8 +39,15 @@ void main(){
   // its shadow on the picture falls away from the lamp
   vec2 sd=normalize(-l.xy+1e-3)*min(d*.05,min(9.,s*.045))/s;float sh=max(textureLod(uMk,g-sd*1.2,3.2).a*.72,textureLod(uMk,g-sd*2.1,4.6).a*.52)*(.55+.45*clamp(fl*1.4,0.,1.));
   sh=max(sh,ss(.0,.5,textureLod(uMk,g,2.2).a)*.55)*mix(.5,1.,big);
-  C=pow(max(C,0.),vec3(1./2.2));C+=(h21(gl_FragCoord.xy+3.)-.5)*.012;
-  O=vec4(C*a,a+(1.-a)*sh*.86);
+  C=pow(max(C,0.),vec3(1./2.2));
+  vec2 to=l.xy/max(d,1.)*1.15/s;float ou=0.;for(int i=0;i<8;i++){float t=float(i)*.7854;ou=max(ou,textureLod(uMk,g+vec2(cos(t),sin(t))*1.05/s,lo).a);}
+  if(uCut>.001){   // the wall of the cut that looks at the lamp is lit, the other one is black, and the leaf is turned in over the edge
+    float e=textureLod(uMk,g+to,lo).a-textureLod(uMk,g-to,lo).a;vec3 D=mix(vec3(.100,.044,.018),vec3(.150,.070,.030),n2)*(1.-.8*max(-e,0.))+vec3(.80,.52,.20)*ss(.18,.95,e)*(.55+.45*min(fl,1.));
+    C=mix(C,D,uCut);sh*=1.-uCut;
+  }
+  C+=(h21(gl_FragCoord.xy+3.)-.5)*.012;sh=max(sh,uInk*max(ss(.10,.80,ou)*.86,ss(.02,.6,textureLod(uMk,g+to*1.4,lo+1.5).a)*.60));
+  float lip=uCut*ou*(1.-a)*(.12+.88*clamp(dot(normalize(vec2(textureLod(uMk,g+vec2(2.,0)/s,lo+.6).a-textureLod(uMk,g-vec2(2.,0)/s,lo+.6).a,textureLod(uMk,g+vec2(0,2.)/s,lo+.6).a-textureLod(uMk,g-vec2(0,2.)/s,lo+.6).a)+1e-4),normalize(-l.xy+1e-3)),0.,1.))*.55;
+  O=vec4(C*a+vec3(1.,.87,.58)*lip,max(a+(1.-a)*sh*.92,a+lip));
 }
 `;
 const JEWEL = HEAD + METAL + `
@@ -135,7 +144,7 @@ void main(){
   vec3 au=mix(vec3(1.,.67,.215),vec3(.76,.82,.90),uN);vec2 from=mix(vec2(.30,-.90),vec2(-.88,-.32),uN);
   n.xy+=(nz(z*.45+float(uKind)*17.).rg-.5)*.12;n=normalize(n);
   float ev=.46+.60*dot(n.xy,from)+.12*(vn(z*.09+float(uKind)*5.)-.5);
-  vec3 G=leaf(n,l,fl,au,clamp(ev,.05,1.),uLc);G=mix(G,G*vec3(.55,.36,.24),(1.-n.z)*ss(.3,.0,ev)*.8);
+  vec3 G=leaf(n,l,fl,au,clamp(ev,.05,1.),uLc);G=mix(G,G*vec3(.55,.36,.24),(1.-n.z)*ss(.3,.0,ev)*.8);G*=mix(vec3(1.02,.86,.52),vec3(1.),max(uN,clamp(fl*1.9,0.,1.)));   // gold in the shade is deeper, not greyer
   vec3 ex=mix(vec3(.0045,.0125,.062),vec3(.0045,.012,.060),uN)*(.75+.5*vn(z*.5));vec3 E=ex*(1.+uOn*.8)+uLc*fl*(pow(max(dot(n,Hf),0.),40.)*.22+.004)+au*.005;
   // cobalt glass, cut round: dark at the rim, its light on the far side from the lamp
   vec2 r2=n.xy;float in1=clamp(.38+.9*dot(r2,-normalize(l.xy+.01))+.2,0.,1.);vec3 gr=vec3(.006,.030,.20)*(.35+1.1*n.z*n.z)+vec3(.035,.20,.95)*in1*in1*(.30+fl*1.0)+vec3(.05,.22,.90)*uOn*.40;
@@ -160,7 +169,8 @@ function Metals(R, front, fx, st, lamp) {
     if (d !== path) { path = d; const c = V.phi.mask(N, d); gl.bindTexture(gl.TEXTURE_2D, mask); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); }
     const pad = b.s * 0.06, size = b.s + pad * 2, dens = Math.min(S.dpr * +(V.q.get('scale') || 1), Math.min(R.w, R.h) / size), n = Math.max(8, Math.round(size * dens));
     const p = phiP.use(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, n, n); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, n, n); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); base(p); G.bind(p.u.uMk, 0, mask);
-    R.set(p, { uQ: n, uBx: [b.x, b.y, b.s, 0], uPa: [b.x - pad, b.y - pad, size, 0] }); G.full(); gl.disable(gl.SCISSOR_TEST);
+    const day = (1 - S.night) * U.smooth(0.55, 1, S.u), of = (id, k) => ((ROOMS[id] || ROOMS.home).phi || {})[k] || 0, k = A.MJ(st.k), at = (q) => day * (st.from && st.k < 1 ? U.lerp(of(st.from, q), of(st.room, q), k) : of(st.room, q));
+    R.set(p, { uQ: n, uBx: [b.x, b.y, b.s, 0], uPa: [b.x - pad, b.y - pad, size, 0], uCut: at('cut'), uInk: at('ink') }); G.full(); gl.disable(gl.SCISSOR_TEST);
     if (front.width !== n) { front.width = front.height = n; } else fx.clearRect(0, 0, n, n);
     fx.drawImage(R.cv, 0, R.h - n, n, n, 0, 0, n, n);
     const w = size.toFixed(2) + 'px', s = front.style; s.width = s.height = w; s.transform = 'translate(' + (b.x - pad).toFixed(2) + 'px,' + (b.y - pad).toFixed(2) + 'px)';

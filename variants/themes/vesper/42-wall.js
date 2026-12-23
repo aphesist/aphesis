@@ -53,6 +53,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
   // by night the candles are the only warm thing, and what they reach is gold again
   if(uN>0.&&nc>.5){float d=length((p-vec2(clamp(p.x,uCd.y,uCd.z),rl-34.*uU))*vec2(.80,1.))/uU,k=min(1.,nc/4.)*(.96+.025*sin(uT*4.3)+.015*sin(uT*9.7));C+=Cg*vec3(1.,.52,.19)*(exp(-d/84.)*.30+exp(-d/320.)*.12)*k*uN*(1.-.72*wb);}
   c=vec4(pow(clamp(C,0.,1.),vec3(1./2.2)),au*.96);
+  vec2 co=(p/uS-.5)*vec2(1.,1.06);em=max(em,.06*wd*(1.-uN)*ss(.30,.9,dot(co,co)*2.));   // the leaf keeps its light under what is written in a corner
   m=vec4(h,mix(.42,.30,gs)*(1.-wd*.5),.5+.5*clamp(em,0.,1.),mix(.34,.60,gs)*(1.-.6*wd));
 }`,
   assets: (R) => ({ uGo: R.pic(asset('gold.webp'), { empty: [196, 146, 74, 255], mip: true }), uGn: R.pic(asset('gone.webp'), { empty: [0, 0, 0, 255], mip: true }) }),
@@ -66,5 +67,6 @@ void room(vec2 p,out vec4 c,out vec4 m){
   },
   words: () => V.find('#lines .line-text').map((e) => { const r = e.getBoundingClientRect(), o = e.parentNode.style.opacity; return { left: r.left, top: r.top + V.S.oy, width: r.width, height: r.height, k: o === '' ? 1 : +o }; }),
   soft: () => 40, fps: 8, live: () => false,
-  light: { ab: [0.12, 0.20, 0.36], abN: [0.10, 0.12, 0.14], hz: [0.002, 0.0014, 0.0005], am: [0.92, 0.86, 0.74], amN: [0.40, 0.50, 0.68], lamp: [1, 0.80, 0.50], lampN: [1.0, 0.60, 0.26], li: 0.62, liN: 1.05, lr: 270, lrN: 205, vg: 0.46, vgN: 0.62, rl: 2.6, ck: 0.8, cs: 0.62, gn: 1 },
+  phi: { cut: 1 },
+  light: { ab: [0.12, 0.20, 0.36], abN: [0.10, 0.12, 0.14], hz: [0.002, 0.0014, 0.0005], am: [0.92, 0.86, 0.74], amN: [0.40, 0.50, 0.68], lamp: [1, 0.80, 0.50], lampN: [1.0, 0.60, 0.26], li: 0.62, liN: 1.05, lr: 270, lrN: 205, vg: 0.40, vgN: 0.62, rl: 2.6, ck: 0.8, cs: 0.62, gn: 1 },
 };
