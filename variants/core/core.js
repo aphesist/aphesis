@@ -376,10 +376,12 @@
      from inside the φ: the φ's two counters are windows onto the next world, and they open until nothing is left of the
      last one. The next world decides how the edge is eaten (arrive), the φ itself never leaves. */
   const loading = {};
+  /* asked for with a mark of what is in it (build.py): a browser keeps a script for hours, and must not wear an old world on a new page */
+  V.script = (id) => { const v = V.list.find((q) => q.id === id); return (window.APH_VBASE || 'v/') + id + '.js' + (v && v.at ? '?' + v.at : ''); };
   V.load = function (id) {
     if (id === 'fog' || V.defs[id]) return Promise.resolve();
     if (loading[id]) return loading[id];
-    return (loading[id] = new Promise((ok, no) => { const s = D.createElement('script'); s.src = (window.APH_VBASE || 'v/') + id + '.js'; s.onload = () => ok(); s.onerror = () => { delete loading[id]; no(new Error('variant ' + id)); }; D.head.appendChild(s); }));
+    return (loading[id] = new Promise((ok, no) => { const s = D.createElement('script'); s.src = V.script(id); s.onload = () => ok(); s.onerror = () => { delete loading[id]; no(new Error('variant ' + id)); }; D.head.appendChild(s); }));
   };
   function still() {
     const c = V.curtain, w = Math.round(S.w * S.px), h = Math.round(S.h * S.px); c.width = w; c.height = h;
@@ -500,7 +502,9 @@
     const df = D.createElementNS(NS, 'svg'); df.setAttribute('width', 0); df.setAttribute('height', 0); df.style.position = 'absolute'; df.innerHTML = '<defs><path id="v-phi-open" d="' + PH.open + '"/></defs>'; D.body.appendChild(df);
     ringEl.parentNode.insertBefore(nav, ringEl.nextSibling);
     let on = false, turn = 0; const items = [...nav.children];
-    function open() { on = true; nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); all.forEach((v) => V.load(v.id).catch(() => {})); }
+    function open() { on = true; nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); if (!thrift()) all.forEach((v) => V.load(v.id).catch(() => {})); }
+    /* the worlds are fetched while one chooses, unless the visitor saves data: then only the one that is chosen */
+    function thrift() { const c = navigator.connection; return !!c && (c.saveData === true || /2g/.test(c.effectiveType || '')); }
     function close() { on = false; nav.setAttribute('inert', ''); nav.classList.remove('on'); ROOT.classList.remove('v-choosing'); b.setAttribute('aria-expanded', 'false'); }
     V.chooser = { open, close, get on() { return on; } };
     /* opened with a key, the φ one stands in has the focus, and the arrows go round */

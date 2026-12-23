@@ -67,7 +67,8 @@ the change of worlds on its way.
 
 ## a world
 
-`themes/<id>/` becomes one script, `v/<id>.js`, with everything inside it.
+`themes/<id>/` becomes one script, `v/<id>.js`, with everything inside it, asked for with a mark of its content
+(`v/orbit.js?1d025e35`): browsers keep it for hours, and a new page must not wear yesterday's world.
 
 - `theme.js` calls `V.define('<id>', {...})`. Other `.js` files in the folder are put before it, in alphabetical order.
   In scope: `V` (the core), `A` (the runtime, `window.Aphesis`), `U` (small tools), `S` (the state), `CSS`, `ICONS`,
