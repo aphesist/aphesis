@@ -1,2 +1,296 @@
-/* hum */
-&{--v-ico:70px}
+/* hum. two inks on a warm sheet: an umber black, and one crimson. The black is what everything here is made of, and all the marks
+   one can press are made of it too. The crimson is not an accent: it is what lives in the shadows of this street and runs
+   in its wires, so it is only seen inside a dark thing, or where something is live at this moment: a line in use, a sound
+   that plays, a call. With the eye closed there is no paper left, only the light of a screen that somebody left on behind a
+   window (a cold blue green), the grey of a street lamp, and the crimson far down in the dark.
+   The letters are made of dots: they are only set at 16, 32, 48 and 96 px, so that the dots stay whole. */
+@font-face{font-family:"v-dot";src:url(asset:../../fonts/hum.woff2) format("woff2");font-weight:400;font-display:swap}
+&{
+  --cable:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 170' preserveAspectRatio='none'%3E%3Cpath d='M-10 4C260 176 560 190 862 112' fill='none' stroke='%23000' stroke-width='5.6'/%3E%3Cpath d='M838 102 868 98v30l-28 4zM866 104h34v18h-34zM400 138l36 5-2 14-36-5z'/%3E%3C/svg%3E");
+  --torn-b:polygon(0 0,100% 0,100% calc(100% - 9px),96% calc(100% - 3px),91% calc(100% - 12px),87% calc(100% - 6px),80% calc(100% - 15px),74% calc(100% - 5px),69% calc(100% - 9px),61% 100%,55% calc(100% - 8px),48% calc(100% - 13px),41% calc(100% - 4px),36% calc(100% - 10px),28% calc(100% - 2px),21% calc(100% - 14px),15% calc(100% - 7px),8% calc(100% - 11px),4% calc(100% - 1px),0 calc(100% - 8px));
+  --torn-t:polygon(0 8px,5% 13px,9% 3px,16% 10px,22% 1px,30% 12px,36% 5px,43% 14px,50% 6px,57% 11px,63% 2px,70% 9px,77% 4px,83% 15px,90% 6px,95% 12px,100% 3px,100% 100%,0 100%);
+  --hole:#201c19;--off:#7a675c;--lit:#fffaf2;--low:#c9b5a6;--rim2:#efe4d8;--drop:rgba(32,28,25,.5);--disk:#4b403a;--wire:#201c19;--sub:#201c19;--sub-ink:#fbf7f3;--vfd:#fbf7f3;--vfd-soft:#c9b6ab;--sheet:#fbf7f3;--band:#f2e8df;--perf:#c9b5a6;--bg:#fbf7f3;--ink:#201c19;--ink-soft:#463a34;--line:#201c19;--fog:#201c19;--accent:#201c19;--accent-text:#4a3831;--seal:#8d0f1c;--rubedo:#8d0f1c;--rubedo-text:#8d0f1c;
+  --font-text:"v-dot","DotGothic16",ui-monospace,monospace;--font-gloss:"Aphesis Script";--v-ico:70px;--v-ico-s:46px;--v-gap:22px;--v-dim:.62;color-scheme:light;
+  --k:#201c19;--p:#fbf7f3;--live:#8d0f1c;--live2:#a8182a;--sign:#201c19;--sign-ink:#fbf7f3;--sign-soft:#c9b6ab;--case:#efe4d8;--tape:#2a2420;--tape-lit:#5b4f48;--tape-low:#0f0c0a;--tape-ink:#fbf7f3;--tape-soft:#d3c3b8;--tape-hot:#f3a9a4;--strip:#f4eae0;--strip-low:#c9b5a6;--nut:#b9a598;--on:#e5555e;
+  --cut:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}
+&.is-dark{--hole:#010608;--off:#1d4a50;--lit:#1c4b52;--low:#041318;--rim2:#0a262d;--drop:rgba(0,8,11,.6);--disk:#123a41;--wire:#0f3a40;--sub:#03141a;--sub-ink:#d3ebe5;--vfd:#bfeee4;--vfd-soft:#7fb0aa;--sheet:#0a262d;--band:#0e3037;--perf:#2c6a70;--bg:#04141a;--ink:#d3ebe5;--ink-soft:#90b3ae;--line:#90b3ae;--fog:#d3ebe5;--accent:#d3ebe5;--accent-text:#b9c3bb;--seal:#d3ebe5;--rubedo:#c4283b;--rubedo-text:#ec8089;color-scheme:dark;
+  --k:#04141a;--p:#d3ebe5;--live:#c4283b;--live2:#ec8089;--sign:#0b2a31;--sign-ink:#d3ebe5;--sign-soft:#90b3ae;--case:#0a262d;--tape:#06181e;--tape-lit:#2c6a70;--tape-low:#010608;--tape-ink:#dff5ee;--tape-soft:#9cc4bd;--tape-hot:#ec8089;--strip:#0d2d35;--strip-low:#020b0f;--nut:#4d8387;--on:#ec8089}
+
+/* the φ */
+#aph-seal{
+  svg>g[filter]:has(>#aph-ink){opacity:0}
+  .ngt{display:none}
+  .sh{color:#1b0f0e;fill:#1b0f0e}
+  .ph{color:#8f101d;fill:#8f101d}
+  .fre{fill:#a51526;stroke:#a51526;stroke-width:.7}
+  .dri{fill:#2c0b10;stroke:#2c0b10;stroke-width:.7}
+  .t{fill:#1f0a0c}
+  .k{fill:#2c0b10;opacity:.85}
+  .w{fill:#e6bdb4;opacity:.7}
+}
+&.is-dark #aph-seal{
+  .day{display:none}.ngt{display:inline}
+  .gw{color:#3f9fa4;fill:#3f9fa4;filter:blur(20px);opacity:.85}
+  .fr{color:#b3122a;fill:#b3122a;opacity:.85}
+  .fb{color:#2f8f96;fill:#2f8f96;opacity:.9}
+  .bd{color:#64b1b0;fill:#64b1b0}
+  .sc{fill:#e6f6f0}
+  .rd{fill:#c0142b}
+  .bk{fill:#04171c}
+}
+
+/* the doors, and what is said of the one that is reached for: a caption, burnt in */
+#aph-ring a{
+  .tx{background:var(--k);padding:7px 12px 9px;white-space:nowrap;clip-path:var(--cut)}
+  .nm{font:400 32px/32px var(--font-text);letter-spacing:0;color:var(--p)}
+  .gl{color:#c9b6ab;margin-top:5px;font-size:19px;line-height:1}
+}
+&.is-dark .aph-cursor{background:#d9ffff}
+&.is-dark #aph-ring a{
+  .tx{background:var(--p);.nm{color:var(--k)}.gl{color:#3c5a58}}
+  .ico{position:relative}
+  .ico::before{content:"";position:absolute;inset:-62%;z-index:-1;background:radial-gradient(closest-side,rgba(168,222,214,.6),rgba(110,186,184,.26) 45%,rgba(90,170,170,0));pointer-events:none}
+  &.on .ico::before{background:radial-gradient(closest-side,rgba(206,44,64,.85),rgba(170,24,46,.36) 45%,rgba(170,24,46,0))}
+}
+
+/* the corners: strips cut on the same grid as the letters. What is typed there is a line of a terminal */
+#aph-controls,#aph-passage{background:var(--bg);clip-path:var(--cut)}
+#aph-controls{bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:0}
+#aph-passage{max-width:min(420px,calc(100vw - 172px));font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink);text-shadow:none;padding:3px 10px 4px;.pre{color:var(--ink-soft);opacity:1}#aph-caret{width:8px;height:16px;margin-left:2px;vertical-align:-2px;opacity:1;background:var(--live)}}
+
+/* the pointer is one dot of the kind the letters are made of; what it lies on is seen through it, printed the other way round */
+.aph-cursor{background:#dbdbda;border-radius:0;clip-path:polygon(28% 0,72% 0,72% 9%,82% 9%,82% 18%,91% 18%,91% 28%,100% 28%,100% 72%,91% 72%,91% 82%,82% 82%,82% 91%,72% 91%,72% 100%,28% 100%,28% 91%,18% 91%,18% 82%,9% 82%,9% 72%,0 72%,0 28%,9% 28%,9% 18%,18% 18%,18% 9%,28% 9%)}
+
+/* the hand's ring, what is said beside the pointer, what is playing */
+#v-hands{.nm{font:400 16px/20px var(--font-text);letter-spacing:0}.tx{background:var(--bg);padding:5px 9px 6px;clip-path:var(--cut)}}
+#aph-np{font:400 16px/20px var(--font-text);background:var(--bg);text-shadow:none;clip-path:var(--cut)}
+.aph-tip{font:400 16px/22px var(--font-text);letter-spacing:0;background:var(--k);color:var(--p);padding:6px 11px 8px;text-shadow:none;max-width:330px;clip-path:var(--cut)}
+.aph-gloss,.gloss-title,.m-gloss{color:var(--ink-soft)}
+::selection{background:var(--live);color:#fbf7f3}
+
+@keyframes v-sent{to{background-position:130px 0}}
+@keyframes v-on{0%{opacity:0}16%{opacity:1}30%{opacity:.2}48%{opacity:.9}62%{opacity:.5}}
+
+/* ---------- what every screen shares ---------- */
+&[data-sec] #aph-host{
+  body,&{font-size:16px;line-height:28px;letter-spacing:0}
+  .title,h1,.m-title{font:400 96px/96px var(--font-text);font-variation-settings:normal;letter-spacing:0;padding:0;color:var(--ink);text-shadow:none}
+  .post-title,.heading{font:400 48px/52px var(--font-text);font-variation-settings:normal;letter-spacing:0;color:var(--ink);text-shadow:none}
+  .prose h2{font:400 32px/40px var(--font-text);font-variation-settings:normal;letter-spacing:0}
+  .prose h3{font:400 16px/28px var(--font-text);font-variation-settings:normal;letter-spacing:0;&::before{content:">> ";color:var(--ink-soft)}}
+  .lede{font-size:16px;line-height:28px;color:var(--ink)}
+  .aph-meta,.aph-label,.m-stats,.m-cols{font:400 16px/24px var(--font-text);letter-spacing:0}
+  .col,.music,.prose,textarea,input{text-shadow:none}
+  .prose em,.note em{font-family:"Aphesis Script"}
+  .note a,.prose a,a.ref{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;&:hover,&:focus-visible{color:var(--rubedo-text)}}
+}
+
+/* ---------- book: the back of the terminal. the words are on its tube ---------- */
+&[data-sec="book"] #aph-host{
+  #spine{display:none}
+  #head{background:var(--sign);padding:7px 14px 8px 15px;clip-path:var(--cut);.title{color:var(--sign-ink);span{color:inherit}}.gloss-title{color:var(--sign-soft);text-shadow:none}}
+  #caption{background:var(--bg);padding:3px 10px 5px;clip-path:var(--cut);color:var(--ink);font-size:16px;line-height:20px}
+  #eMeta{color:var(--ink-soft)}
+  .note p{font-size:16px;line-height:28px}
+  #eQuote p{color:var(--ink);font-size:20px;line-height:28px;border-left:8px solid var(--live);padding-left:14px;&::before{content:none}}
+  #index{ol{gap:0}
+    button{padding:9px 10px 9px;transition:none;&:hover,&:focus-visible{background:var(--ink);color:var(--bg);outline:0;.t,.by,.no{color:var(--bg)}}}
+    .t{font:400 32px/36px var(--font-text)}
+    .no{font:400 16px/36px var(--font-text);color:var(--ink-soft)}.by{color:var(--ink-soft)}}
+  /* embossed tape, stuck on the lip of the set: the letters are pressed up out of it and have gone white */
+  #foot{align-items:center;gap:0;background:var(--tape);padding:0 15px 0 11px;margin-left:-11px;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:rotate(-.7deg);
+    clip-path:polygon(0 0,100% 0,calc(100% - 3px) 22%,100% 44%,calc(100% - 4px) 68%,100% 100%,0 100%,3px 74%,0 52%,4px 26%);text-shadow:none;border-top:2px solid var(--tape-lit);border-bottom:2px solid var(--tape-low)}
+  #bIndex{display:flex;align-items:center;gap:13px;padding:5px 0 7px;text-shadow:none;
+    .name{font:400 32px/36px var(--font-text);letter-spacing:.03em;color:var(--tape-ink);text-shadow:1px 1px 0 var(--tape-low)}
+    .gl{margin:0;font-size:21px;line-height:36px;color:var(--tape-soft);padding:0;transform:none}
+    &:hover,&:focus-visible,&[aria-expanded="true"]{.name{color:var(--tape-hot)}.gl{color:var(--tape-hot);transform:none}}}
+  #folio{font:400 16px/36px var(--font-text);color:var(--tape-soft);padding:0;margin-left:16px}
+  .edge{color:var(--ink)}
+}
+
+/* ---------- archive: an aisle of drives. every paper is a drive with its disk in it, wired to the walls ---------- */
+&[data-sec="archive"] #aph-host{
+  .col{text-shadow:none;position:relative}
+  .head{position:relative;margin-bottom:44px}
+  .gloss-title{color:var(--sign-soft);background:var(--sign);display:inline-block;margin:0;padding:9px 40px 0 16px;margin-left:-16px;position:relative;top:1px;z-index:1}
+  .title{display:table;position:relative;background:var(--sign);color:var(--sign-ink);padding:0 22px 9px 16px;margin-left:-16px;
+    /* the sign hangs on two wires */
+    &::before,&::after{content:"";position:absolute;bottom:100%;left:9px;width:2px;height:260px;background:var(--k);pointer-events:none}&::after{left:auto;right:13px;height:232px}}
+  .lede{display:table;background:var(--bg);max-width:100%;padding:1px 10px 2px;margin:10px 0 0 -16px}
+  .stages{gap:6px;margin:12px 0 0 -16px;li{gap:5px;background:var(--bg);padding:1px 9px 2px 6px;&::after{display:none}}.stage-icon.small{width:18px;height:18px}.aph-gloss{color:var(--ink);font-size:18px}}
+  .stage-icon{width:30px;height:30px;color:var(--ink)}
+  .stage-icon[data-stage="rubedo"]{color:var(--rubedo-text)}
+  .entry{position:relative;--shut:#201c19;--rim:#201c19;
+    &[data-stage="albedo"]{--shut:#fbf7f3}&[data-stage="citrinitas"]{--shut:#c39a5b}&[data-stage="rubedo"]{--shut:#8d0f1c}
+    /* its cables, one from each wall */
+    &::before,&::after{content:"";position:absolute;top:-64px;width:900px;height:170px;background:var(--wire);-webkit-mask:var(--cable) 0 0/100% 100% no-repeat;mask:var(--cable) 0 0/100% 100% no-repeat;pointer-events:none}
+    &::before{right:calc(100% - 4px)}&::after{left:calc(100% - 4px);top:-20px;height:120px;transform:scaleX(-1)}
+    &:nth-child(3n+2){&::before{top:-10px;height:116px}&::after{top:-96px;height:210px}}
+    &:nth-child(3n){&::before{top:-104px;height:240px}&::after{top:-58px;height:176px}}
+    &:has(a:hover),&:has(a:focus-visible){z-index:1;&::before,&::after{background:repeating-linear-gradient(90deg,var(--live2) 0 26px,var(--live) 26px 130px);animation:v-sent .42s steps(5) infinite}}}
+  .entry + .entry{margin-top:34px}
+  .entry-link{position:relative;grid-template-columns:32px 1fr auto;column-gap:14px;background:var(--case);border:2px solid var(--rim2);padding:14px 16px 40px 14px;outline:0;box-shadow:inset 2px 2px 0 var(--lit),inset -2px -2px 0 var(--low),0 0 0 2px var(--k),6px 8px 0 1px var(--drop);
+    /* the slot it is in, the lamp, the button that lets it go */
+    &::before{content:"";position:absolute;left:14px;right:112px;bottom:17px;height:8px;background:var(--hole);box-shadow:0 2px 0 var(--lit)}
+    &::after{content:"";position:absolute;right:14px;bottom:11px;width:82px;height:20px;--lamp:var(--off);background:linear-gradient(var(--lamp),var(--lamp)) 3px 50%/12px 8px no-repeat,linear-gradient(var(--k),var(--k)) 1px 50%/16px 12px no-repeat,linear-gradient(var(--case),var(--case)) calc(100% - 2px) 50%/44px 14px no-repeat,linear-gradient(var(--k),var(--k)) 100% 50%/48px 18px no-repeat}
+    /* the disk: only its edge is seen, until it is let go */
+    .entry-main::after{content:"";position:absolute;left:52px;bottom:13px;width:164px;height:12px;background:linear-gradient(90deg,transparent 34%,var(--shut) 34% 62%,transparent 62%) 0 100%/100% calc(100% - 3px) no-repeat,linear-gradient(90deg,transparent 33%,var(--k) 33% 63%,transparent 63%) 0 100%/100% 100% no-repeat,linear-gradient(var(--disk),var(--disk)) no-repeat;border:2px solid var(--k);border-top:0;transition:height .28s steps(5),bottom .28s steps(5);pointer-events:none;z-index:1}
+    &:hover,&:focus-visible{&::after{--lamp:var(--live2)}.entry-main::after{height:46px;bottom:-22px}}
+    &:active{transform:translate(2px,2px)}}
+  .entry-name{font:400 16px/24px var(--font-text);font-variation-settings:normal;letter-spacing:0;color:var(--ink)}
+  .entry-title{line-height:24px}
+  .entry-summary{color:var(--ink-soft);font-size:16px;line-height:24px;margin-top:4px}
+  .entry-link .stage-icon{margin:0;transition:none;transform:none}
+  .entry-meta{padding:0;gap:0;.aph-meta{color:var(--ink-soft)}.entry-stage{font-size:20px;line-height:24px;color:var(--ink)}}
+  .entry[data-stage="rubedo"] .entry-stage{color:var(--rubedo-text)}
+  .uline{display:none}
+  .foot{background:var(--bg);padding:12px 14px 14px;margin:52px -16px 0;gap:0 14px;.rule{display:none}}
+  .feed{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;&:hover{color:var(--rubedo-text)}}
+  /* a paper: a long printout, holes down both its sides; where it has a figure it is torn, and one sees what hangs behind it */
+  .post .col{padding-top:112px;--in:34px}
+  .back-row{margin:0 0 26px}
+  .back{background:var(--bg);padding:5px 14px 7px 8px;color:var(--ink);clip-path:var(--cut)}
+  .back-mark{width:32px;height:32px;color:currentColor}
+  .post-head,.prose>*,.post-foot{position:relative;margin:0;padding:0 0 24px;
+    --edge:radial-gradient(circle 4.5px at 50% 50%,transparent 92%,var(--sheet) 100%);
+    &::before{content:"";position:absolute;z-index:-1;inset:0 calc(var(--in) * -1);
+      background:var(--edge) 6px 0/20px 28px repeat-y,var(--edge) calc(100% - 6px) 0/20px 28px repeat-y,linear-gradient(var(--sheet),var(--sheet)) 0 0/6px 100% no-repeat,linear-gradient(var(--sheet),var(--sheet)) 100% 0/6px 100% no-repeat,repeating-linear-gradient(0deg,var(--perf) 0 3px,transparent 3px 7px) 27px 0/1px 100% no-repeat,repeating-linear-gradient(0deg,var(--perf) 0 3px,transparent 3px 7px) calc(100% - 27px) 0/1px 100% no-repeat,repeating-linear-gradient(0deg,var(--band) 0 28px,var(--sheet) 28px 56px) 50% 0/calc(100% - 52px) 100% no-repeat}}
+  .prose{position:static}
+  .post-head{padding-top:30px;z-index:0}
+  .prose>*{z-index:0}
+  .post-foot{padding:10px 0 26px}
+  .prose>.sim{margin:0;padding:26px 0;&::before{display:none}figcaption{display:table;margin:14px 0 0 auto;background:var(--bg);padding:3px 10px 5px;clip-path:var(--cut)}}
+  .prose>:has(+ .sim)::before{clip-path:var(--torn-b);bottom:-16px}
+  .prose>.sim + *::before{clip-path:var(--torn-t);top:-16px}
+  .post-stage{margin-bottom:14px;.aph-meta{color:var(--ink-soft)}.aph-gloss{color:var(--ink)}}
+  .prose p,.prose ul,.prose ol{font-size:16px;line-height:28px;margin:0}
+  .prose ul,.prose ol{padding-left:26px}
+  .prose blockquote{padding-left:26px;p{font-size:16px;line-height:28px}.cite{font-size:16px;line-height:28px;color:var(--ink-soft)}.q-rule{width:8px;top:4px;bottom:30px;background:var(--ink);svg{display:none}}}
+  .prose h2,.prose h3{padding-top:14px;padding-bottom:12px}
+  .code{.s-rule{display:none}pre{margin:0;padding:12px 14px;background:var(--sign);color:var(--sign-ink);font-size:16px;line-height:24px;code{color:inherit}}}
+  .fn-mark{color:var(--rubedo-text);font-size:16px}
+  .notes{font-size:16px;line-height:28px;letter-spacing:0;color:var(--ink-soft)}
+  .blank{background:var(--bg);padding:14px 16px}
+}
+
+/* ---------- wall: it has ears. what was said runs over the sets like a caption; what one has to say is typed on the machine ---------- */
+&[data-sec="wall"] #aph-host{
+  .gloss-title{color:var(--sign-soft);text-shadow:none;position:relative;z-index:1}
+  .title{color:var(--sign-ink);text-shadow:3px 0 0 color-mix(in srgb,var(--live2) 34%,transparent);padding:0}
+  #wallHead{margin-top:6px}
+  /* a caption is switched on and off; it does not float in */
+  .line{padding:0;text-transform:lowercase;filter:none!important;opacity:1!important;&:not(.faint) .line-text{animation:v-on .46s steps(1) both}}
+  .line-text{display:inline;text-shadow:none;font-size:16px;line-height:27px;letter-spacing:0;filter:none;opacity:1;color:color-mix(in srgb,var(--sub-ink) calc(64% + var(--alpha)*36%),var(--sub));background:var(--sub);padding:3px 9px 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:none}
+  .line.fwd .line-text{transform:none;opacity:1;background:var(--sub-ink);color:var(--sub)}
+  /* what one has said oneself has a live end; what the owner says is printed the other way round */
+  .line.mine .line-text{box-shadow:-6px 0 0 var(--live)}
+  /* what is left of one that has gone: it had been on for long */
+  .line.faint .line-text{background:none;box-shadow:none;color:transparent;text-shadow:3px 0 0 color-mix(in srgb,var(--sub) 26%,transparent)}
+  .line-owner{filter:none;margin-bottom:3px;.owner-eye,.owner-name{color:var(--ink);background:var(--bg);padding:1px 6px 3px}}
+  .line.owner .line-text{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 2px var(--k)}
+  #hush{display:block;.aph-gloss,.aph-meta{display:table;margin:0 auto;background:var(--sub);color:var(--sub-ink);padding:4px 14px 6px;text-shadow:none}.aph-gloss{font-size:28px}}
+  #composer{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .write{align-items:center;gap:12px}
+  #line,.mirror,.caret,.ghost{font:400 16px/28px var(--font-text);letter-spacing:0;text-shadow:none;color:var(--vfd)}
+  #line{padding:10px 0 9px}.mirror,.caret,.ghost{top:10px}
+  #line::placeholder{color:var(--vfd-soft);-webkit-text-fill-color:var(--vfd-soft)}
+  .caret{color:var(--live2)}
+  #send{font:400 16px/24px var(--font-text);letter-spacing:0;text-shadow:none;color:var(--ink);background:var(--case);padding:4px 14px 7px;margin-right:-22px;box-shadow:inset 2px 2px 0 var(--lit),inset -2px -3px 0 var(--low),0 0 0 2px var(--hole);
+    &:hover,&:focus-visible{background:var(--live);color:#fbf7f3;box-shadow:inset 0 2px 0 rgba(0,0,0,.35),0 0 0 2px var(--hole);outline:0}&:active{transform:translateY(2px)}}
+  .baseline{display:none}
+  .under{height:26px;margin-top:13px;#status,#count,#retry{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink);text-shadow:none}#status.refused,#count.near{color:var(--rubedo-text)}#retry{text-decoration:underline}}
+}
+
+/* ---------- forum: every thread is a line strung between two poles. the words stand on it, what is known of it hangs under it ---------- */
+&[data-sec="forum"] #aph-host{
+  #scroller{text-shadow:none}
+  .gloss{color:var(--ink-soft);margin:0;padding:0}
+  .title{position:relative;top:-8px}
+  .lede{margin:18px 0 0}
+  .tools{margin:4px 0 0;gap:18px;button,#note{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink-soft)}button{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;&:hover{color:var(--rubedo-text)}}}
+  /* what can be pressed is a label of the same black iron as the poles */
+  .act{font:400 16px/22px var(--font-text);letter-spacing:0;color:var(--sign-ink);background:var(--sign);padding:4px 10px 6px;margin:3px;box-shadow:-3px 0 0 var(--sign),3px 0 0 var(--sign),0 -3px 0 var(--sign),0 3px 0 var(--sign);
+    &:hover,&:focus-visible{outline:0;color:#fbf7f3;background:var(--live);box-shadow:-3px 0 0 var(--live),3px 0 0 var(--live),0 -3px 0 var(--live),0 3px 0 var(--live)}&[disabled]{opacity:.6}}
+  .board-top{margin-top:24px}
+  .threads{margin-top:22px}
+  .row{gap:0 20px;align-items:end;padding:16px 0 10px;outline:0;.txt{display:contents}
+    .thumb{grid-area:1/1;align-self:end;min-height:0;color:var(--ink);svg{display:block}}
+    .first{grid-area:1/2;align-self:end;font-size:16px;line-height:28px}
+    .meta{grid-area:2/2;margin:14px 0 0;color:var(--ink-soft)}
+    .noimg{font-size:16px;line-height:20px;letter-spacing:0;color:var(--ink-soft)}
+    &:hover .first,&:focus-visible .first{color:var(--rubedo-text)}
+    .owner-name{color:var(--rubedo-text)}}
+  .board-end{color:var(--ink-soft)}
+  .empty{color:var(--ink-soft)}
+  .crumbs{margin:16px 0 0}
+  .posts{margin-top:14px}
+  .post{padding:14px 0 20px;scroll-margin-top:110px}
+  .pm{align-items:flex-end;gap:0 10px;font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink-soft);.sigil{width:36px;height:36px;margin:0 2px 0 0;color:var(--ink)}
+    .num,button{color:var(--ink);padding:0}button:hover,.num:hover{color:var(--rubedo-text);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+    .owner-eye,.owner-name{color:var(--rubedo-text)}}
+  .body{margin-top:20px;font-size:16px;line-height:28px;color:var(--ink);.q{color:var(--ink-soft)}}
+  .post.removed .body{color:var(--ink-soft)}
+  .pic{margin:20px 20px 6px 0;.open{color:var(--ink)}figcaption{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink-soft);margin-top:8px;a{color:var(--ink)}}}
+  /* what one writes is a slip of paper, held on the last line by two clips */
+  .composer{position:relative;background:var(--sheet);padding:16px 18px 14px;margin:34px 0 0;box-shadow:0 0 0 2px var(--k),6px 8px 0 2px var(--drop);
+    &::before,&::after{content:"";position:absolute;top:-14px;left:26px;width:10px;height:26px;background:var(--k);box-shadow:-3px 14px 0 0 var(--k),3px 14px 0 0 var(--k)}&::after{left:auto;right:26px}
+    textarea{font:400 16px/28px var(--font-text);color:var(--ink);padding:4px 0;background:repeating-linear-gradient(0deg,transparent 0 26px,var(--perf) 26px 28px) 0 4px/100% 28px local;&::placeholder{color:var(--ink-soft);-webkit-text-fill-color:var(--ink-soft)}}
+    .baseline{display:none}.crow{margin-top:14px}.hint,.count,.status{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink-soft)}.status.err{color:var(--rubedo-text)}}
+  #vbar{background:var(--bg);padding:6px 12px 8px;clip-path:var(--cut);p,a,button{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink)}a:hover,button:hover{color:var(--rubedo-text)}}
+}
+
+/* ---------- music: the exchange that feeds the loudspeakers of the neighbourhood. every record is a strip with a jack; the one that plays has a lead in it, and the lead goes to the amplifier ---------- */
+&[data-sec="music"] #aph-host{
+  .music,.m-away{text-shadow:none}
+  .m-head{margin-bottom:38px}.m-lede{color:var(--ink);margin-top:8px}.m-stats{margin-top:0;line-height:20px;min-height:20px}.m-stats,.m-crumbs,.h-text{color:var(--ink-soft)}
+  .m-views{gap:3px;.dot{display:none}
+    button{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink);padding:2px 10px 5px;text-decoration:none;&:hover{color:var(--rubedo-text)}
+      &[aria-pressed="true"]{background:var(--sign);color:var(--sign-ink);text-decoration:none;clip-path:var(--cut)}}}
+  .m-search{padding:0;input{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--vfd);caret-color:var(--live2);padding:3px 0;&::placeholder{color:var(--vfd-soft);-webkit-text-fill-color:var(--vfd-soft)}}&:focus-within{outline:0}}
+  .m-search-line{display:none}
+  .m-crumbs{line-height:19px;a{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;&:hover{color:var(--rubedo-text);text-decoration-color:currentColor}}}
+  .h-thumb{color:var(--ink);opacity:1}
+  .h-acts{gap:9px;.dot{display:none}
+    button{font:400 16px/20px var(--font-text);letter-spacing:0;color:var(--ink);background:var(--case);padding:3px 12px 6px;box-shadow:inset 2px 2px 0 var(--lit),inset -2px -3px 0 var(--low),0 0 0 2px var(--hole);
+      &:hover:not(:disabled),&:focus-visible{background:var(--live);color:#fbf7f3;box-shadow:inset 0 2px 0 rgba(0,0,0,.35),0 0 0 2px var(--hole);outline:0}&:active{transform:translateY(2px)}}}
+  .m-cols,.row{grid-template-columns:30px minmax(0,1fr) 52px 48px 60px 76px;column-gap:10px}
+  .m-cols{line-height:16px;padding:0 46px 7px 6px;color:var(--ink-soft)}
+  .m-list:focus-visible{outline:0}
+  .row{isolation:isolate;padding:0 46px 0 6px;font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink);
+    /* its strip of card, and its jack */
+    &::before{content:"";position:absolute;z-index:-1;inset:3px 40px 3px 0;background:var(--strip);box-shadow:inset 0 -2px 0 var(--strip-low)}
+    &::after{content:"";position:absolute;right:8px;top:50%;width:22px;height:22px;margin-top:-11px;background:radial-gradient(circle,var(--hole) 0 4px,var(--nut) 4.5px 8.5px,var(--off) 9px 10.5px,transparent 11px)}
+    .r-g{color:var(--ink);transform:none}.r-g.r-thumb{color:var(--ink);opacity:1}
+    .r-t,.r-f,.r-d,.r-r,.r-m,.r-x,.r-sub{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--ink-soft)}
+    .r-by{color:var(--ink-soft)}
+    &:hover .r-g,&.active .r-g{transform:none}
+    &:hover .r-n,&.active .r-n{text-decoration:none}
+    &:hover,&.active:focus-visible{color:var(--strip);&::before{background:var(--ink);box-shadow:inset 0 0 0 2px var(--strip)}.r-g,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-m,.r-x{color:var(--strip)}}
+    /* the lead is in */
+    &.on{color:#fbf7f3;&::before{background:radial-gradient(120% 420% at 104% 50%,var(--live) 0 18%,color-mix(in srgb,var(--live) 62%,var(--hole)) 40%,var(--hole) 82%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--live) 60%,var(--hole))}.r-n,.r-g,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-m,.r-x{color:#fbf7f3}
+      &::after{right:0;width:36px;height:18px;margin-top:-9px;background:linear-gradient(var(--nut),var(--nut)) 0 50%/7px 8px no-repeat,linear-gradient(var(--live2),var(--live2)) 7px 50%/5px 18px no-repeat,linear-gradient(var(--off) 0 3px,var(--hole) 3px) 12px 50%/17px 16px no-repeat,linear-gradient(var(--off) 0 2px,var(--hole) 2px) 29px 50%/7px 9px no-repeat}}}
+  .m-list:focus-visible .row.active{outline:2px solid var(--on);outline-offset:-3px}
+  /* the amplifier: black iron with a small tube on it that says what is on */
+  .m-deck{color:var(--sign-ink)}
+  .m-caption{line-height:20px;min-height:27px;margin-top:4px;color:var(--ink);&:not(:empty){display:table;margin-left:auto;max-width:100%;background:var(--bg);padding:0 9px 2px;min-height:0;margin-bottom:5px;clip-path:var(--cut)}}
+  .m-now{margin-top:12px;padding:0 6px;.n-title{font:400 16px/30px var(--font-text);color:var(--vfd)}.n-by{font:400 16px/25px var(--font-text);color:var(--vfd-soft)}.n-tech{font:400 16px/19px var(--font-text);letter-spacing:0;color:var(--vfd-soft)}}
+  .m-deck.idle .n-title{color:var(--vfd-soft)}
+  .s-line{color:var(--sign-soft)}.s-fill{color:var(--sign-ink);opacity:1}.m-deck.playing .m-seek .s-fill{color:var(--on)}
+  .s-times{color:var(--sign-soft);line-height:19px}
+  .m-deck{margin-bottom:-10px}.m-seek{margin-top:12px}
+  .m-ctl{gap:5px;margin-top:6px;
+    button[data-glyph],.c-play{width:46px;height:52px;padding:14px 11px;color:var(--ink);background:var(--case);box-shadow:inset 2px 2px 0 var(--lit),inset -2px -4px 0 var(--low),0 0 0 2px var(--hole);&:hover:not(:disabled){color:var(--rubedo-text)}&:active,&:focus-visible{outline:0;color:#fbf7f3;background:var(--live);box-shadow:inset 0 3px 0 rgba(0,0,0,.4),0 0 0 2px var(--hole)}}
+    .c-play{width:62px;padding:11px 16px;color:var(--ink)!important;&:hover{color:var(--rubedo-text)!important}}}
+  /* a key that is down stays down */
+  .m-deck.playing .c-play{color:#fbf7f3!important;background:var(--live);box-shadow:inset 0 4px 0 rgba(0,0,0,.42),0 0 0 2px var(--hole)}
+  .m-modes{margin-top:3px;button{color:var(--sign-soft);&:hover{color:var(--sign-ink)}}button[aria-pressed="true"],.c-loop:not([data-mode="off"]){color:var(--on);svg,.g-loop svg{color:var(--on)}}.l-loop{color:inherit}}
+  .c-vol{color:var(--sign-soft)!important;&:hover{color:var(--sign-ink)!important}}
+  .c-lossless{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--sign-soft);&[aria-pressed="true"]{color:var(--sign-ink);text-decoration-thickness:2px;text-decoration-color:var(--on)}&:hover{color:var(--on)}}
+  .m-vol{margin-top:0}.m-queue{margin-top:3px}
+  .q-head{color:var(--sign-soft);margin:0}
+  .m-queue{li,li button{font:400 16px/24px var(--font-text);letter-spacing:0}li button{padding:0;color:var(--sign-ink);&:hover{color:var(--on);text-decoration:none}}.q-by,li.q-more{color:var(--sign-soft);font-size:16px;letter-spacing:0}li.q-on button{color:var(--on);&::before{content:">> ";color:inherit}}}
+  .m-away{a{background:var(--sign);color:var(--sign-ink);padding:10px 20px 12px;clip-path:var(--cut)}.aph-gloss{color:var(--sign-soft)}}
+}
+
+/* ---------- the descent ---------- */
+&[data-sec="experimental"] #aph-host{#caption{background:var(--bg);padding:4px 10px 6px;clip-path:var(--cut);color:var(--ink);font-size:16px;line-height:20px}}
