@@ -21,7 +21,7 @@
 #aph-passage{color:var(--ink);text-shadow:none;right:72px}
 .aph-tip{font-family:var(--font-text);background:#0d0c0e;color:#e9e8e3;border-left:3px solid #2f8fd6;letter-spacing:0;text-shadow:none}
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
-&[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
+&[data-sec="forum"] #aph-host h1 .gloss{color:color-mix(in srgb,var(--accent-text) 80%,var(--ink))}
 ::selection{background:#0d0c0e;color:#e9e8e3}
 
 &[data-sec] #aph-host{
@@ -35,6 +35,9 @@
   .lede{font-size:15px;line-height:1.7;color:var(--ink)}
   .aph-meta,.aph-label,.m-stats,.m-cols{letter-spacing:-.01em}
   .aph-meta,.aph-label{color:var(--ink-soft)}
+  /* what is chosen has the mark of the gauge at the edge over it */
+  .place[aria-selected="true"]{position:relative;.aph-label{color:var(--accent-text)}&::before{content:"";position:absolute;left:0;right:0;top:-6px;height:3px;background:var(--mark)}}
+  .opt[aria-checked="true"] .aph-label{color:var(--accent-text)}
   .col,.music,.prose,textarea,#controls button{text-shadow:none}
   .prose em,.note em{font-family:"Aphesis Script"}
 }
