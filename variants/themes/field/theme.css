@@ -18,7 +18,7 @@
 /* when the meadow takes the place of another world, they come up one after another */
 @keyframes fd-sprout{0%{scale:0 0}60%{scale:.9 1.12}100%{scale:1 1}}
 &.v-moving .fd{animation:fd-sprout .8s cubic-bezier(.3,1.2,.4,1) calc(.45s + var(--r)*.2s) both}
-@media (prefers-reduced-motion:reduce){&.v-moving .fd{animation:none}}
+&.v-calm{&.v-moving .fd{animation:none}}
 &.is-dark .fd{filter:brightness(.92) saturate(.6) contrast(1.08) drop-shadow(0 0 5px rgba(176,222,214,.38))}
 #aph-ring a{
   .nm{font:400 21px/1.05 var(--font-text);letter-spacing:.01em;text-transform:lowercase;color:var(--ink)}
@@ -48,10 +48,11 @@
   .prose em,.note em{font-family:"Aphesis Script"}
 }
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+&[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
 ::selection{background:#d9e58f;color:#152e1c}
 
 /* ---------- book: a sheet of a herbarium among ferns ---------- */
-&[data-sec="book"]{--ink:#1d2a18;--ink-soft:#4a5638;--line:#6a7050}
+&[data-sec="book"]{--ink:#1a2716;--ink-soft:#3a492b;--line:#6a7050}
 &.is-dark[data-sec="book"]{--ink:#eaf2f4;--ink-soft:#b3cbd8;--line:#9dbccb;--accent-text:#cfe7f2}
 &[data-sec="book"] #aph-host{
   #head{.title{color:#f8f8e2;font-size:clamp(64px,7.4vw,108px)}.gloss-title{color:#e6eeb8}}
@@ -63,7 +64,8 @@
 
 /* by day the wall is a white sky, and on a phone the sheet of the book and the mist of the archive lie under the marks too */
 &[data-sec="wall"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#22401c}}
-@media (max-width:759px){&:is([data-sec="book"],[data-sec="archive"]):not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#33452a}}}
+@media (max-aspect-ratio:1/1){&[data-sec="book"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#2b3b22}}}
+@media (max-width:640px){&[data-sec="archive"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#2b3b22}}}
 
 /* ---------- descent: the burrow is the door ---------- */
 &[data-sec="experimental"]{--ink:#f6f8e4;--ink-soft:#eef2d2;--accent:var(--pollen);--accent-text:#f3e29a}
@@ -93,7 +95,7 @@
   .entry-name{font-size:inherit}
 }
 &.is-dark[data-sec="archive"] #aph-host .stage-icon{filter:saturate(.42) brightness(.98) contrast(1.05) drop-shadow(0 0 5px rgba(176,222,214,.35))}
-@media (max-width:600px){&[data-sec="archive"] #aph-host{.entry-link .stage-icon{width:54px;height:54px;margin:-14px 0 0 -18px}.stages li:not(:last-child)::after{display:none}}}
+@media (max-width:600px){&[data-sec="archive"] #aph-host{.entry-link .stage-icon{width:54px;height:54px;margin:-14px 0 0 -18px}.stages{flex-wrap:nowrap;justify-content:space-between;gap:0;max-width:380px}.stages li{gap:3px}.stages .aph-gloss{font-size:clamp(14.5px,4.1vw,17px)}.stages li:not(:last-child)::after{display:none}}}
 
 /* ---------- wall: the lines hang from seeds in the sky ---------- */
 &[data-sec="wall"]{--ink:#17301b;--ink-soft:#3b5140;--line:#3b5140}
@@ -112,7 +114,7 @@
 &.is-dark[data-sec="wall"] #aph-host .baseline{color:#9fc0c4}
 
 /* ---------- forum: a leaf for every thread, and every thread a leaf ---------- */
-&[data-sec="forum"]{--ink:#12290f;--ink-soft:#1f3b17;--line:#24401b;--accent:#2f5a0a;--accent-text:#2c520a}
+&[data-sec="forum"]{--ink:#12290f;--ink-soft:#1f3b17;--line:#24401b;--accent:#2f5a0a;--accent-text:#264807}
 &.is-dark[data-sec="forum"]{--ink:#eef6f0;--ink-soft:#cfe2e0;--line:#b6ced0;--accent:#c4f07a;--accent-text:#cfeea0}
 &[data-sec="forum"] #aph-host{
   #forum,.aph-on-fog{text-shadow:none}
@@ -135,7 +137,7 @@
 }
 
 /* ---------- music: cream words in the shade, and the player on a leaf with the light behind it ---------- */
-&[data-sec="music"]{--ink:#f4f7e6;--ink-soft:#d3dfbd;--line:#b4c896;--fog:#eaf1d2;--accent:#f0cf62;--accent-text:#f6dd86}
+&[data-sec="music"]{--ink:#f8fbee;--ink-soft:#e8f0d4;--line:#b4c896;--fog:#eaf1d2;--accent:#f0cf62;--accent-text:#f6dd86}
 &.is-dark[data-sec="music"]{--ink:#eef6f4;--ink-soft:#b9d0d4;--line:#8fb0b6;--fog:#d8ece8;--accent:#c4f07a;--accent-text:#d2f29a}
 &[data-sec="music"] #aph-host{
   .music,.m-away{text-shadow:none}
@@ -149,7 +151,7 @@
 /* ---------- gate: inside a daisy that has shut ---------- */
 &[data-sec="gate"]{--ink:#1a3216;--ink-soft:#3a552c;--line:#3a552c;--accent:#335e14;--accent-text:#2c520a}
 &.is-dark[data-sec="gate"]{--ink:#eef6f0;--ink-soft:#bcd3d8;--line:#a9c6cc;--accent:#c4f07a;--accent-text:#cfeea0}
-&[data-sec="gate"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#22401c}}
+&[data-sec="gate"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#14290f}}
 &[data-sec="gate"] #aph-host{.desk{text-shadow:none}.gate-eye svg{opacity:0}}
 
 /* ---------- what follows the hand: a drop of dew ---------- */

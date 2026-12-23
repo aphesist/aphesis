@@ -8,7 +8,7 @@ PLACES.archive = (m, env) => {
   const step = () => 1.7 * (1 - Math.cos(S.scroll * 0.00085)), pose = () => { const [x, z] = at(walk, 0); return { x, y: 0.40 + ground(x, z) * 0.6, z, yaw, pitch: 0.035, roll: -0.012, zf: 1.12, ap: 1.35 }; };
   function plant(a, b, h, size, kind) { const [x, z] = at(a, b); row.push({ x, z, a, b, y: ground(x, z), h, size, kind, ph: R() * 6.28, c: (R() - 0.5) * 0.16, flip: R() < 0.5, t: (R() - 0.5) * 0.3 }); }
   function build() {
-    row.length = far.length = 0; const w = Math.min(0.72, S.w / 2 / (m.F / m.PR)), ph = S.w < 760, side = (s, x, b) => s * x * w * b * 1.02;
+    row.length = far.length = 0; const w = Math.min(0.72, S.w / 2 / (m.F / m.PR)), ph = STACKED.archive.matches, side = (s, x, b) => s * x * w * b * 1.02;
     /* the ones in the light, either side of what is read */
     (ph ? [[-1, 0.90, 1.0, 0.60, 0.130, 'redA'], [1, 0.97, 1.05, 0.66, 0.140, 'redB'], [1, 0.80, 1.5, 0.56, 0.115, 'redC'], [-1, 0.72, 1.7, 0.46, 0.110, 'redB']]
       : [[-1, 0.66, 1.06, 0.60, 0.165, 'redA'], [-1, 0.92, 0.98, 0.43, 0.170, 'redC'], [-1, 0.80, 1.35, 0.30, 0.135, 'redC'], [-1, 0.90, 1.25, 0.76, 0.120, 'redB'], [-1, 0.72, 1.4, 0.78, 0.034, 'bud'], [1, 0.60, 1.12, 0.74, 0.140, 'redB'], [1, 0.84, 1.0, 0.56, 0.180, 'redA'], [1, 0.52, 1.4, 0.47, 0.120, 'redA'], [1, 0.72, 1.45, 0.40, 0.120, 'whiteA'], [1, 0.97, 1.2, 0.80, 0.036, 'capsule'], [1, 0.68, 1.04, 0.33, 0.150, 'redC']]).forEach(([s, x, b, h, z, k]) => plant(side(s, x, b), b, h, z, k));
@@ -29,7 +29,7 @@ PLACES.archive = (m, env) => {
   /* the stems of the list. The heads are the page's own icons; they lean in the same wind */
   function list(p, S, k, clk, gust) {
     const now = performance.now(); if (now - stemsAt > 400) { stemsAt = now; stems = V.find('.view:not(.leaving) .entry .stage-icon'); }
-    const K = m.PR, n = stems.length, ph = S.w < 760, bot = S.oy + S.vh + 60; stems.forEach((el, i) => {
+    const K = m.PR, n = stems.length, ph = STACKED.archive.matches, bot = S.oy + S.vh + 60; stems.forEach((el, i) => {
       const r = el.getBoundingClientRect(); if (!r.width || r.top > S.vh + 40) return; const lean = Math.sin(clk * 1.05 + i * 1.9) * 0.035 + gust * 0.12 + ((i * 0.37) % 1 - 0.5) * 0.24; el.style.rotate = lean.toFixed(3) + 'rad';
       const x = r.left + r.width / 2, y = r.top + S.oy + r.height * 0.92, X = x - (ph ? 12 + i * 3.2 : 34 + (i % 6) * 13 + (i % 3) * 7), len = bot - y; if (len < 10) return;
       const g = [66, 96, 46], e = [150, 172, 92]; p.ribbon(X * K, bot * K, (X - 4 + 16 * lean) * K, (y + len * 0.34) * K, x * K, y * K, (ph ? 3 : 3.8) * K, (ph ? 2.2 : 2.7) * K, g, e, k);
@@ -38,7 +38,7 @@ PLACES.archive = (m, env) => {
   }
   return {
     pose, ms: 2400, few: 0.45, sky: undefined, fields: [field], live: true,
-    tick(S, dt) { const w = step(); walk += (w - walk) * (calm.matches || V.hold ? 1 : Math.min(1, dt * 7)); },
+    tick(S, dt) { const w = step(); walk += (w - walk) * (V.calm || V.hold ? 1 : Math.min(1, dt * 7)); },
     day: { mid: [74, 122, 42], light: [140, 180, 74], haze: [232, 233, 218], mist: [246, 244, 232, 0.42], band: [244, 243, 230, 0.7], sunR: 0.95, s0: [255, 255, 246, 0.95], s1: [255, 252, 232, 0.75], s2: [255, 246, 214, 0.34], s3: [255, 242, 206, 0.1], gl: [0.82, 3.2, 1, 1], washC: [0.965, 0.965, 0.93] },
     night: { washC: [0.055, 0.125, 0.15], haze: [36, 62, 72], mistA: 0.26 },
     draw(S, k, dt, clk) {
@@ -55,7 +55,7 @@ PLACES.archive = (m, env) => {
       figures(S, k, clk, gust);
     },
     veil(S) {
-      const out = [], n = S.night, ph = S.w < 760, w = mix(0.88, 0.56, n), col = V.words().find((q) => q.k === 'column'); if (!col) return out; const c = col, list = V.find('.view.list:not(.leaving) .entry').length, L = ph ? c.left + (list ? 40 : 0) : c.left + (list ? 84 : 40);
+      const out = [], n = S.night, ph = STACKED.archive.matches, w = mix(0.88, 0.56, n), col = V.words().find((q) => q.k === 'column'); if (!col) return out; const c = col, list = V.find('.view.list:not(.leaving) .entry').length, L = ph ? c.left + (list ? 40 : 0) : c.left + (list ? 84 : 40);
       /* mist behind what is read, and none over a petal */
       const y0 = Math.max(c.top - 10, -80), y1 = Math.min(c.top + c.height + 30, S.h + 80), cuts = V.pictures.filter((q) => q.kind === 'figure').map((q) => [q.frame.y + q.frame.h * 0.02, q.frame.y + q.frame.h * 0.93]).sort((a, b) => a[0] - b[0]), R = c.left + c.width + (ph ? 8 : -30);
       const bar = (a, b) => { if (b - a > 24) out.push({ left: L, top: a, width: R - L, height: b - a, k: 0.95, o: { wash: w, r: (ph ? 90 : 130) * m.PR, rx: (ph ? 90 : 380) * m.PR } }); }; let y = y0; for (const [a, b] of cuts) { if (b < y0 || a > y1) continue; bar(y, a - (ph ? 24 : 80)); y = Math.max(y, b + (ph ? 14 : 44)); } bar(y, y1);

@@ -11,7 +11,7 @@ PLACES.forum = (m, env) => {
   const opened = () => V.pictures.find((q) => q.kind === 'viewer' && q.k > 0.003);
   const tones = (l, n) => l[0].map((t, i) => two(t, l[1][i], n));
   function build() {
-    ph = S.w < 760 || S.w / S.vh < 1; const K = m.PR, R = rng(29), spot = (x, y, z) => st.spot(x * S.w * K, (S.oy + y * S.vh) * K, z); towers = [];
+    ph = STACKED.forum.matches; const K = m.PR, R = rng(29), spot = (x, y, z) => st.spot(x * S.w * K, (S.oy + y * S.vh) * K, z); towers = [];
     const add = (x, dx, top, z, w, c) => { const bend = (R() - 0.5) * 0.10; const foot = z < 0.3 ? 2.3 : 1.25; towers.push({ z, F: spot(x, foot, z), M: spot(x + dx * 0.35 + bend, mix(foot, top, 0.55), z), T: spot(x + dx, top, z), w: w / 810 * z, ph: R() * 6.28, c, side: dx > 0 ? -1 : 1 }); };
     for (let i = 0; i < (ph ? 9 : 16); i++) { const x = (i + 0.2 + 0.6 * R()) / (ph ? 9 : 16) * 1.24 - 0.12; add(x, (R() - 0.5) * 0.30, -0.10 + 0.55 * R() * R(), 0.85 + 0.6 * R(), (ph ? 60 : 84) * (0.7 + 0.8 * R()), 0.55 + 0.45 * R()); }
     for (let i = 0; i < (ph ? 5 : 9); i++) { const x = (i + 0.3 + 0.4 * R()) / (ph ? 5 : 9) * 1.3 - 0.15; add(x, (R() - 0.5) * 0.42, -0.35 + 0.5 * R(), 0.42 + 0.2 * R(), (ph ? 78 : 118) * (0.7 + 0.7 * R()), 0.25 + 0.5 * R()); }
@@ -38,7 +38,7 @@ PLACES.forum = (m, env) => {
     const x0 = (first ? first.left : act.left) - (ph ? 13 : 62), right = first ? first.right + (ph ? 86 : 112) : act.left + 300, foot = S.oy + S.vh + 60, top = act ? act.top - 22 : first.top + S.oy - 40, over = V.find('.threads a.row:hover, .threads a.row:focus-visible')[0], edge = (y0, y1, x) => stem(x, (y0 + y1) / 2) * 2 - (stem(x, y0) + stem(x, y1)) / 2;
     const vis = []; rows.forEach((q, i) => {
       const r = q.li.getBoundingClientRect(), y = r.top + S.oy + r.height / 2; if (y < -r.height - 40 || y > S.h + r.height + 40) return; let d = dips.get(q.el); if (!d) dips.set(q.el, d = { v: 0, a: 0 }); d.v += ((over === q.el ? 1 : 0) - d.a) * 0.20 - d.v * 0.26; d.a += d.v;
-      const calmer = 1 - 0.85 * clamp(d.a, 0, 1), tilt = (hash(i, 2) - 0.5) * 0.012 + (Math.sin(clk * 0.85 + i * 1.7) * 0.0026 + gust * 0.010) * calmer + d.a * 0.015; if (!calm.matches) q.el.style.rotate = tilt.toFixed(4) + 'rad';
+      const calmer = 1 - 0.85 * clamp(d.a, 0, 1), tilt = (hash(i, 2) - 0.5) * 0.012 + (Math.sin(clk * 0.85 + i * 1.7) * 0.0026 + gust * 0.010) * calmer + d.a * 0.015; if (!V.calm) q.el.style.rotate = tilt.toFixed(4) + 'rad';
       vis.push({ q, i, r, y, up: smooth(0, 1, k * 1.5 - Math.min(i, 8) * 0.06), tilt, d: d.a, x: stem(x0, y), W: r.height / 2 + (ph ? 5 : 12), L: right - 46 * hash(i, 5) - x0 });
     });
     /* far below it is dark: the light has to come down between the leaves */
@@ -60,13 +60,13 @@ PLACES.forum = (m, env) => {
         const s = v.q.svg && v.q.svg.getBoundingClientRect(), pic = v.q.svg && still(v.q.svg); if (pic && s.width) drop(p, s.left + s.width / 2, s.top + S.oy + s.height / 2, s.width / 2 + 3, s.height / 2 + 5, pic.t, [-s.width / 2 * 0.93, -s.height / 2 * 0.93, s.width * 0.93, s.height * 0.93], k * v.up, n, v.i);
         for (let c = 0; c < 5; c++) { const t = 0.10 + 0.84 * hash(v.i * 5 + c, 1), side = hash(v.i * 5 + c, 2) < 0.4 ? -1 : 1, f = Math.min(1, 1.95 * Math.sqrt(t)) * Math.pow(1 - Math.pow(t, 4.8), 1.15), r = 2.4 + 5.0 * hash(v.i * 5 + c, 3) ** 2, X = v.x + t * v.L, Y = v.y + v.tilt * t * v.L + side * (v.W * f - r * 1.9); drop(p, X, Y, r * 1.12, r, null, null, k * v.up, n, c); }
       }, { blur: 0 });
-      m.stand(z - 0.0005, (p) => { const o = ph && v.q.meta ? v.q.meta.getBoundingClientRect() : null, t = 0.885 - 0.03 * v.d, X = o ? S.w - 50 - 16 * hash(v.i, 6) - 5 * v.d : v.x + t * v.L, Y = (o ? o.top + S.oy + o.height * 0.5 + 1 : v.y + v.tilt * t * v.L + 1) + Math.sin(clk * 3 + v.i) * 0.6 * v.d, a = -0.25 + (hash(v.i, 8) - 0.5) * 1.1 + Math.sin(clk * 0.6 + v.i * 2) * 0.05 - v.d * 0.5;   /* on a phone it keeps to the line that is never long */ beetle(m, p, X * K, Y * K, Math.cos(a), Math.sin(a), (ph ? 40 : 58) * K, v.q.n, smooth(0.5, 1, k * v.up), { lit: mix(1.1, 1.3, n), warm: 0.42 + 0.3 * (fire ? b : 0) }); }, { dst: 'D', blur: 0 });
+      m.stand(z - 0.0005, (p) => { const o = ph && S.w < 560 && v.q.meta ? v.q.meta.getBoundingClientRect() : null, t = 0.885 - 0.03 * v.d, X = o ? S.w - 50 - 16 * hash(v.i, 6) - 5 * v.d : v.x + t * v.L, Y = (o ? o.top + S.oy + o.height * 0.5 + 1 : v.y + v.tilt * t * v.L + 1) + Math.sin(clk * 3 + v.i) * 0.6 * v.d, a = -0.25 + (hash(v.i, 8) - 0.5) * 1.1 + Math.sin(clk * 0.6 + v.i * 2) * 0.05 - v.d * 0.5;   /* on a phone it keeps to the line that is never long */ beetle(m, p, X * K, Y * K, Math.cos(a), Math.sin(a), (ph ? 40 : 58) * K, v.q.n, smooth(0.5, 1, k * v.up), { lit: mix(1.1, 1.3, n), warm: 0.42 + 0.3 * (fire ? b : 0) }); }, { dst: 'D', blur: 0 });
       if (n > 0.05 && fire) m.pen.spark((v.x + fu * v.L) * K, (v.y + v.W * 0.80) * K, 3.4 * u, [150, 246, 96], n * k * (0.10 + 0.40 * b));
     });
     /* whoever wants to say something first is given a leaf that is still quite new: it unrolls over the others */
     const form = V.find('form.composer').find((e) => e.getBoundingClientRect().height > 40), f = form && form.getBoundingClientRect(); if (f) sheet.r = { y: f.top + S.oy + f.height / 2, h: f.height }; const e = grown.at(f ? 1 : 0, dt); if (e > 0.004 && sheet.r) { const q = sheet.r, W = q.h / 2 + 30, L = right - x0 + (ph ? 26 : 44); m.stand(0.12, (p) => leaf(p, stem(x0, q.y), q.y, L * (0.10 + 0.90 * e), W * Math.pow(e, 1.5), -0.05 * (1 - e) + Math.sin(clk * 0.8) * 0.0012, { rest: mix(0.735, 0.43, n), seed: 5, a: Math.min(1, e * 4) * k, rise: 24, droop: 30, form: [4.2, 6.4, 0.6, 52] }, n), { blur: 0 }); }
     /* somebody else on the stem */
-    { const T = 31, a = ((clk + 12) % T) / T, y = mix(foot, top - 30, a * 1.7); if (a < 0.6 && !calm.matches) m.stand(0.10, (p) => { const y1 = y - 4; ant(p, (stem(x0, y) - 3) * K, y * K, stem(x0, y1) - stem(x0, y), -4, 8.5 * K, clk * 2.2, two([44, 24, 16], [120, 150, 150], n), 0.95 * k); }, { dst: 'D', blur: 0 }); }
+    { const T = 31, a = ((clk + 12) % T) / T, y = mix(foot, top - 30, a * 1.7); if (a < 0.6 && !V.calm) m.stand(0.10, (p) => { const y1 = y - 4; ant(p, (stem(x0, y) - 3) * K, y * K, stem(x0, y1) - stem(x0, y), -4, 8.5 * K, clk * 2.2, two([44, 24, 16], [120, 150, 150], n), 0.95 * k); }, { dst: 'D', blur: 0 }); }
   }
   function face(S, k, dt, clk, gust, n) {
     const K = m.PR, u = K / 0.62, c = thread.getBoundingClientRect(), sec = V.find('.thread')[0].getBoundingClientRect(), x = c.left - (ph ? 9 : 44), top = c.top + S.oy - (ph ? -4 : 9), long = Math.max(sec.bottom - c.top + 230, S.h - c.top + S.oy + 420), at = posts.map((e) => e.getBoundingClientRect()), veins = [];
@@ -103,7 +103,8 @@ PLACES.forum = (m, env) => {
       }
     },
     veil(S) {
-      const out = [], n = S.night, h = boxOf('#head .w', 0) || boxOf('#head h1', -6), l = boxOf('#head .lede'), t = boxOf('#head .tools'); for (const q of opened() ? [] : thread ? [h] : [h, l, t]) if (q) { q.width = Math.min(q.width, ph ? q.width : 330); out.push(Object.assign(q, { k: thread ? 0.6 : 0.72, o: { wash: mix(thread ? 0.5 : 0.62, 0.42, n), r: (thread ? 62 : 110) * m.PR } })); }
+      const out = [], n = S.night, h = boxOf('#head .w', 0) || boxOf('#head h1', -6), l = boxOf('#head .lede'), t = boxOf('#head .tools'); for (const q of opened() ? [] : thread ? [h] : [h, l, t]) if (q) { q.width = Math.min(q.width, 330); out.push(Object.assign(q, { k: thread ? 0.6 : 0.72, o: { wash: mix(thread ? 0.5 : 0.62, 0.42, n), r: (thread ? 62 : 110) * m.PR } })); }
+      { const q = thread || opened() ? null : boxOf('.board-end'); if (q && q.height > 6) { q.width = Math.min(q.width, 140); out.push(Object.assign(q, { k: 0.7, o: { wash: mix(0.6, 0.42, n), r: 54 * m.PR } })); } }
       for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.72, o: { dark: true, wash: 0.42, r: 84 * m.PR } })); return out;
     },
     end() { for (const e of V.find('.threads a.row')) e.style.rotate = ''; for (const [, q] of stills) if (q.t) m.gl.deleteTexture(q.t); stills.clear(); },

@@ -42,21 +42,21 @@ PLACES.descent = (m, env) => {
      stands up wherever it has come, and when there is no green left the wind takes them all at once, and one with them */
   let ripe = null, wind = -1, ripeKey = '';
   function sowRipe(A) {
-    const R = rng(83), u = clamp(Math.min(S.w * 1.25, S.vh) / 900, 0.5, 1.25), out = [], most = S.w < 700 ? 30 : 58; for (let i = 0; i < 1400 && out.length < most; i++) {
-      const x = R() * S.w, y = S.oy + R() * S.vh, e = Math.hypot(((x - A.x) / A.w - 0.5) * 320, ((y - A.y) / A.h - 0.5) * 200) / 190, r = mix(24, 50, clamp(e * 1.15, 0, 1)) * (0.62 + 0.72 * R()) * u; if (out.some((q) => Math.hypot(q.x - x, q.y - y) < (q.r + r) * 0.98)) continue;
+    const R = rng(83), u = clamp(Math.min(S.w * 1.25, S.vh) / 900, 0.5, 1.25), out = [], most = S.w < 700 ? 30 : 58, keep = V.marks().map((q) => [q.left - (q.name === 'passage' ? 130 : 0), q.top - (q.name === 'passage' ? 22 : 0), q.left + q.width, q.top + q.height]);   /* none stands behind a mark or behind what is written */
+    for (let i = 0; i < 1400 && out.length < most; i++) {
+      const x = R() * S.w, y = S.oy + R() * S.vh, e = Math.hypot(((x - A.x) / A.w - 0.5) * 320, ((y - A.y) / A.h - 0.5) * 200) / 190, r = mix(24, 50, clamp(e * 1.15, 0, 1)) * (0.62 + 0.72 * R()) * u; if (out.some((q) => Math.hypot(q.x - x, q.y - y) < (q.r + r) * 0.98) || keep.some((q) => x > q[0] - r - 16 && x < q[2] + r + 16 && y > q[1] - r - 16 && y < q[3] + r + 16)) continue;
       const d = m.clock(0, 0, 0, 1, 300 + i, {}); d.seeds = d.seeds.filter((_, j) => j % 2 === 0); out.push({ x, y, r, v: e < 0.45 ? mix(0.165, 0.55, e / 0.45) : mix(0.55, 1, clamp((e - 0.45) / 0.55, 0, 1)), d, on: null, ph: R() * 6.28, late: R() * 0.10, off: d.seeds.map((q) => 0.08 + 0.62 * x / S.w + 0.42 * q.tw) });
     } return out;
   }
   function goneToSeed(a, A, dt, clk, k, there, n) {
     const last = S.chamber === 'ending' && a; if (last) { const w = [S.w, S.vh, S.oy].join(); if (!ripe || w !== ripeKey) { ripe = sowRipe(A); ripeKey = w; wind = -1; } if (wind < 0 && a.gain > 1.27) { wind = 0; env.weather.breath(hx - 2, hz - 1, hx + 2, hz + 1, 1.3); } } if (!ripe) return; if (wind >= 0) wind += dt; if (!last && (wind < 0 || wind > 3.4)) { ripe = null; return; }
     const K = m.PR, g = env.weather.now, cx = S.w / 2, cy = S.oy + S.vh / 2, L = last ? a.gain * 1.36 : 2, heads = ripe.map((q) => { const up = smooth(0.15 + q.late, 0.40 + q.late, q.v * L); if (!q.on) q.on = m.seedsOnHead(q.d); const on = wind < 0 ? q.on : q.on.filter((_, i) => q.off[i] > wind); return { q, on, up, R: q.r * up * (1 + 0.16 * Math.sin(up * Math.PI)) * K, x: (q.x + Math.sin(clk * 1.1 + q.ph) * 1.8 + g * 9) * K, y: (q.y + Math.cos(clk * 0.9 + q.ph) * 1.4) * K, gone: 1 - on.length / q.on.length }; }).filter((h) => h.up > 0.03);
-    m.stand(0.0405, (p) => { for (const h of heads) { p.disc(h.x + h.R * 0.30, h.y + h.R * 0.42, h.R * 1.15, 14, 34, 14, 0.42 * k * (1 - 0.7 * h.gone), 0, 0.1); if (h.gone < 0.999) m.headBody(p, h.x, h.y, h.R, h.on, h.gone); else p.disc(h.x, h.y, h.R * 0.10, 122, 116, 80, k, k, 0.6); } }, { blur: 0, last: true, fine: true });
-    m.stand(0.0404, (p) => { for (const h of heads) m.headDetail(p, h.x, h.y, h.R, h.on); }, { dst: 'D', blur: 0, last: true });
+    m.stand(0.0405, (p) => { for (const h of heads) { p.disc(h.x + h.R * 0.30, h.y + h.R * 0.42, h.R * 1.15, 14, 34, 14, 0.42 * k * (1 - 0.7 * h.gone), 0, 0.1); m.head(p, h.x, h.y, h.R, h.on, h.gone, k); } }, { blur: 0, last: true, fine: true });
     if (wind >= 0) m.stand(0.033, (p) => { for (const h of heads) for (let i = 0; i < h.q.on.length; i += 3) { const t = (wind - h.q.off[i]) / 1.7; if (t <= 0 || t >= 1) continue; const e = h.q.on[i], w = 1 + 1.5 * t * t, x = cx + (h.q.x + e.x * h.q.r * 0.9 - cx) * w + S.w * 0.34 * t * t + Math.sin(t * 8 + h.q.ph + i) * 9 * t, y = cy + (h.q.y + e.y * h.q.r * 0.9 - cy) * w - S.vh * 0.20 * t * t; if (x < -60 || y < -60 || x > S.w + 60 || y > S.h + 60) continue; m.seedMark(p, x * K, y * K, h.q.r * (0.42 + 1.1 * t * t) * K, Math.sin(t * 5 + i) * 0.7 - 0.5, (1 - smooth(0.6, 1, t)) * there, 0.12 * (1 - n)); } }, { dst: 'D', blur: 0, last: true });
   }
   return {
     pose, ms: 2600, few: 0.4, sky: 0, fields: [field],
-    tick(S, dt, here) { const st = html.dataset.step, inside = here && /opening|gathering|chamber|closing/.test(st || ''); dv = V.hold || calm.matches ? (inside ? 1 : 0) : dive.at(inside ? 1 : 0, dt); field.k = this.k * (above() > 0.05 ? 1 : 0); },
+    tick(S, dt, here) { const st = html.dataset.step, inside = here && /opening|gathering|chamber|closing/.test(st || ''); dv = V.hold || V.calm ? (inside ? 1 : 0) : dive.at(inside ? 1 : 0, dt); field.k = this.k * (above() > 0.05 ? 1 : 0); },
     day: { deep: [22, 48, 20], mid: [62, 114, 38], light: [138, 186, 72], rim: [230, 242, 168], fog: 0.4, gl: [0.84, 3, 1, 1] },
     night: { fog: 0.4, light: [30, 72, 68] },
     draw(S, k, dt, clk) {

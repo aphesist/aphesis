@@ -5,7 +5,7 @@ PLACES.book = (m, env) => {
   const pose = { x: -1.05, y: 0.34, z: 1.0, yaw: -0.62, pitch: 0.12, roll: -0.02, zf: 0.92, ap: 1.1 }, st = Stand(m, () => pose); let key = '', back = [], mid = [], over = [], sheet = null, leaf = null, ph = false, blades = [];
   const TONE = [[[20, 50, 20], [54, 102, 36], [134, 168, 66], [236, 234, 168]], [[8, 30, 66], [18, 60, 106], [104, 150, 180], [234, 242, 240]]];
   function build() {
-    ph = S.w < 760 || S.w / S.vh < 1; const K = m.PR; blades = sow(m, pose, { near: 0.35, far: 6, h: ph ? [0.035, 0.05] : [0.07, 0.12], seed: 5, cell: 0.05, grow: 0.06 }); if (!ph) st.rest(() => m.clearing(blades, 0.585 * S.w * K, (S.oy + 0.985 * S.vh) * K, 105 * K, 0.95, M.rng(4), 0.03)); const P = (p, a, b, z, o) => plantAt(m, st, S, Object.assign({ p, a, b, z }, o)), F = ['frondA', 'frondB', 'frondC'], R = M.rng(12); back = [];
+    ph = STACKED.book.matches; const K = m.PR; blades = sow(m, pose, { near: 0.35, far: 6, h: ph ? [0.035, 0.05] : [0.07, 0.12], seed: 5, cell: 0.05, grow: 0.06 }); if (!ph) st.rest(() => m.clearing(blades, 0.585 * S.w * K, (S.oy + 0.985 * S.vh) * K, 105 * K, 0.95, M.rng(4), 0.03)); const P = (p, a, b, z, o) => plantAt(m, st, S, Object.assign({ p, a, b, z }, o)), F = ['frondA', 'frondB', 'frondC'], R = M.rng(12); back = [];
     for (let i = 0; i < (ph ? 9 : 15); i++) { const x = (i + 0.5) / (ph ? 9 : 15) * 1.3 - 0.15, z = 1.7 + R() * 1.7, h = 0.95 + R() * 0.55; back.push(P(F[i % 3], [x, 1.02 + R() * 0.12], [x + (R() - 0.5) * 0.34, 1.05 - h], z, { flip: R() < 0.5, lit: 0.62 + R() * 0.5, fog: 0.10 + 0.13 * (z - 1.7), shade: 0.6, lean: (R() - 0.5) * 0.3 })); }
     if (ph) {
       mid = [P('frondA', [-0.08, 0.60], [0.34, 0.06], 1.15, { lit: 0.8, lean: 0.24, shade: 0.4 }), P('frondB', [1.10, 0.62], [0.72, 0.05], 1.2, { flip: 1, lit: 0.72, lean: -0.25, shade: 0.4 })];
@@ -47,6 +47,8 @@ PLACES.book = (m, env) => {
       }
       if (ph) paper(); row(over, 0.84);
     },
-    veil(S, words) { const h = boxOf('#head .title'), g = boxOf('#head .gloss-title'), c = boxOf('#caption'), out = [], dark = { dark: true, wash: 0.55 }; if (h && g) { const x = Math.min(h.left, g.left), y = Math.min(h.top, g.top), r = Math.max(h.left + h.width, g.left + g.width), b = Math.max(h.top + h.height, g.top + g.height); out.push({ left: x + 20, top: y + 16, width: Math.max(10, r - x - 40), height: Math.max(10, b - y - 32), k: 0.62, o: { dark: true, wash: 0.42, r: 96 * m.PR, rx: 230 * m.PR } }); } if (c) out.push(Object.assign(c, { k: 0.8, o: dark })); if (!ph || S.night > 0.5) for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.75, o: dark })); return out; },
+    veil(S, words) { const h = boxOf('#head .title'), g = boxOf('#head .gloss-title'), c = boxOf('#caption'), out = [], dark = { dark: true, wash: 0.55 }; if (h && g) { const x = Math.min(h.left, g.left), y = Math.min(h.top, g.top), r = Math.max(h.left + h.width, g.left + g.width), b = Math.max(h.top + h.height, g.top + g.height); out.push({ left: x + 20, top: y + 16, width: Math.max(10, r - x - 40), height: Math.max(10, b - y - 32), k: 0.62, o: { dark: true, wash: 0.42, r: 96 * m.PR, rx: 230 * m.PR } }); } if (c) out.push(Object.assign(c, { k: 0.8, o: dark })); if (!ph || S.night > 0.5) for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.75, o: q.name === 'passage' ? { dark: true, wash: 0.72 } : dark }));
+      else for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.8, o: { wash: 0.7, r: 64 * m.PR } }));   /* on the paper: the blades at its foot step back from the marks */
+      return out; },
   };
 };

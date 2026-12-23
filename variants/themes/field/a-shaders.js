@@ -299,7 +299,7 @@ void main(){
   k0 += (lit - .5) * .16; float fall = uFall.z > 0. ? 1. - smoothstep(uFall.y, uFall.x, t + (n2(vP * .012 / px + 5.) - .5) * .07) : 0., back = uBack.w * exp(-dot(vP - uBack.xy, vP - uBack.xy) / (uBack.z * uBack.z + 1.)); k0 -= uFall.z * fall; vein *= 1. - .62 * fall; rib *= 1. - .66 * fall; for (int i = 0; i < 4; i++) rib *= 1. - .88 * smoothstep(uHush[i].x - 14. * px, uHush[i].x, vP.y) * smoothstep(uHush[i].y + 14. * px, uHush[i].y, vP.y);   // the light behind it does not reach all the way down
   // the print comes up from the veins outward, patch by patch; it goes the same way
   float patchy = n2(vP * .018 / px + uSeed * 3.) * .62 + n2(vP * .07 / px) * .22 + cell * .16, come = smoothstep(0., .22, uK * 1.24 - patchy), k = pic(vP, 0.); k = mix(k, k * k * (3. - 2. * k), .45); k = min(k, uCeil + .24 * k);
-  k = mix(k0, .05 + .95 * k + (k0 - uRest) * .45, come * uHas) + back * (1. - .7 * vein) * (1. - .5 * rib);
+  float lay = uKind > 1.5 ? .022 : .05; k = mix(k0, lay + (1. - lay) * k + (k0 - uRest) * .45, come * uHas) + back * (1. - .7 * vein) * (1. - .5 * rib);
   vec3 c = tone(clamp(k, 0., 1.)); c = mix(c, uVein, vein * mix(.34, .10, smoothstep(.5, 1., k))); c = mix(c, uTone[2], (vein * .34 + (cell - .5) * .10) * smoothstep(.60, .95, k) * uHas); c = mix(c, uVein, rib * .62); c *= 1. - .20 * smoothstep(0., 1., rib) * step(0., x) * .5;
   float rim = smoothstep(-px * 7., 0., d); c = mix(c, uSide, rim * .5); c *= .93 + .16 * lit;
   // what lives on it has eaten a little of its edge
@@ -426,7 +426,7 @@ float outside(vec2 g){
 void main(){
   vec2 g = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPx, q = (g - uC.xy) / uC.z; float r = length(q), a = atan(q.y, q.x), open = uHow.x, px = uPx * uC.z;
   vec2 sd = (g - uSun) / vec2(uPage.x * .46, uPage.y * .62); float sun = exp(-dot(sd, sd)), li = mix(.74, 1.03, sun) * (1. - .34 * outside(g + 5. * vec2(n2(g * .02), n2(g * .02 + 7.))) * mix(1., .45, uNight)) * (1. - .20 * smoothstep(480., 960., r));
-  vec3 c = mix(uK[1], uK[0], clamp(sun * 1.1 + exp(-r * r / 30000.) * .8, 0., 1.)); float al = uHow.z, lid = 0.;
+  vec2 gq = q + vec2(0., 135. * uHow.w); vec3 c = mix(uK[1], uK[0], clamp(pow(sun, 1. + 1.6 * uHow.w * uNight) * 1.1 + exp(-dot(gq, gq) / (30000. - 13000. * uHow.w)) * .8, 0., 1.)); float al = uHow.z, lid = 0.;
   for (int w = 0; w < 2; w++) for (int j = 0; j < 13; j++) {
     float fw = float(w), id = float(j) + fw * 40., h1 = h(vec2(id, 11.)), h2 = h(vec2(id, 23.)), h3 = h(vec2(id, 37.)), h4 = h(vec2(id, 53.)), th = (float(j) + fw * .5 + (h1 - .5) * .34) / N * TAU + .11, rank = mod(float(j) * 5. + 3., N), hit = fw > .5 ? clamp(uTyped - rank, 0., 1.) : 0.;
     float da = mod(a - th - (.46 * exp(-r / 170.) + .05) * (1. - min(open, 1.)) + 3.14159, TAU) - 3.14159; if (abs(da) > 1.5) continue;

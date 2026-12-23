@@ -9,7 +9,7 @@ PLACES.music = (m, env) => {
   let key = '', ph = false, sun = { yaw: 0.6, el: 0.5 }, arch = [], behind = [], bells = [], small = [], dust = [], foot = { x: 0, z: 1 }, last = null, avg = 0, beatAt = -1e9, hum = 0, was = null; const field = { tufts: [], k: 1 };
   const tones = (l, n) => l[0].map((t, i) => two(t, l[1][i], n));
   function build() {
-    ph = S.w < 760 || S.w / S.vh < 1; const K = m.PR, R = rng(37), spot = (x, y, z) => st.spot(x * S.w * K, (S.oy + y * S.vh) * K, z), dir = (x, y) => st.rest(() => { const p = m.unproject(x * S.w * K, (S.oy + y * S.vh) * K, 1), a = p.x - m.cam.x, b = p.y - m.cam.y, c = p.z - m.cam.z, l = Math.hypot(a, b, c); return { yaw: Math.atan2(a, c), el: Math.asin(b / l) }; });
+    ph = STACKED.music.matches; const K = m.PR, R = rng(37), spot = (x, y, z) => st.spot(x * S.w * K, (S.oy + y * S.vh) * K, z), dir = (x, y) => st.rest(() => { const p = m.unproject(x * S.w * K, (S.oy + y * S.vh) * K, 1), a = p.x - m.cam.x, b = p.y - m.cam.y, c = p.z - m.cam.z, l = Math.hypot(a, b, c); return { yaw: Math.atan2(a, c), el: Math.asin(b / l) }; });
     sun = ph ? dir(0.80, 0.05) : dir(0.905, 0.13);
     const A1 = ph ? [[1.14, 0.62], [1.10, 0.40], [1.06, 0.22], [1.00, 0.070], [0.90, -0.004], [0.78, -0.002], [0.67, 0.020], [0.58, 0.050], [0.515, 0.088]] : [[-0.040, 1.14], [0.004, 0.72], [0.030, 0.38], [0.074, 0.130], [0.142, 0.012], [0.232, -0.026], [0.332, -0.012], [0.432, 0.014], [0.525, 0.046], [0.606, 0.092], [0.664, 0.152]];
     arch = A1.map(([x, y], i) => Object.assign(spot(x, y, mix(0.32, 0.40, i / A1.length)), { z0: mix(0.32, 0.40, i / A1.length) }));
@@ -42,15 +42,15 @@ PLACES.music = (m, env) => {
   const ring = (k, wide) => m.gusts.push({ x: foot.x, z: foot.z, dx: 0, dz: 1, t: 0, speed: 2.5, wide, k, spread: 1, ring: true, life: 3.4, seed: Math.random() * 90, sx: 1 });
   function hear(dt, clk, gust) {
     const l = A.Sound && A.Sound.level ? A.Sound.level() : null, v = l ? clamp((l.peak || 0) * 0.9 + (l.rms || 0) * 1.4, 0, 1) : 0; avg += (v - avg) * Math.min(1, dt * 1.6); hum += (v - hum) * Math.min(1, dt * 5);
-    const beat = v > avg * 1.22 + 0.035 && clk - beatAt > 0.34 && !calm.matches ? clamp((v - avg) * 2.6, 0.25, 1) : 0; if (beat) { beatAt = clk; ring(0.30 + 0.55 * beat, 0.10 + 0.25 * beat); }
+    const beat = v > avg * 1.22 + 0.035 && clk - beatAt > 0.34 && !V.calm ? clamp((v - avg) * 2.6, 0.25, 1) : 0; if (beat) { beatAt = clk; ring(0.30 + 0.55 * beat, 0.10 + 0.25 * beat); }
     for (const q of bells) {
-      const w = 6.283 / q.T, f = (beat ? (hash(q.i, Math.floor(clk * 3)) - 0.42) * 6.5 * beat : 0) + (calm.matches ? 0 : Math.sin(clk * (1.1 + q.i * 0.13) + q.ph) * 0.03) + gust * 0.9; q.v += f * 0.16; for (let h = Math.min(dt, 0.25); h > 0; h -= 0.03) { const s = Math.min(h, 0.03); q.v += (-w * w * q.a - 1.15 * q.v) * s; q.a += q.v * s; } q.a = clamp(q.a, -0.75, 0.75); q.b = -0.10 * Math.cos(q.a * 3) * Math.min(1, Math.abs(q.v)) + 0.05 * Math.sin(clk * 0.7 + q.ph) + 0.10;
+      const w = 6.283 / q.T, f = (beat ? (hash(q.i, Math.floor(clk * 3)) - 0.42) * 6.5 * beat : 0) + (V.calm ? 0 : Math.sin(clk * (1.1 + q.i * 0.13) + q.ph) * 0.03) + gust * 0.9; q.v += f * 0.16; for (let h = Math.min(dt, 0.25); h > 0; h -= 0.03) { const s = Math.min(h, 0.03); q.v += (-w * w * q.a - 1.15 * q.v) * s; q.a += q.v * s; } q.a = clamp(q.a, -0.75, 0.75); q.b = -0.10 * Math.cos(q.a * 3) * Math.min(1, Math.abs(q.v)) + 0.05 * Math.sin(clk * 0.7 + q.ph) + 0.10;
       q.hit = (q.hit || 0) * Math.exp(-dt * 1.5); const g = clamp(0.10 + hum * 1.1 * (0.6 + 0.4 * Math.sin(clk * 3 + q.ph)) + q.hit * 0.9 + 0.18 * Math.pow(0.5 + 0.5 * Math.sin(clk * 0.9 - q.i * 0.6), 4), 0, 1); q.glow += (g - q.glow) * Math.min(1, dt * 4);
     }
     for (const q of small) q.b = 0.05, q.a = Math.sin(clk * 1.3 + q.ph) * (0.03 + 0.10 * hum) + gust * 0.2;
   }
   /* what lies under the player: x, y its middle, half as wide a, half as long b, all in the page's pixels */
-  function deckLeaf() { const d = V.find('.m-deck')[0]; if (!d) return null; const r = d.getBoundingClientRect(); if (!r.width) return null; const top = r.top + S.oy - (ph ? 96 : 104), bot = ph ? r.bottom + S.oy + 150 : S.h + 190; return { x: r.left + r.width / 2 + (ph ? 0 : 4), y: (top + bot) / 2, a: r.width / 2 + (ph ? 58 : 74), b: (bot - top) / 2 }; }
+  function deckLeaf() { const d = V.find('.m-deck')[0]; if (!d) return null; const r = d.getBoundingClientRect(); if (!r.width) return null; const half = r.width / 2 + (ph ? 58 : 74), wide = ph && half > 320, a = wide ? 320 : half, top = r.top + S.oy - (ph ? 96 : 104), bot = ph ? r.bottom + S.oy + (wide ? 250 : 150) : S.h + 190; return { x: wide ? r.left + 236 : r.left + r.width / 2 + (ph ? 0 : 4), y: (top + bot) / 2, a, b: (bot - top) / 2 }; }   /* where one column is much wider than what stands in it, the leaf is as wide as that and no wider */
   /* where words stand on its middle rib: there the rib goes out */
   let hush = [], hushAt = -1e9; const words = document.createRange();
   function quiet(D) {
@@ -89,7 +89,7 @@ PLACES.music = (m, env) => {
     },
     veil(S) {
       /* the shade in the grass goes from the left edge to under the leaf, so that it has no sides */
-      const out = [], n = S.night, D = deckLeaf(), end = ph || !D ? S.w + 200 : D.x - D.a - 150, q = boxOf('.m-list'), h = boxOf('.m-head'); if (q) out.push({ left: -200, width: end + 200, top: q.top + 20, height: Math.max(10, q.height - 40), k: 0.62, o: { dark: true, wash: mix(0.34, 0.30, n), r: 150 * m.PR, rx: ph ? 0 : 170 * m.PR } }); if (h) out.push(Object.assign(h, { width: Math.min(h.width, ph ? 210 : 300), k: 0.42, o: { dark: true, wash: 0.26, r: (ph ? 40 : 110) * m.PR } }));
+      const out = [], n = S.night, D = deckLeaf(), end = ph || !D ? S.w + 200 : D.x - D.a - 150, q = boxOf('.m-list'), h = boxOf('.m-head'); if (q) out.push({ left: -200, width: end + 200, top: q.top + 20, height: Math.max(10, q.height - 40), k: 0.62, o: { dark: true, wash: mix(0.46, 0.30, n), r: 150 * m.PR, rx: ph ? 0 : 170 * m.PR } }); if (h) out.push(Object.assign(h, { width: Math.min(h.width, ph ? 210 : 300), k: 0.62, o: { dark: true, wash: 0.34, r: (ph ? 40 : 110) * m.PR } }));
       for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.72, o: { dark: true, wash: 0.42, r: 84 * m.PR } })); return out;
     },
   };

@@ -2,6 +2,8 @@
    what else is there (draw), and what the words need (veil). Things are given as they are seen from the place at rest, in
    parts of the screen, and are then really there: when the camera comes or goes they stay where they are. */
 const PLACES = {};
+/* the sections turn from columns into one column each at a width of its own; a place follows its section */
+const STACKED = { book: matchMedia('(max-aspect-ratio: 1/1)'), archive: matchMedia('(max-width: 640px)'), forum: matchMedia('(max-width: 820px), (max-height: 520px)'), music: matchMedia('(max-width: 899px)') };
 const px3 = (c) => c, two = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 function Stand(m, poseOf) {

@@ -174,6 +174,17 @@ function Meadow(box) {
     basis(cam); for (const u of tufts) { if (!project(u.x, u.y, u.z) || P.z > z || Math.abs(P.x - X) > r * 1.6) continue; if (R() < keep) continue; const w = 1 - smooth(r, r * 1.6, Math.abs(P.x - X)), top = P.y - u.hgt * P.s * 1.02; if (top < Y) u.hgt = mix(u.hgt, Math.max(0.03, (P.y - Y) / P.s / 1.02 * (0.8 + 0.3 * R())), w); }
   }
 
+  /* room for a plant that is to be seen whole, r wide on both sides of X: the tufts nearer than z that stand beside it lean away
+     from it, the ones right in front of it keep their tips under Y. Where the blades of a tuft can get to: see VS_BLADE.
+     uneven: how far below Y some of them stay; keep: how many do not care */
+  function bare(tufts, X, Y, r, z, R, uneven, keep = 0) {
+    basis(cam); for (const u of tufts) {
+      if (!project(u.x, u.y, u.z) || P.z > z) continue; const s = P.s, c = u.cell * s * 0.6, h = Math.max(1, u.hgt * s * 1.15), dx = P.x - X, left = dx < 0, lay = u.lay || 0, gap = Math.abs(dx) - r, low = Y + R() * uneven, most = left ? 0.56 : 0.22;
+      if (P.y - h > low || R() < keep || gap > c + h * Math.max(0, Math.sin(left ? most + lay : most - lay))) continue;
+      if (gap > c * 0.3) { const c1 = Math.min(c, gap * 0.8), q = Math.asin(clamp((gap - c1) / h, 0, 1)); u.cell *= c1 / c; u.lay = left ? q - most : most - q; } else u.hgt = Math.max(0.015, (P.y - low) / s / 1.15);
+    }
+  }
+
   /* ---------- the pen ---------- */
   let penSc = 1;
   function gPrim(a, b, c, d, r, g, bl, al, w, a1, st, type) {
@@ -210,8 +221,9 @@ function Meadow(box) {
 
   /* ---------- dandelions ---------- */
   function clock(x, z, h, r, seed, o) {
-    const R = rng(seed), n = 140, rot = R() * 6.28, seeds = [];
-    for (let i = 0; i < n; i++) { const yy = 1 - (2 * (i + 0.5)) / n, rad = Math.sqrt(1 - yy * yy), th = i * 2.39996 + R() * 0.3 + rot; seeds.push({ dx: Math.cos(th) * rad, dy: yy, dz: Math.sin(th) * rad, rel: 2, L: 0.4 + R() * 0.85, lift: 0.1 + R() * 0.45, sp: (R() - 0.5) * 2, ph: R() * 6.28, tw: R() }); }
+    const R = rng(seed), all = 140, rot = R() * 6.28, side = seed % 2 ? 0.62 : -0.56; let seeds = [];
+    for (let i = 0; i < all; i++) { const yy = 1 - (2 * (i + 0.5)) / all, rad = Math.sqrt(1 - yy * yy), th = i * 2.39996 + R() * 0.3 + rot; seeds.push({ dx: Math.cos(th) * rad, dy: yy, dz: Math.sin(th) * rad, rel: 2, L: 0.4 + R() * 0.85, lift: 0.1 + R() * 0.45, sp: (R() - 0.5) * 2, ph: R() * 6.28, tw: R() }); }
+    seeds = seeds.filter((s) => s.tw < 0.93 && !(s.tw > 0.45 && Math.hypot(s.dx - side, s.dy - 0.70) < 0.36)); const n = seeds.length;   /* a few have flown already */
     const d = Object.assign({ x, z, y: ground(x, z), h, r, seeds, g: 0, wx: 0.95, wz: 0.3, take: 0.36 }, o);
     /* the gust takes the seeds on the windward half, the highest first; the rest stay */
     const score = seeds.map((s, i) => ({ i, v: s.dx * d.wx + s.dz * d.wz + s.dy * 0.35 + (rng(i * 7 + 3)() - 0.5) * 0.7 })).sort((a, b) => b.v - a.v), take = Math.round(n * d.take);
@@ -221,24 +233,24 @@ function Meadow(box) {
   const headAt = (d) => { const lean = 0.017 * (smooth(0.1, 0.32, d.g) - 0.38 * smooth(0.45, 1, d.g)) + 0.004 * Math.sin(tau * 1.3 + d.x * 3) + wind(d.x, d.z, tau) * 0.008; return { x: d.x + d.wx * lean, y: d.y + d.h - Math.abs(lean) * 0.25, z: d.z + d.wz * lean }; };
   const travel = (d, s) => clamp((d.g - s.rel) / 0.78, 0, 1);
   function stemPts(d, hc) { if (!project(d.x, d.y, d.z)) return null; const bx = P.x, by = P.y, bs = P.s; if (!project(hc.x, hc.y, hc.z)) return null; return [bx, by, mix(bx, P.x, 0.1), mix(by, P.y, 0.62), P.x, P.y, Math.max(1.2, 0.0032 * P.s), Math.max(1.2, 0.004 * bs)]; }
-  function seedsOnHead(d) { const out = []; for (const s of d.seeds) { if (travel(d, s) > 0) continue; const sx = s.dx * B.rx + s.dz * B.rz, sy = -(s.dx * B.ux + s.dy * B.uy + s.dz * B.uz), sz = s.dx * B.fx + s.dy * B.fy + s.dz * B.fz; out.push({ x: sx * B.cr - sy * B.sr, y: sx * B.sr + sy * B.cr, z: sz, tw: s.tw }); } return out; }
-  function headBody(p, X, Y, R, on, gone) {
-    const ha = 0.2 * (1 - gone * 0.5), bk = 1 - gone * 0.8;
-    p.disc(X, Y, R * 1.9, 255, 253, 240, ha, ha, 0);
-    p.disc(X, Y, R * 1.02, 250, 250, 242, 0.74 * bk, 0.5 * bk, 0.65);
-    const w = Math.max(0.7 / p.sc, R * 0.05), pr = (s) => R * (0.1 + 0.05 * s.tw), e = 0.86;
-    for (const s of on) if (s.z > 0.1) p.seg(X + s.x * R * 0.16, Y + s.y * R * 0.16, X + s.x * R * e, Y + s.y * R * e, w, 186, 192, 176, 0.34);
-    for (const s of on) if (s.z >= 0.4) p.disc(X + s.x * R * e, Y + s.y * R * e, pr(s), 222, 226, 214, 0.16);
-    for (const s of on) if (s.z <= 0.1) p.seg(X + s.x * R * 0.16, Y + s.y * R * 0.16, X + s.x * R * e, Y + s.y * R * e, w, 240, 242, 232, 0.5);
-    for (const s of on) if (s.z <= -0.4) p.disc(X + s.x * R * e, Y + s.y * R * e, pr(s), 248, 248, 240, 0.3);
-    for (const s of on) if (Math.abs(s.z) < 0.4) p.disc(X + s.x * R * e, Y + s.y * R * e, pr(s), 255, 254, 246, 0.2);
-    const n = 9, cr = Math.max(0.5 / p.sc, R * 0.05), ca = 0.1 + 0.8 * gone;
-    for (let i = 0; i < n; i++) { const a = i * 2.4, r = R * 0.09 * Math.sqrt(i / n); p.disc(X + Math.cos(a) * r, Y + Math.sin(a) * r, cr, 112, 106, 76, ca); }
-  }
-  function headDetail(p, X, Y, R, on) {
-    if (R * p.sc < 3) return; const w = Math.max(0.55 / p.sc, R * 0.016), ha = R * p.sc < 14 ? 0.32 : 0.55;
-    for (const s of on) { if (Math.abs(s.z) > 0.55) continue; const l = Math.hypot(s.x, s.y) || 1, ex = X + s.x * R * 0.9, ey = Y + s.y * R * 0.9, a = Math.atan2(s.x / l, -s.y / l); for (let i = 0; i < 4; i++) { const b = a + (i - 1.5) * 0.36, len = R * (0.2 + 0.08 * ((i + s.tw * 4) % 2)); p.seg(ex, ey, ex + Math.sin(b) * len, ey - Math.cos(b) * len, w, 252, 252, 246, ha); } }
-    for (const s of on) if (Math.abs(s.z) <= 0.55 && s.tw > 0.8 && s.x < 0.2) p.disc(X + s.x * R * 0.9, Y + s.y * R * 0.9, Math.max(0.6 / p.sc, R * 0.025), 255, 255, 250, 0.85);
+  function seedsOnHead(d) { const out = []; for (const s of d.seeds) { if (travel(d, s) > 0) continue; const sx = s.dx * B.rx + s.dz * B.rz, sy = -(s.dx * B.ux + s.dy * B.uy + s.dz * B.uz), sz = s.dx * B.fx + s.dy * B.fy + s.dz * B.fz; out.push({ x: sx * B.cr - sy * B.sr, y: sx * B.sr + sy * B.cr, z: sz, tw: s.tw, ph: s.ph }); } return out; }
+  /* a head of seeds is a ball: every seed on it stands the way it grows, its stalk from the middle outward and at its end a small
+     umbrella of hairs turned the same way, so that those at the rim are fans and those in front are stars. It is densest in the
+     middle, one sees through it toward its edge, and it is white where the sun or the moon stands. gone: how much of it has flown */
+  function head(p, X, Y, R, on, gone, k = 1) {
+    if (!on.length) { p.disc(X, Y, R * 0.10, 132, 126, 88, k, k, 0.6); return; }
+    const w0 = 0.46 / p.sc, big = R * p.sc, hairs = big < 7 ? 4 : big < 14 ? 7 : 11, bright = [255, 255, 248], shade = lerp3([196, 208, 170], [150, 170, 132], night), body = (1 - gone * 0.72) * (1 - smooth(0.50, 0.95, gone)) * k;
+    let mx = 0, my = 0; for (const s of on) { mx += s.x; my += s.y; } const c = 1.1 / on.length; mx = X + mx * c * R; my = Y + my * c * R;
+    p.disc(mx, my, R * 1.62, 252, 252, 230, 0.26 * body, 0.12 * body, 0.50); p.disc(mx, my, R * 1.02, 240, 243, 220, 0.90 * body, 0.60 * body, 0.60); p.disc(mx + R * 0.27, my + R * 0.31, R * 0.64, 176, 192, 140, mix(0.20, 0.42, night) * body, mix(0.13, 0.26, night) * body, 0.5);
+    const seed = (s, back) => {
+      const l = Math.hypot(s.x, s.y) || 1e-3, tx = -s.y / l, ty = s.x / l, ux = -s.z * s.x / l, uy = -s.z * s.y / l, h = (s.tw * 7.3) % 1, r0 = 0.72 + 0.10 * h, rise = 0.17 + 0.07 * s.tw, rho = 0.075 + 0.045 * h, li = clamp(0.56 - 0.31 * s.x - 0.30 * s.y - 0.25 * s.z, 0, 1) * (back ? 0.85 : 1), q = lerp3(shade, bright, li), rim = 1 - Math.abs(s.z), a = (back ? 0.20 + 0.16 * rim : 0.24 + 0.34 * rim) * k, x0 = X + s.x * R * r0, y0 = Y + s.y * R * r0;
+      p.seg(X + s.x * R * 0.10, Y + s.y * R * 0.10, x0, y0, Math.max(w0, R * 0.020), q[0], q[1], q[2], a * 0.62);
+      for (let i = 0; i < hairs; i++) { const b = i / hairs * 6.283 + s.ph, v = 0.62 + 0.62 * ((s.tw * 13 + i * 0.618) % 1), e = r0 + rise * v, o = rho * (0.55 + 0.6 * v), ca = Math.cos(b) * o, sa = Math.sin(b) * o; p.seg(x0, y0, X + (s.x * e + tx * ca + ux * sa) * R, Y + (s.y * e + ty * ca + uy * sa) * R, Math.max(w0, R * 0.013), q[0], q[1], q[2], a); }
+    };
+    for (const s of on) if (s.z > 0.12) seed(s, 1);
+    p.disc(mx - R * 0.08, my - R * 0.10, R * 0.86, 255, 254, 236, 0.62 * body, 0.30 * body, 0.42);
+    if (gone > 0.02) for (let i = 0; i < 9; i++) { const a = i * 2.4, r = R * 0.075 * Math.sqrt(i / 9); p.disc(X + Math.cos(a) * r, Y + Math.sin(a) * r, Math.max(0.5 / p.sc, R * 0.04), 132, 126, 88, 0.85 * smooth(0.04, 0.5, gone) * k); }
+    for (const s of on) if (s.z <= 0.12) seed(s, 0);
   }
   /* a seed in the air: a dark body, a fan of white hairs, darker against a bright sky (k); out of focus, a soft round light */
   function seedMark(p, x, y, s, rot, a, k = 0) {
@@ -413,7 +425,7 @@ function Meadow(box) {
         if (!o.part) { for (const i of six) if (near(i) < 0) rows(i, 18, 7, 0); for (const i of six) rows(i, 0, 18, -1); } else { for (const i of six) rows(i, 0, 18, 1); for (const i of six) if (near(i) >= 0) rows(i, 18, 7, 0); }
         if (sharp) rest(); break; }
       /* inside a daisy (gate): c [x, y, how large], page [w, h], sun [x, y], fly [x, y, r, strength] in the page's pixels; how [open, tight, outside] */
-      case 'daisy': { target(FBO.S, W, H, 1); const u = use(prog.daisy); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uPx, PR); gl.uniform3f(u.uC, ...o.c); gl.uniform2f(u.uPage, ...o.page); gl.uniform2f(u.uSun, ...o.sun); gl.uniform4f(u.uHow, ...o.how, 0); gl.uniform4f(u.uFly, ...o.fly); c3(u.uFlyC, o.lamp); gl.uniform3fv(u.uK, new Float32Array(o.tone.flat().map((v) => v / 255))); gl.uniform1f(u.uA, o.a); gl.uniform1f(u.uTime, o.t); gl.uniform1f(u.uTyped, o.typed); gl.uniform1f(u.uNight, night); gl.uniform4f(u.uEye, ...o.eye); gl.uniform4f(u.uGaze, ...o.gaze); gl.uniform3f(u.uBoil, ...o.boil); gl.uniform3fv(u.uGold, new Float32Array(o.gold.flat().map((v) => v / 255))); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); quad(); rest(); break; }
+      case 'daisy': { target(FBO.S, W, H, 1); const u = use(prog.daisy); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uPx, PR); gl.uniform3f(u.uC, ...o.c); gl.uniform2f(u.uPage, ...o.page); gl.uniform2f(u.uSun, ...o.sun); gl.uniform4f(u.uHow, o.how[0], o.how[1], o.how[2], o.how[3] || 0); gl.uniform4f(u.uFly, ...o.fly); c3(u.uFlyC, o.lamp); gl.uniform3fv(u.uK, new Float32Array(o.tone.flat().map((v) => v / 255))); gl.uniform1f(u.uA, o.a); gl.uniform1f(u.uTime, o.t); gl.uniform1f(u.uTyped, o.typed); gl.uniform1f(u.uNight, night); gl.uniform4f(u.uEye, ...o.eye); gl.uniform4f(u.uGaze, ...o.gaze); gl.uniform3f(u.uBoil, ...o.boil); gl.uniform3fv(u.uGold, new Float32Array(o.gold.flat().map((v) => v / 255))); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); quad(); rest(); break; }
       case 'call': o.fn(gl, { use, quad, target, c3, c4, W, H, FBO, T, G }); target(FBO.S, W, H, 1); break;
     }
     gl.bindVertexArray(null); gl.disable(gl.BLEND);
@@ -449,7 +461,7 @@ function Meadow(box) {
     const hv = st.vh * pr; F = Math.min(hv * 0.9, W * 1.25); CX = W / 2; CY = (st.oy + st.vh / 2) * pr; wake = true;
   }
   return {
-    G, gl, cv, cam, P, T, pics, picture, project, unproject, basis, coc, resize, open, stand, paint, run, print, veiled, pen, soft, clock, headAt, stemPts, seedsOnHead, headBody, headDetail, seedMark, bokeh, travel, sowHome, tuft, clearing, LAYOUTS, gusts, hand, hole, SUN, horizon, slice, fogAt, moonJ, rng,
+    G, gl, cv, cam, P, T, pics, picture, project, unproject, basis, coc, resize, open, stand, paint, run, print, veiled, pen, soft, clock, headAt, stemPts, seedsOnHead, head, bare, seedMark, bokeh, travel, sowHome, tuft, clearing, LAYOUTS, gusts, hand, hole, SUN, horizon, slice, fogAt, moonJ, rng,
     get B() { return B; }, get W() { return W; }, get H() { return H; }, get F() { return F; }, get PR() { return PR; }, get tau() { return tau; }, set tau(v) { tau = v; }, get pal() { return pal; }, get night() { return night; }, get QL() { return QL; }, set QL(v) { QL = v; }, get wake() { return wake; }, set wake(v) { wake = v; },
     get SUNP() { return SUNP; }, get steep() { return steepOf(); },
     tone(p, n) { pal = p; night = n; }, light(k, m) { sunK = k; moonK = m; }, seal(s) { sealIn = s; }, part(p) { partAt = p; }, fires(l) { fireLights = l; }, soften(v) { blur = v; }, set still(v) { still = v; },
