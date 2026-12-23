@@ -66,7 +66,7 @@ const NIGHT = (() => {
 })();
 
 V.define('shaft', {
-  css: CSS, icons: ICONS, nightMs: 1900, brush: rule, stipple: shade,
+  css: CSS, icons: ICONS, nightMs: 1900, sound: SOUND, brush: rule, stipple: shade,
   passages: (own) => [{ o: 'the bottom was moved while we were falling.', l: 'en', t: '—', a: 'scratched on a ledge' }].concat(own),
   seal: {
     defs: '<clipPath id="v-c"><use href="#aph-ink"/></clipPath>',
