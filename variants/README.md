@@ -53,7 +53,9 @@ For looking at it: `?eye=open|closed`, `?hold` (every movement is already over),
 - `theme.js` calls `V.define('<id>', {...})`. Other `.js` files in the folder are put before it, in alphabetical order.
   In scope: `V` (the core), `A` (the runtime, `window.Aphesis`), `U` (small tools), `S` (the state), `CSS`, `ICONS`,
   `ASSETS`. A first line `/* uses: ink, pen */` puts those files of `core/kit/` before everything.
-  `asset('name.webp')` is the file `assets/name.webp` as a data URI.
+  `asset('name.webp')` is the address of `assets/name.webp`: written into the script when it is small, beside it in
+  `v/<id>/` when it is over 24 KB (so pictures can be fetched when they are wanted: `U.image(asset('name.webp'))`).
+  Write it out in full, with quotes: the build looks for `asset('...')`.
 - `theme.css` is written nested, as if it all stood inside the world's own root rule; `&` is that root. `&{--ink:#000}`
   sets tokens, `&.is-dark{...}` is the closed eye, `&[data-sec="forum"] #aph-host{ .post{...} }` is a screen. The build lays it
   flat, so it needs no nesting from the browser and cannot leak into another world. `url(asset:file)` is relative to the

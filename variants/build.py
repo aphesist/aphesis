@@ -11,10 +11,11 @@ that branch, and this script then does two things to it:
   - it puts core/ between the runtime and the sections (core.css after the shell's stylesheet), and
   - it joins the shell to it at the places listed in HOOKS. Each must be found exactly once, or the build stops: if the
     shell changes under the variants, the build says where, instead of making a page that half works.
-A world is themes/<id>/: theme.js, theme.css, icons/*.svg, assets/, fonts/. It becomes one script, v/<id>.js, with all
-it needs inside, loaded when a visitor asks for that world. The site's own theme loads none of them.
+A world is themes/<id>/: theme.js, theme.css, icons/*.svg, assets/. It becomes one script, v/<id>.js, loaded when a
+visitor asks for that world, with all it needs inside but its larger files (BESIDE), which go to v/<id>/ and are fetched
+when they are used. The site's own theme loads none of them.
 """
-import argparse, base64, io, json, mimetypes, os, re, subprocess, sys, tarfile, tempfile
+import argparse, base64, hashlib, io, json, mimetypes, os, re, shutil, subprocess, sys, tarfile, tempfile
 
 D = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(D)
@@ -188,11 +189,23 @@ def nest(css, root):
     return re.sub(r'\s*\n\s*', '\n', flat(rules, [root]))
 
 
+BESIDE = 24 * 1024   # a file larger than this is not written into the script (fonts are: a page must not be set twice)
+
+
 def world(w):
-    """themes/<id>/ as one script"""
+    """themes/<id>/ as one script, and the files that go beside it: {name: path}"""
     T = os.path.join(D, 'themes', w)
+    beside = {}
+    def place(rel):
+        """where the page finds a file of the world: inside the script, or `@@/<id>/<name>`, @@ being the folder of the scripts"""
+        path = os.path.join(T, rel)
+        if os.path.getsize(path) <= BESIDE or path.endswith('.woff2'):
+            return uri(path)
+        name = re.sub(r'^assets/', '', os.path.normpath(rel).replace(os.sep, '/')).replace('../', '').replace('/', '-')
+        beside[name] = path
+        return '@@/' + w + '/' + name + '?' + hashlib.sha1(open(path, 'rb').read()).hexdigest()[:8]
     css = nest(open(os.path.join(T, 'theme.css'), encoding='utf-8').read(), f':root[data-variant="{w}"]')
-    css = re.sub(r'url\(asset:([^)]+)\)', lambda m: 'url(' + uri(os.path.join(T, m.group(1))) + ')', css)
+    css = re.sub(r'url\(asset:([^)]+)\)', lambda m: 'url(' + place(m.group(1)) + ')', css)
     icons = {os.path.splitext(f)[0]: svg_icon(os.path.join(T, 'icons', f)) for f in sorted(os.listdir(os.path.join(T, 'icons'))) if f.endswith('.svg')} if os.path.isdir(os.path.join(T, 'icons')) else {}
     js = ''
     for f in sorted(f for f in os.listdir(T) if f.endswith('.js') and f != 'theme.js'):
@@ -200,17 +213,20 @@ def world(w):
     js += open(os.path.join(T, 'theme.js'), encoding='utf-8').read()
     assets = {}
     def asset(m):
-        assets[m.group(1)] = uri(os.path.join(T, 'assets', m.group(1)))
+        assets[m.group(1)] = place('assets/' + m.group(1))
         return 'ASSETS[' + json.dumps(m.group(1)) + ']'
     js = re.sub(r"asset\('([^']+)'\)", asset, js)
     shared = re.findall(r'/\* uses: ([\w./, -]+) \*/', js)
     pre = ''.join(read('core', 'kit', k.strip() + '.js') + '\n' for line in shared for k in line.split(','))
-    out = ('/* aphes.ist variants: ' + w + ' */\n(function () {\n"use strict";\nconst V = window.APHV, A = V.A, U = V.u, S = V.S;\nconst CSS = ' + json.dumps(css, ensure_ascii=False) + ';\nconst ICONS = ' + json.dumps(icons, ensure_ascii=False)
-           + ';\nconst ASSETS = ' + json.dumps(assets) + ';\n' + pre + js + '\n})();\n')
+    text = lambda v: json.dumps(v, ensure_ascii=False)
+    out = (f'/* aphes.ist variants: {w} */\n(function () {{\n"use strict";\n'
+           'const V = window.APHV, A = V.A, U = V.u, S = V.S, BASE = String(window.APH_VBASE || "v/").replace(/[/]$/, "");\n'
+           f'const CSS = {text(css)}.split("@@/").join(BASE + "/");\nconst ICONS = {text(icons)};\nconst ASSETS = {json.dumps(assets)};\n'
+           'for (const k in ASSETS) ASSETS[k] = ASSETS[k].replace(/^@@/, BASE);\n' + pre + js + '\n})();\n')
     r = subprocess.run(['node', '--check', '--input-type=commonjs', '-'], input=out, capture_output=True, text=True)
     if r.returncode:
         sys.exit(f'{w}: does not parse:\n' + r.stderr.strip()[:1500])
-    return out
+    return out, beside
 
 
 def main():
@@ -224,9 +240,12 @@ def main():
     have = [w for w in WORLDS if os.path.exists(os.path.join(D, 'themes', w['id'], 'theme.js'))]
     build = [w for w in have if not a.only or w['id'] in a.only.split(',')]
     for w in build:
-        js = world(w['id'])
+        js, beside = world(w['id'])
         open(os.path.join(a.out, 'v', w['id'] + '.js'), 'w', encoding='utf-8').write(js)
-        print(f'  v/{w["id"]}.js {len(js.encode()) // 1024} KB')
+        for name, path in beside.items():
+            os.makedirs(os.path.join(a.out, 'v', w['id']), exist_ok=True)
+            shutil.copyfile(path, os.path.join(a.out, 'v', w['id'], name))
+        print(f'  v/{w["id"]}.js {len(js.encode()) // 1024} KB' + (f' and {len(beside)} files, {sum(os.path.getsize(p) for p in beside.values()) // 1024} KB' if beside else ''))
     if a.worlds_only:
         return
     if a.sample and '--content-api' not in extra:
