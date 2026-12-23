@@ -4,7 +4,7 @@
    blue that no press can see: it is meant to vanish and here it was left in, under the ink. What measures is in it, and a
    picture is in it before it is a picture. */
 const PENCIL = ['#2f8fd6', '#8ccdf4'];
-const LOOK = { paper: U.rgb('#e9e8e3'), tone: U.rgb('#6f6e6b'), ink: U.rgb('#0b0a0c'), accent: U.rgb(PENCIL[0]), nightPaper: U.rgb('#070708'), nightInk: U.rgb('#dedbd1'), nightAccent: U.rgb(PENCIL[1]), grey: 0.6, weight: 6.2, scratch: 1.1, gouache: 1, wash: 1 };
+const LOOK = { paper: U.rgb('#e9e8e3'), tone: U.rgb('#6f6e6b'), ink: U.rgb('#0b0a0c'), accent: U.rgb(PENCIL[0]), nightPaper: U.rgb('#070708'), nightInk: U.rgb('#dedbd1'), nightAccent: U.rgb(PENCIL[1]), nightLight: U.rgb('#9fd3f3'), grey: 0.6, weight: 6.2, scratch: 1.1, gouache: 1, wash: 1 };
 
 const wear = (() => {
   const r = A.rng(23); let b = '', w = '';
@@ -36,6 +36,34 @@ function gauge(box) {
 }
 
 const rule = Pen.ruled({ tol: 0.4, w: 0.8, over: 0.2 }), shade = Pen.hatch({ gap: 1.05, ang: Math.PI / 2, k: 0.85, loose: 0.5 });
+
+/* by night the only light is what a round grating lets down, somewhere above, in the pencil's blue; at each depth it comes
+   from another side and falls on something else. It goes on turning. And whoever does not move for a while is looked at: a
+   head leans in over the rim, and is gone at the first movement */
+const GRATE = `/* the grating, as wide as 1: rings of eight sides, bars from ring to ring. 1 where the light comes through. BEAM.y: how far it has turned,
+   BEAM.z: how far somebody leans in over the rim */
+float opening(vec2 l,float soft){float d=length(l);if(d>1.02)return 0.;float a=atan(l.y,l.x)+BEAM.y,q=mod(a+.3927,.7854)-.3927,r=d*cos(q),k=.3927-abs(q);
+ float b=min(min(abs(r-.9)-.022,abs(r-.62)-.012),min(abs(r-.36)-.012,abs(r-.13)-.012));if(r>.62)b=min(b,min(abs(q),k)*d-.012);else if(r>.36)b=min(b,k*d-.012);else if(r>.13)b=min(b,abs(q)*d-.012);
+ float o=smoothstep(0.,soft,b)*(1.-smoothstep(.9,.9+soft,r));
+ if(BEAM.z>0.){vec2 u=vec2(-.58,.815),m=vec2(dot(l,vec2(u.y,-u.x)),dot(l,u)-1.62+BEAM.z);float hd=length(m*vec2(1.06,.84))-.2,sh=(length((m-vec2(0.,.54))/vec2(.5,.36))-1.)*.36;o*=smoothstep(0.,soft,min(hd,sh));}
+ return o;}
+`;
+const NIGHT = (() => {
+  const lean = U.mover(0, 1500); let still = 0, x = 0, y = 0, sc = 0, at = '';
+  /* where the light falls, how wide it is, where it comes from */
+  const places = { home: [[27, -5, -44], 15, [-0.86, 0.42, 0.3]], book: [[2, -121, -62], 17, [-0.5, 0.62, 0.6]], archive: [[17, -256, -36], 13, [-0.62, 0.56, 0.55]], wall: [[5, -389, -44], 13, [-0.5, 0.5, 0.71]], forum: [[25, -516, -48], 16, [-0.62, 0.5, 0.6]], music: [[26, -654, -38], 15, [-0.5, 0.6, 0.62]], descent: [[21, -824, -16], 13, [-0.5, 0.78, 0.3]], gate: [[21, -884, -16], 13, [-0.5, 0.78, 0.3]] };
+  return {
+    step(st, dt) {
+      if (!st.dark || st.route !== at || Math.abs(st.ptr.x - x) + Math.abs(st.ptr.y - y) > 2 || Math.abs((st.scroll || 0) - sc) > 2) { still = 0; x = st.ptr.x; y = st.ptr.y; sc = st.scroll || 0; at = st.route; }
+      still += dt; const on = still > 26 && still < 41; lean.at(on ? 1 : 0, dt, on ? 1700 : 420);
+    },
+    get busy() { return lean.v > 0.002 && lean.v < 0.998; },
+    beam(st, name, p) {
+      const y = p.eye[1], n = name === 'front' ? '' : Object.keys(places).reduce((a, k) => (Math.abs(DEPTH[k] - y) < Math.abs(DEPTH[a] - y) ? k : a), 'home'), q = n ? places[n] : [[19, y - 36, -15], 12, [-0.5, 0.78, 0.3]], wide = S.w > S.h * 0.95;
+      return { at: [q[0][0] * (wide ? 1 : 0.5) + Math.sin(st.t * 0.021) * 2.4, q[0][1], q[0][2]], from: q[2], r: q[1] * (wide ? 1 : 0.72), a: st.t * 0.016, b: lean.v, k: n ? 1 : 0.8 };
+    },
+  };
+})();
 
 V.define('shaft', {
   css: CSS, icons: ICONS, nightMs: 1900, brush: rule, stipple: shade,
@@ -75,8 +103,8 @@ V.define('shaft', {
     x.lineWidth = 1.3 * d; x.stroke(); if (a.k >= 1) x.clearRect(0, 0, W, H);
   },
   world(V, box) {
-    const w = Ink(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: Well.busy, after: Well.draw, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().map((q) => ({ ...q, pad: q.k === 'title' ? 14 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
-    const f = w.frame, on = U.held(24), g = gauge(box); w.frame = (st, dt, now) => { Well.step(st, dt); f(st, dt, now); g(-w.depth() + (Well.place(st) ? Well.turns() : 0), st); if (on(now)) V.lines(ring); };
+    const w = Ink(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: (st) => NIGHT.busy || Well.busy(st), beam: NIGHT.beam, opening: GRATE, after: Well.draw, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().map((q) => ({ ...q, pad: q.k === 'title' ? 14 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
+    const f = w.frame, on = U.held(24), g = gauge(box); w.frame = (st, dt, now) => { NIGHT.step(st, dt); Well.step(st, dt); f(st, dt, now); g(-w.depth() + (Well.place(st) ? Well.turns() : 0), st); if (on(now)) V.lines(ring); };
     return w;
   },
 });
