@@ -6,10 +6,19 @@
 
      Ink(box, cfg) -> a world
        cfg.sets    { name: (b, wide) => {...} }   builders; `home` and one for each section
-       cfg.poses   (name, wide, S) => { eye, look, roll, fov }
+       cfg.poses   (name, wide, S) => { eye, look, roll, fov, shift } (shift slides the view over the sheet, as a view camera does: [1, 1] is half of it)
        cfg.look    colours and habits of the hand
-       cfg.hand    another hand: the body of the second pass (GLSL, from `void main(){`), with cfg.uniforms(gl, u, S, p)
+       cfg.hand    another hand: the body of the second pass (GLSL, from `void main(){`), with cfg.uniforms(gl, u, S, p, D, G)
        cfg.fit     names of sets measured on the screen they are seen on (b.at), so they are built again with its size
+       cfg.meshes  shapes of the world's own, placed with b.put(name, x, y, z, w, h, d, mat, q, sd): { lathe: [[radius, height], ...], n }
+                   turned from a profile that runs from the top down along the outside (a unit high, half a unit in radius),
+                   or { tris: [[[x, y, z], ...3], ...] }, loose triangles
+       cfg.post    a last pass over the finished drawing (GLSL, `vec3 post(vec2 p)`, with PIC, R, D, T, NIGHT), with
+                   cfg.postUniforms(gl, u, S, D). The drawing may then be made finer than the screen: cfg.least, in pixels per px
+       cfg.place   (S) => the name of another set than the section's own (a chamber of the descent has its own place), or nothing
+       cfg.after   (S, { G, gl, D, W, H, tick, view, depth }) => anything more to draw over the finished sheet, with the same WebGL2
+                   context; view is how the scene was last looked at (vp, near, far, pose), depth its depth texture
+       cfg.busy    (S) => true while something else than the camera moves, so the sheet is drawn at the quicker of the two rates
    Nothing here moves by itself: the camera does, in held frames, and the line trembles. */
 function Ink(box, cfg) {
   const cv = document.createElement('canvas'); box.appendChild(cv);
@@ -34,10 +43,28 @@ function Ink(box, cfg) {
     return new Float32Array(cyl); };
     return { box: new Float32Array(box), cyl: tube(16), rod: tube(6) };
   })();
+  const OWN = Object.keys(cfg.meshes || {});
+  OWN.forEach((k) => { const m = cfg.meshes[k]; mesh[k] = m.lathe ? turned(m.lathe, m.n || 20) : facets(m.tris); });
+  function turned(q, N) {
+    const out = [], n = q.length - 1, nm = [], len = [0];
+    for (let i = 0; i < n; i++) { const dr = q[i + 1][0] - q[i][0], dy = q[i + 1][1] - q[i][1], l = Math.hypot(dr, dy) || 1e-6; nm.push([-dy / l, dr / l]); len.push(len[i] + l); }
+    /* round over a soft bend, keep a hard corner */
+    const at = (i, end) => { const a = nm[i], b = nm[end ? i + 1 : i - 1]; if (!b || a[0] * b[0] + a[1] * b[1] < 0.55) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+    for (let i = 0; i < n; i++) { const A0 = at(i, false), A1 = at(i, true), v0 = 1 - len[i] / len[n], v1 = 1 - len[i + 1] / len[n];
+      for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, c = (k + 1) / N * Math.PI * 2, c0 = Math.cos(a), s0 = Math.sin(a), c1 = Math.cos(c), s1 = Math.sin(c);
+        const v = (co, si, p, m, u, w) => out.push(co * p[0], p[1], si * p[0], co * m[0], m[1], si * m[0], u, w, 3), T = q[i], B = q[i + 1];
+        v(c1, s1, B, A1, (k + 1) / N, v1); v(c0, s0, B, A1, k / N, v1); v(c0, s0, T, A0, k / N, v0); v(c1, s1, B, A1, (k + 1) / N, v1); v(c0, s0, T, A0, k / N, v0); v(c1, s1, T, A0, (k + 1) / N, v0); } }
+    return new Float32Array(out);
+  }
+  function facets(l) {
+    const out = [];
+    l.forEach((t) => { const [a, b, c] = t, e = b.map((v, i) => v - a[i]), g = c.map((v, i) => v - a[i]), n = norm([e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]); t.slice(0, 3).forEach((p, i) => { const f = t[3] ? t[3][i] : [p[0] + 0.5, p[1] + 0.5]; out.push(p[0], p[1], p[2], ...(t[4] ? t[4][i] : n), f[0], f[1], 2); }); });
+    return new Float32Array(out);
+  }
 
   /* ---------- a builder: pieces by their middle, size, turn and material ---------- */
   function Builder(seed) {
-    const r = A.rng(seed), out = { box: [], cyl: [], rod: [] };
+    const r = A.rng(seed), out = { box: [], cyl: [], rod: [] }; OWN.forEach((k) => { out[k] = []; });
     const q0 = [0, 0, 0, 1];
     const yaw = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
     /* the turn that takes y onto d */
@@ -46,6 +73,7 @@ function Ink(box, cfg) {
     const b = {
       r, out, R: (a, c) => a + (c - a) * r(), I: (a, c) => Math.floor(a + (c - a + 1) * r()), pick: (l) => l[Math.floor(r() * l.length)], chance: (p) => r() < p, yaw, onto,
       box(x, y, z, w, h, d, mat, q, sd) { put(out.box, [x, y, z], [w, h, d], mat || 0, q || q0, sd); return b; },
+      put(kind, x, y, z, w, h, d, mat, q, sd) { put(out[kind], [x, y, z], [w, h, d], mat || 0, q || q0, sd); return b; },
       cyl(x, y, z, rad, h, mat, q, sd) { put(rad < 0.3 ? out.rod : out.cyl, [x, y, z], [rad * 2, h, rad * 2], mat || 0, q || q0, sd); return b; },
       /* between two points: a round pipe, or a square beam */
       pipe(a, c, rad, mat, sd) { const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], l = Math.hypot(...d) || 1e-6; put(rad < 0.3 ? out.rod : out.cyl, [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2], [rad * 2, l, rad * 2], mat || 0, onto(d.map((v) => v / l)), sd); return b; },
@@ -217,10 +245,11 @@ void main(){
  vec3 col=mix(day,ngt,turn);
  O=vec4(col,1.);
 }`;
-  const pG = G.prog(VS_G, FS_G), pD = G.prog(VS_D, FS_D), pI = G.prog(V.VS, cfg.hand ? FS_INK.slice(0, FS_INK.indexOf('void main(){')) + cfg.hand : FS_INK);
+  const pG = G.prog(VS_G, FS_G), pX = OWN.length ? G.prog(VS_G.replace('vN=rot(q,n);', 'vN=rot(q,n/b.xyz);'), FS_G) : null, pD = G.prog(VS_D, FS_D), pI = G.prog(V.VS, cfg.hand ? FS_INK.slice(0, FS_INK.indexOf('void main(){')) + cfg.hand : FS_INK);
 
   /* ---------- sets: built when first looked at, each with its own shadows ---------- */
-  const KINDS = ['box', 'cyl', 'rod'], vb = {}; for (const k of KINDS) { vb[k] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb[k]); gl.bufferData(gl.ARRAY_BUFFER, mesh[k], gl.STATIC_DRAW); }
+  const pP = cfg.post ? G.prog(V.VS, FS_INK.slice(0, FS_INK.indexOf('uniform sampler2D G0')) + 'uniform sampler2D PIC;uniform vec2 R;uniform float D,T,NIGHT;' + FS_INK.slice(FS_INK.indexOf('float h1('), FS_INK.indexOf('vec3 oct(')) + cfg.post + '\nvoid main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);O=vec4(post(p),1.);}') : null;
+  const KINDS = ['box', 'cyl', 'rod'].concat(OWN), vb = {}; for (const k of KINDS) { vb[k] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb[k]); gl.bufferData(gl.ARRAY_BUFFER, mesh[k], gl.STATIC_DRAW); }
   const sets = {};
   let wide = true, fitW = 0, fitH = 0;
   const fits = (n) => !!(cfg.fit && cfg.fit.includes(n));
@@ -229,18 +258,18 @@ void main(){
     const key = name + (fits(name) ? ':' + fitW + 'x' + fitH : wide ? '' : ':tall'); if (sets[key]) return sets[key];
     if (fits(name)) Object.keys(sets).forEach((k) => { if (k.split(':')[0] === name) drop(k); });
     const fn = cfg.sets[name] || cfg.sets.home, b = Builder(cfg.seed + name.length * 37 + name.charCodeAt(0)), info = fn(b, wide) || {};
-    const s = { parts: [], sun: info.sun || cfg.sun, bounds: info.bounds || { c: [0, 0, 0], r: 120 }, follow: info.follow, far: info.far || cfg.far, lamp: info.lamp || [0, 0, 0], grey: info.grey, haze: info.haze || cfg.haze || 1.6, live: info.live, lean: info.lean === undefined ? 1 : info.lean, n: 0 };
+    const s = { parts: [], sun: info.sun || cfg.sun, bounds: info.bounds || { c: [0, 0, 0], r: 120 }, follow: info.follow, far: info.far || cfg.far, lamp: info.lamp || [0, 0, 0], grey: info.grey, haze: info.haze || cfg.haze || 1.6, live: info.live, cast: !!info.cast, lean: info.lean === undefined ? 1 : info.lean, n: 0 };
     const part = (k, list, use) => {
       const d = new Float32Array(list), va = gl.createVertexArray(); gl.bindVertexArray(va);
       gl.bindBuffer(gl.ARRAY_BUFFER, vb[k]); [[0, 3, 0], [1, 3, 12], [2, 3, 24]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, d, use);
       [[3, 0], [4, 16], [5, 32]].forEach(([l, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 48, o); gl.vertexAttribDivisor(l, 1); });
-      gl.bindVertexArray(null); return { k, va, ib, verts: mesh[k].length / 9, n: d.length / 12 };
+      gl.bindVertexArray(null); return { k, va, ib, verts: mesh[k].length / 9, n: d.length / 12, own: OWN.includes(k) };
     };
     for (const k of KINDS) if (b.out[k].length) { const q = part(k, b.out[k], gl.STATIC_DRAW); s.parts.push(q); s.n += q.n; }
     if (s.live) s.moving = KINDS.map((k) => part(k, [], gl.DYNAMIC_DRAW));
     /* the light does not move, so its shadows are drawn once */
-    const N = name === 'home' && !S.phone ? 2048 : 1024, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    const N = (name === 'home' && !S.phone) || info.sharp ? 2048 : 1024, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, N, N, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]].forEach(([a, v]) => gl.texParameteri(gl.TEXTURE_2D, a, v));
     s.light = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, s.light); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]);
@@ -249,12 +278,12 @@ void main(){
   }
   function light(s, c) {
     const B = s.bounds, L = norm(s.sun), eye = c.map((v, i) => v + L[i] * B.r * 2); s.lit = c; s.svp = mul(ortho(B.r, B.r * 4), lookAt(eye, c, 0));
-    gl.bindFramebuffer(gl.FRAMEBUFFER, s.light); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, s.N, s.N); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); pD.use(); gl.uniformMatrix4fv(pD.u.VP, false, s.svp); drawSet(s); gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, s.light); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, s.N, s.N); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); pD.use(); gl.uniformMatrix4fv(pD.u.VP, false, s.svp); drawSet(s); if (s.cast && s.moving) drawSet({ parts: s.moving.filter((p) => p.n) }); gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   /* the few things that do move are laid out anew for each drawing */
-  function alive(s, p) { const b = Builder(cfg.seed + 5); s.live(b, S.t, S, p); s.moving.forEach((p) => { const l = b.out[p.k]; p.n = l.length / 12; if (p.n) { gl.bindBuffer(gl.ARRAY_BUFFER, p.ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l), gl.DYNAMIC_DRAW); } }); drawSet({ parts: s.moving.filter((p) => p.n) }); }
-  function drawSet(s) { s.parts.forEach((p) => { gl.bindVertexArray(p.va); gl.drawArraysInstanced(gl.TRIANGLES, 0, p.verts, p.n); }); gl.bindVertexArray(null); }
+  function alive(s, p, use) { const b = Builder(cfg.seed + 5); s.live(b, S.t, S, p); s.moving.forEach((p) => { const l = b.out[p.k]; p.n = l.length / 12; if (p.n) { gl.bindBuffer(gl.ARRAY_BUFFER, p.ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l), gl.DYNAMIC_DRAW); } }); drawSet({ parts: s.moving.filter((p) => p.n) }, use); }
+  function drawSet(s, use) { s.parts.forEach((p) => { if (use) use(p); gl.bindVertexArray(p.va); gl.drawArraysInstanced(gl.TRIANGLES, 0, p.verts, p.n); }); gl.bindVertexArray(null); }
 
   /* ---------- a little linear algebra ---------- */
   function norm(v) { const m = Math.hypot(...v) || 1; return v.map((x) => x / m); }
@@ -280,12 +309,13 @@ void main(){
   }
 
   /* ---------- the sheet ---------- */
-  let fitAt = 0, W = 0, H = 0, D = 1, g0 = null, g1 = null, gz = null, fb = null, hm = null, hb = [0, 0, 1, 1];
+  let fitAt = 0, W = 0, H = 0, D = 1, g0 = null, g1 = null, gz = null, fb = null, hm = null, hb = [0, 0, 1, 1], pic = null, pf = null, seen = null, view = null;
   function resize() {
-    const max = S.phone ? 2 : cfg.dpr || 1.5; D = Math.min(max, S.dpr) * (+(V.q.get('scale') || 1));
+    const max = S.phone ? 2 : cfg.dpr || 1.5, sc = +(V.q.get('scale') || 1); D = Math.min(max, pP ? Math.max(S.dpr, cfg.least || 0) : S.dpr) * sc;
     const w = Math.round(S.w * D), h = Math.round(S.h * D), ww = S.w > S.h * 0.95; if (ww !== wide) wide = ww;
     if (w === W && h === H) { windows(); dirty = true; return; }
     W = w; H = h; cv.width = W; cv.height = H;
+    if (pP) { const o = Math.min(D, S.dpr * sc); cv.width = Math.round(S.w * o); cv.height = Math.round(S.h * o); if (pic) { gl.deleteTexture(pic); gl.deleteFramebuffer(pf); } pic = G.tex(W, H); pf = G.fbo(pic); }
     [g0, g1, gz].forEach((t) => t && gl.deleteTexture(t)); if (fb) gl.deleteFramebuffer(fb);
     g0 = G.tex(W, H, { nearest: true }); g1 = FLOATS ? G.tex(W, H, { nearest: true, internal: gl.RGBA16F, type: gl.HALF_FLOAT }) : G.tex(W, H, { nearest: true });
     gz = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, gz); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, W, H, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
@@ -306,8 +336,8 @@ void main(){
   /* ---------- the camera ---------- */
   const cam = { eye: [0, 0, 0], look: [0, 0, -1], roll: 0, fov: 0.9 };
   let at = 'home', from = null, tm = 1, moveMs = 1, setNow = 'home', dirty = true;
-  const mixP = (a, b, k) => ({ eye: a.eye.map((v, i) => lerp(v, b.eye[i], k)), look: a.look.map((v, i) => lerp(v, b.look[i], k)), roll: lerp(a.roll || 0, b.roll || 0, k), fov: lerp(a.fov, b.fov, k) });
-  function pose(name) { const p = cfg.poses(name, wide, S, { w: fitW || S.w, h: fitH || S.h }); return { eye: p.eye, look: p.look, roll: p.roll || 0, fov: p.fov || 0.9, set: p.set || name, lamp: p.lamp }; }
+  const mixP = (a, b, k) => ({ eye: a.eye.map((v, i) => lerp(v, b.eye[i], k)), look: a.look.map((v, i) => lerp(v, b.look[i], k)), roll: lerp(a.roll || 0, b.roll || 0, k), fov: lerp(a.fov, b.fov, k), shift: [0, 1].map((i) => lerp(a.shift ? a.shift[i] : 0, b.shift ? b.shift[i] : 0, k)) });
+  function pose(name) { const p = cfg.poses(name, wide, S, { w: fitW || S.w, h: fitH || S.h }); return { eye: p.eye, look: p.look, roll: p.roll || 0, fov: p.fov || 0.9, shift: p.shift, set: p.set || name, lamp: p.lamp }; }
   function moved(p, amt) {
     /* the pointer leans the camera a little, about what it looks at */
     const kx = (S.ptr.sx / S.w - 0.5) * amt, ky = (S.ptr.sy / S.h - 0.5) * amt, f = norm(p.look.map((v, i) => v - p.eye[i])), r = norm(cross(f, [0, 1, 1e-4])), u = cross(r, f), d = Math.hypot(...p.look.map((v, i) => v - p.eye[i]));
@@ -318,11 +348,13 @@ void main(){
     const s = build(name), n = cfg.near || 0.5, f = (s.far || 400) * 4;
     if (s.follow) { const d = norm(p.look.map((v, i) => v - p.eye[i])), c = p.eye.map((v, i) => v + d[i] * s.follow); if (!s.lit || Math.hypot(...c.map((v, i) => v - s.lit[i])) > s.bounds.r * 0.12) light(s, c); }
     let vw = W, vh = H, vx = 0, vy = 0; if (win) { vx = Math.floor(hb[0]); vy = Math.floor(H - hb[1] - hb[3]); vw = Math.ceil(hb[2]); vh = Math.ceil(hb[3]); }
-    const VPm = mul(persp(p.fov, vw / vh, n, f), lookAt(p.eye, p.look, p.roll));
+    const lens = persp(p.fov, vw / vh, n, f); if (p.shift && !win) { lens[8] = -p.shift[0]; lens[9] = -p.shift[1]; } const VPm = mul(lens, lookAt(p.eye, p.look, p.roll));
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(vx, vy, vw, vh); gl.enable(gl.SCISSOR_TEST); gl.scissor(vx, vy, vw, vh); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clearColor(0.5, 0.5, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    pG.use(); gl.uniformMatrix4fv(pG.u.VP, false, VPm); gl.uniform1f(pG.u.FL, FLOATS ? 1 : 0); drawSet(s); if (s.live) alive(s, p);
-    gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.scissor(vx, vy, vw, vh);
-    const u = pI.use().u, k = cfg.look;
+    const first = (q) => { q.use(); gl.uniformMatrix4fv(q.u.VP, false, VPm); gl.uniform1f(q.u.FL, FLOATS ? 1 : 0); }, use = pX ? (part) => first(part.own ? pX : pG) : null;
+    first(pG); drawSet(s, use); if (s.live) alive(s, p, use);
+    if (s.cast) { light(s, s.lit || s.bounds.c); gl.enable(gl.SCISSOR_TEST); }
+    gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, pf); gl.viewport(0, 0, W, H); gl.scissor(vx, vy, vw, vh);
+    const u = pI.use().u, k = cfg.look; if (!win) { seen = VPm; view = { vp: VPm, near: n, far: f, pose: p }; }
     G.bind(u.G0, 0, g0); G.bind(u.G1, 1, g1); G.bind(u.GZ, 2, gz); G.bind(u.SM, 3, s.shadow); if (hm) G.bind(u.HM, 4, hm);
     /* clip coordinates of this view, from the whole sheet's */
     const sx = W / vw, sy = H / vh, ox = (W - 2 * vx) / vw - 1, oy = (H - 2 * vy) / vh - 1, M = mul(inv(VPm), new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, ox, oy, 0, 1]));
@@ -335,7 +367,7 @@ void main(){
     if (!win && cfg.marks) for (const q of cfg.marks(S)) lay(q, q.k === undefined ? 1 : q.k);
     if (K > 0.001) for (const q of (cfg.paper || V.words)(S)) lay(q, K);
     while (z.length < 56) z.push(0); while (zk.length < 14) zk.push(0); gl.uniform4fv(u.Z, z); gl.uniform1fv(u.ZK, zk); gl.uniform1i(u.ZN, zn); gl.uniform4f(u.HB, ...hb);
-    if (cfg.uniforms) cfg.uniforms(gl, u, S, p, D);
+    if (cfg.uniforms) cfg.uniforms(gl, u, S, p, D, G);
     G.full(); gl.disable(gl.SCISSOR_TEST);
   }
   let tick = 0, focusName = '', shownFocus = 0, scrolled = 0;
@@ -346,22 +378,25 @@ void main(){
     const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at), nm = from && tm < 0.5 ? from.set : pose(at).set;
     shoot(moved(p, (from ? 0.4 : 1) * build(nm).lean), nm);
     if (S.focusK > 0.01 && focusName && at === 'home') { const q = pose(focusName + '~') || pose(focusName); shoot(moved(q, 0.6), q.set.replace('~', ''), S.focusK); }
-    if (cfg.after) cfg.after(S);
+    if (pP) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); const u = pP.use().u; G.bind(u.PIC, 0, pic); gl.uniform2f(u.R, cv.width, cv.height); gl.uniform1f(u.D, cv.width / S.w); gl.uniform1f(u.T, tick % 5 * 0.37); gl.uniform1f(u.NIGHT, S.night); if (cfg.postUniforms) cfg.postUniforms(gl, u, S, D); G.full(); }
+    if (cfg.after) cfg.after(S, { G, gl, D, W, H, tick, cv, view, depth: gz });
   }
   return {
     cv, resize,
     frame(st, dt, now) {
       if ((fitW !== st.w || fitH !== st.h) && (!fitW || performance.now() - fitAt > 260)) { fitW = st.w; fitH = st.h; }
-      const want = st.route && cfg.sets[st.route] ? st.route : st.route ? 'book' : 'home';
+      const want = (cfg.place && cfg.place(st)) || (st.route && cfg.sets[st.route] ? st.route : st.route ? 'book' : 'home');
       if (want !== at) { const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at); from = { p, set: from && tm < 0.5 ? from.set : pose(at).set }; at = want; tm = 0; moveMs = st.t < 0.6 || V.hold ? 1 : cfg.moveMs || 2000; }
       if (from) { tm = clamp(tm + dt * 1000 / moveMs); if (tm >= 1) from = null; }
       if (st.focus >= 0 && st.focusK > 0) { const n = st.doors[st.focus].id; if (cfg.sets[n] || cfg.sets[n + '~'] || n === 'me') focusName = n; }
-      const busy = from || Math.abs(st.focusK - shownFocus) > 0.001 || Math.abs((st.scroll || 0) - scrolled) > 1 || document.documentElement.classList.contains('v-turning');
+      const busy = from || Math.abs(st.focusK - shownFocus) > 0.001 || Math.abs((st.scroll || 0) - scrolled) > 1 || document.documentElement.classList.contains('v-turning') || (cfg.busy && cfg.busy(st));
       if (!(busy ? quick(now) : slow(now))) return;
       shownFocus = st.focusK; scrolled = st.scroll || 0; draw();
     },
     still(x, w, h) { draw(); x.drawImage(cv, 0, 0, w, h); },
     destroy() { G.end(); },
+    /* where a point of the set on show stands on the page, and how far off it is (as last drawn) */
+    seen(q) { const m = seen; if (!m) return null; const c = [0, 1, 3].map((i) => m[i] * q[0] + m[4 + i] * q[1] + m[8 + i] * q[2] + m[12 + i]); return c[2] <= 0 ? null : [(c[0] / c[2] * 0.5 + 0.5) * S.w, (0.5 - c[1] / c[2] * 0.5) * S.h, c[2]]; },
     depth() { const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at); return p.eye[1]; },
     get count() { return Object.fromEntries(Object.entries(sets).map(([k, s]) => [k, s.n])); },
   };

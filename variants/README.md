@@ -9,7 +9,7 @@ opens the ring of φs where a world is chosen. `?v=<id>` opens the site in a wor
 
 | world | gloss | what it is |
 |---|---|---|
-| hum | murmur | a street of poles and cables, printed in red and black; with the eye closed, the same street on a blue screen |
+| hum | murmur | a street of poles and cables, printed on newsprint |
 | city | urbs | a structure that hangs over nothing, drawn with a pen |
 | shaft | puteus | one well, nine hundred metres of it; every section is a depth |
 | field | pratum | the meadow of me.aphes.ist, with the φ planted in it |
@@ -17,6 +17,20 @@ opens the ring of φs where a world is chosen. `?v=<id>` opens the site in a wor
 | vesper | vesper | a lake at the end of the day, gold and cracked varnish |
 | buffer | memoria | chrome and ultramarine, everything on one grid of pixels |
 | afterimage | vestigium | black film: long exposures, strobes, prints |
+
+Each has colours of its own, and a reason for them. None is borrowed from the default theme, whose red stays there, nor
+from a neighbour.
+
+| world | its colour |
+|---|---|
+| hum | a dried crimson, only in the shadows and in what carries current |
+| city | the green of the sign over a way out, the one colour a building keeps lit; there is no way out |
+| shaft | the pale blue of the pencil a drawing is planned with, left in under the ink |
+| field | what grows there: leaf, pollen, seed; by night the blueprint's blue and a firefly |
+| orbit | black and cream; the sun, once on each screen |
+| vesper | gold, set with the blue of enamel and of old glass |
+| buffer | ultramarine, and what it becomes when a cursor inverts it |
+| afterimage | those an eye goes on seeing after a flash, in their order |
 
 ## build
 
@@ -141,11 +155,19 @@ now. The site goes on calling as it always did; the canvas it calls for stays em
 | `box`, `frame`, `clip` | where the picture lies on the stage this very frame, `{ x, y, w, h }` in pixels; the canvas it was called for; what a scroller leaves of it, or null |
 | `over` | true for the second of two chambers that lie on one another (ouroboros, hands) |
 | `gain`, `erosion`, `scatter`, `ceiling`, `accent`, `legible` | what the section asks of it, on every frame |
+| `focus` | the place in the picture that matters most, `[u, v]`: its brightest mass near where a face would be (`V.focus(img)`; a plate has it as `EY`) |
 | `key`, `id` | a number that is always the same for the same picture, for a seed; and this one appearance of it |
 
 `S.chamber` is the name of the chamber (`ouroboros hands scholar tablet fortune veil alchemist sky ending`) and `S.gesture` how
 far its gesture has gone. `G.picture(p, unit)` of a world's `V.gl` is the picture as a texture with its smaller sizes made, sent
 again only when its version has changed. A picture that is not taken goes to `plate`, as before.
+
+No two worlds draw them with the same kind of line. The city has level floors that lean out of a wall, the shaft one stair
+going round and round, hum wires that hang, the field blades and leaves that were left in the light, the buffer its cells,
+vesper light through a window nobody sees, the afterimage the grains of one film. A world that is made with the ink kit gives
+it four things: `place(S)`, the set where pictures are seen; `after(S, { G, gl, D, W, H, view, depth })`, called when the
+scene is drawn and before anybody sees it, to draw them in it, with its depth at hand; `busy(S)`, true while they move, for
+more held drawings; and a pose may have `shift: [x, y]`, a lens that is slid and not turned.
 
 ## what does not change
 

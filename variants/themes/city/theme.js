@@ -1,9 +1,12 @@
 /* uses: ink, pen */
-/* city: a structure that hangs over nothing, drawn with a pen. Black, paper and one vermilion. */
-const RED = '#f93a0c';
-const LOOK = { paper: U.rgb('#fbfaf4'), tone: U.rgb('#8b8a86'), ink: U.rgb('#0d0c0e'), accent: U.rgb(RED), nightPaper: U.rgb('#09090a'), nightInk: U.rgb('#efece2'), nightAccent: U.rgb('#ff4a14'), grey: 0.8, weight: 7, scratch: 1 };
+/* city: a structure that hangs over nothing, drawn with a pen. Black and paper; and the one colour that is always lit in
+   a building, that of the sign over the way out. There is no way out here, but it is marked everywhere: on the φ, on the
+   doors, along the line that runs through the whole of it. By day it is enamel, by night it is the only lamp. */
+const EXIT = ['#00a457', '#19e58a'];
+const cityLook = () => LOOK;
+const LOOK = { paper: U.rgb('#fbfaf4'), tone: U.rgb('#8b8a86'), ink: U.rgb('#0d0c0e'), accent: U.rgb(EXIT[0]), nightPaper: U.rgb('#09090a'), nightInk: U.rgb('#efece2'), nightAccent: U.rgb(EXIT[1]), grey: 0.8, weight: 7, scratch: 1 };
 
-/* the φ: a plate of vermilion that has been up there a long time. Scratches run down it, and a register line crosses */
+/* the φ: a sign that has been up there a long time. Scratches run down it, and a register line crosses */
 const wear = (() => {
   const r = A.rng(9); let b = '', w = '', p = '';
   for (let i = 0; i < 74; i++) { const x = 170 + r() * 660, y = 150 + r() * 800, l = 12 + Math.pow(r(), 3) * 150; b += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'l' + ((r() - 0.5) * 3).toFixed(1) + ' ' + l.toFixed(1); }
@@ -18,12 +21,12 @@ function ring(x, e, k) {
   const ph = S.phone ? 27 : 47, night = S.night > 0.5; x.lineCap = 'butt';
   V.stretches(ph).forEach((s, i) => {
     if (s.a1 <= s.a0) return; const cy = e.cy + S.oy, arc = (a, b, w, c) => { x.beginPath(); x.ellipse(e.cx, cy, e.Rx, e.Ry, 0, U.lerp(s.a0, s.a1, a), U.lerp(s.a0, s.a1, b)); x.lineWidth = w; x.strokeStyle = c; x.stroke(); };
-    const r = A.rng(40 + s.i), pale = night ? '#f4f1e7' : '#fffdf4', red = night ? '#ff4a14' : RED;
-    arc(0, 1, 2.6, night ? 'rgba(9,9,10,.8)' : 'rgba(255,253,244,.55)'); arc(0, 1, 1.15, red);
+    const r = A.rng(40 + s.i), pale = night ? '#f4f1e7' : '#fffdf4', mark = EXIT[night ? 1 : 0];
+    arc(0, 1, 2.6, night ? 'rgba(9,9,10,.8)' : 'rgba(255,253,244,.55)'); arc(0, 1, 1.15, mark);
     for (let j = 0; j < 4; j++) { const a = r() * 0.94, b = a + (4 + r() * 13) / s.len; arc(a, Math.min(1, b), 1.7, pale); }
     arc(0, 7 / s.len, 2.2, pale); arc(1 - 7 / s.len, 1, 2.2, pale);
-    [0.24 + r() * 0.1, 0.5, 0.7 + r() * 0.1].forEach((t, j) => { const [px, py, d] = s.at(t), l = j === 1 ? 6 : 3.5; x.lineWidth = 1; x.strokeStyle = j === 1 ? pale : red; x.beginPath(); x.moveTo(px - Math.sin(d) * l, py + Math.cos(d) * l); x.lineTo(px + Math.sin(d) * l, py - Math.cos(d) * l); if (j === 1) { x.moveTo(px - Math.cos(d) * l, py - Math.sin(d) * l); x.lineTo(px + Math.cos(d) * l, py + Math.sin(d) * l); } x.stroke(); });
-    [s.at(0), s.at(1)].forEach(([px, py]) => { x.fillStyle = red; x.fillRect(px - 2, py - 2, 4, 4); });
+    [0.24 + r() * 0.1, 0.5, 0.7 + r() * 0.1].forEach((t, j) => { const [px, py, d] = s.at(t), l = j === 1 ? 6 : 3.5; x.lineWidth = 1; x.strokeStyle = j === 1 ? pale : mark; x.beginPath(); x.moveTo(px - Math.sin(d) * l, py + Math.cos(d) * l); x.lineTo(px + Math.sin(d) * l, py - Math.cos(d) * l); if (j === 1) { x.moveTo(px - Math.cos(d) * l, py - Math.sin(d) * l); x.lineTo(px + Math.cos(d) * l, py + Math.sin(d) * l); } x.stroke(); });
+    [s.at(0), s.at(1)].forEach(([px, py]) => { x.fillStyle = mark; x.fillRect(px - 2, py - 2, 4, 4); });
   });
 }
 
@@ -43,26 +46,9 @@ V.define('city', {
     if (st) for (let y = 7; y < 21; y += 0.62) for (let x = 7.4; x < 16.6; x += 0.62) { const k = (y - 7) / 14, s = 0.2 + 0.4 * k; sq += 'M' + x.toFixed(2) + ' ' + y.toFixed(2) + 'h' + s.toFixed(2) + 'v' + s.toFixed(2) + 'h' + (-s).toFixed(2) + 'z'; }
     return { strokes: R(2.6, 1.8, 21.4, 22.2, 1.5) + R(5.2, 4.6, 18.8, 22.2, 0.7) + R(7, 6.6, 17, 21.4, 1.2) + [4.2, 8.6, 13, 17.4].map((y) => L(2.6, y + 1, 5.2, y + 1, 0.6) + L(18.8, y + 1, 21.4, y + 1, 0.6)).join('') + L(2.6, 1.8, 7, 6.6, 0.5) + L(21.4, 1.8, 17, 6.6, 0.5) + L(9.4, 3.2, 14.6, 3.2, 1.1) + (st ? '' : L(12, 6.6, 12, 21.4, 0.8) + L(10.4, 12.6, 10.4, 15.6, 0.9) + L(13.6, 12.6, 13.6, 15.6, 0.9)), dots: sq };
   },
-  /* a picture is printed on a sheet: a screen of dots for the greys, solid black where it is dark, and pen scratches */
-  plate: {
-    fps: 9, dpr: 2, inMs: 1700, outMs: 900,
-    glsl: `vec4 plate(vec2 p){
-      vec2 q=p/D;float t=floor(T*2.)*.37;vec2 w=(vec2(n1(q*.05+t),n1(q*.05+9.+t))-.5)*1.6*D;
-      float m=map(p+w),b=wide(p),l=clamp(m*1.18+(m-b)*.35,0.,1.);
-      vec2 u=at(p);float f=feather(p,.012),fr=fb(q*vec2(.02,.03)+3.);
-      float up=smoothstep(0.,.04,K*1.25-(1.-u.y)*.8-fr*.35);
-      float tone=1.-l;                                  /* how dark the print is */
-      vec2 r=mat2(.7071,.7071,-.7071,.7071)*q/3.3;vec2 c=fract(r)-.5;float dt=1.-smoothstep(-.14,.14,length(c)-sqrt(clamp(tone*.62-.05,0.,1.)*.5)*1.02);
-      float blk=smoothstep(.6,.68,tone+(fb(q*.06)-.5)*.16);
-      float s=smoothstep(.36,.42,abs(fract((q.x*.86+q.y*.5)/5.2+n1(q*.03)*.6)-.5))*step(.34,n1(vec2(floor((q.x*.86+q.y*.5)/5.2),q.y*.05)));
-      float ink=max(blk*(1.-s*.75*(1.-smoothstep(.86,.98,tone))),dt*(1.-smoothstep(.5,.72,l)));
-      float e=smoothstep(.1,.2,abs(m-map(p+w+vec2(1.6,1.1)*D)));ink=max(ink,e*step(.2,l));
-      if(LG>.5){ink=mix(ink,smoothstep(.45,.55,tone+(fract(r.x)-.5)*.3),.6);}
-      vec3 pap=mix(vec3(.985,.98,.955),vec3(.045,.045,.05),NIGHT),ik=mix(vec3(.05,.047,.055),vec3(.94,.93,.89),NIGHT);
-      if(NIGHT>.5)ink=1.-ink;if(NIGHT>.5)ink=min(ink,smoothstep(.02,.12,l+b*.2));
-      vec2 ed=min(u,1.-u)*IA/max(IA.x,IA.y);float bd=min(ed.x,ed.y);ink=max(ink,1.-smoothstep(.0045,.006,bd));
-      return vec4(mix(pap,ik,ink)+(h1(p+T)-.5)*.03,inside(u)*up*f);}`,
-  },
+  /* pictures: see front.js. The large ones are part of the structure, those in the text are drawn on the page */
+  takes: ['chamber', 'leaf'], pictureMs: { chamber: [3600, 1900], leaf: [2400, 1500] },
+  plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + FLOORS, glsl: PAGE_MAIN },
   arriveMs: 2300, arriveFps: 14,
   /* a beam goes through: a round hole, bored outward from the φ, its rim in broken pieces */
   arrive(x, a) {
@@ -72,8 +58,18 @@ V.define('city', {
     if (a.k >= 1) x.fillRect(0, 0, x.canvas.width, x.canvas.height);
   },
   world(V, box) {
-    const w = Ink(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, paper: () => V.words().filter((w) => w.k !== 'form').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
-    const f = w.frame, on = U.held(24); w.frame = (st, dt, now) => { f(st, dt, now); if (on(now)) V.lines(ring); };
+    const w = Ink(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, place: Front.place, after: Front.draw, paper: () => V.words().filter((w) => w.k !== 'form').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
+    /* by night the sign lights what is near it, and its tube is not a good one: it fails for a drawing or two, and it
+       shivers with whatever is sounding */
+    const lamp = document.createElement('i'); lamp.className = 'v-exit'; box.appendChild(lamp);
+    const f = w.frame, on = U.held(24), tick = U.held(12), r = A.rng(5), calm = matchMedia('(prefers-reduced-motion: reduce)'); let bad = 0, was = '';
+    w.frame = (st, dt, now) => {
+      f(st, dt, now); if (on(now)) V.lines(ring);
+      if (!tick(now)) return; const seal = document.getElementById('aph-seal'), q = seal.getBoundingClientRect(), loud = A.Sound ? A.Sound.level().rms : 0; if (bad > 0) bad--; else if (r() < 0.006) bad = 2 + Math.floor(r() * 7);
+      const k = st.night < 0.02 ? 0 : st.night * (calm.matches ? 1 : bad ? (r() < 0.55 ? 0.25 : 0.9) : 1 - Math.min(0.5, loud * 2.4) * r()), key = [k.toFixed(2), Math.round(q.left), Math.round(q.top), Math.round(q.width)].join(); if (key === was) return; was = key;
+      lamp.style.cssText = 'opacity:' + k.toFixed(2) + ';--x:' + (q.left + q.width / 2).toFixed(0) + 'px;--y:' + (q.top + q.height * 0.48).toFixed(0) + 'px;--r:' + (q.width * 1.18).toFixed(0) + 'px'; seal.style.filter = st.night > 0.5 && k < 0.98 ? 'brightness(' + (0.42 + 0.58 * k).toFixed(2) + ')' : '';
+    };
+    const end = w.destroy; w.destroy = () => { document.getElementById('aph-seal').style.filter = ''; lamp.remove(); if (end) end(); };
     return w;
   },
 });

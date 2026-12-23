@@ -54,6 +54,7 @@ if __name__ == '__main__':
             n[0] += 1; a = {k: float(v) for k, v in re.findall(r'\b(x|y|width|height)="([\d.-]+)"', g.group(0))}
             return greeble(a['x'], a['y'], a['width'], a['height'], int(m.group(1)) * 100 + n[0], n[0] % 2 == 1)
         s = re.sub(r'<image\b[^>]*/>', patch, s)
+        s = s.replace('fill="#ff3b10"', 'fill="var(--mark,#00b35f)"')   # the colour is the theme's
         assert 'data:image' not in s
         open(os.path.join(D, m.group(2) + '.svg'), 'w', encoding='utf-8').write(s)
         print(m.group(2), len(s), n[0])

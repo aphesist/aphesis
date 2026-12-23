@@ -33,7 +33,7 @@ function shaft(b, wide) {
     for (let i = 0; i < n; i++) { const a = (i + (l % 2) * 0.5) / n * T; if (Math.sin(a) > 0.55) continue; const rr = 92 + r(-3, 3), w = T * 92 / n, q = b.yaw(-a + Math.PI / 2); if (b.chance(l < 17 ? 0 : l < 24 ? (l - 16) * 0.06 : 0.6)) b.box(Math.cos(a) * rr, y + r(-3, 3), Math.sin(a) * rr, w * r(0.4, 1.02), r(3, 9), r(2, 7), b.chance(0.3) ? 0 : 1, q); }
   }
   for (let i = 0; i < 24; i++) { const a = i / 24 * T; if (Math.sin(a) > 0.6) continue; const top = r(-96, -58); b.cyl(Math.cos(a) * 86, (top - 960) / 2, Math.sin(a) * 86, r(0.8, 2.6), 960 + top, i % 3 ? 1 : 2); }
-  /* the plumb line: one red cord, from above to below everything */
+  /* the plumb line: one cord rubbed with blue chalk, from above to below everything */
   b.cyl(0, -400, -30, 0.045, 1100, 10);
 
   /* ---- 0: home. a leaning tower of ribs, ducts at its foot, a ledge, and on the other side what is left of something */
@@ -77,9 +77,30 @@ function shaft(b, wide) {
 }
 const SETS = { home: shaft }; ['book', 'archive', 'wall', 'forum', 'music', 'descent', 'gate'].forEach((k) => { SETS[k] = shaft; });
 
+/* ---------- front: past the door. Straight down the well, from its axis; it has no end, so it repeats ---------- */
+const PIT = 44.4;
+SETS.front = (b, wide) => {
+  const r = b.R, T = Math.PI * 2, at = (i, l) => A.rng(900 + i * 53 + ((l % 6) + 6) % 6 * 131);
+  for (let l = -3; l < 34; l++) {
+    const y = -836 - l * 7.4, n = 36, ledge = l % 3 === 0;
+    for (let i = 0; i < n; i++) {
+      const q = at(i, l), a = (i + (l % 2) * 0.5) / n * T, tw = b.yaw(-a + Math.PI / 2), rr = 30, w = T * rr / n, m = q() < 0.3 ? 0 : q() < 0.3 ? 7 : 1, x = Math.cos(a), z = Math.sin(a);
+      b.box(x * (rr + 1.4), y - 3.6, z * (rr + 1.4), w * 1.04, 7.3, 3, m, tw, q());
+      if (ledge) b.box(x * (rr - 1.6), y, z * (rr - 1.6), w * 1.02, 0.5, 4.4, q() < 0.62 ? 0 : 1, tw, q());
+      if (q() < 0.34) { const o = q() * 3.4 + 0.8, h = q() * 3.6 + 1.2; b.box(x * (rr - o / 2), y - 1.4 - q() * 3, z * (rr - o / 2), w * (0.3 + q() * 0.6), h, o, q() < 0.5 ? 0 : 1, tw, q()); }
+      if (ledge && q() < 0.3) { b.box(x * (rr - 3.7), y + 0.9, z * (rr - 3.7), w * 0.9, 0.08, 0.08, 1, tw, 0.4); b.box(x * (rr - 3.7), y + 0.5, z * (rr - 3.7), w * 0.9, 0.06, 0.06, 1, tw, 0.4); }
+    }
+  }
+  for (let i = 0; i < 13; i++) { const a = i / 13 * T + r(-0.12, 0.12); b.cyl(Math.cos(a) * 27.6, -946, Math.sin(a) * 27.6, r(0.4, 1.3), 270, i % 3 ? 2 : 1); }
+  /* what goes the whole way down: a few cables, and the plumb line, which from here is a line to the middle */
+  for (let i = 0; i < 7; i++) { const a = r(0, T), k = r(9, 17); b.cyl(Math.cos(a) * k, -1036, Math.sin(a) * k, r(0.03, 0.08), 460, 1); }
+  b.cyl(4.6, -1200, -3.1, 0.036, 900, 10);
+  return { bounds: { c: [0, -870, 0], r: 60 }, follow: 34, far: 104, haze: 5, sun: [-0.5, 0.78, 0.3], lamp: [-6, 6, -6], live(q, t, S, p) { Well.down(q, S, p); Well.coil(q, S, p); } };
+};
+
 const POSES = (name, wide, st) => {
   const s = (st && st.scroll || 0) * 0.012, set = 'home', D = DEPTH, P = {
-    home: { eye: [0, 0, 0], look: [0, -3, -60], fov: wide ? 0.86 : 0.98, roll: 0.3 },
+    front: { ...Well.pose(wide), set: 'front' }, home: { eye: [0, 0, 0], look: [0, -3, -60], fov: wide ? 0.86 : 0.98, roll: 0.3 },
     book: { eye: [0, D.book - s, 0], look: [0, D.book - 5 - s, -60], fov: wide ? 0.84 : 0.98, roll: 0.06 },
     archive: { eye: [0, D.archive + 20 - s, 2], look: [0, D.archive - 24 - s, -42], fov: wide ? 0.86 : 0.94, roll: -0.09 },
     wall: { eye: [0, D.wall, 0], look: [0, D.wall + 1, -60], fov: wide ? 0.8 : 0.96, roll: -0.035 },

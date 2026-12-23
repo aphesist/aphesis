@@ -1,15 +1,16 @@
-/* shaft. grey paper, black, a red that is only used to measure. The lettering is as narrow and tall as the place. */
+/* shaft. grey paper, black, white gouache, and the pale blue of the pencil it was all planned with: a colour no press can see,
+   that is supposed to go when the ink is dry. It measures, and it marks what is not finished or not certain. The lettering is as narrow and tall as the place. */
 @font-face{font-family:"v-title";src:url(asset:../../fonts/shaft-title.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"v-text";src:url(asset:../../fonts/shaft-text.woff2) format("woff2");font-weight:400;font-display:swap}
 &{
-  --bg:#d6d5d0;--ink:#0d0c0e;--ink-soft:#3c3a38;--line:#0d0c0e;--fog:#0d0c0e;--accent:#f0330a;--accent-text:#a82202;--seal:#0d0c0e;--rubedo:#f0330a;--rubedo-text:#a82202;
+  --bg:#d6d5d0;--ink:#0d0c0e;--ink-soft:#3c3a38;--line:#0d0c0e;--fog:#0d0c0e;--mark:#3a97dc;--accent:#1f7cc2;--accent-text:#0a5488;--seal:#0d0c0e;--rubedo:#1f7cc2;--rubedo-text:#0a5488;
   --font-text:"v-text","B612 Mono",monospace;--font-gloss:"Aphesis Script";--v-ico:74px;--v-ico-s:45px;--v-gap:12px;--v-dim:.4;color-scheme:light}
-&.is-dark{--bg:#0b0b0c;--ink:#e6e3d9;--ink-soft:#a9a69d;--line:#e6e3d9;--fog:#e6e3d9;--accent:#ff4a14;--accent-text:#ff6a3c;--seal:#e6e3d9;--rubedo:#ff4a14;--rubedo-text:#ff6a3c;color-scheme:dark}
-#aph-seal{.sh{fill:#f93a0c;stroke:#f93a0c;stroke-width:3}.w{fill:#d8d6d0;opacity:.62}.b{fill:none;stroke:#f93a0c;stroke-width:2;opacity:.7}.r{fill:#f93a0c}.p{fill:#e9e8e3}.reg{fill:none;stroke:#f93a0c;stroke-width:3}}
-&.is-dark #aph-seal{.w{fill:#0b0b0c}.p{fill:#0b0b0c}}
-&[data-sec] #aph-seal{.reg{opacity:0}.sh{transform:translate(20px,14px)}}
+&.is-dark{--bg:#0b0b0c;--ink:#e6e3d9;--ink-soft:#a9a69d;--line:#e6e3d9;--fog:#e6e3d9;--mark:#6fbdec;--accent:#8ccdf4;--accent-text:#a5d9f8;--seal:#e6e3d9;--rubedo:#8ccdf4;--rubedo-text:#a5d9f8;color-scheme:dark}
+#aph-seal{--pc:#2f8fd6;.plan{fill:none;stroke:var(--pc);stroke-width:2.6;opacity:.86}.w{fill:#d8d6d0;opacity:.62}.b{fill:none;stroke:var(--pc);stroke-width:2;opacity:.8}.r{fill:var(--pc)}.p{fill:#e9e8e3}.reg{fill:none;stroke:var(--pc);stroke-width:3}}
+&.is-dark #aph-seal{--pc:#8ccdf4;.w{fill:#0b0b0c}.p{fill:#0b0b0c}}
+&[data-sec] #aph-seal{.reg{opacity:0}.plan{stroke-width:14;ellipse,path{display:none}}}
 #aph-ring a{
-  .ico{filter:drop-shadow(0 0 .7px #fffdf4)}
+  .ico{filter:drop-shadow(0 0 .7px #fffdf4);svg{overflow:visible}}
   &.on .ico{transform:translateY(9px)}
   .nm{font:700 40px/1 "v-title",Impact,sans-serif;letter-spacing:-.005em;transform:scaleY(1.5);transform-origin:50% 100%;display:block;color:var(--ink)}
   .gl{color:var(--accent-text);margin-top:7px}
@@ -18,7 +19,7 @@
 #v-hands .nm{font:700 24px/1 "v-title",Impact,sans-serif;letter-spacing:0;transform:scaleY(1.3);transform-origin:50% 100%}
 #aph-controls{color:var(--accent)}
 #aph-passage{color:var(--ink);text-shadow:none;right:72px}
-.aph-tip{font-family:var(--font-text);background:#0d0c0e;color:#e9e8e3;border-left:3px solid #f93a0c;letter-spacing:0;text-shadow:none}
+.aph-tip{font-family:var(--font-text);background:#0d0c0e;color:#e9e8e3;border-left:3px solid #2f8fd6;letter-spacing:0;text-shadow:none}
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
 ::selection{background:#0d0c0e;color:#e9e8e3}
 
@@ -65,7 +66,7 @@
   .line-text::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(2deg,#ffffff00 0 5px,#0000000b 5px 6px,#ffffff00 6px 13px),#f0eee8;clip-path:polygon(0 9%,2% 3%,31% 0,33% 6%,66% 2%,68% 0,97% 4%,100% 12%,98% 47%,100% 71%,96% 97%,71% 94%,69% 100%,38% 97%,35% 93%,3% 100%,1% 78%,2.4% 44%)}
   .line:nth-child(2n) .line-text::before{clip-path:polygon(1% 0,44% 5%,47% 0,99% 2%,98% 38%,100% 60%,99% 96%,62% 100%,58% 94%,24% 100%,21% 95%,0 97%,1.6% 63%,0 30%);background-color:#e3e1da}
   .line:nth-child(3n) .line-text::before{clip-path:polygon(0 4%,28% 0,30% 5%,100% 0,98.5% 52%,100% 100%,52% 96%,49% 100%,2% 95%,0 55%);background-color:#d3d1ca}
-  .line.mine .line-text::before{background:#f3380b}
+  .line.mine .line-text::before{background:#a9d6ef}
   .line.owner .line-text{color:#efede6}.line.owner .line-text::before{background:#121113}
   .line-owner{color:var(--ink)}
   #composer{.baseline{height:6px}}

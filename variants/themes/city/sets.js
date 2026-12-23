@@ -1,6 +1,6 @@
 /* the city, outside and in: every place is built by the same few habits (a mass, panels hung on it, pipes run down it,
    plates laid through it), so it is one structure wherever the camera stands. Metres; y is up; nothing is to scale
-   but the figure. Materials: 0 pale panel, 1 dark mass, 2 pipe, 3 the red, 4 grid, 5 blank slab, 6 hole, 7 shade, 8 lamp. */
+   but the figure. Materials: 0 pale panel, 1 dark mass, 2 pipe, 3 the green line, 4 grid, 5 blank slab, 6 hole, 7 shade, 8 lamp. */
 const SETS = {};
 
 /* a hanging column: a dark core, panels of many sizes on its faces, pipes down its corners, and an end that frays */
@@ -91,7 +91,7 @@ SETS.home = (b, wide) => {
   const nq = (q) => { const n = Math.hypot(...q); return q.map((v) => v / n); }, tilt = nq([0.14, 0.2, 0.21, 0.94]);
   if (wide) { b.box(lx + 1.15, 0.5, lz + 2.4, 2.5, 4.3, 2.3, 7, tilt, 0.31); [[-1, 1], [1, 1], [1, -1], [-1, -1]].forEach(([i, j]) => { const o = turn(tilt, [i * 1.25, 0, j * 1.15]); b.box(lx + 1.15 + o[0], 0.5 + o[1], lz + 2.4 + o[2], 0.17, 4.5, 0.17, 1, tilt, 0.32); }); [-1, 1].forEach((k) => { const o = turn(tilt, [0, k * 2.2, 0]); b.box(lx + 1.15 + o[0], 0.5 + o[1], lz + 2.4 + o[2], 2.75, 0.26, 2.55, k > 0 ? 1 : 0, tilt, 0.32); }); }
   b.box(lx + lw * 0.5 + pw * 0.5 + 0.35, 0, lz - 0.6, pw, 90, 2.6, 5, undefined, 0.61);
-  /* the red line that goes on through all of it */
+  /* the line that goes on through all of it, the colour of the way out */
   b.cyl(wide ? -34.6 : -17.4, 20, -88, 0.16, 140, 3);
   /* somebody has been let go. they fall as slowly as anything does here, and are let go again */
   const live = (q, t) => { if (!wide) return; const k = (t % 240) / 240, y = -9.4 - k * 26, a = 1.1 + t * 0.02; body(q, -19.6 + k * 1.4, y, -40, 2, [a, a + 1.9, a - 2.4, a + 0.7, a - 0.5], 1); };
@@ -133,12 +133,25 @@ SETS.descent = (b) => {
     }
     if (l && l % 3 === 1) { const a = r(0, 6.28), s = r(-0.5, 0.5); b.beam([Math.cos(a) * RAD, y, Math.sin(a) * RAD], [Math.cos(a + Math.PI + s) * RAD, y - r(-3, 3), Math.sin(a + Math.PI + s) * RAD], r(0.5, 1.6), r(0.3, 0.8), b.chance(0.5) ? 0 : 1); }
   }
-  /* a stair wound round the wall, and the red line down the middle of nothing */
+  /* a stair wound round the wall, and the green line down the middle of nothing */
   for (let i = 0; i < 260; i++) { const a = i * 0.075, q = b.yaw(-a + Math.PI / 2), rr = RAD - 3.4; b.box(Math.cos(a) * rr, 2 - i * 0.42, Math.sin(a) * rr, 1.5, 0.16, 2, i % 40 === 7 ? 3 : 0, q, (i * 0.37) % 1); }
   b.cyl(Math.cos(2.5) * (RAD - 5.4), -120, Math.sin(2.5) * (RAD - 5.4), 0.13, 260, 3);
   return { bounds: { c: [0, -50, 0], r: 66 }, far: 150, sun: [-0.22, 0.95, 0.18], lamp: [0, -34, 0], grey: 0.1 };
 };
 SETS.gate = SETS.descent;
+
+/* ---------- front: past the door. A wall of it, seen from across the void; the floors are drawn by front.js ---------- */
+SETS.front = (b, wide) => {
+  const r = b.R, X = wide ? 62 : 22;
+  for (let i = 0; i < 260; i++) { const z = -r(190, 420), x = r(-1, 1) * -z * (wide ? 0.62 : 0.24); column(b, x, z, r(3, 9), 190, r(-70, 30), false, { pale: 0.36 }); }
+  let x = -X; while (x < X) { const w = r(3.4, 9.5), e = -r(6, 40) + (Math.abs(x) < X * 0.5 ? 12 : 0); if (b.chance(0.8)) column(b, x + w / 2, -r(112, 134), w, 70, e, true, { pale: 0.52 }); x += w + (b.chance(0.35) ? r(2, 8) : r(-0.6, 0.6)); }
+  thicket(b, wide ? 150 : 60, -X, X, 6, 44, -150, -118, 0.5);
+  for (let i = 0; i < 40; i++) fan(b, r(-X, X), r(4, 40), -r(108, 126), r(3, 9), b.I(3, 6), b.chance(0.6));
+  /* two nearer masses at the sides, that the view passes between */
+  [-1, 1].forEach((s) => { for (let i = 0; i < 4; i++) column(b, s * ((wide ? 37 : 12.6) + i * (wide ? 4.4 : 1.6)), -66 - i * 5, wide ? r(3, 5) : r(1.2, 2), 60, -r(4, 34), true, { pale: 0.44 }); });
+  b.cyl(wide ? 33.4 : 11.6, 0, -64, 0.13, 120, 3);
+  return { bounds: { c: [0, 4, -122], r: 78 }, far: 250, sun: [-0.42, 0.5, 0.76], lamp: [wide ? -20 : -6, 6, -90], grey: 0.5 };
+};
 
 /* ---------- archive: a store with no end, its drawers half open ---------- */
 SETS.archive = (b, wide) => {
@@ -209,6 +222,7 @@ const POSES = (name, wide) => {
     book: wide ? { eye: [0, 50, 15], look: [0, 0, -3.4], fov: 0.82 } : { eye: [2.1, 56, 7], look: [2.1, 0, -1], fov: 0.86, roll: Math.PI / 2 },
     'book~': { eye: [0, 3, 27], look: [0, -4, -14], fov: 1.15, set: 'book' },
     descent: { eye: [2.2, 8, 1.6], look: [0, -100, 0], fov: wide ? 1.12 : 1.32 }, gate: { eye: [2.2, -20, 1.6], look: [0, -140, 0], fov: 1.2, set: 'descent' },
+    front: { eye: [0, 0, 0], look: [0, 0.5, -100], fov: 0.62 },
     'descent~': { eye: [4, 6, 2], look: [0, -100, 0], fov: 0.95, set: 'descent' },
     archive: { eye: [0, 1, 6], look: [0, 1.8, -60], fov: wide ? 0.98 : 1.06 },
     'archive~': { eye: [2, 2, -2], look: [-5, 3, -40], fov: 1.0, set: 'archive' },
