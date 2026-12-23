@@ -315,16 +315,18 @@
      second: a world that draws behind them leaves them their place. `k` says what a block is. */
   const WORDS = {
     book: [['#head', 'title'], ['#entry:not([hidden])', 'text'], ['#index:not([hidden])', 'text'], ['#foot', 'foot'], ['#caption.on', 'note'], ['#closed', 'text']],
-    archive: [['.view:not(.leaving) .col', 'column']], wall: [['#wallHead', 'title'], ['#composer', 'form']], forum: [['#scroller:not(.away) #forum', 'column'], ['#vbar.on', 'note']],
+    archive: [['.view:not(.leaving) .col', 'column']], wall: [['#wallHead', 'title'], ['#composer', 'form'], ['#hush.on', 'hush']], forum: [['#scroller:not(.away) #forum', 'column'], ['#vbar.on', 'note']],
     music: [['.m-head', 'title'], ['.m-bar', 'text'], ['.m-crumbs', 'text'], ['.m-here', 'text'], ['.m-cols', 'text'], ['.m-list', 'text'], ['.m-deck', 'deck'], ['.m-away', 'text']], experimental: [['#caption.on', 'note']], gate: [['#eye', 'eye'], ['.gate-line:not([hidden])', 'line'], ['#deskIn', 'column']],
   };
   const SCROLL = { book: '#leaf', archive: '#scroller', forum: '#scroller', music: '.m-pane,.music' };
   let wordsAt = -1e9, words = [], wordsOf = '';
+  /* the letters of a block and not the block, which may be as wide as the page */
+  const letters = (el) => { const g = D.createRange(), q = [...el.children].map((c) => { g.selectNodeContents(c); return g.getBoundingClientRect(); }).filter((r) => r.width > 1); if (!q.length) return el.getBoundingClientRect(); const left = Math.min(...q.map((r) => r.left)), top = Math.min(...q.map((r) => r.top)), right = Math.max(...q.map((r) => r.right)), bottom = Math.max(...q.map((r) => r.bottom)); return { left, top, right, bottom, width: right - left, height: bottom - top }; };
   V.words = function () {
     const n = S.now || 0, name = D.documentElement.dataset.sec || '';
     if (n - wordsAt < 180 && name === wordsOf) return words; wordsAt = n; wordsOf = name; words = [];
     (WORDS[name] || []).forEach(([sel, k]) => host$(sel).forEach((el) => {
-      const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const c = getComputedStyle(el), p = ['Left', 'Top', 'Right', 'Bottom'].map((s) => parseFloat(c['padding' + s]) || 0);
+      const r = k === 'hush' ? letters(el) : el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const c = getComputedStyle(el), p = ['Left', 'Top', 'Right', 'Bottom'].map((s) => parseFloat(c['padding' + s]) || 0);
       let y0 = r.top + p[1], y1 = r.bottom - p[3]; const c2 = el.classList.contains('m-list') && el.closest('.m-pane').getBoundingClientRect(); if (c2) { y0 = Math.max(y0, c2.top); y1 = Math.min(y1, c2.bottom); if (y1 < y0 + 2) return; }
       words.push({ k, el, left: r.left + p[0], top: y0 + S.oy, width: r.width - p[0] - p[2], height: y1 - y0 });
     }));

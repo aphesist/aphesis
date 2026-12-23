@@ -113,11 +113,13 @@
 }
 &[data-sec="wall"] #aph-host{--l1:#b7e52a;--l2:#2f68ff;--l3:#ff4a86;--mix:screen;
   .gloss-title{color:var(--ink);opacity:.9}
-  .title,.line-text{position:relative;isolation:isolate;color:var(--l1);filter:none;font-family:"v-title",Impact,sans-serif;font-stretch:87.5%;
+  .title,.line-text,#hush .aph-gloss{position:relative;isolation:isolate;color:var(--l1);filter:none;font-family:"v-title",Impact,sans-serif;font-stretch:87.5%;
     &::before,&::after{content:attr(data-t);position:absolute;inset:0;padding:inherit;mix-blend-mode:var(--mix);pointer-events:none;text-align:inherit}
     &::before{color:var(--l2);transform:translate(calc(var(--off,0)*-1),calc(var(--off,0)*.22))}
     &::after{color:var(--l3);transform:translate(var(--off,0),calc(var(--off,0)*-.16))}}
   .title{padding:0 .06em;margin:0}
+  /* silence is a line like any other */
+  #hush{.aph-gloss{display:block;width:max-content;margin:0 auto;padding:0 .08em;font-size:clamp(54px,5.4vw,82px);line-height:1.12;letter-spacing:.022em;font-style:normal;font-variation-settings:normal;text-shadow:none}.aph-meta{color:var(--ink);margin-top:10px;font-size:15px}}
   .line-text{font-size:calc(var(--size)*1.95);line-height:1.12;letter-spacing:.022em;opacity:calc(.52 + var(--alpha)*.5);text-shadow:none}
   .line.fwd .line-text{opacity:1;filter:none}
   .line-owner{filter:none;opacity:1;color:var(--ink);.owner-name,.owner-eye{color:var(--ink)}}
@@ -131,14 +133,15 @@
   .title{font-size:clamp(84px,min(10.4vw,16.6vh),160px);padding:0}
   #head{pointer-events:none}
   #caption{color:var(--ink)}
-  #leaf,#foot{--ink:#0d0e11;--ink-soft:#363a42;--line:#6d727c;--accent:var(--accent-ink,#3527bd);--accent-text:var(--accent-ink,#3527bd);color:var(--ink)}
+  #leaf,#foot,#closed{--ink:#0d0e11;--ink-soft:#363a42;--line:#6d727c;--accent:var(--accent-ink,#3527bd);--accent-text:var(--accent-ink,#3527bd);color:var(--ink)}
   @media (min-aspect-ratio:1/1){
     /* what does not fit begins at its beginning, and ends above the foot */
     #leaf{justify-content:flex-start;left:calc(50vw + 24px*var(--un,1));right:auto;width:min(calc(50vw - 92px*var(--un,1)),calc(640px*var(--un,1)));top:calc(64px*var(--un,1));bottom:calc(98px*var(--un,1) + 58px);padding:34px calc(54px*var(--un,1)) 34px calc(48px*var(--un,1));
       /* the paper is on the canvas and keeps its edge; only what is written goes under its margins as it is scrolled */
       -webkit-mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent)}
   }
-  #entry,#index{text-shadow:none}
+  #entry,#index,#closed .gl{text-shadow:none}
+  @media (min-aspect-ratio:1/1){#closed{left:calc(50vw + 24px*var(--un,1) + min(calc(50vw - 92px*var(--un,1)),calc(640px*var(--un,1)))/2);top:calc(50vh - 17px*var(--un,1) - 29px);translate:-50% -50%;white-space:nowrap}}   /* the middle of the paper */
   .heading{font-size:clamp(46px,4.6vw,72px);margin-bottom:.16em}
   .note p,.note li,#eQuote p{font-size:16px;line-height:1.72}
   #eQuote p{color:var(--ink);&::before{color:var(--accent)}}
@@ -148,7 +151,7 @@
   #index{ol{gap:0}button{padding:7px 0 8px}.no{color:var(--accent-text);font-size:14px}.t{font:400 25px/1.1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.02em}.by{color:var(--ink-soft)}button:hover .t,button:focus-visible .t,[aria-current] .t{text-shadow:-.13em 0 0 color-mix(in srgb,var(--accent) 45%,transparent),-.26em 0 0 color-mix(in srgb,var(--accent) 24%,transparent),-.39em 0 0 color-mix(in srgb,var(--accent) 11%,transparent)}}
   .edge{color:var(--ink);&:hover,&:focus-visible{color:var(--accent-text)}}
 }
-&[data-sec="book"].is-dark #aph-host{#leaf,#foot{--ink:#eba56c;--ink-soft:#d08c58;--line:#a5683b;--accent:#f0b27c;--accent-text:#f0b27c}}
+&[data-sec="book"].is-dark #aph-host{#leaf,#foot,#closed{--ink:#eba56c;--ink-soft:#d08c58;--line:#a5683b;--accent:#f0b27c;--accent-text:#f0b27c}}
 &[data-sec="experimental"] #aph-host{#door:focus-visible{outline-offset:10px;border-radius:50%}#caption{color:var(--ink);font-size:15px}}
 /* the lids are the world's own, and so is the line: it is where they meet */
 &[data-sec="gate"]:not(.v-flat) #aph-host{.gate-eye svg,.gate-line .baseline{visibility:hidden}}
@@ -180,8 +183,8 @@
     .m-queue{grid-area:5/1}}
 }
 /* ---------- a browser without webgl: what the canvas draws under the words is plain paper and plain film there ---------- */
-&.v-flat[data-sec="book"] #aph-host{#leaf,#foot{background:#cdd1d8}#foot{padding:6px 12px}}
-&.v-flat.is-dark[data-sec="book"] #aph-host{#leaf,#foot{background:#150a07}}
+&.v-flat[data-sec="book"] #aph-host{#leaf,#foot,#closed{background:#cdd1d8}#foot{padding:6px 12px}#closed{padding:34px 48px}}
+&.v-flat.is-dark[data-sec="book"] #aph-host{#leaf,#foot,#closed{background:#150a07}}
 &.v-flat[data-sec="archive"] #aph-host{.entry,.post-head{--fr:#17181c;background:var(--fr);box-shadow:0 0 0 7px var(--fr)}
   .entry[data-stage="albedo"],.post-head:has([data-stage="albedo"]){--fr:#e6e9ef}.entry[data-stage="citrinitas"],.post-head:has([data-stage="citrinitas"]){--fr:#bccf45}.entry[data-stage="rubedo"],.post-head:has([data-stage="rubedo"]){--fr:#571a24}}
 &.v-flat.is-dark[data-sec="archive"] #aph-host{.entry,.post-head{--fr:#d78447}

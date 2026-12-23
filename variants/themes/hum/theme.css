@@ -370,6 +370,7 @@
    passage keeps clear of the tape on its lip */
 @media (min-aspect-ratio:1/1){
   &[data-sec="book"] #aph-host{
+    #closed{left:73.5vw;top:48.8vh;translate:-50% -50%;white-space:nowrap}   /* nothing to read yet: the words stand in the middle of the glass */
     #leaf{left:calc(52.78vw + 4px);right:calc(5.8vw + 2px);top:13.8vh;bottom:calc(16.25vh + 2px);padding:10px 14px 32px 16px;justify-content:flex-start;
       -webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent)}}
   &[data-sec="book"] #aph-passage{max-width:max(230px,min(420px,calc(50vw - 350px)))}

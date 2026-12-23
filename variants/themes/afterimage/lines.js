@@ -43,7 +43,7 @@ f.light=l+max(f.light-raw,0.)*.9;f.ghost=vec3(0.);f.base*=.3;f.wear=.45;f.grain=
   /* each line in its three prints: how far apart they are is how long it has been there, and how far away */
   after(S, st) {
     const p = S.ptr, R = S.phone ? 120 : 250, still = HOLD;
-    V.find('#lines .line-text, #wallHead .title').forEach((e) => {
+    V.find('#lines .line-text, #wallHead .title, #hush .aph-gloss').forEach((e) => {
       const big = e.classList.contains('title'), s = big ? [...e.childNodes].filter((n) => !(n.classList && n.classList.contains('sr'))).map((n) => n.textContent).join('').trim() : e.textContent; if (e.dataset.t !== s) { e.dataset.t = s; e.__t = S.t; }
       if (e.__far === undefined) e.__far = big ? 0.42 : 1 - U.clamp(((parseFloat(getComputedStyle(e.parentElement).getPropertyValue('--alpha')) || 1) - 0.46) / 0.5);
       const r = e.getBoundingClientRect(), dx = Math.max(r.left - p.x, 0, p.x - r.right), dy = Math.max(r.top + S.oy - p.y, 0, p.y - r.bottom - S.oy), near = p.seen && !S.phone ? 1 - U.smooth(10, R, Math.hypot(dx, dy)) : 0;

@@ -39,9 +39,12 @@ from a neighbour.
     python3 variants/build.py --only city --worlds-only    # only v/city.js: enough after a change in themes/city/
     python3 variants/build.py --out DIR                    # another place
 
-Serve the folder and open `index.html?v=city`. The page is made by the `site` branch's own build from a `git archive` of
-that branch, so nothing of the site is copied here; `build.py` joins the shell to `core/` at the places in its `HOOKS`
-and stops if one of them is not found exactly once.
+Serve the folder and open `index.html?v=city`. The page is made by `site/build.py`, the one beside this folder (on a branch
+that has only the variants, the `site` branch's own, from a `git archive` of it), so nothing of the site is copied here;
+`build.py` joins the shell to `core/` at the places in its `HOOKS` and stops if one of them is not found exactly once.
+
+The page that is published is made the other way round: `python3 site/build.py` writes the page and calls this script with
+`--page FILE`, which joins the worlds to it where it is and writes `v/` beside it.
 
 For looking at it: `?eye=open|closed`, `?hold` (every movement is already over), `?calm` (a world that stands still),
 `?fps=2` (fewer held drawings), `?scale=.6` (a world's canvas at less than its size). `APHV.go('shaft', { hold: .4 })` stops

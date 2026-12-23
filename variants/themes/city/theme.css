@@ -69,6 +69,7 @@
     .no{font:900 25px/1 "v-title",Impact,sans-serif;color:var(--accent)}}
   #bIndex .name{font:900 21px/1 "v-title",Impact,sans-serif;letter-spacing:.01em}
   .edge{color:var(--ink);svg{width:46px;height:46px}}
+  @media (min-aspect-ratio:1/1){#closed{left:calc(50vw + 88px)}}   /* clear of the shaft that is the book's spine here */
 }
 
 /* ---------- archive: drawers. each paper is a drawer front; reached for, it comes out of the wall ---------- */

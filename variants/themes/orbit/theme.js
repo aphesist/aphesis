@@ -106,7 +106,7 @@ function world(V, box) {
     },
     music(now, dt) { let l = 0; try { const p = window.AphesisMusic && window.AphesisMusic.player, s = A.Sound && A.Sound.level(); l = s ? Math.min(1, (s.rms || 0) * 3.4 + (s.peak || 0) * 0.35) : 0; m.playing = !!(p && p.playing); } catch (_) { /* silent */ } m.tone = calm ? 0 : M.tone.at(+l.toFixed(2), dt); if (!calm) m.spin = (m.spin + dt * (m.playing ? 0.42 : 0.0)) % (TAU * 100); if (now - looked > 160) { looked = now; delete plans.music; m.gaps = gaps(plan('music').hz, 9); } },
     book(now, dt) {
-      if (now - looked > 160) { looked = now; const e = one('#folio'), t = e && e.textContent.split('·').map((s) => roman(s.trim())); if (t && t.length > 1 && t[0] > 0 && t[1] > 0) { m.leaves = t[1]; if (t[0] - 1 !== m.leaf) { m.leaf = t[0] - 1; leafFrom = m.turn; leafAt = now; } } }
+      if (now - looked > 160) { looked = now; const no = one('#closed'), empty = !!no && !no.hidden; if (empty !== m.empty) { m.empty = empty; lineSig = ''; want = true; } const e = one('#folio'), t = e && e.textContent.split('·').map((s) => roman(s.trim())); if (t && t.length > 1 && t[0] > 0 && t[1] > 0) { m.leaves = t[1]; if (t[0] - 1 !== m.leaf) { m.leaf = t[0] - 1; leafFrom = m.turn; leafAt = now; } } }
       /* the discs turn to the next leaf in steps, as a wheel with teeth does */
       const to = m.leaf * TAU / 6, k = calm ? 1 : U.clamp((now - leafAt) / 1700); m.turn = leafFrom + (to - leafFrom) * U.MJ(Math.round(k * 17) / 17);
     },
