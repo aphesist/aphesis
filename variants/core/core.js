@@ -335,6 +335,32 @@
   };
   const host$ = (sel) => (V.shell ? [...V.shell.host.querySelectorAll(sel)] : []);
   V.find = host$;
+  /* the gate: what the site's own eye is doing, for a world that draws that eye in its own way. The site's drawing is hidden
+     by the world's css and goes on underneath; where it is, how far it is open, where it looks and what is being written
+     under it are read off the page here */
+  V.gate = (() => {
+    const WAY = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], 'up-left': [-0.75, -0.75], 'up-right': [0.75, -0.75], 'down-left': [-0.75, 0.75], 'down-right': [0.75, 0.75] }; let last = null, since = 0;
+    const HOW = { open: [1, 1], drawing: [1, 1], half: [0.34, 0.94], squint: [0.52, 0.4], wide: [1.24, 1.2], closed: [0, 0] };
+    const eye = () => host$('#eye')[0], line = () => host$('.gate-line:not([hidden])')[0], shown = (e) => !!e && e.offsetWidth > 0;
+    return {
+      /* the middle of it, half the width an eye has there (it is larger than the site's), and the size it is all drawn at */
+      at() {
+        const w = S.w, h = S.h, e = eye(), r = e && e.getBoundingClientRect(), e0 = Math.min(U.clamp(Math.min(w, h) * 0.62, 200, 860), w - 40);
+        if (r && r.width > 40) last = { cx: r.left + r.width / 2, cy: r.top + S.oy + r.height / 2, ew: r.width, w, h };
+        const p = last && last.w === w && last.h === h ? last : { cx: w / 2, cy: (h - e0 * 14 / 24 - 76) / 2 + e0 * 7 / 24, ew: e0 }, a = Math.min(w / 2 - 12, p.ew * 0.71); return { cx: p.cx, cy: p.cy, a, u: a / 396 };
+      },
+      /* the rectangle of the line one writes on; which of the steps it is; how many letters stand on it */
+      line() { const l = line(), r = l && l.getBoundingClientRect(); return r && r.width > 20 ? { left: r.left, right: r.right, top: r.top + S.oy, bottom: r.bottom + S.oy } : null; },
+      step: () => (shown(host$('#deskIn')[0]) ? 'desk' : D.documentElement.dataset.gate === 'opening' ? 'opening' : (host$('#two')[0] || { hidden: true }).hidden ? 'one' : 'two'),
+      letters() { const m = host$('#one .marks')[0]; return m ? m.childElementCount : 0; },
+      wrong: () => (line() || { dataset: {} }).dataset.tremble === '1',
+      there: () => shown(eye()), blink: () => (eye() || { dataset: {} }).dataset.blink || 'drawing', wide: () => (eye() || { dataset: {} }).dataset.gaze || '',
+      /* how far its lids are drawn back, the upper and the lower: 0 shut, 1 open. It is shut when one comes to it, and opens */
+      lids() { if (!V.gate.there()) since = 0; else if (!since) since = S.t + 1e-3; return V.hold ? HOW.open : V.gate.step() === 'opening' ? HOW.wide : S.t - since < 0.7 ? HOW.closed : HOW[V.gate.blink()] || HOW.open; },
+      /* where it looks, -1..1 to the right and down: the site's own glances, and the pointer */
+      gaze() { const q = WAY[(eye() || { dataset: {} }).dataset.gaze] || [0, 0], p = V.gate.at(), on = S.ptr.seen && !S.phone; return [q[0], q[1], on ? U.clamp((S.ptr.x - p.cx) / (S.w * 0.5), -1, 1) : 0, on ? U.clamp((S.ptr.y - p.cy) / (S.h * 0.5), -1, 1) : 0]; },
+    };
+  })();
 
   /* ---------- from one world to the next ---------- */
   /* what is on show is copied into one still picture; the next world is raised behind it; and the still is eaten away

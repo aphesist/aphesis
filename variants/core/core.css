@@ -28,6 +28,8 @@
 :root:not([data-variant="fog"]) #aph-ring a.on .tx,:root:not([data-variant="fog"]) #aph-ring a.named .tx,:root:not([data-variant="fog"]) #aph-ring a:focus-visible .tx{opacity:1}
 :root:not([data-variant="fog"]) #aph-ring.focus a:not(.on){opacity:var(--v-dim,.42)}
 :root:not([data-variant="fog"]) #aph-passage{text-shadow:none}
+/* three marks stand opposite the passage now, not two: on a narrow page it keeps clear of the hand */
+@media (max-width:600px){:root #aph-passage{max-width:min(230px,calc(100vw - 188px))}}
 
 /* the hand, beside the eye and the ear */
 #v-hand{font:inherit;color:inherit;background:none;border:1px solid transparent;padding:6px;margin:0;border-radius:0;cursor:pointer}

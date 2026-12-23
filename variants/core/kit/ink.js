@@ -25,6 +25,9 @@
                    how much of it there is
        cfg.opening the shape of that opening (GLSL, `float opening(vec2 l,float soft)`: 1 where the light of the point l, within
                    -1..1, comes through; a and b above are BEAM.y and BEAM.z)
+       cfg.bend    water, or anything else the scene is seen in (GLSL, `vec3 bend(vec2 q,float z)`: q a point of the page, z how
+                   far what stands there is): .xy how far from q, in px, the drawing is looked up, .z how much of the accent
+                   lies on it there. Its uniforms are set with cfg.uniforms
    Nothing here moves by itself: the camera does, in held frames, and the line trembles. */
 function Ink(box, cfg) {
   const cv = document.createElement('canvas'); box.appendChild(cv);
@@ -158,7 +161,7 @@ void main(){
  /* the hand trembles: it does not go over the whole sheet at once, but over one patch of it after the other, each in its turn */
  vec2 wq=sp/D;float te=mod(floor((TK+floor(h1(floor((wq+(vec2(n1(wq*.013),n1(wq*.013+77.))-.5)*170.)/88.)+5.)*7.))/7.),5.)*.37;
  vec2 wob=(vec2(n1(wq*.019+te*7.1),n1(wq*.019+41.+te*7.1))-.5)*2.6*D+(vec2(n1(wq*.16+te*3.),n1(wq*.16+19.+te*3.))-.5)*1.1*D;
- vec2 c=p+wob;
+ vec2 c=p+wob;/*bend*/
  vec4 g=texelFetch(G0,lim(c),0);float dz=texelFetch(GZ,lim(c),0).r,z=lin(dz);bool sky=dz>.99999;
  float mat=floor(g.b*255.+.5);vec3 n=oct(g.rg);
  /* the line: how many of the eight neighbours are another piece, another face, or far behind */
@@ -195,7 +198,7 @@ void main(){
   float det=1.-smoothstep(FAR*.18,FAR*.5,z);
   /* what is on a face: seams, louvres, rows of holes, a double border */
   float seam=0.,hole=0.;
-  if(mat!=2.&&mat!=5.&&mat!=8.&&det>.01&&min(fa.z,fa.w)>1.1){
+  if(mat!=2.&&mat!=5.&&mat!=6.&&mat!=8.&&det>.01&&min(fa.z,fa.w)>1.1){
    vec2 f=fa.xy,s=fa.zw;float px1=mpp*D*1.0;float k=rs*5.;
    vec2 cell=vec2(mix(1.4,5.2,fract(id*3.3)),mix(1.8,7.5,fract(id*5.9)));cell=s/max(vec2(1.),floor(s/cell));
    vec2 ci=floor(f/cell),cf=f-ci*cell;float cr=h1(ci+floor(id*97.));vec2 ed=min(cf,cell-cf);
@@ -216,6 +219,7 @@ void main(){
   if(tone>.52){vec2 cr=top||under?vec2(su.y,su.x):vec2(su.y+su.x*.35,su.x);hat=max(hat,strokes(cr,mpp,5.2*D,.2,3.+floor(rs*5.),.34)*smoothstep(.52,.62,tone));}
   float scr=strokes(su*vec2(1.,1.),mpp,mix(10.,6.,rs)*D,.12*SCRATCH,11.+floor(rs*9.),.5);
   if((mat==1.||mat==4.)&&fract(id*6.3)>.62)scr=max(scr,strokes(su.yx*vec2(1.,.6),mpp,15.*D,.1*SCRATCH,5.+floor(rs*5.),.66));
+  if(mat==6.)scr=0.;   /* a hole is black: nothing is scratched into it */
   float far=smoothstep(.12,.95,mist);
   ink=max(hat*(1.-black),black);
   white=black*max(max(scr*(1.-far*.6),line*step(.24,fract(id*5.1))),seam*step(.72,fract(id*2.3))*.9);
@@ -226,7 +230,7 @@ void main(){
   if(mat==8.){acc=1.;ink=0.;white=0.;}if(mat==9.){ink=0.;white=1.;}if(mat>9.5){acc=1.;ink=0.;white=0.;}
   white=max(white,0.);
  }else{ink=line*(1.-mist);}
- float cut=smoothstep(.0,.55,keep);
+/*crest*/ float cut=smoothstep(.0,.55,keep);
  ink*=cut;white*=cut;acc*=smoothstep(.2,.5,keep);
  /* the void: a screen of dots, thicker toward the edges and the ground, none round the middle */
  float v=length((uv-vec2(.5,.52))*vec2(R.x/R.y,1.)*vec2(.72,1.));
@@ -262,7 +266,7 @@ void main(){
  vec3 col=mix(day,ngt,turn);
  O=vec4(col,1.);
 }`;
-  const HEAD = FS_INK.slice(0, FS_INK.indexOf('void main(){')) + (cfg.opening || 'float opening(vec2 l,float soft){return 1.-smoothstep(1.-soft,1.,length(l));}\n'), BODY = cfg.hand || FS_INK.slice(FS_INK.indexOf('void main(){'));
+  const HEAD = FS_INK.slice(0, FS_INK.indexOf('void main(){')) + (cfg.opening || 'float opening(vec2 l,float soft){return 1.-smoothstep(1.-soft,1.,length(l));}\n') + (cfg.bend || ''), BENT = (t) => (cfg.bend ? t.replace('/*bend*/', 'vec3 bd=bend(sp/D,lin(texelFetch(GZ,lim(p),0).r));c+=vec2(bd.x,-bd.y)*D;').replace('/*crest*/', ' if(bd.z>0.){acc=max(acc,bd.z);ink*=1.-bd.z;white*=1.-bd.z;}\n') : t), BODY = cfg.hand || BENT(FS_INK.slice(FS_INK.indexOf('void main(){')));
   const pG = G.prog(VS_G, FS_G), pX = OWN.length ? G.prog(VS_G.replace('vN=rot(q,n);', 'vN=rot(q,n/b.xyz);'), FS_G) : null, pD = G.prog(VS_D, FS_D), pI = G.prog(V.VS, HEAD + BODY);
 
   /* ---------- sets: built when first looked at, each with its own shadows ---------- */

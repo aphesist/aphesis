@@ -119,6 +119,9 @@ for. `ptr` the pointer (`x y`, `sx sy` eased, `down`). `dark` and `night` (0–1
   faded in and out for you; call it from `frame`. `V.ellipse()`.
 - `V.phi`: `open` (path data), `mask(n)`, `holes()` (the two counters, `.d` their path), `place(ctx, box, dpr)`.
 - `V.find(selector)` inside the screen on show. `V.front`: a layer over the φ, under the doors.
+- `V.gate`: what the site's own eye is doing at the gate, for a world that makes that eye itself: `at()` where it is and how
+  large, `lids()` how far the two are drawn back (0 shut, 1 open), `gaze()`, `line()` the rectangle one writes on, `letters()`,
+  `wrong()`, `step()`.
 - `U`: `MJ lerp clamp smooth rng hash noise fbm canvas ctx image mover held svg rgb mix css spline`. `U.held(12)` is true
   when the next held drawing is due; `U.mover(v, ms)` a value that travels.
 - `A.Sound.level()` `{rms, peak}` of what sounds now; `AphesisMusic.player` when a track is on.
@@ -175,7 +178,23 @@ it four things: `place(S)`, the set where pictures are seen; `after(S, { G, gl, 
 scene is drawn and before anybody sees it, to draw them in it, with its depth at hand; `busy(S)`, true while they move, for
 more held drawings; and a pose may have `shift: [x, y]`, a lens that is slid and not turned. Its night can have a light of its
 own: `beam(S, set, pose)` says where it comes from, what it falls on and how wide it is, and `opening` is the shape it comes
-through.
+through. And it can be seen in water: `bend` says how far from each point the drawing is looked up.
+
+### the gate
+
+The eye at the gate belongs to the world as well. The site's drawing of it is hidden by the world's css and goes on
+underneath: when that one blinks, looks aside, opens wide or is refused, the world's does.
+
+| world | the eye |
+|---|---|
+| hum | a bell with a camera at a stranger's door: somebody looks out |
+| city | a wall of shutters; behind them the mouth of a shaft, gallery under gallery, for an iris |
+| shaft | the water at the bottom of the well, and in it whoever leans over the rim |
+| field | a daisy, whose petals are the lids |
+| orbit | an engraved eye in the sky, over the mountain |
+| vesper | moonlight on oiled paper, and the same light again in the water |
+| buffer | a ring of memory, written to as one writes; the static closes over it |
+| afterimage | seen from inside: the lids, the vessels, and the window one looked at |
 
 ## what does not change
 
