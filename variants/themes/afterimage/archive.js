@@ -39,11 +39,12 @@ if(in0>0.){float lamp=.40+.75*exp(-sq((p.y-gate)/(R.y*.42))),u=H-ax;
   vec2 z=vec2(ax*sign(p.x-xc)/iw,(p.y-cy)/iw);vec2 iu=(vec2(mod(d.z,8.),mod(d.z,2.)>.5?0.:1.)+clamp(vec2(.5+z.x*.5,.5+z.y*.62),.03,.97))/vec2(8.,5.);float im=textureLod(X0,vec2(iu.x,1.-iu.y),2.).r,un1=.82+.36*fb(p*.006/UN+d.z*9.),vg=1.-.22*dot(z,z);
   vec3 den=d.x<.5?vec3(.030,.031,.036)+vec3(.10,.11,.13)*im*(.35+d.y):d.x<1.5?vec3(1.18,1.22,1.27)*(1.-(.10+.30*d.y)*im):d.x<2.5?flight(.92)*vec3(1.05,.98,1.5)*(1.-(.10+.30*d.y)*im):(CLO>.5?vec3(.135,.036,.060):vec3(.300,.082,.105))*(1.+(.3+.8*d.y)*im);
   l=mix(l,den*un1*vg*(d.x<.5?1.:(.62+.42*lamp))*(1.+.16*d.y),smoothstep(1.,-1.,rr));l+=vec3(.5,.55,.65)*lamp*.10*exp(-abs(rr)/(3.*UN))*step(0.,rr);}
- f.light=mix(f.light,l+li*post,in0);f.base*=1.-in0;f.wear=mix(1.,1.25-.45*post,in0);f.grain=mix(1.,.75,in0);}
+ l*=mix(1.,smoothstep(70.,150.,p.y-Q1.w)*smoothstep(Q2.x-58.,Q2.x-128.,p.y),Q2.y);f.light=mix(f.light,l+li*post,in0);f.base*=1.-in0;f.wear=mix(1.,1.25-.45*post,in0);f.grain=mix(1.,.75,in0);}
 }`,
   cue(S, st, f) {
     const ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), col = V.words()[0], post = V.find('.view.post:not(.leaving)').some((e) => e.offsetHeight > 2), c = col ? { x: col.left + col.width / 2, w: col.width } : { x: S.w / 2, w: 528 * un };
-    const fr = places(post ? '.view.post:not(.leaving) .post-head' : '.view:not(.leaving) li.entry').filter(seen).slice(0, 14).map((r) => (post ? { el: r.el, left: r.left, top: r.top - 26 * un, width: r.width, height: r.height + 60 * un } : r)), pb = (ph ? 30 : 92) * un, H = Math.min(c.w / 2 + (ph ? 8 : 46) * un + pb, S.w / 2 + 6); this.pull = this.at === undefined ? 0 : S.scroll - this.at; this.at = S.scroll;
+    const fr = places(post ? '.view.post:not(.leaving) .post-head' : '.view:not(.leaving) li.entry').filter(seen).slice(0, 14).map((r) => (post ? { el: r.el, left: r.left, top: r.top - 26 * un, width: r.width, height: r.height + 60 * un } : r)), pb = ph ? 41 : 92 * un, H = ph ? S.w / 2 + 31 : Math.min(c.w / 2 + 46 * un + pb, S.w / 2 + 6);   /* on a narrow page the film is wider than the page, and its holes run along the edges */
+    this.pull = this.at === undefined ? 0 : S.scroll - this.at; this.at = S.scroll;
     if (!post) fr.forEach((r) => { if (r.el.dataset.edge) return; const t = r.el.querySelector('time'), all = V.find('li.entry'), n = all.length - all.indexOf(r.el); r.el.dataset.edge = (n < 10 ? '0' : '') + n + '  ▸  ' + ((t && t.textContent.trim()) || '') + '  ▸  ' + n + 'a'; });
     const stage = (el) => el.dataset.stage || (el.querySelector('[data-stage]') || { dataset: {} }).dataset.stage, figs = V.pictures.filter((q) => q.kind === 'figure');
     return {
@@ -52,6 +53,6 @@ if(in0>0.){float lamp=.40+.75*exp(-sq((p.y-gate)/(R.y*.42))),u=H-ax;
       draw(api) { figs.forEach((q) => api.picture(S, q, [q.box.x + q.box.w / 2, q.box.y + q.box.h / 2, q.box.w, q.box.h], { edge: 0.09, amount: 1.1 })); },
     };
   },
-  uniforms(gl, u, S, st, api, cue) { const r = api.reel(); if (r) { api.G.bind(u.X0, 7, r); } gl.uniform4f(u.Q0, ...cue.strip); gl.uniform4f(u.Q1, S.scroll, cue.post ? 1 : 0, S.oy + S.vh * 0.5, 0); },
+  uniforms(gl, u, S, st, api, cue) { const r = api.reel(); if (r) { api.G.bind(u.X0, 7, r); } gl.uniform4f(u.Q0, ...cue.strip); gl.uniform4f(u.Q1, S.scroll, cue.post ? 1 : 0, S.oy + S.vh * 0.5, S.oy); gl.uniform4f(u.Q2, S.oy + S.vh, S.tall ? 0.94 : 0, 0, 0); },
   enter() { this.at = undefined; },
 };

@@ -30,7 +30,7 @@ f.light=l+max(f.light-raw,0.)*.9;f.ghost=vec3(0.);f.base*=.3;f.wear=.45;f.grain=
     const X = (x) => S.w * x, Y = (y) => S.oy + S.vh * y, q = Math.floor(t * 4), bend = 9 * Math.sin(Math.floor(t * 3) * 0.17), sway = 4 * Math.sin(Math.floor(t * 3) * 0.11 + 1);
     /* one hand: nearer to a lantern its shadow is larger, and the three part when the hand (the pointer) goes to the side */
     const hand = (x, y, s, mask) => ({ of: 'hand', yaw: 92, pitch: 171 + bend * 0.6, roll: 25 + sway, x, y, s: s * un, mask }), dx = m[0] * S.w * 0.16, dy = m[1] * 60;
-    const things = ph ? [hand(X(0.24) - dx, Y(0.74), 60, [1, 0, 0]), hand(X(0.46), Y(0.70), 66, [0, 1, 0]), hand(X(0.70) + dx, Y(0.77), 74, [0, 0, 1])]
+    const things = ph ? [[0.30, 0.600, 28.5], [0.38, 0.618, 29.5], [0.47, 0.642, 31]].map((q, i) => hand(X(q[0]), Y(q[1]), q[2] * S.w / 390 / un, [0, 1, 2].map((j) => (i === j ? 1 : 0))))
       : [hand(X(0.300) - dx * 0.6, Y(0.575) - dy, 82, [1, 0, 0]), hand(X(0.362) - dx * 0.95, Y(0.590) - dy, 84, [0, 1, 0]), hand(X(0.432) - dx * 1.4, Y(0.615) - dy, 88, [0, 0, 1])];
     const tr = (i) => (rnd(q + i * 7) - 0.5) * 1.6 * un, R1 = (ph ? 330 : 600) * un;
     return {
