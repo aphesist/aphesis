@@ -73,7 +73,7 @@ function lines(b, wide) {
   const at0 = { eye: [0, 15, 0], look: [0, 15, -100], fov: 0.8, shift: [0, (0.5 - SKY.hz) * 2] }, E = Eye(b, at0, S.w, S.h), s = S.h / 900, M = (x, y, d) => E.at(x / 1440 * S.w, y * s, d), hz = SKY.hz * 900;
   /* the street, far down; it is only seen by who climbs down to it */
   b.box(0, -3, -3400, 12000, 6, 6400, 19);
-  for (let i = 0; i < 120; i++) { const d = b.R(700, 3600), q = M(b.R(-60, 1500), hz, d); house(on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))), { w: b.R(40, 100), d: b.R(50, 76), h: b.R(16, 26), rise: b.R(9, 15), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7 }); }
+  for (let i = 0; i < 120; i++) { const d = b.R(700, 3600), q = M(b.R(-60, 1500), hz, d); house(on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))), { w: b.R(40, 100), d: b.R(50, 76), h: b.R(16, 26), rise: b.R(9, 15), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7, far: 1 }); }
   const near = wide ? [[1352, 150, -0.62, 74, 46, 28, 9], [1170, 230, 0.5, 80, 50, 27, 1], [96, 190, 0.75, 78, 50, 28, 9], [250, 300, -0.4, 84, 52, 28, 1], [-20, 130, 0.3, 60, 44, 27, 1], [1480, 210, 0.4, 80, 50, 30, 1]] : [[1180, 190, -0.62, 60, 46, 26, 9], [140, 260, 0.6, 70, 50, 26, 1]];
   near.forEach(([x, d, a, w, dd, h, wall]) => { const q = M(x, hz, d), g = on(b, [q[0], 0, q[2]], RY(a)); house(g, { w, d: dd, h, rise: 15, wall, side: 4, over: 5, rows: 5 }); slats(g.on(-w * 0.2, 15, dd / 2 + 0.3), 13, 12, 10, 1); slats(g.on(w * 0.22, 15, dd / 2 + 0.3), 12, 12, 10, 1); });
   [[1424, 120, 46], [1300, 128, 38], [30, 120, 46], [150, 134, 36], [1210, 190, 40], [330, 210, 40]].forEach(([x, d, r], i) => { const q = M(x, hz + 24, d); bush(b, [q[0], 13 + i % 3 * 3, q[2]], r * 0.36, 230, 1.5, 0.7); });

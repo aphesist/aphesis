@@ -120,7 +120,7 @@ function street(b, wide) {
   { const c = at(760, 850, 42), h = on(b, [c[0], 0, c[2]], RY(0.5)); house(h, { w: 90, d: 60, h: 28, rise: 14, wall: 9, side: 4, over: 5, rib: 6 }); }
   { const c = at(1004, 800, 44), h = on(b, [c[0], 0, c[2]], RY(-0.35)); house(h, { w: 84, d: 54, h: 30, rise: 16, wall: 1, side: 4, over: 5, rib: 5 }); }
   /* the town behind, small and pale */
-  for (let i = 0; i < 110; i++) { const d = b.R(1500, 4200), x = b.R(-60, 1010), q = M(x, 862, d), w = b.R(40, 110), k = b.R(24, 52); const t = on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))); house(t, { w, d: b.R(50, 80), h: k, rise: b.R(14, 26), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7 }); }
+  for (let i = 0; i < 110; i++) { const d = b.R(1500, 4200), x = b.R(-60, 1010), q = M(x, 862, d), w = b.R(40, 110), k = b.R(24, 52); const t = on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))); house(t, { w, d: b.R(50, 80), h: k, rise: b.R(14, 26), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7, far: 1 }); }
   b.box(0, -3, -3400, 12000, 6, 5600, 19);
   if (!wide) {
     /* on a tall page one sees where the street begins, and a wall that somebody's garden is behind */

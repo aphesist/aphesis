@@ -37,7 +37,7 @@ float ton(sampler2D P,vec4 X,vec4 Y,vec4 W,vec2 c,vec2 tn,float i,float sp,bool 
  vec2 o=max(max(X.xy-c,c-X.xy-X.zw),0.),cu=clamp((c-X.xy)/X.zw,HC,1.-HC),nz=vec2(h1(vec2(i,W.w+3.)),n2(dot(c,tn)/60.,i));
  float L=max(0.,log2(float(textureSize(P,0).x)/X.z*sp*.56)),d=pow(textureLod(P,cu,L).r,TN.x),m=pow(textureLod(P,cu,L+TN.z).r,TN.x),er=Y.z-.45;
  /* past its edge the picture runs on along the wire for a while */
- float ax=abs(tn.x);vec2 far=X.zw*mix(vec2(.03+.12*nz.y),vec2(.06+.26*nz.x),vec2(ax,1.-ax)),ex=max(vec2(0.),1.-o/far);float x=ex.x*ex.y;x*=x*(3.-2.*x);if(TN.w>.5&&ax<.3)x*=1.-smoothstep(0.,.012,o.x/X.z);
+ float ax=abs(tn.x);vec2 far=X.zw*mix(vec2(.03+.12*nz.y)*(ax>.7?clamp(320./X.w,1.,2.6):1.),vec2(.06+.26*nz.x),vec2(ax,1.-ax)),ex=max(vec2(0.),1.-o/far);float x=ex.x*ex.y;x*=x*(3.-2.*x);if(TN.w>.5&&ax<.3)x*=1.-smoothstep(0.,.012,o.x/X.z);
  d=clamp((d+TN.y*(d-m))*Y.y,0.,1.);float t;
  if(W.z<.5&&!nt){vec2 z=exp2(L+3.7)*1.15/vec2(textureSize(P,0));float l=L+3.6,b=(textureLod(P,cu,l).r+textureLod(P,cu+vec2(z.x,0.),l).r+textureLod(P,cu-vec2(z.x,0.),l).r+textureLod(P,cu+vec2(0.,z.y),l).r+textureLod(P,cu-vec2(0.,z.y),l).r)*.2,q=smoothstep(.015+er*.1,.15+er*.4,b);t=q*pow(clamp(1.02-d*1.06,0.,1.),.8);}
  else t=pow(clamp((d-.05-max(0.,er)*.4)*1.15,0.,1.),.9)*(W.z<.5?smoothstep(.1,.24,d):1.);
@@ -236,13 +236,14 @@ void main(){
    col=mix(col,K*(night?.3:1.),smoothstep(-.12,.04,rd));}
   if(mat==37.){
    /* the pane of the bell at the gate: the eye of whoever looks out, in lines that swell where the engraver cut deep.
-      EB: which of the eight (column, row), how high the picture is, how much it shakes. EP: how near it has come */
+      EB: which of the eight (column, row), how high the picture is, how much it shakes. EP: how near it has come, and whether
+      it has gone and only its trace is left in the glass */
    vec2 u=fa.xy/fa.zw,h=min(u,1.-u)*fa.zw,sz=fa.zw/mpp,v=u*2.-1.;float cr=min(fa.z,fa.w)*.085,rd=length(max(cr-h,0.))-cr,vg=dot(v,v),t9=floor(CK*9.),pit=clamp(sz.y/60.,3.2,6.5),ln=(1.-u.y)*sz.y/pit+sin(u.x*sz.x*.05+CK*31.)*EB.w*.7,fr=fract(ln),jr=floor(ln);
    vec2 q=vec2(u.x,.5+((jr+.5)*pit/sz.y-.5)/max(EB.z,.012));q.x+=(h1(vec2(jr,t9))-.5)*(.003+EB.w*.07+(1.-EB.z)*.12);q-=.5;q.y*=sz.y/sz.x*1.75;q=q*(1.+.045*vg)/(1.+.55*EP.x)+.5;
    vec2 at=(EB.xy+q)/vec2(4.,2.);float L=max(0.,log2(448./sz.x*pit*.42/(1.+.55*EP.x))),ins=step(0.,min(q.x,q.y))*step(max(q.x,q.y),1.),a=textureLod(EA,at,L).r*ins,m=textureLod(EA,at,L+4.).r*ins,t;
    vec2 wq=vec2(u.x-.912+(u.y-.76)*(u.y-.76)*.5,u.y-.76+(u.x-.912)*.35);float wn=step(abs(wq.x),.02)*step(abs(wq.y),.115)*step(.0022,abs(wq.x-.003))*step(.0045,abs(wq.y-.02))*step(.0045,abs(wq.y+.052));
    /* by night it is lit from the tube itself: the light is on the lid and in the white, and dies away behind it */
-   if(night){float r9=length((q-vec2(.5,.53))*vec2(2.25,2.1));t=pow(1.-clamp(a*1.2,0.,1.),1.5)*exp(-r9*r9*r9)*(.55+.45*min(1.,m*3.3))*ins;}else t=clamp(pow(a,.82)*1.12+.6*(a-m),0.,1.);
+   if(night){float r9=length((q-vec2(.5,.53))*vec2(2.25,2.1));t=pow(1.-clamp(a*1.2,0.,1.),1.5)*exp(-r9*r9*r9)*(.55+.45*min(1.,m*3.3))*ins;}else t=clamp(pow(a,.82)*1.12+.6*(a-m),0.,1.);t*=1.-.8*EP.y;
    float cv=clamp((.1+.9*t-abs(fr-.5)*2.)*pit*.5*D+.5,0.,1.);
    if(night){vec3 gd=mix(vec3(.03,.115,.13),vec3(.012,.05,.06),clamp(vg*.55,0.,1.)),lt=mix(vec3(.12,.34,.36),vec3(.8,.97,.93),smoothstep(.05,.62,t));lt=mix(lt,vec3(.62,.09,.17),smoothstep(.7,.92,a));col=mix(gd,lt,cv*(1.-.25*vg))+wn*vec3(.02,.05,.052);}
    else{vec3 gd=mix(vec3(.965,.952,.92),vec3(.82,.795,.765),clamp(vg*.5,0.,1.)),ik=K;float rr=nl(cs*.0125+vec2(CK*.012,CK*-.02))*.68+nl(cs*.041+4.)*.32;ik=mix(ik,vec3(.36,.045,.075),stp(rr,.58)*step(.6,t));col=mix(gd,ik,cv);col=mix(col,vec3(1.,.995,.98),wn*.6*(1.-cv*.6));}

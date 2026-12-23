@@ -108,7 +108,7 @@ function tank(g, r, h, fins) {
   g.cyl(0, h * 0.5, 0, r * 0.8, h, 1).cyl(0, h * 0.04, 0, r * 0.86, h * 0.05, 1).put('lid', 0, h * 1.045, 0, r * 2.12, h * 0.15, r * 2.12, 0);
   for (let i = 0; i < fins; i++) { const a = i / fins * Math.PI * 2, q = RY(-a); g.box(Math.cos(a) * r * 0.86, h * 0.52, Math.sin(a) * r * 0.86, r * 0.3, h * 0.86, r * 0.075, 0, q); if (i % 2) g.box(Math.cos(a) * r * 1.0, h * 0.52, Math.sin(a) * r * 1.0, r * 0.05, h * 0.86, r * 0.16, 0, q); }
 }
-/* a house: walls w along the ridge, d across, h to the eaves, rise of the roof; middle of its floor at the origin */
+/* a house: walls w along the ridge, d across, h to the eaves, rise of the roof; middle of its floor at the origin. far: without what is too small to be seen (its share of the dice is thrown all the same, so that what comes after stays where it was) */
 function house(g, o) {
   const { w, d, h, rise } = o, ov = o.over === undefined ? 5 : o.over, sl = Math.hypot(d / 2 + ov, rise * (d / 2 + ov) / (d / 2)), an = Math.atan2(rise, d / 2), wall = o.wall === undefined ? 9 : o.wall, L = w + 2 * (o.side === undefined ? 3 : o.side);
   g.box(0, h / 2, 0, w, h, d, wall).put('gable', 0, h + rise / 2, 0, d, rise, w, wall, RY(Math.PI / 2));
@@ -117,9 +117,9 @@ function house(g, o) {
     gg.box(0, 0, 0, L, 0.8, sl, 5); if (o.ribs !== 0) for (let i = 0; i <= n; i++) gg.cyl((i / n - 0.5) * L, 0.45, 0, 0.62, sl + 0.6, 5, RX(Math.PI / 2));
     if (o.rows) for (let j = 1; j < o.rows; j++) gg.box(0, 0.62, (j / o.rows - 0.5) * sl, L, 0.5, 0.35, 5);
     if (o.trim !== undefined) { gg.box(0, -0.9, s * (sl / 2 - 0.3), L, 1.1, 0.5, o.trim); [1, -1].forEach((e) => gg.box(e * (L / 2 - 0.2), -0.7, 0, 0.4, 0.9, sl, 1)); }
-    [1, -1].forEach((e) => { for (let j = 0; j < sl / 2.4; j++) gg.cyl(e * (L / 2), 0.5, (j + 0.5) * 2.4 - sl / 2, 0.85, 2, 5, RX(Math.PI / 2 - 0.12 * s)); });
+    [1, -1].forEach((e) => { for (let j = 0; j < sl / 2.4; j++) if (o.far) g.r(); else gg.cyl(e * (L / 2), 0.5, (j + 0.5) * 2.4 - sl / 2, 0.85, 2, 5, RX(Math.PI / 2 - 0.12 * s)); });
   });
-  g.cyl(0, h + rise + 1.1, 0, 0.95, L + 0.6, 5, RZ(Math.PI / 2)); for (let i = 0; i <= L / 3; i++) g.cyl(-L / 2 + i * 3, h + rise + 1.15, 0, 1.2, 0.5, 5, RZ(Math.PI / 2));
+  g.cyl(0, h + rise + 1.1, 0, 0.95, L + 0.6, 5, RZ(Math.PI / 2)); for (let i = 0; i <= L / 3; i++) if (o.far) g.r(); else g.cyl(-L / 2 + i * 3, h + rise + 1.15, 0, 1.2, 0.5, 5, RZ(Math.PI / 2));
 }
 /* a window with slats, its middle at the origin, facing +z */
 function slats(g, w, h, n, m) { g.box(0, 0, 0, w, h, 0.3, 21); g.box(0, h / 2, 0.3, w + 1, 0.8, 0.8, m || 1).box(0, -h / 2, 0.35, w + 1.4, 0.8, 1, m || 1).box(-w / 2, 0, 0.3, 0.7, h, 0.7, m || 1).box(w / 2, 0, 0.3, 0.7, h, 0.7, m || 1).box(0, 0, 0.35, 0.6, h, 0.7, m || 1); for (let i = 0; i < n; i++) g.box(0, (i + 0.5) / n * h - h / 2, 0.35, w - 0.6, h / n * 0.4, 0.12, 9, RX(-0.5)); }

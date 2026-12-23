@@ -23,13 +23,14 @@ V.define('hum', {
         drawn = S.scroll || 0; const sl = S.route === 'forum' && sky.lamp; gl.uniform4f(u.SL, ...(sl ? [sl[0], sl[1], S.h * 0.5, S.secK * (U.hash(Math.floor(S.t * 11), 6) > 0.06 ? 1 : 0.55)] : [0, 0, 1, 0])); gl.uniform1f(u.KD, S.sec === 'forum' ? 70 : 0);
         /* the pictures of the wall and of the gate are only fetched when somebody goes there */
         Loud.hear(); Ear.hear(S); const e = Ear.now(), wl = S.sec === 'wall', gt = S.sec === 'gate'; if (gt && !eyes) { eyes = 1; U.image(asset('eyes.webp')).then((im) => { eyes = G.tex(0, 0, { src: im, mip: true }); }, () => {}); } if (wl && !ears) { ears = 1; U.image(asset('ears.webp')).then((im) => { ears = G.tex(0, 0, { src: im, mip: true }); }, () => {}); } if (!none) none = G.tex(1, 1, {}); if (wl && ears !== 1) onAt = clamp(onAt + (last < 0 ? 0 : S.t - last) / 1.5); else if (!wl) onAt = 0; last = S.t;
-        const im = gt ? eyes : ears, ok = im && im !== 1; G.bind(u.EA, 7, ok ? im : none); if (gt) { const q = Peep.at(S, ok ? 1 : 0); gl.uniform4f(u.EB, q.cell % 4, q.cell >> 2, q.open, q.shake); gl.uniform4f(u.EP, q.near, 0, 0, 0); gl.uniform3f(u.EW, 1, 0, 0); return; }
+        const im = gt ? eyes : ears, ok = im && im !== 1; G.bind(u.EA, 7, ok ? im : none); if (gt) { const q = Peep.at(S, ok ? 1 : 0); gl.uniform4f(u.EB, q.cell % 4, q.cell >> 2, q.open, q.shake); gl.uniform4f(u.EP, q.near, q.gone, 0, 0); gl.uniform3f(u.EW, 1, 0, 0); return; }
         gl.uniform4f(u.EB, ...wallPlace(S.w, S.h).box); gl.uniform4f(u.EP, S.ptr.x, S.ptr.y, wl && S.ptr.seen && !S.phone ? 1 : 0, 0); gl.uniform3f(u.EW, V.hold || STILL ? 1 : onAt, clamp(e.typed + e.loud), e.sent); },
       postUniforms(gl, u, S, D) { const c = S.center; gl.uniform2f(u.RI, S.w * D, S.h * D); gl.uniform2f(u.C0, (c.x + c.s / 2) / S.w, (c.y + c.s / 2) / S.h); gl.uniform1f(u.CK, S.t); gl.uniform1f(u.CALM, STILL && !V.hold ? 1 : 0); gl.uniform1f(u.TL, 1 - 0.85 * Line.strung); },
     }); if (!w) return null;
     const f = w.frame, on = U.held(24), ring = Ring(), cv = box.querySelector('canvas');
     /* the lines of the forum are drawn a few times a second and the page scrolls all the time: between two drawings the sheet goes with it */
-    w.frame = (st, dt, now) => { f(st, dt, now); const y = S.route === 'forum' || (S.route === 'music' && S.phone) ? drawn - (S.scroll || 0) : 0; cv.style.transform = Math.abs(y) > 0.4 ? 'translate3d(0,' + y.toFixed(1) + 'px,0)' : ''; if (on(now)) V.lines(ring); };
+    w.frame = (st, dt, now) => { f(st, dt, now); const y = S.route === 'forum' || (S.route === 'music' && S.phone) ? drawn - (S.scroll || 0) : 0; cv.style.transform = Math.abs(y) > 0.4 ? 'translate3d(0,' + y.toFixed(1) + 'px,0)' : ''; if (on(now)) { V.lines(ring); Mains.hear(st); } };
+    const gone = w.destroy; w.destroy = () => { Loud.end(); Mains.end(); gone.call(w); };
     return w;
   },
 });

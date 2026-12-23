@@ -38,7 +38,7 @@ function station(b, wide) {
   const out = { bounds: { c: [0, 20, -120], r: 150 }, sun: [-0.52, 0.55, 0.66], far: 1500, haze: 1.25, lean: 0.4, off: [0, (TONE.hz - 0.5) * S.h] };
   /* the street behind it */
   b.box(0, -3, -3400, 12000, 6, 6720, 19);
-  for (let i = 0; i < 70; i++) { const d = b.R(900, 3600), q = E.at(b.R(-60, S.w + 60), hz, d); house(on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))), { w: b.R(40, 100), d: b.R(50, 76), h: b.R(16, 26), rise: b.R(9, 15), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7 }); }
+  for (let i = 0; i < 70; i++) { const d = b.R(900, 3600), q = E.at(b.R(-60, S.w + 60), hz, d); house(on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))), { w: b.R(40, 100), d: b.R(50, 76), h: b.R(16, 26), rise: b.R(9, 15), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7, far: 1 }); }
   (wide ? [[-30, 150, 0.5, 78, 46, 28, 9], [1466, 170, -0.5, 80, 50, 29, 9], [120, 260, -0.4, 84, 52, 28, 1]] : [[330, 220, -0.5, 80, 50, 27, 9]]).forEach(([x, d, a, w, dd, h, wall]) => { const q = E.at(wide ? X(x) : x, hz, d), g = on(b, [q[0], 0, q[2]], RY(a)); house(g, { w, d: dd, h, rise: 15, wall, side: 4, over: 5, rows: 5 }); slats(g.on(w * 0.1, 15, dd / 2 + 0.3), 13, 12, 10, 1); });
   if (!wide) {
     /* on a tall page there is room for two of them, up on the right */

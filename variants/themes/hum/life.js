@@ -7,7 +7,7 @@ function bird(b, P, f, k, sit, w, look) {
     g.box(Math.sin(look || 0) * 0.4, 1.68, 0.62 + Math.cos(look || 0) * 0.42, 0.12, 0.12, 0.5, 20, RY(look || 0)).box(0, 0.02, -0.92, 0.34, 0.12, 1.3, 20, RX(-0.75)); g.cyl(-0.18, 0.2, 0.16, 0.05, 0.5, 20).cyl(0.18, 0.2, 0.16, 0.05, 0.5, 20);
   } else {
     g.put('drop', 0, 0, 0, 0.76, 2, 0.7, 20, RX(1.45)).put('ball', 0, 0.12, 0.95, 0.52, 0.52, 0.6, 20).box(0, 0.05, -1.25, 0.5, 0.08, 0.9, 20);
-    const a = [0.95, 0.3, -0.5, 0.15][w & 3]; [1, -1].forEach((s) => { const Y = nrm([s * Math.cos(a), Math.sin(a), -0.12]), N = nrm(crs([0, 0, 1], Y)), Z = crs(N, Y); g.put('wing', s * 0.2, 0.15, 0.05, 1.7, 3.9, 1, 20, axes(crs(Y, N), Y, N)); void Z; });
+    const a = [0.95, 0.3, -0.5, 0.15][w & 3]; [1, -1].forEach((s) => { const Y = nrm([s * Math.cos(a), Math.sin(a), -0.12]), N = nrm(crs([0, 0, 1], Y)); g.put('wing', s * 0.2, 0.15, 0.05, 1.7, 3.9, 1, 20, axes(crs(Y, N), Y, N)); });
   }
 }
 /* a flock over some wires: each has a perch; they leave when they are frightened and come back when they are not.

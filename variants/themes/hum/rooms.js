@@ -73,7 +73,7 @@ function terminal(b, wide) {
   glass(G.x0 - 3, G.y0 - 3, G.x1 + 3, G.y1 + 3, D0 + 1.3, 1.2, 7, 0.4);
   /* the body behind it: a seam, fins that let its heat out, what is plugged into its side */
   soft(T.x0 + 7 * k, T.y0 + 8 * k, T.x1 - 7 * k, T.y1 - 8 * k, D0 + 4, 0.5, C, 1); soft(T.x0 + 3 * k, T.y0 + 4 * k, T.x1 - 3 * k, T.y1 - 4 * k, D0 + 4.5, 7, C, 0); slab(T.x0 + 60 * k, T.y0 + 60 * k, T.x1 - 60 * k, T.y1 - 60 * k, D0 + 11.5, 7, 1);
-  const side = E.at(T.x0 + 3 * k, 0, D0 + 4.5)[0] * (D0) / D0, sideX = E.at(T.x0 + 3 * k, 0, D0 + 4.5)[0], yy = (y, d) => E.at(0, Y(y), d)[1]; void side;
+  const sideX = E.at(T.x0 + 3 * k, 0, D0 + 4.5)[0], yy = (y, d) => E.at(0, Y(y), d)[1];
   for (let i = 0; i < 9; i++) b.box(sideX - 0.05, yy(140 + i * 13, 28), -D0 - 8, 0.24, 0.16, 5, 24);
   const plugs = [[318, 25.6, 0.5, 3], [388, 29.6, 0.36, 2], [470, 26, 0.42, 2], [560, 29.4, 0.55, 2], [640, 25.8, 0.36, 3], [704, 28.6, 0.5, 2]], tails = [];
   b.box(sideX - 0.1, yy(520, 28), -D0 - 7.6, 0.3, u(470 * s, 28), 5.4, 1);

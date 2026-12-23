@@ -11,23 +11,27 @@ const gateLamp = () => { const q = gateAt(), wide = S.w > S.h * 0.95, k = S.h / 
 /* ---------- who it is ----------
    Eight engraved eyes, on the tube one at a time. It looks round by being somebody else: the picture shuts as it does on a
    set that loses its height, down to a line, and another one opens. They turn to where the visitor is; every letter that is
-   written is seen by one of them; and who comes up to the glass is looked at from near */
+   written is seen by one of them; and who comes up to the glass is looked at from near. At a wrong word it is shut in the
+   visitor's face for a second. At the right one the eye comes close, then the picture goes for good: somebody is on the way
+   to the gate, and only what has burnt into the glass over the years is left */
 const Peep = (() => {
   /* where each of them looks: to the right, and down */
-  const WAY = [[-1, 0.15], [1, -0.1], [0.1, -0.15], [-0.9, -0.1], [0.1, 0.1], [0.15, -1], [0.9, -0.5], [-0.6, -0.8]], SHUT = [0.5, 0.07, 0.015, 0.36, 0.84];
-  let cell = 2, next = 2, shut = -9, till = 3, near = 0, seen = [0, 0], moved = -9, n = 0, shake = 0;
-  const go = (t, c) => { next = c; shut = t; n++; till = t + 2.4 + 4.6 * U.hash(n, 5); }, other = () => (cell + 1 + Math.floor(U.hash(n, 9) * 7)) % 8;
+  const WAY = [[-1, 0.15], [1, -0.1], [0.1, -0.15], [-0.9, -0.1], [0.1, 0.1], [0.15, -1], [0.9, -0.5], [-0.6, -0.8]], SHUT = [0.5, 0.07, 0.015, 0.36, 0.84], NO = [0.07, 0.015, 0.015, 0.015, 0.015, 0.015, 0.015, 0.015, 0.36, 0.84], OUT = [0.5, 0.07, 0.015, 0.015];
+  let cell = 2, next = 2, shut = -9, how = SHUT, till = 3, near = 0, seen = [0, 0], moved = -9, n = 0, shake = 0, right = -1;
+  const go = (t, c, h) => { next = c; shut = t; how = h || SHUT; n++; till = t + 2.4 + 4.6 * U.hash(n, 5); }, other = () => (cell + 1 + Math.floor(U.hash(n, 9) * 7)) % 8;
   return {
-    /* somebody wrote a letter */
-    hear(t) { shake = 1; if (t - shut > 0.6) go(t, other()); },
+    /* somebody wrote a letter; or a word, and it was not the one */
+    hear(t) { shake = 1; if (t - shut > 0.6) go(t, other()); }, no(t) { shake = 1; go(t, other(), NO); },
     at(S, k) {
       const t = S.t, q = gateAt(), dx = (S.ptr.x - q.cx) / q.ew * 2, dy = (S.ptr.y - (q.y0 + q.y1) / 2) / (q.y1 - q.y0) * 2, here = S.ptr.seen && !S.phone, in_ = here && Math.max(Math.abs(dx), Math.abs(dy)) < 1;
-      if (STILL) return { cell: 2, open: 1, near: 0, shake: 0 };
+      const door = document.documentElement.dataset.gate, let_ = door === 'opening' || door === 'two' || door === 'desk'; if (!let_) right = -1; else if (right < 0) right = t;
+      if (STILL) return { cell: 2, open: 1, near: let_ ? 1 : 0, shake: 0, gone: door === 'two' || door === 'desk' ? 1 : 0 };
+      if (let_) { near += (1 - near) * 0.5; shake *= 0.7; const f = Math.floor((t - right - 1.1) * 9); return { cell, open: f < 0 || f >= OUT.length ? 1 : OUT[f], near, shake: shake * 0.4, gone: f < OUT.length ? 0 : 1 }; }
       if (Math.hypot(S.ptr.x - seen[0], S.ptr.y - seen[1]) > 4) moved = t; seen = [S.ptr.x, S.ptr.y];
       const m = Math.max(Math.hypot(dx, dy), 1e-3), to = in_ ? [0, 0] : [dx / m, dy / m], fit = (c) => (in_ ? -Math.hypot(...WAY[c]) : (WAY[c][0] * to[0] + WAY[c][1] * to[1]) / Math.hypot(...WAY[c])), best = WAY.reduce((a, _, c) => (fit(c) > fit(a) ? c : a), 0), looks = here && t - moved < 3;
       if (looks && best !== cell && fit(best) - fit(cell) > 0.25 && t - shut > 1.3) go(t, best); else if (t > till) go(t, U.hash(n, 3) < 0.4 ? cell : looks ? best : other());
       const f = Math.floor((t - shut) * 9); if (f > 1) cell = next; near += ((in_ ? 1 : 0) - near) * 0.42; shake *= 0.7;
-      return { cell, open: k * (f >= 0 && f < 5 ? SHUT[f] : 1), near, shake };
+      return { cell, open: k * (f >= 0 && f < how.length ? how[f] : 1), near, shake, gone: 0 };
     },
   };
 })();
@@ -73,13 +77,13 @@ function doorbell(b, wide) {
   else cable(b, E.path([[w + 30, top - 96, 33], [w - 26, top - 70, 33], [w - 84, top - 52, 34]], 6), 0.09, 1);
   const cast = (x, y, z) => add3(E.at(x, y, DP), sun, z / sun[2]), sx = (x) => cx + (x - 720) * k, wr = (wide ? [[[180, 470], [560, 742], [1240, 700]], [[180, 392], [600, 700], [1240, 604]], [[640, 90], [900, 330], [1260, 420]]] : [[[420, 520], [620, 742], [1040, 690]], [[420, 640], [660, 830], [1040, 770]]]).map((l) => { const c = [0, 1].map((i) => 2 * l[1][i] - (l[0][i] + l[2][i]) / 2); return arcs(20, (t) => { const q = [0, 1].map((i) => (1 - t) * (1 - t) * l[0][i] + 2 * t * (1 - t) * c[i] + t * t * l[2][i]); return cast(sx(q[0]), q[1] * k, 40); }); });
   wr.forEach((q, i) => i && cable(b, q, 1.7 * k * E.u(DP), 1));
-  const flock = Flock([...[[0, 0.3, 1.2], [0, 0.35, -1.7], [1, 0.62, 1.4], [0, 0.72, -1.2]].map(([i, t, a]) => ({ P: along(wr[i]).at(t), a, k: 13 * k * E.u(DP) })), ...(wide ? [[P.x0 + 38 * k, P.y0 - 36 * k, D0 - 2.6, 0.9, 0.62], [X1 - 34 * k, top - 20 * k, DP + 1, -1, 0.6]] : [[P.x0 + 26, P.y0 - 24, D0 - 2.6, 1, 0.36]]).map(([x, y, d, a, z]) => ({ P: E.at(x, y, d), a, k: z }))], 21, 0.7);
+  const flock = Flock([...[[0, 0.3, 1.2], [0, 0.35, -1.7], [1, 0.62, 1.4], [0, 0.72, -1.2]].map(([i, t, a]) => ({ P: along(wr[i]).at(t), a, k: 13 * k * E.u(DP) })), ...(wide ? [[P.x0 + 38 * k, P.y0 - 36 * k, D0 - 2.6, 0.9, 0.62], [X1 - 34 * k, top - 20 * k, DP + 1, -1, 0.6]] : [[w * 0.42, top - 20 * k, DP + 1, 1, 0.5]]).map(([x, y, d, a, z]) => ({ P: E.at(x, y, d), a, k: z }))], 21, 0.7);
   let seen = [0, 0], n0 = 0, hit = -9; const moth = arcs(6, (i) => i);
   const live = (g, t, S) => {
     const a = 5 * Math.sin(t * 0.8); cable(g, wr[0].map((p, i, l) => add3(p, [a * 0.02, 0.05 * a, 0], Math.sin(i / (l.length - 1) * Math.PI))), 1.7 * k * E.u(DP), 1);
     const vx = S.ptr.x - seen[0], vy = S.ptr.y - seen[1]; seen = [S.ptr.x, S.ptr.y]; const quick = Math.hypot(vx, vy) > 3;
     /* a letter was written: it is heard inside */
-    const mk = V.find('.gate-line:not([hidden]) .marks')[0], n = mk ? mk.childElementCount : 0; if (n > n0) { hit = t; Peep.hear(t); } n0 = n; const on1 = t - hit < 0.35;
+    const mk = V.find('.gate-line:not([hidden]) .marks')[0], n = mk ? mk.childElementCount : 0; if (n > n0) { hit = t; Peep.hear(t); } else if (!n && n0 > 1) Peep.no(t); n0 = n; const on1 = t - hit < 0.35;
     if (!STILL) flock.scare((o) => { const q = o.P[2] > -10 ? E.see(add3(o.P, sun, -(o.P[2] + DP) / sun[2])) : E.see(o.P); return (quick && S.ptr.seen && Math.hypot(q[0] - S.ptr.x, q[1] - S.ptr.y) < 90) || (on1 && U.hash(n, o.s) > 0.8); }); flock.draw(g, t, STILL);
     { const c = E.at(bt[0], bt[1], D0 - 1.05 + (on1 ? 0.16 : 0)); g.cyl(c[0], c[1], c[2], bt[2] * 0.62 * E.u(D0), 0.5, 8, RX(Math.PI / 2)); const v = E.at(lmp[0], lmp[1], D0 - 0.42); g.cyl(v[0], v[1], v[2], 7 * zs * E.u(D0), 0.3, on1 || Math.floor(t * 0.8) % 3 === 0 ? 8 : 3, RX(Math.PI / 2)); }
     /* by night there is always somebody round a lamp */
@@ -101,8 +105,8 @@ function sideStreet(b, E, X0, DP, k) {
   /* the poles, all in a row, and what is between them */
   const tops = [[58, 0], [150, 0], [250, 1], [356, 1], [480, 1], [620, 1]].map(([x, s], i) => { const g = st.on(x, 0, s ? -43 : -4.6, RY(0.06 * (i % 3 - 1))), hh = s ? 78 : 84; return pole(g, hh, { r: 1.5, arms: [[hh - 6, 24, 4, 0], [hh - 15, 18, 3, 0]], bands: [hh - 26, hh - 44] }); });
   for (let i = 0; i < tops.length - 1; i++) { const m = Math.min(tops[i].length, tops[i + 1].length); for (let j = 0; j < m; j++) wire(b, E, tops[i][j], tops[i + 1][j], 7 + b.r() * 5, 1.5 - i * 0.15, 2, 12); }
-  tank(on(b, st.P(58, 40, -4.6), RY(0.4)).on(-6, 0, 2), 4, 13, 14); [60, 52, 47].forEach((y, i) => wire(b, E, st.P(58, y, -4.6), st.P(190, 34 - i * 3, -48), 6 + i * 2, 1.4, 2, 12));
-  for (let i = 0; i < 46; i++) { const d = b.R(700, 2600), x = b.R(-60, 330), g = on(b, [(x * k - S.w / 2) * E.u(d), 0, -d], RY(b.R(-0.9, 0.9))); house(g, { w: b.R(50, 100), d: b.R(50, 70), h: b.R(20, 40), rise: b.R(12, 24), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7 }); }
+  tank(on(b, st.P(58, 41, -4.6), RY(0.4)).on(6.2, 0, -1), 4, 13, 14); [60, 52, 47].forEach((y, i) => wire(b, E, st.P(58, y, -4.6), st.P(190, 34 - i * 3, -48), 6 + i * 2, 1.4, 2, 12));
+  for (let i = 0; i < 46; i++) { const d = b.R(700, 2600), x = b.R(-60, 330), g = on(b, [(x * k - S.w / 2) * E.u(d), 0, -d], RY(b.R(-0.9, 0.9))); house(g, { w: b.R(50, 100), d: b.R(50, 70), h: b.R(20, 40), rise: b.R(12, 24), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7, far: 1 }); }
 }
 /* the gate, and the way to the door behind it */
 function behindGate(b, E, X1, DP, k) {
