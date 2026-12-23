@@ -410,7 +410,9 @@
     S.w = innerWidth; S.vh = innerHeight; S.oy = run; S.h = innerHeight + run + runb; S.px = Math.min(2, window.devicePixelRatio || 1); S.dpr = Math.max(Math.min(S.px, 0.6), S.px * S.ease);
     where(); V.ellipse.w = 0; ell = null;
     S.phone = matchMedia('(max-width: 600px), (pointer: coarse) and (max-height: 600px)').matches; S.tall = S.vh > S.w * 1.15;
-    if (lined) lineFits(); if (V.moving && V.curtain.width > 1) { V.curtain.width = Math.round(S.w * S.px); V.curtain.height = Math.round(S.h * S.px); }
+    if (lined) lineFits();
+    /* (a canvas is wiped even by the size it already has, and on the curtain is the world that is leaving) */
+    const c = V.curtain, w = Math.round(S.w * S.px), h = Math.round(S.h * S.px); if (V.moving && c.width > 1 && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; }
     if (V.world && V.world.resize) V.world.resize(S);
   }
   const down = (b) => ({ x: b.x, y: b.y + S.oy, s: b.s });
