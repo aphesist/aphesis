@@ -6,12 +6,12 @@
 const EYES = { cv: null, tex: null, key: '', at: 0 };
 const SEEN = (s) => V.find(s).filter((e) => e.getClientRects().length)[0];
 const EYEKEY = () => { let k = ''; for (const q of V.find('#eye svg path')) { const d = q.getAttribute('d') || ''; k += d.length + d.slice(-16); } return k; };
-/* the eye as it stands now (red) and the φ that hangs before it (green), in one square picture */
+/* the eye as it stands now (red) and the φ that hangs before it (green), which is seen from behind like all the rest, in one square picture */
 const EYEMAP = (st, E, side, fs, key) => {
   const c = EYES.cv, x = U.ctx(c), N = c.width, k = N / side, gl = st.R.gl, svg = SEEN('#eye svg');
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, N, N);
   if (svg && svg.viewBox.baseVal && svg.viewBox.baseVal.width) { const v = svg.viewBox.baseVal, z = E[2] / v.width * k; x.setTransform(z, 0, 0, z, N / 2 - (v.x + v.width / 2) * z, N / 2 - (v.y + v.height / 2) * z); x.fillStyle = '#f00'; for (const q of svg.querySelectorAll('path')) { x.globalAlpha = +(q.getAttribute('opacity') || 1); x.fill(new Path2D(q.getAttribute('d') || '')); } }
-  const f = fs * k / 1090; x.setTransform(f, 0, 0, f, N / 2 - 500 * f, N / 2 - 455 * f); x.globalAlpha = 1; x.globalCompositeOperation = 'lighter'; x.fillStyle = '#0f0'; x.fill(new Path2D(V.phi.open || V.phi.path()));
+  const f = fs * k / 1090; x.setTransform(-f, 0, 0, f, N / 2 + 500 * f, N / 2 - 455 * f); x.globalAlpha = 1; x.globalCompositeOperation = 'lighter'; x.fillStyle = '#0f0'; x.fill(new Path2D(V.phi.open || V.phi.path()));
   gl.activeTexture(gl.TEXTURE0 + 12); gl.bindTexture(gl.TEXTURE_2D, EYES.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); EYES.key = key;
 };
 /* what travels on the back of a picture, on one sheet: a label with the plan of the seven and of one that is on no plan, a strip
@@ -75,7 +75,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
     vec2 n=vec2(abs(abs(p.x-mid.x)-(hf.x+uUp.z))-uUp.z*.46,abs(p.y-mid.y)-hf.y-28.*sk);n.y=abs(n.y);float nd=length(n)/sk,A=ss(3.9,3.1,nd);   // iron
     W=mix(W*(1.-.5*ss(8.,3.5,nd)),vec3(.030,.027,.025),A);hw=mix(hw,.68-.02*nd,A);}
   // the seal over the joint
-  {vec2 q=(p-uWx.xy)/max(uWx.z,.01);float r=length(q),a=atan(q.y,q.x),e=26.+7.*(vn(vec2(cos(a)*1.7+8.,sin(a)*1.7+3.))-.5)-r;if(uWx.z>0.&&e>-6.){W*=1.-.6*ss(-6.,0.,e);float A=ss(-.6,.6,e),f=ey(uHo.xy+q*uFs/38.,3.).g,g0=ss(18.6,17.6,r);
+  {vec2 q=(p-uWx.xy)/max(uWx.z,.01);float r=length(q),a=atan(q.y,q.x),e=26.+7.*(vn(vec2(cos(a)*1.7+8.,sin(a)*1.7+3.))-.5)-r;if(uWx.z>0.&&e>-6.){W*=1.-.6*ss(-6.,0.,e);float A=ss(-.6,.6,e),f=ey(uHo.xy+vec2(-q.x,q.y)*uFs/38.,3.).g,g0=ss(18.6,17.6,r);
       W=mix(W,mix(vec3(.022,.075,.052),vec3(.045,.130,.088),ss(16.,24.,r))*(.8+.4*vn(q*.3)),A);Lr=mix(Lr,glow*ss(7.,0.,e)*ss(-.3,.8,q.y/26.)*.55+vec3(.03,.075,.055)*f*g0,A);al=max(al,A);hw=mix(hw,.66+.09*ss(0.,7.,e)-.07*g0+.075*f*g0,A);}}
   // what has been stuck on it, stamped and burnt in on the way: the first two are paper, the third is ink, the last is a brand
   vec4 ink=vec4(0);for(int i=0;i<4;i++){vec4 o=uSt[i];if(o.z<=0.)continue;vec2 q=rot(o.w)*(p-o.xy)/o.z,u=q/vec2(160.,80.)+.5;if(min(min(u.x,1.-u.x),min(u.y,1.-u.y))<0.)continue;

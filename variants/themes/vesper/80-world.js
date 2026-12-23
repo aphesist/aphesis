@@ -3,7 +3,7 @@
 const WAYS = { along: 0, into: 1, under: 2, flake: 3, turn: 4 };
 const PATHS = { book: ['into', [0.86, 0.5]], descent: ['under', [0, 1]], archive: ['along', [0, -1]], wall: ['flake', [0.5, 0.86]], forum: ['along', [-1, 0]], music: ['along', [-1, 0]], gate: ['turn', [1, 0]] };
 function World(V, box) {
-  const R = Ground(box); if (!R) return null;
+  const R = Ground(box); if (!R) return Flat(V, box);
   const { G, gl } = R, S = V.S, rate = +(V.q.get('fps') || 0), hz = (f) => (rate ? Math.min(rate, f) : f);
   const front = U.canvas(8, 8), fx = U.ctx(front); V.front.appendChild(front);
   const heldL = U.held(hz(24)), heldI = U.held(hz(11)), heldM = U.held(hz(12)); let heldS = {};
@@ -12,7 +12,17 @@ function World(V, box) {
   const lamp = { x: 0, y: 0, z: 118, i: 0, on: false, px: -1, py: -1, at: -1e9 };
   st.lamp = lamp; const TW = 128, TH = 80, trail = new Float32Array(TW * TH), tb = new Uint8Array(TW * TH * 2), trT = G.tex(TW, TH, { internal: gl.RG8, format: gl.RG }), none = G.tex(1, 1, { data: new Uint8Array(4) });
   const lightP = R.prog('light', LIGHT), walkP = () => R.prog('walk', WALK), copyP = null;
-  const rooms = {}, room = (id) => { const d = ROOMS[id] || ROOMS.home; return rooms[id] || (rooms[id] = { id, d, p: G.prog(V.VS, SCENE + d.frag), tex: d.assets ? d.assets(R) : {}, held: U.held(hz(d.fps || 8)) }); };
+  const rooms = {}, progs = {}, prog = (id) => progs[id] || (progs[id] = G.prog(V.VS, SCENE + (ROOMS[id] || ROOMS.home).frag)), room = (id) => { const d = ROOMS[id] || ROOMS.home; return rooms[id] || (rooms[id] = { id, d, p: prog(id), tex: d.assets ? d.assets(R) : {}, held: U.held(hz(d.fps || 8)) }); };
+  /* a room is made ready while somebody still reaches for its door, or while nothing happens, so that no walk begins with a stop:
+     the driver links it on the side, and when that is done the same program is there at once */
+  const par = gl.getExtension('KHR_parallel_shader_compile'), warm = { id: '', p: null, at: 0 };
+  function ahead(now) {
+    if (warm.p) { if (!gl.getProgramParameter(warm.p, par.COMPLETION_STATUS_KHR)) return; prog(warm.id); gl.deleteProgram(warm.p); warm.p = null; warm.at = now; return; }
+    if (S.route || st.k < 1 || V.hold || V.moving) { warm.at = now; return; }
+    const near = S.focus >= 0 && S.focusK > 0.2 ? S.doors[S.focus].id : '', id = near && ROOMS[near] ? near : now - warm.at > 5000 ? Object.keys(ROOMS).find((k) => !progs[k]) : ''; if (!id) return;
+    if (id === near && !rooms[id] && (progs[id] || !par)) { warm.at = now; room(id); return; } if (progs[id] || !par) return;
+    const p = gl.createProgram(); for (const [t, q] of [[gl.VERTEX_SHADER, V.VS], [gl.FRAGMENT_SHADER, SCENE + ROOMS[id].frag]]) { const h = gl.createShader(t); gl.shaderSource(h, q); gl.compileShader(h); gl.attachShader(p, h); gl.deleteShader(h); } gl.linkProgram(p); warm.id = id; warm.p = p;
+  }
   let W = 0, H = 0, size = '', mixed = false, first = true;
   function resize() {
     const w = S.w, h = S.h, cap = Math.sqrt(Math.min(1, 2.35e6 / (w * h * S.dpr * S.dpr))), k = S.dpr * cap * +(V.q.get('scale') || 1); W = Math.max(2, Math.round(w * k)); H = Math.max(2, Math.round(h * k));
@@ -86,6 +96,7 @@ function World(V, box) {
     if (sceneDue) { night0 = S.night; paint(st.room, R.now); }
     mixed = walking && st.k < 1;
     if (mixed) { const p = walkP().use(); gl.bindFramebuffer(gl.FRAMEBUFFER, R.mix.f); gl.viewport(0, 0, W, H); common(p); G.bind(p.u.uA0, 0, R.old.a); G.bind(p.u.uB0, 1, R.old.b); G.bind(p.u.uA1, 2, R.now.a); G.bind(p.u.uB1, 3, R.now.b); R.set(p, { uM: st.way, uE: A.MJ(st.k), uV: st.dir }); G.full(); }
+    ahead(now);
     const lightDue = sceneDue || mixed || (moved && heldL(now)) || (!STILL && heldI(now)), metalDue = metals.due(moved, turning, now, first);
     if (!lightDue && !metalDue) return;
     if (lightDue) { wipe(Math.min(0.2, (now - (st.wiped || now)) / 1000)); st.wiped = now; lamp.px = lamp.x; lamp.py = lamp.y; }
@@ -95,7 +106,24 @@ function World(V, box) {
   return {
     frame, resize,
     still(x, w, h) { light(mixed ? R.mix : R.now); x.drawImage(R.cv, 0, 0, w, h); },
-    destroy() { front.remove(); R.end(); },
+    destroy() { front.remove(); document.documentElement.classList.remove('v-lit'); R.end(); },
     eye() { first = true; },
+  };
+}
+/* where there is no WebGL 2 the painting hangs there all the same, flat and still; the screens are their own ground */
+function Flat(V, box) {
+  const cv = document.createElement('canvas'), x = U.ctx(cv), S = V.S, im = {}; box.appendChild(cv); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; let was = '';
+  [['sky', asset('dusk.webp')], ['moon', asset('moon.webp')], ['near', asset('near.webp')]].forEach(([k, src]) => U.image(src).then((i) => { im[k] = i; was = ''; }).catch(() => {}));
+  const draw = () => {
+    const w = cv.width, h = cv.height, c = S.center, u = c.s / 558, s = Math.max(u, S.w / 1440), cx = c.x + c.s / 2, hz = c.y + c.s / 2 + (S.h > S.w * 1.15 ? c.s * 0.62 : 162 * u), sky = S.night > 0.5 ? im.moon : im.sky;
+    x.setTransform(w / S.w, 0, 0, h / S.h, 0, 0); x.globalAlpha = 1; x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#1a140b'; x.fillRect(0, 0, S.w, S.h); if (S.route || !sky) return;
+    x.drawImage(sky, cx - 720 * s, hz - 612 * s, 1440 * s, 618 * s); x.save(); x.beginPath(); x.rect(0, hz, S.w, S.h - hz); x.clip(); x.translate(0, 2 * hz); x.scale(1, -1); x.drawImage(sky, cx - 720 * s, hz - 612 * s, 1440 * s, 618 * s); x.restore();
+    const g = x.createLinearGradient(0, hz, 0, S.h); g.addColorStop(0, 'rgba(16,12,6,.25)'); g.addColorStop(1, 'rgba(12,9,5,.85)'); x.fillStyle = g; x.fillRect(0, hz, S.w, S.h - hz);
+    if (im.near) { const n = im.near, k = u * Math.max(1, Math.min(1.28, S.w / 2 / (720 * u))), a = 565 / 1184 * n.width, y = hz - 612 * k; if (S.night > 0.5) x.globalAlpha = 0.55; x.drawImage(n, 0, 0, a, n.height, Math.min(0, cx - 196 * u - 332 * k), y, 424 * k, 768 * k); x.drawImage(n, a, 0, n.width - a, n.height, Math.max(S.w, cx + 196 * u + 372 * k) - 464 * k, y, 464 * k, 768 * k); }
+  };
+  return {
+    frame() { const k = [cv.width, cv.height, S.route, S.night > 0.5, S.center.x, S.center.y, S.center.s].join(); if (k !== was) { was = k; draw(); } },
+    resize() { cv.width = Math.round(S.w * S.dpr); cv.height = Math.round(S.h * S.dpr); was = ''; },
+    still(y, w, h) { y.drawImage(cv, 0, 0, w, h); }, destroy() { cv.remove(); }, eye() { was = ''; },
   };
 }

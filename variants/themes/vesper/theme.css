@@ -37,6 +37,9 @@
 }
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
 .aph-tip{font-family:var(--font-text);background:none;color:var(--ink);letter-spacing:.01em}
+#v-hands .nm{font:500 19px/1 "v-title",serif;font-variation-settings:normal;letter-spacing:.01em;text-shadow:0 0 3px var(--bg),0 0 9px var(--bg)}
+#v-hands .gl{color:var(--accent-text);text-shadow:0 0 3px var(--bg),0 0 9px var(--bg)}
+#aph-np{font-family:var(--font-text);.np-play{color:var(--accent)}.np-fill{color:var(--accent)}.np-name{font-weight:500}}
 
 /* ---------- the book: brown ink on vellum; by night silver on vellum dyed black ---------- */
 &[data-sec="book"]:not(.is-dark){--bg:#d3bd8f;--ink:#2a1608;--ink-soft:#5b3d1e;--line:#96743f;--fog:#5b3d1e;--accent:#855710;--accent-text:#74490b;--rubedo:#855710;--rubedo-text:#74490b;--gild:#7a4f0c;--azure:#24408f;color-scheme:light}
