@@ -49,6 +49,44 @@ The one line of the pictures follows Mellan's *Sudarium of Saint Veronica*, engr
 begins at the tip of the nose. The signs in the margins are the ciphers of the Cistercian monks of the thirteenth century:
 one stem, and a number from 1 to 9999. No picture of either is used.
 
+## the sound
+
+There is no recording in it: `sound.js` works all of it out in the page.
+
+What is sung are the songs of the planets in Johannes Kepler, *Harmonices mundi libri V*, Linz 1619, book V, pp. 207–208. They
+were read in the print itself, <https://archive.org/details/ioanniskepplerih00kepl>, which is out of copyright. A planet is as
+high as it is quick, seen from the sun:
+
+| who | in the print | from its slowest to its quickest |
+|---|---|---|
+| saturn | g a b a g | 4 : 5 |
+| jupiter | g a b♭ a g | 5 : 6 |
+| mars | f g a b♭ c b♭ a g f | 2 : 3 |
+| earth | g a♭ g, *mi fa mi* | 15 : 16 |
+| venus | e e e | 24 : 25 |
+| mercury | a b c d e f g a b c, a e c a | 5 : 12 |
+| the moon | g a b c b a g | 3 : 4 |
+
+Mercury's highest note is printed a little off its line; the ratio says that it is the c. The transcription in the translation
+by Charles Glenn Wallis (*The Harmonies of the World*, 1939, <https://archive.org/details/harmonies-of-the-world>) puts all of
+Mercury a third higher, and reads *canis*, a dog, where the print has the moon sit by the earth *ut cunis*, as by a cradle. The
+words quoted in `sound.js` are from that translation, the moon's are not.
+
+The planets do not step from note to note, he says; so here the voices slide, each by his second law and from the place where its
+planet is, at a year of Mercury's a minute, and the printed notes are plucked on a wire at the instants when a voice goes
+through them. All of it is tuned in whole ratios over a g of 98 Hz.
+
+| what | the number | from |
+|---|---|---|
+| whistlers | the lower the later, t = D / √f; at 5 kHz the way to the other hemisphere and back takes 2.1 to 2.6 s, so D is 74 to 93 for one way; here 78 and 96 | D. C. D. Chang, *VLF Wave-Wave Interaction Experiments in the Magnetosphere*, Stanford (NASA-CR-157954) |
+| tweeks | f = c / 2h / √(1 − (r / (r + ct))²); a lid at 88 km gives 1.7 kHz | A. V. Shvets and others, *Estimating the Lower Ionosphere Height and Lightning Location using Multimode "Tweek" Atmospherics*, 2013, doi 10.1016/j.jastp.2013.11.007 |
+| tweeks by day | while the sun was dark on 22 July 2009 there were 148 at Allahabad and 20 at Nainital | Singh and others, *Journal of Geophysical Research: Space Physics*, 2011 |
+| the chorus of the dawn | rising tones, 1 to 3 kHz at Palmer, 2 to 5 kHz at Halley | the recordings described in Wikipedia, *Dawn chorus (electromagnetic)* |
+| the crackle | "twigs snapping, bacon frying" | the INSPIRE project, as <https://spaceweather.com/glossary/inspire.html> has it |
+| rubbed glass | it sticks and slips, so its partials are whole multiples; it swells at four places that go round with the finger, 4 to 8 times a second | T. D. Rossing, 147th meeting of the Acoustical Society of America |
+| the bird on the slope | the rufous-collared sparrow of the Andes: a few whistles and the rattle of its valley, two seconds and a half, ten to twelve songs a minute | P. Handford and S. C. Lougheed, *The Condor*, 1991; J. E. Danner and others, *The American Naturalist* 178, 2011 |
+| the clocks | a wheel of thirty teeth goes round once in a minute; a second of the stars is 0.99727 of a second of the sun; two clocks on one beam become one | the last is Christiaan Huygens' observation of 1665 |
+
 ## the stars
 
 `a-sky.js` holds the places and the brightness of the stars and the lines of the constellations, taken from the data of
