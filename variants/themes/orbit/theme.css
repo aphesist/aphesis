@@ -128,7 +128,7 @@
     &:hover,&:focus-visible{.first{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}&::before{right:4px;-webkit-mask-image:radial-gradient(circle,#000 0 11.6px,transparent 12.2px);mask-image:radial-gradient(circle,#000 0 11.6px,transparent 12.2px);z-index:1}&::after{background:var(--sun);-webkit-mask-image:radial-gradient(circle,#000 0 14.4px,transparent 15px);mask-image:radial-gradient(circle,#000 0 14.4px,transparent 15px)}}}
   .posts{position:relative}
   .o-arcs{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;fill:var(--ink);pointer-events:none}
-  .tools button,.tools #note,.pm,.pm button,.pm .op,.hint,.count,.status,.crumbs,.body .q,.pic figcaption a{color:var(--ink)}
+  .tools button,.tools #note,.pm,.pm button,.pm .op,.hint,.count,.status,.crumbs,.body .q,.pic figcaption,.pic figcaption *{color:var(--ink);opacity:1}
   .post{.body{font-size:19px}.sigil{color:var(--ink)}.num{font-size:22px;font-style:italic}}
   a.ref{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
   textarea{font-size:20px}
@@ -160,4 +160,5 @@
 @media (max-width:640px),(max-aspect-ratio:1/1){
   &[data-sec] #aph-host{body,&{font-size:18px}.title,h1,.m-title{font-size:clamp(66px,20vw,92px)}}
   #aph-ring a .nm{font-size:27px}
+  &[data-sec="book"] #aph-host #head .title{font-size:58px}
 }

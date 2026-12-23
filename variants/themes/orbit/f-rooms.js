@@ -46,7 +46,7 @@ const ROOMS = {
       const n = tall ? 1 : 3; for (let i = 1; i <= n; i++) [-1, 1].forEach((s) => { const c = at(s * (r1 + R * (0.35 + 1.0 * i))); L.pen(0.9, k * (0.62 - i * 0.13), (x) => { x.moveTo(c[0] + R * 0.42, c[1]); x.arc(...c, R * 0.42, 0, TAU); }); L.fill(k * 0.9, (x) => dot(x, ...c, 1.8)); });
       if (!tall) L.pen(1.1, k * 0.9, (x) => { [0, 1, 2, 3].forEach((i) => { const g = a + [Math.PI * 0.86, Math.PI * 1.14, -0.14 * Math.PI, 0.14 * Math.PI][i], c = [X + Math.cos(g) * (r1 + 30), Y + Math.sin(g) * (r1 + 30)]; sign(x, [1147, 1239, 1241, 1333][i], ...c, 19, ''); }); });
       /* nine rooms, nine phases: how far down one is */
-      const next = +(document.documentElement.dataset.next || 0), st = tall ? 17 : 25, y = S.oy + S.vh - (tall ? 82 : 41), r = tall ? 4.6 : 6.4; L.stages = { X, y, st, r, next, k: q.k, paper: m.lit };
+      const next = +(document.documentElement.dataset.next || 0), st = tall ? 17 : 25, y = S.oy + S.vh - (tall ? 112 : 41), r = tall ? 4.6 : 6.4; L.stages = { X, y, st, r, next, k: q.k, paper: m.lit };
     },
     after(x, L, night) { const o = L.stages; if (!o || o.k < 0.02) return; const day = o.paper && !night, lit = rgb(night ? LINE.pale : LINE.cream), rim = day ? rgb(LINE.ink) : lit; x.globalAlpha = o.k; for (let i = 0; i < 9; i++) { const X = o.X + (i - 4) * o.st; moonFace(x, X, o.y, o.r, 22 + i * 19.6, lit, day ? rgb(LINE.ink) : 'rgba(10,14,30,.85)', rim); if (i === o.next) { x.beginPath(); x.arc(X, o.y + o.r + 6, 1.7, 0, TAU); x.fillStyle = rim; x.fill(); } } x.globalAlpha = 1; },
     pic(p, P, S, m) {
@@ -62,14 +62,14 @@ const ROOMS = {
     place: 'canyon', fps: 12,
     plan(S) {
       const tall = S.tall, x = S.w / 2, W = Math.max(S.w, S.h * 1914 / 1074) * 1.02, H = W * 1074 / 1914;
-      return tall ? { x, y: S.oy + S.vh * 0.60, half: S.w * 0.478, reach: S.vh * 0.66, land: [S.w * 0.30 - W * 0.42, (S.h - H) / 2, W, H] } : { x, y: S.oy + S.vh * 0.622, half: Math.min(372, S.w * 0.44), reach: S.vh * 0.62, land: [(S.w - W) / 2, (S.h - H) / 2, W, H] };
+      return tall ? { x, y: S.oy + S.vh * 0.60, half: S.w / 2 - 15, reach: S.vh * 0.60, land: [S.w * 0.64 - 0.70 * S.w * 1.64, S.oy - 22, S.w * 1.64, S.w * 1.64 * 1074 / 1914], foot: [-0.19 * S.w, S.h + 4 - S.w * 1.92 * 1074 / 1914, S.w * 1.92, S.w * 1.92 * 1074 / 1914], far: [S.w * 0.30 - W * 0.42, (S.h - H) / 2, W, H], from: S.oy + 98, to: S.oy + S.vh - 76 } : { x, y: S.oy + S.vh * 0.622, half: Math.min(372, S.w * 0.44), reach: S.vh * 0.62, land: [(S.w - W) / 2, (S.h - H) / 2, W, H] };
     },
     waist: (P, y) => P.half * (1 + 0.60 * ((y - P.y) / P.reach) ** 2),
-    u(P, S, m, t) { const run = m.sand; return { t: run > 0.01 ? +t.toFixed(3) : 0, u: { LA: P.land, HG: [P.x, P.y, P.half, P.reach], SD: [+m.read.toFixed(4), +run.toFixed(2), S.oy, S.oy + S.vh] } }; },
-    field(S, P) { const w = (y) => this.waist(P, y), inside = (x) => { for (let y = 0; y <= S.h; y += 12) x[y ? 'lineTo' : 'moveTo'](P.x - w(y), y); for (let y = S.h; y >= 0; y -= 12) x.lineTo(P.x + w(y), y); x.closePath(); }; return [twoTone(S, LINE.cream, LINE.ink, inside), LINE.pale]; },
+    u(P, S, m, t) { const run = m.sand; return { t: run > 0.01 ? +t.toFixed(3) : 0, u: { LA: P.land, LB: P.foot || P.land, LC: P.far || P.land, BD: [P.from || 0, P.to || 0], HG: [P.x, P.y, P.half, P.reach], SD: [+m.read.toFixed(4), +run.toFixed(2), S.oy, S.oy + S.vh] } }; },
+    field(S, P) { const w = (y) => this.waist(P, y), inside = (x) => { for (let y = 0; y <= S.h; y += 12) x[y ? 'lineTo' : 'moveTo'](P.x - w(y), y); for (let y = S.h; y >= 0; y -= 12) x.lineTo(P.x + w(y), y); x.closePath(); }, page = (x) => x.rect(0, P.from, S.w, P.to - P.from); return [twoTone(S, LINE.cream, LINE.ink, S.tall ? page : inside), LINE.pale]; },
     lines(L, S, P, q, m) {
       const w = (y) => this.waist(P, y), k = q.k, tall = S.tall;
-      [-1, 1].forEach((s) => { const p = []; for (let y = -10; y <= S.h + 10; y += 14) p.push([P.x + s * (w(y) + 1.2), y]); L.fill(k, (x) => swell(x, p, (i) => 1.1 + 1.5 * Math.exp(-(((p[i][1] - P.y) / (S.vh * 0.22)) ** 2)))); if (!tall) L.pen(0.8, k * 0.75, (x) => p.forEach((c, i) => x[i ? 'lineTo' : 'moveTo'](c[0] + s * 8, c[1]))); });
+      [-1, 1].forEach((s) => { const p = []; for (let y = tall ? P.from + 14 : -10; y <= (tall ? P.to - 10 : S.h + 10); y += 14) p.push([P.x + s * (w(y) + 1.2), y]); L.fill(k, (x) => swell(x, p, (i) => 1.1 + 1.5 * Math.exp(-(((p[i][1] - P.y) / (S.vh * 0.22)) ** 2)))); if (!tall) L.pen(0.8, k * 0.75, (x) => p.forEach((c, i) => x[i ? 'lineTo' : 'moveTo'](c[0] + s * 8, c[1]))); });
       if (tall) return;
       /* the layers of the page, as a geologist draws them: each post its own rock; the bracket is what is on the screen */
       const X = 34, wd = 26, y0 = S.oy + 150, y1 = S.oy + S.vh - 150, H = y1 - y0, l = m.layers || []; L.pen(1.1, k, (x) => { x.rect(X - wd / 2, y0, wd, H * k); });
@@ -87,7 +87,7 @@ const ROOMS = {
   wall: {
     place: 'sky', fps: 6,
     /* two mountains, one the other's image, and the valley between them open under the line that is being written */
-    plan(S) { const tall = S.tall, e = one('#composer .baseline'), r = e && e.getBoundingClientRect(), hz = r && r.width > 10 ? r.top + S.oy + 5 : S.oy + S.vh - (tall ? 108 : 98), w = tall ? S.h * 0.86 : S.w * 1.08, to = r ? r.right : S.w * 0.7, u = (to + 14 - S.w / 2) / w; return { hz, x: S.w / 2, y: S.oy + S.vh * (tall ? 0.42 : 0.46), R: tall ? S.vh * 0.50 : Math.max(S.w * 0.43, S.vh * 0.62), land: [S.w / 2, tall ? hz + 30 - skyline(0.02) * w * LAND : hz + 34 - skyline(u) * w * LAND, w, w * LAND], from: r ? r.left : S.w * 0.3, to }; },
+    plan(S) { const tall = S.tall, e = one('#composer .baseline'), r = e && e.getBoundingClientRect(), hz = r && r.width > 10 ? r.top + S.oy + 5 : S.oy + S.vh - (tall ? 108 : 98), w = tall ? S.h * 1.6 : S.w * 1.08, to = r ? r.right : S.w * 0.7, u = (to + 14 - S.w / 2) / w; return { hz, x: S.w / 2, y: S.oy + S.vh * (tall ? 0.42 : 0.46), R: tall ? S.vh * 0.50 : Math.max(S.w * 0.43, S.vh * 0.62), land: [S.w / 2, tall ? hz + 60 - skyline(0.02) * w * LAND : hz + 34 - skyline(u) * w * LAND, w, w * LAND], from: r ? r.left : S.w * 0.3, to }; },
     u(P, S, m) { return { u: { LA: P.land, WH: [P.x, P.y, P.R, +m.wheel.toFixed(5)], HZ: [P.hz, 0] } }; },
     field: (S, P, im) => landField(im, P.land, S.w, S.h, INK.land),
     lines(L, S, P, q, m) {
@@ -106,19 +106,24 @@ const ROOMS = {
   /* ---------- forum: two who look at the same thing ---------- */
   forum: {
     place: 'men', fps: 4,
-    plan(S) { const tall = S.tall, k = S.vh / 900, x = S.w / 2, half = tall ? S.w * 0.56 : Math.min(404, S.w * 0.46), w = tall ? 1180 * k : Math.max(2082 * k, S.w * 1.3), h = w * 0.707, w2 = 1900 * k, h2 = w2 * 0.707, side = Math.max(120, (x - half) * 0.5); return tall ? { x, y: S.oy + S.vh * 0.98, half, R: S.vh * 0.90, land: [S.w * 0.22 - 0.294 * w, S.oy + 150 * k - 0.488 * h, w, h], tree: [S.w * 0.22 - 0.294 * w, S.oy + 150 * k - 0.488 * h, w, h], sun: [S.w * 0.62, S.oy + S.vh * 0.2] } : { x, y: S.oy + S.vh / 2, half, R: 3000 * Math.max(1, k), land: [side - 0.2715 * w2, S.oy + 852 * k - 0.681 * h2, w2, h2], tree: [side - 0.294 * w, S.oy + 560 * k - 0.488 * h, w, h], sun: [x - 20, S.oy + S.vh * 0.50] }; },
+    plan(S) {
+      const tall = S.tall, k = S.vh / 900, x = S.w / 2;
+      if (tall) { const yt = S.oy + 74, yb = S.oy + S.vh - 77, sag = 38, R = (x * x + sag * sag) / 2 / sag, h = (yb - yt) / 2, w = S.w * 2.9, w2 = S.w * 2.3, h2 = w2 * 0.707, w3 = S.h * 1.42; return { x, y: (yt + yb) / 2, half: Math.sqrt(R * R - (R - h) ** 2), h0: h, R, lie: 1, land: [S.w * 0.55 - 0.25 * w, S.oy + 12 - 0.285 * w * 0.707, w, w * 0.707], tree: [-0.10 * S.w, S.h + 26 - h2, w2, h2], far: [x - 0.482 * w3, (S.h - w3 * 0.707) / 2, w3, w3 * 0.707], sun: [S.w * 0.74, S.oy + 84] }; }
+      const half = Math.min(404, S.w * 0.46), w = Math.max(2082 * k, S.w * 1.3), h = w * 0.707, w2 = 1900 * k, h2 = w2 * 0.707, side = Math.max(120, (x - half) * 0.5), tree = [side - 0.294 * w, S.oy + 560 * k - 0.488 * h, w, h];
+      return { x, y: S.oy + S.vh / 2, half, R: 3000 * Math.max(1, k), land: [side - 0.2715 * w2, S.oy + 852 * k - 0.681 * h2, w2, h2], tree, far: tree, sun: [x - 20, S.oy + S.vh * 0.50] };
+    },
     /* the glass is what two circles have in common. Over the words it stands, tall and nearly flat; when a picture is opened it bends until it
        has the picture's shape, round, or lying down like an eye if the picture is wide; and the two are looking at that */
     glass(P, S, m) {
-      const e = m.open || 0, a = U.clamp(m.aspect || 1, 0.62, 2), W = S.tall ? S.w / 2 - 9 : Math.min(S.w / 2 - 130, S.vh), H = S.tall ? S.vh * 0.36 : S.vh / 2 - 44, h1 = Math.min(H, W / a), w1 = h1 * a, h0 = Math.sqrt(P.R * P.R - (P.R - P.half) ** 2), go = (u, v) => u * Math.pow(v / u, e), w = go(P.half, w1), h = go(h0, h1), R = (w * w + h * h) / 2 / Math.min(w, h), y1 = S.oy + S.vh * (S.tall ? 0.45 : 0.5);
+      const e = m.open || 0, a = U.clamp(m.aspect || 1, 0.62, 2), W = S.tall ? S.w / 2 - 9 : Math.min(S.w / 2 - 130, S.vh), H = S.tall ? S.vh * 0.36 : S.vh / 2 - 44, h1 = Math.min(H, W / a), w1 = h1 * a, h0 = P.h0 || Math.sqrt(P.R * P.R - (P.R - P.half) ** 2), go = (u, v) => u * Math.pow(v / u, e), w = go(P.half, w1), h = go(h0, h1), R = (w * w + h * h) / 2 / Math.min(w, h), y1 = S.oy + S.vh * (S.tall ? 0.45 : 0.5);
       return { x: P.x, y: U.lerp(P.y, y1, e), w, h, w1, h1, y1, R, ox: h >= w ? R - w : 0, oy: h >= w ? 0 : R - h };
     },
     arcs(G) { const h = Math.acos(Math.hypot(G.ox, G.oy) / G.R), g = G.oy ? UP : Math.PI; return [[G.x + G.ox, G.y + G.oy, G.R, g - h, g + h], [G.x - G.ox, G.y - G.oy, G.R, g + Math.PI - h, g + Math.PI + h]]; },
-    u(P, S, m) { const G = this.glass(P, S, m); return { u: { LA: P.land, LB: P.tree, LN: [G.x, G.y, G.w, G.R], LO: [G.ox, G.oy], SO: [P.sun[0], P.sun[1], 0, 0] } }; },
+    u(P, S, m) { const G = this.glass(P, S, m); return { u: { LA: P.land, LB: P.tree, LC: P.far, LN: [G.x, G.y, G.w, G.R], LO: [G.ox, G.oy, P.lie || 0, 0], SO: [P.sun[0], P.sun[1], 0, 0] } }; },
     field(S, P, im, m) { const [a, b] = this.arcs(this.glass(P, S, m)); return [twoTone(S, LINE.cream, LINE.ink, (x) => { x.arc(...a); x.arc(...b); x.closePath(); }), LINE.pale]; },
     lines(L, S, P, q, m) {
       const k = q.k, e = m.open || 0; this.arcs(this.glass(P, S, m)).forEach((c) => { const p = [], n = 72; for (let i = 0; i <= n; i++) { const g = c[3] + (c[4] - c[3]) * i / n; p.push([c[0] + Math.cos(g) * (c[2] + 1), c[1] + Math.sin(g) * (c[2] + 1)]); } L.fill(k, (x) => swell(x, p, (i) => 0.9 + 1.5 * Math.pow(Math.sin(i / n * Math.PI), 6 - 5 * e)));
-        if (S.tall && !e) return; const v = S.tall ? e : 1, r = c[2] + 8, st = (S.tall ? 11 : 17.8) / r, h = (c[4] - c[3]) / 2, g0 = (c[3] + c[4]) / 2, l = S.tall ? [2.5, 5.5] : [4, 9]; L.pen(0.8, k * 0.8 * v, (x) => x.arc(c[0], c[1], r, c[3], c[4])); L.pen(0.9, k * 0.9 * v, (x) => { for (let N = Math.floor(h / st), i = -N; i <= N; i++) { const g = g0 + i * st, t = r + (i % 5 ? l[0] : l[1]); x.moveTo(c[0] + Math.cos(g) * r, c[1] + Math.sin(g) * r); x.lineTo(c[0] + Math.cos(g) * t, c[1] + Math.sin(g) * t); } }); });
+        const v = 1, r = c[2] + (S.tall ? 5 : 8), st = (S.tall ? 11 : 17.8) / r, h = (c[4] - c[3]) / 2, g0 = (c[3] + c[4]) / 2, l = S.tall ? [2.5, 5.5] : [4, 9]; L.pen(0.8, k * 0.8 * v, (x) => x.arc(c[0], c[1], r, c[3], c[4])); L.pen(0.9, k * 0.9 * v, (x) => { for (let N = Math.floor(h / st), i = -N; i <= N; i++) { const g = g0 + i * st, t = r + (i % 5 ? l[0] : l[1]); x.moveTo(c[0] + Math.cos(g) * r, c[1] + Math.sin(g) * r); x.lineTo(c[0] + Math.cos(g) * t, c[1] + Math.sin(g) * t); } }); });
     },
     pic(p, P, S, m) {
       if (p.kind === 'viewer') { const G = this.glass(P, S, m), f = wound.from(p), a = m.aspect || 1, h = 2 * Math.max(G.h1, G.w1 / a), w = h * a, box = { x: G.x - G.w1 - U.clamp(f[0] * w - G.w1, 0, w - 2 * G.w1), y: G.y1 - G.h1 - U.clamp(f[1] * h - G.h1, 0, h - 2 * G.h1), w, h }, c = [box.x + f[0] * w, box.y + f[1] * h]; return { c, box, clip: [G.x + G.ox, G.y + G.oy, G.R - 4], clip2: [G.x - G.ox, G.y - G.oy, G.R - 4], b: (S.tall ? 2.5 : 3.0) * close(S), grow: 0.0026, far: farthest(c, box) * 1.01, day: [...LINE.ink, 1], night: [...LINE.pale, 0.95], paper: [1, 0], thin: 0.06, soft: 0.01, fade: 0.3, k: p.going < 0 ? U.smooth(0.35, 1, p.k) : U.smooth(0.3, 1, p.k), round: 0.6 }; }
@@ -133,7 +138,7 @@ const ROOMS = {
       const tall = S.tall, e = one('.m-cover'), r = e && e.getBoundingClientRect(), ok = r && r.width > 20, x = ok ? r.left + r.width / 2 : tall ? 72 : S.w / 2 + 425, y = ok ? r.top + r.height / 2 + S.oy : S.oy + (tall ? 120 : 256), rad = ok ? r.width / 2 : tall ? 56 : 160;
       const hz = tall ? S.oy + 150 : S.oy + 278, w = Math.max(S.w * 1.16, S.h * 1.5), h = w * 1281 / 1800, wn = Math.max(S.w * 1.3, S.h * 1.7), hn = wn * 930 / 1700; return { x, y, r: rad, hz, land: [(S.w - w) / 2, hz - 0.252 * h, w, h], at: [x - 0.578 * wn, hz - 0.571 * hn, wn, hn] };
     },
-    u(P, S, m, t) { return { t: +t.toFixed(3), u: { LA: P.land, LB: P.at, SU: [+P.x.toFixed(1), +P.y.toFixed(1), +P.r.toFixed(1), +(0.55 + 0.45 * m.tone).toFixed(2)], HZ: P.hz, SUN: SUN.map((v) => v / 255) } }; },
+    u(P, S, m, t) { return { t: +t.toFixed(3), u: { LA: P.land, LB: P.at, SU: [+P.x.toFixed(1), +P.y.toFixed(1), +P.r.toFixed(1), +(0.55 + 0.45 * m.tone).toFixed(2)], HZ: P.hz, WQ: S.tall ? 0.74 : 1, SUN: SUN.map((v) => v / 255) } }; },
     live: true,
     field: () => [LINE.ink, LINE.pale],
     lines(L, S, P, q, m) {
@@ -156,7 +161,7 @@ const ROOMS = {
     /* x, y, r the window and the picture in it, R the big wheel; two small discs of their own hold the title and the three signs */
     plan(S) {
       const tall = S.tall, k = Math.min(S.vh / 900, S.w / 1440); if (!tall) return { x: S.w * 0.2722, y: S.oy + S.vh * 0.553, r: 296 * k, R: 548 * k, sheet: S.w / 2, flat: 0, t1: [126, S.oy, Math.max(236, 262 * k)], t2: [62, S.oy + S.vh, 122] };
-      const e = one('#leaf'), q = e && e.getBoundingClientRect(), top = q && q.top > 100 ? q.top + S.oy - 6 : S.oy + S.vh * 0.5, h = top - S.oy - 92, r = Math.min(S.w * 0.345, h / 2 / 1.17); return { x: S.w * 0.55, y: S.oy + 92 + h / 2 + 4, r, R: r * 1.86, sheet: top, flat: 1, t1: [106, S.oy, 140], t2: [0, 0, 0] };
+      const e = one('#leaf'), q = e && e.getBoundingClientRect(), top = q && q.top > 100 ? q.top + S.oy - 6 : S.oy + S.vh * 0.5, h = top - S.oy - 92, r = Math.min(S.w * 0.345, h / 2 / 1.17); return { x: S.w * 0.55, y: S.oy + 92 + h / 2 + 4, r, R: r * 1.86, sheet: top, flat: 1, t1: [110, S.oy - 8, 166], t2: [0, 0, 0] };
     },
     u(P, S, m) { return { u: { WH: [P.x, P.y, P.R, +m.turn.toFixed(4)], WI: [P.r, +(-m.turn * 1.7).toFixed(4), P.sheet, P.flat], T1: [...P.t1, 0], T2: [...P.t2, 0] } }; },
     field: () => [LINE.ink, LINE.pale],
@@ -168,7 +173,7 @@ const ROOMS = {
       L.pen(0.85, k, (y) => ticks(y, X, Y, r + 3, tall ? 90 : 180, 5, tall ? 2 : 5, tall ? 3 : 9, a));
       L.pen(tall ? 0.8 : 1.15, k, (y) => { for (let i = 0; i < 24; i++) { const g = a + i / 24 * TAU + UP, c = r + (o - r) * 0.60; sign(y, i % 4 ? i * 15 : i / 4 + 1, X + Math.cos(g) * c, Y + Math.sin(g) * c, i % 4 ? (tall ? 6 : 12) : (tall ? 11 : 21), '', g - UP); } });
       /* the rule that lies across the wheel, and on it the sun: which leaf this is, and how far it has been read */
-      const g = UP + (m.leaf + 0.94 * S.scrollK) / n * TAU, w = tall ? 1.6 : 2.6, B = (l, v) => [X + Math.cos(g) * l - Math.sin(g) * v, Y + Math.sin(g) * l + Math.cos(g) * v], c = r + (o - r) * 0.60; L.wipe((y) => { y.moveTo(...B(r + 1, -w - 1)); y.lineTo(...B(P.R, -w - 1)); y.lineTo(...B(P.R, w + 1)); y.lineTo(...B(r + 1, w + 1)); }); L.wipe((y) => y.arc(...B(c, 0), tall ? 8 : 13, 0, TAU));
+      const g = tall ? -1.02 + (m.leaf + 0.94 * S.scrollK) / n * TAU * 0.74 : UP + (m.leaf + 0.94 * S.scrollK) / n * TAU, w = tall ? 1.6 : 2.6, B = (l, v) => [X + Math.cos(g) * l - Math.sin(g) * v, Y + Math.sin(g) * l + Math.cos(g) * v], c = r + (o - r) * 0.60; L.wipe((y) => { y.moveTo(...B(r + 1, -w - 1)); y.lineTo(...B(P.R, -w - 1)); y.lineTo(...B(P.R, w + 1)); y.lineTo(...B(r + 1, w + 1)); }); L.wipe((y) => y.arc(...B(c, 0), tall ? 8 : 13, 0, TAU));
       L.pen(1, k, (y) => { [-w, w].forEach((v) => { y.moveTo(...B(r + 3, v)); y.lineTo(...B(P.R - 4, v * 0.4)); }); y.moveTo(...B(P.R - 4, 0)); y.lineTo(...B(P.R + 12, 0)); }); L.fill(k, (y) => dot(y, ...B(P.R + 14, 0), 2.4)); L.wipe((y) => y.arc(...B(c, 0), tall ? 6 : 10, 0, TAU)); x.restore();
       const s = B(c, 0), out = [P.t1, P.t2].some((d) => d[2] && Math.hypot(s[0] - d[0], s[1] - d[1]) < d[2] + 8) || (P.flat ? s[1] > P.sheet - 8 : s[0] > P.sheet - 8); if (!out) L.sun = { X: s[0], Y: s[1], r: tall ? 4 : 6.5 };
       [P.t1, P.t2].forEach((d, i) => { if (!d[2]) return; L.pen(1.1, k, (y) => y.arc(d[0], d[1], d[2] - 3, 0, TAU)); L.pen(0.7, k * 0.9, (y) => { y.arc(d[0], d[1], d[2] - 13, 0, TAU); }); L.pen(0.8, k * 0.9, (y) => ticks(y, d[0], d[1], d[2] - 13, i ? 120 : 240, i ? 10 : 5, 3.5, 9, 0)); });

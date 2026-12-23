@@ -11,7 +11,7 @@ const INK = {
 const GLSL = `#version 300 es
 precision highp float;precision highp int;
 in vec2 uv;out vec4 O;
-uniform vec2 R;uniform float D,T,RP,GQ;uniform vec4 C,NF,Q[12];uniform float NM;uniform int QN;uniform vec3 IK[10];uniform sampler2D GR;
+uniform vec2 R;uniform float D,T,RP,GQ;uniform vec4 C,NF,Q[16];uniform float NM;uniform int QN;uniform vec3 IK[10];uniform sampler2D GR;
 #define TAU 6.2831853
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -122,59 +122,63 @@ vec3 paint(vec2 p){
   if(n>0.&&r<1.4){vec4 h=screen(vec4(.5));vec3 m=texture(M2,.5+d*.4818).rgb;m=pow(m,vec3(.92))*(.90+.22*h.y);float s=clamp((1.-r)*DK.z*D+.5,0.,1.)*DH.w*n*(1.-TN.z);o=mix(o+m*.0,m,s);o+=vec3(.20,.10,.07)*exp(-max(r-1.,0.)*7.)*(1.-s)*DH.z*n*(1.-l);}
   return o;}` },
 
-  /* the canyon, and the glass the page is in. HG the glass: middle, neck, half its width there, its reach; SD how much has run down, how much is running, top and bottom of the sheet */
+  /* the canyon, and the glass the page is in. HG the glass: middle, neck, half its width there, its reach; SD how much has run down, how much is running, top and bottom of the sheet.
+     On a narrow sheet the sand fills it from side to side, and the canyon is seen over it (LA) and under it (LB); BD where the sand begins and ends; LC the canyon as it is seen through the sand */
   canyon: { ink: 'land', maps: ['canyon'], glsl: `
-uniform sampler2D A;uniform vec4 LA,HG,SD;
+uniform sampler2D A;uniform vec4 LA,LB,LC,HG,SD;uniform vec2 BD;
 float waist(float y){float t=(y-HG.y)/HG.w;return HG.z*(1.+.60*t*t);}
 vec3 paint(vec2 p){
-  float n=night(p),w=waist(p.y),x=p.x-HG.x,e=abs(x)-w,in1=clamp(-e*D+.5,0.,1.),c=corner(p),q=quiet(p,40.);vec2 u=(p-LA.xy)/LA.zw;
-  vec3 a=texture(A,clamp(u,0.,1.)).rgb;a=mix(a,textureLod(A,clamp(u,0.,1.),5.).rgb*vec3(.9),q*.7);a*=mix(vec3(.94),vec3(1.02,1.05,.92),n);a.z+=mix(.34,.16,n)*exp(-max(e,0.)/30.)+c*mix(.14,.06,n);a.x+=n*(.16+c*.1);
+  float n=night(p),w=waist(p.y),x=p.x-HG.x,e0=abs(x)-w,e=e0,c=corner(p),q=quiet(p,40.);
+  if(BD.x>0.)e=max(e,max(BD.x+7.*sin(p.x*.0135+1.1)+3.*n1(vec2(p.x*.035,3.))-p.y,p.y-BD.y-10.*(n1(vec2(p.x*.017,5.))-.5)-4.*(n1(vec2(p.x*.09,8.))-.5)));
+  float in1=clamp(-e*D+.5,0.,1.);vec4 LR=BD.x<=0.||p.y<BD.x+40.?LA:p.y>BD.y-46.?LB:LC;vec2 u=(p-LR.xy)/LR.zw,uc=(p-LC.xy)/LC.zw;
+  vec3 a=texture(A,clamp(u,0.,1.)).rgb;a=mix(a,textureLod(A,clamp(u,0.,1.),5.).rgb*vec3(.9),q*(BD.x>0.?.25:.7));a*=mix(vec3(.94),vec3(1.02,1.05,.92),n);a.z+=(BD.x>0.?mix(.22,.05,n)*exp(-max(e,0.)/12.):mix(.34,.16,n)*exp(-max(e,0.)/30.))+c*mix(.14,.06,n);a.x+=n*(.16+c*.1);if(BD.x>0.){a.z+=(.34*boss(p)+.08*step(HG.y,p.y))*(1.-n);a.y*=1.-.4*boss(p);}
   /* inside the glass the canyon is far away; by night it is a sheet of the night */
-  vec3 I=vec3(0.);if(in1>0.){float k=clamp(1.+e/w,0.,1.),m=pow(k,7.);vec3 P=n>0.?indigo(p,.84+.22*p.y/R.y):I;vec2 v=.5+(u-.5)*(.93-.10*m);vec3 b=textureLod(A,clamp(v,0.,1.),2.6).rgb;vec3 day=b*vec3(.15,.13,.045)*(1.+1.8*m)+vec3(.0,.035,.0),ng=vec3(0.);
+  vec3 I=vec3(0.);if(in1>0.){float k=clamp(1.+e0/w,0.,1.),m=pow(k,7.);vec3 P=n>0.?indigo(p,.84+.22*p.y/R.y):I;vec2 v=.5+(uc-.5)*(.93-.10*m);vec3 b=textureLod(A,clamp(v,0.,1.),2.6).rgb;vec3 day=b*vec3(.15,.13,.045)*(1.+1.8*m)+vec3(.0,.035,.0),ng=vec3(0.);
     vec3 o=mix(day,ng,n);I=P*(1.16-.42*(b.x*.5+b.z*.6));
     /* what has run down: layers, one on the other */
     float H=SD.w-SD.z,lv=SD.w-(.035+.33*SD.x)*H,top=lv+90.*sq(x/w)*(.4+.6*SD.x)+7.*(n1(vec2(x*.012,2.))-.5)-26.*exp(-sq(x/70.))*SD.x,h=p.y-top;
     if(h>-1.){float y=h+10.*(fb(vec2(x*.006,p.y*.002+4.))-.5),i=y/19.,f=fract(i+.35*n1(vec2(x*.02,floor(i)))),t=h1(vec2(floor(i+.35*n1(vec2(x*.02,floor(i)))),5.));float ln=smoothstep(.10,.0,min(f,1.-f)),g1=h1(floor(p*1.4)+3.);
       vec3 s=mix(vec3(.02,.13,.0),vec3(.10,.34,.04),t);s.z+=ln*.16+.12*step(.90,g1)*t;s.y+=.10*step(.86,g1);float c1=clamp(h*D+.5,0.,1.);o=mix(o,s,c1);I=mix(I,P*(1.28-.55*t)+ln*vec3(.06,.07,.09)+.05*step(.90,g1)*(1.-t),c1);}
     /* and what is still above */
-    float ls=SD.z+(.06+.52*SD.x)*H*.62,hs=p.y-ls-24.*exp(-sq(x/90.))*(1.-SD.x)-6.*n1(vec2(x*.014,9.));if(hs>0.&&p.y<HG.y){float fade=smoothstep(HG.y,HG.y-.42*H,p.y);float c2=fade*clamp(hs*D+.5,0.,1.)*(1.-SD.x*.7);o+=vec3(.0,.10,.0)*c2;I*=1.+.14*c2;}
+    float ls=BD.x>0.?BD.x-46.:SD.z+(.06+.52*SD.x)*H*.62,hs=p.y-ls-24.*exp(-sq(x/90.))*(1.-SD.x)-6.*n1(vec2(x*.014,9.));if(hs>0.&&p.y<HG.y){float fade=smoothstep(HG.y,HG.y-.42*H,p.y);float c2=fade*clamp(hs*D+.5,0.,1.)*(1.-SD.x*.7);o+=vec3(.0,.10,.0)*c2;I*=1.+.14*c2;}
     /* the running sand */
     if(SD.y>.01){float r=1.2+1.6*n1(vec2(p.y*.03-T*9.,1.)),s=clamp((r-abs(x+1.6*(n1(vec2(p.y*.02-T*6.,7.))-.5)))*D+.5,0.,1.)*step(p.y,top)*step(ls+20.,p.y)*SD.y*step(.28,h1(vec2(floor(x*.9),floor(p.y*.5-T*160.))));o=mix(o,vec3(.02,.55,.10),s);I=mix(I,IK[9]*.86,s);}
     o.z+=m*.18;I*=1.-.45*m;a=mix(a,o,in1);}
-  float hi=.55*exp(-sq((e+5.)*.55))*smoothstep(.2,.9,n1(vec2(p.y*.006+(x>0.?3.:0.),2.)));float k=dust(p);a.z=max(a.z,-k*.7);vec3 o=printed(vec4(a,hi*.7*(1.-n)),n);if(n>0.)o=mix(o,shade(I,n),in1*n);return mix(o,mix(IK[4],IK[9],n),max(hi*.45*n,max(k,0.)*.4));}` },
+  float hi=.55*exp(-sq((e0+5.)*.55))*step(e,1.)*smoothstep(.2,.9,n1(vec2(p.y*.006+(x>0.?3.:0.),2.)));float k=dust(p);a.z=max(a.z,-k*.7);vec3 o=printed(vec4(a,hi*.7*(1.-n)),n);if(n>0.)o=mix(o,shade(I,n),in1*n);return mix(o,mix(IK[4],IK[9],n),max(hi*.45*n,max(k,0.)*.4));}` },
 
-  /* two who look at the same thing. LN the lens the talk is in: middle x, y, half its width, the radius of both circles. What is seen on its left (LA) and on its right (LB) are two places of one picture */
+  /* two who look at the same thing. LN the lens the talk is in: middle x, y, half its width, the radius of both circles. What is seen on its left (LA) and on its right (LB) are two places of one picture; if it lies on its side (LO.z), over it and under it. LC the picture as it is seen through the glass */
   men: { ink: 'land', maps: ['twomen'], glsl: `
-uniform sampler2D A;uniform vec4 LA,LB,LN,SO;uniform vec2 LO;
+uniform sampler2D A;uniform vec4 LA,LB,LC,LN,SO,LO;
+vec3 seen(vec2 p,float l){float w=LO.z>.5?46.:60.,s=smoothstep(-w,w,(LO.z>.5?p.y-LN.y:p.x-LN.x)+80.*(n1(p*.026)-.5));vec3 a=s<1.?textureLod(A,clamp((p-LA.xy)/LA.zw,0.,1.),l).rgb:vec3(0.),b=s>0.?textureLod(A,clamp((p-LB.xy)/LB.zw,0.,1.),l).rgb:vec3(0.);return mix(a,b,s);}
 vec3 paint(vec2 p){
-  float n=night(p),c=corner(p),q=quiet(p,40.);vec2 far=(p-LB.xy)/LB.zw,u=p.x<LN.x?(p-LA.xy)/LA.zw:far;float e=max(distance(p,LN.xy+LO),distance(p,LN.xy-LO))-LN.w,in1=clamp(-e*D+.5,0.,1.);
-  vec3 a=texture(A,clamp(u,0.,1.)).rgb;float y=p.y/R.y,dk=smoothstep(.32,1.1,a.z+a.y*.35);
+  float n=night(p),c=corner(p),q=quiet(p,mix(40.,90.,LO.z));float e=max(distance(p,LN.xy+LO.xy),distance(p,LN.xy-LO.xy))-LN.w,in1=clamp(-e*D+.5,0.,1.);
+  vec3 a=seen(p,log2(max(float(textureSize(A,0).x)/(LA.z*D),1.)));float y=p.y/R.y,dk=smoothstep(.32,1.1,a.z+a.y*.35);
   float glow=exp(-dot((p-SO.xy)/vec2(R.x*.42,R.y*.40),(p-SO.xy)/vec2(R.x*.42,R.y*.40)));
-  vec3 day=a*vec3(.66,.60,.74);day+=vec3(.40*smoothstep(.75,.0,y),.10*glow,-.10*glow)*(1.-dk);day.x*=1.-.5*glow*(1.-dk);day.z+=c*.10+.12*dk;
+  vec3 day=a*vec3(.66,.60,.74);day+=vec3(.40*smoothstep(.75,.0,y),.10*glow,-.10*glow)*(1.-dk);day.x*=1.-.5*glow*(1.-dk);day.z+=c*.10+.12*dk+LO.z*.34*boss(p);
   float nd=smoothstep(.55,.95,a.x*.4+a.y*.65+a.z*.95);vec3 ng=mix(vec3(.62-.32*exp(-sq((y-.58)/.30)),.02,.02),a*vec3(.80,.75,.80)+vec3(.36,.02,.06),nd);ng+=vec3(c*.1,0.,c*.08);
   a=mix(day,ng,n);a.z+=mix(.20,.12,n)*exp(-max(e,0.)/26.);
-  vec3 b=textureLod(A,clamp(far,0.,1.),2.2).rgb;float far1=b.z+.5*b.x;b=b*vec3(.08,.10,.05)+vec3(.015,.03,.0)+vec3(.05,.0,.0)*smoothstep(.6,.0,y);
-  a=mix(a,b,in1);a=mix(a,mix(a*.5,a+vec3(.12,0.,.10),n),q*.7*(1.-in1));
-  float s=0.;if(n>0.&&in1<1.&&y<.62){vec2 pc=(floor(p/3.)+.5)*3.;vec3 b2=textureLod(A,clamp(pc.x<LN.x?(pc-LA.xy)/LA.zw:(pc-LB.xy)/LB.zw,0.,1.),2.5).rgb;s=step(.9976,h1(floor(p/3.)+9.))*(1.-smoothstep(.40,.50,b2.x*.4+b2.y*.65+b2.z*.95))*smoothstep(.62,.15,y)*(1.-in1)*n*.8;}float k=dust(p);a.z=max(a.z,-k*.7);vec3 r=printed(vec4(a,max(s,k*.4)),n);
+  vec3 b=textureLod(A,clamp((p-LC.xy)/LC.zw,0.,1.),2.2).rgb;float far1=b.z+.5*b.x;b=b*vec3(.08,.10,.05)+vec3(.015,.03,.0)+vec3(.05,.0,.0)*smoothstep(.6,.0,y);
+  a=mix(a,b,in1);a=LO.z>.5?a+mix(vec3(.06,.05,.13),vec3(.08,0.,.04),n)*q*(1.-in1):mix(a,mix(a*.5,a+vec3(.12,0.,.10),n),q*.7*(1.-in1));
+  float s=0.;if(n>0.&&in1<1.&&y<.62){vec2 pc=(floor(p/3.)+.5)*3.;vec3 b2=seen(pc,2.5);s=step(.9976,h1(floor(p/3.)+9.))*(1.-smoothstep(.40,.50,b2.x*.4+b2.y*.65+b2.z*.95))*smoothstep(.62,.15,y)*(1.-in1)*n*.8;}float k=dust(p);a.z=max(a.z,-k*.7);vec3 r=printed(vec4(a,max(s,k*.4)),n);
   if(n>0.&&in1>0.)r=mix(r,shade(indigo(p,.84+.24*exp(-sq((y-.62)/.34)))*(1.12-.34*far1)*(.72+.28*clamp(-e/60.,0.,1.)),n)+max(k,0.)*.3,in1*n);return r;}` },
 
-  /* the sea, and what plays is the sun coming out of it. SU the sun x, y, r and how much light there is on the water; HZ the horizon; LB where the picture of the night lies */
+  /* the sea, and what plays is the sun coming out of it. SU the sun x, y, r and how much light there is on the water; HZ the horizon; LB where the picture of the night lies; WQ how much of the water is taken away under the words */
   sea: { ink: 'land', maps: ['sea', 'nightsea'], glsl: `
-uniform sampler2D A,M1;uniform vec4 LA,LB,SU;uniform vec3 SUN;uniform float HZ;
+uniform sampler2D A,M1;uniform vec4 LA,LB,SU;uniform vec3 SUN;uniform float HZ,WQ;
 /* where there are words the water is left bare, and its edge breaks into bars, as light on water does */
 float bare(vec2 p){float q=0.,j=n1(vec2(p.x*.0045+3.,p.y*.17))+.5*n1(vec2(p.x*.011,p.y*.41+7.))-.75;for(int i=0;i<QN;i++){vec2 d=max(abs(p-Q[i].xy)-Q[i].zw,0.);float s=length(d/vec2(190.,64.));q=max(q,1.-smoothstep(.30,.95,s+j*.8*smoothstep(0.,.45,s)));}return q;}
 vec3 paint(vec2 p){
   float n=night(p),c=corner(p),q=bare(p),w=smoothstep(0.,2.,p.y-HZ),dp=max(p.y-HZ,0.),lg=log(1.+dp*.0035)/.0035;
   float rip=(n1(vec2(p.x*.010+T*.10,p.y*.42-T*.5))-.5)*w*min(dp*.10,14.);vec2 u=(p+vec2(rip,0.)-LA.xy)/LA.zw,v=(p+vec2(rip,0.)-LB.xy)/LB.zw;vec3 a=vec3(0.);float hi=0.;vec2 d=p-SU.xy;float r=length(d+vec2(rip*1.6,0.)*w);
   if(n<1.){vec3 day=texture(A,clamp(u,0.,1.)).rgb;float g=exp(-dot(d/vec2(R.x*.5,R.y*.34),d/vec2(R.x*.5,R.y*.34)));day=day*vec3(.95,.6,.7)+vec3(.10*(1.-g)-.10*g,.12*g,0.)*(1.-w*.5);
-    day=mix(day,vec3(.05+.04*w,.045,.0),q*mix(.72,.94,w));day.x+=w*(.10+.14*smoothstep(0.,R.y*.8,dp))*(1.-q)+.10*(1.-w)*smoothstep(HZ,0.,p.y);
+    day=mix(day,vec3(.05+.04*w,.045,.0),q*mix(.72,.94*WQ,w));day.x+=w*(.10+.14*smoothstep(0.,R.y*.8,dp))*(1.-q*WQ)+.10*(1.-w)*smoothstep(HZ,0.,p.y);
     /* light on the water, under the sun */
     float wd=SU.z*(.62+dp/R.y*.9),bn=n1(vec2(p.x*.018+T*.3,lg*.33-T*.6)),gl=w*smoothstep(.56,.70,bn)*exp(-sq(d.x/wd))*SU.w*(1.-.75*q);day=mix(day,vec3(.0,.42,.0),gl*.75);
     a=day;}
   if(n>0.){vec2 vm=vec2(lap(v).x,1.-abs(mod(v.y,2.)-1.));vec3 ng=texture(M1,vm).rgb*vec3(.60,.35,.34)+vec3(.10,0.,0.);float g=exp(-length(d)/(SU.z*2.4)),sw=n1(vec2(p.x*.0032/(1.+dp*.002)+2.,lg*.11-T*.05))+.5*n1(vec2(p.x*.008-T*.02,lg*.27+5.))-.75;ng.x+=w*(.42*sw+.22*dp/R.y)-.30*g*(1.-w);ng.z-=.16*g*(1.-w);
     float wd=SU.z*(.36+dp/R.y*.8),bn=n1(vec2(p.x*.022+T*.3,lg*.36-T*.6)),gl=w*smoothstep(.55,.70,bn)*exp(-sq(d.x/wd))*SU.w*(1.-.72*q);hi=gl;a=mix(a,ng,n);}
   a.z+=c*.08;float gap=w*smoothstep(.50,.62,n1(vec2(p.x*.006,p.y*.30+T*.35)))*smoothstep(0.,SU.z*1.1,dp)*.8;float on=clamp((SU.z-r)*D+.5,0.,1.)*(1.-gap);
-  float k=dust(p);a.z=max(a.z,-k*.7);vec3 o=printed(vec4(a,k*.4),n);if(n>0.)o=mix(mix(o,shade(indigo(p,.86+.34*exp(-abs(p.y-HZ)/150.)),n),q*n),IK[9]*.92,hi*.62*n);vec4 h=screen(vec4(.18,.2,.1,.0));vec3 sd=mix(SUN*(1.02-.16*h.y-.05*smoothstep(.4,1.,r/SU.z)),IK[9]*(1.-.10*h.y-.10*smoothstep(.3,1.,r/SU.z)),n);
+  float k=dust(p);a.z=max(a.z,-k*.7);vec3 o=printed(vec4(a,k*.4),n);if(n>0.)o=mix(mix(o,shade(indigo(p,.86+.34*exp(-abs(p.y-HZ)/150.)),n),q*n*WQ),IK[9]*.92,hi*.62*n);vec4 h=screen(vec4(.18,.2,.1,.0));vec3 sd=mix(SUN*(1.02-.16*h.y-.05*smoothstep(.4,1.,r/SU.z)),IK[9]*(1.-.10*h.y-.10*smoothstep(.3,1.,r/SU.z)),n);
   o+=mix(vec3(.10,.055,.0),vec3(.05,.055,.06),n)*exp(-max(r-SU.z,0.)/(SU.z*.45))*(1.-w)*(1.-on);return mix(o,sd*mix(1.,.92,w),on);}` },
 
   /* a table of the sky with turning discs of paper: WH the wheel: x, y, radius, angle; WI the window: its radius, the angle of its ring, where the sheet with the words begins, 1 if that is a height */
@@ -268,7 +272,7 @@ function Ground(cv) {
     const t = targets[i], sig = place + '|' + JSON.stringify(v) + '|' + E.W; if (t.sig === sig) return false; if (!E.placed(place)) return false; t.sig = sig;
     const p = prog(place).use(), u = p.u, P = PLACES[place]; gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, E.W, E.H); gl.disable(gl.BLEND);
     gl.uniform2f(u.R, E.w, E.h); gl.uniform1f(u.D, E.D); gl.uniform1f(u.T, v.t || 0); gl.uniform1f(u.RP, pitch()); gl.uniform1f(u.GQ, v.grain === undefined ? 1 : v.grain); gl.uniform4f(u.C, v.ring[0], v.ring[1], v.ring[2], 0);
-    gl.uniform1f(u.NM, v.night[0]); gl.uniform4f(u.NF, v.night[1], v.night[2], v.night[3], v.night[4]); const q = (v.words || []).slice(0, 12); gl.uniform1i(u.QN, q.length); if (q.length) gl.uniform4fv(u.Q, q.flat());
+    gl.uniform1f(u.NM, v.night[0]); gl.uniform4f(u.NF, v.night[1], v.night[2], v.night[3], v.night[4]); const q = (v.words || []).slice(0, 16); gl.uniform1i(u.QN, q.length); if (q.length) gl.uniform4fv(u.Q, q.flat());
     gl.uniform3fv(u.IK, inks[P.ink]); if (u.IL !== null) gl.uniform3fv(u.IL, inks.land.subarray(0, 12)); G.bind(u.GR, 0, grain); let n = 1;
     P.maps.forEach((m, k) => G.bind(u[['A', 'M1', 'M2'][k]], n++, maps[m].tex)); if (u.SL !== undefined) G.bind(u.SL, n++, line);
     ['ST', 'SP'].forEach((k) => { if (u[k] !== undefined) G.bind(u[k], n++, plates[k] || dark); });
