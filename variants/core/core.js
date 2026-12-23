@@ -184,7 +184,7 @@
     if (holes) return holes;
     const n = 218, k = n / 1090, d = PH.open || PH.path(), c = PH.mask(n, d), x = U.ctx(c);
     x.setTransform(k, 0, 0, k, 45 * k, 90 * k); x.strokeStyle = '#fff'; x.lineWidth = 9; x.beginPath();
-    const g = PH.gap || [[420, 137], [480, 156]]; x.moveTo(g[0][0], g[0][1]); x.lineTo(g[1][0], g[1][1]); x.stroke();
+    const g = PH.gap || [[436, 60], [522, 84]]; x.moveTo(g[0][0], g[0][1]); x.lineTo(g[1][0], g[1][1]); x.stroke();
     const px = x.getImageData(0, 0, n, n).data, out = new Uint8Array(n * n), st = [0]; out[0] = 1;
     while (st.length) { const i = st.pop(), X = i % n, Y = (i / n) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const xx = X + a, yy = Y + b; if (xx < 0 || yy < 0 || xx >= n || yy >= n) return; const j = yy * n + xx; if (!out[j] && px[j * 4 + 3] < 128) { out[j] = 1; st.push(j); } }); }
     const inside = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) inside[i] = !out[i] && px[i * 4 + 3] < 128 ? 1 : 0;
@@ -273,7 +273,7 @@
 
   /* once a frame, after the shell has placed the doors */
   V.frame = function (now, dt) {
-    const sh = V.shell; if (!sh) return;
+    const sh = V.shell; if (!sh) return; dt = clamp(dt, 0, 0.25);   /* a first frame may carry a time before the last */
     S.dt = dt; S.t += dt; S.n++; S.now = now;
     S.route = sh.route || ''; S.sec = S.route || S.sec; S.u = sh.u; S.seal = down(sh.sealBox); S.spin = sh.spin;
     S.secK = secM.at(S.route ? 1 : 0, dt); if (!S.route && S.secK < 1e-3) S.sec = '';
@@ -310,6 +310,13 @@
       words.push({ k, el, left: r.left + p[0], top: y0 + S.oy, width: r.width - p[0] - p[2], height: y1 - y0 });
     }));
     return words;
+  };
+  /* the shell's own marks, as rectangles: the three senses, the passage, and the φ once it stands in the corner */
+  let marksAt = -1e9, marks = [];
+  V.marks = function () {
+    const n = S.now || 0; if (n - marksAt > 240) { marksAt = n; marks = [['aph-controls', 'senses'], ['aph-passage', 'passage'], ['aph-np', 'player']].map(([id, name]) => { const el = $(id), r = el && el.getBoundingClientRect(); return r && r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden' ? { name, left: r.left, top: r.top + S.oy, width: r.width, height: r.height, k: 1 } : null; }).filter(Boolean); }
+    const c = S.corner, dr = S.focus >= 0 && S.focusK > 0.02 ? S.doors[S.focus].a.querySelector('.tx') : null, dq = dr && dr.getBoundingClientRect();
+    return marks.concat(dq && dq.width > 2 ? [{ name: 'door', left: dq.left, top: dq.top + S.oy, width: dq.width, height: dq.height, k: S.focusK }] : [], S.u > 0.02 ? [{ name: 'seal', left: c.x + c.s * 0.16, top: c.y + c.s * 0.1, width: c.s * 0.68, height: c.s * 0.8, k: S.secK }] : []);
   };
   const host$ = (sel) => (V.shell ? [...V.shell.host.querySelectorAll(sel)] : []);
   V.find = host$;

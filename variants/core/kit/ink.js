@@ -85,8 +85,8 @@ precision mediump float;void main(){}`;
 precision highp float;precision highp sampler2DShadow;
 out vec4 O;
 uniform sampler2D G0,G1,GZ,HM;uniform sampler2DShadow SM;
-uniform mat4 IVP,SVP;uniform vec3 EYE,SUN;uniform vec2 R,NF;uniform float PX,D,T,NIGHT,FL,FAR,WIN,WK,KEEP,GREY,WEIGHT,SCRATCH,LEAVE;
-uniform vec3 PAPER,PAPER2,INKC,ACC,NPAPER,NINK,NACC;uniform vec4 Z[12];uniform int ZN;uniform vec4 HB;uniform vec3 LAMP;
+uniform mat4 IVP,SVP;uniform vec3 EYE,SUN;uniform vec2 R,NF;uniform float PX,D,T,NIGHT,FL,FAR,WIN,WK,GREY,WEIGHT,SCRATCH,LEAVE,WASH,HAZE;
+uniform vec3 PAPER,PAPER2,INKC,ACC,NPAPER,NINK,NACC;uniform vec4 Z[14];uniform float ZK[14];uniform int ZN;uniform vec4 HB;uniform vec3 LAMP;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n1(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
@@ -111,8 +111,8 @@ void main(){
  if(WIN>.5){vec2 h=(sp-HB.xy)/HB.zw;if(any(lessThan(h,vec2(0.)))||any(greaterThan(h,vec2(1.))))discard;float m=texture(HM,h).r;float g=fb(sp/D*.045+3.)*.75+h1(floor(sp/D/1.5))*.12;win=smoothstep(.0,.05,m*WK*1.35-g*(1.02));if(m<.5||win<.5)discard;}
  /* where the page has words the drawing stops */
  float keep=1.;
- if(KEEP>.001){float dd=1e4;for(int i=0;i<12;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 q=abs(sp-z.xy)-z.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);dd=min(dd,d);}
-  float rag=(fb(sp/D*.021)-.47)*74.+(n1(sp/D*vec2(.35,.045))-.5)*26.;keep=mix(1.,smoothstep(-6.,58.,dd/D+rag),KEEP);}
+ if(ZN>0){float rag=(fb(sp/D*.021)-.47)*74.+(n1(sp/D*vec2(.35,.045))-.5)*26.;
+  for(int i=0;i<14;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 q=abs(sp-z.xy)-z.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.),s=min(1.,(z.z+z.w)/D/120.);keep=min(keep,mix(1.,smoothstep(-6.*s,58.*s,d/D+rag*s),ZK[i]));}}
  /* the hand trembles */
  vec2 wob=(vec2(n1(sp/D*.019+T*7.1),n1(sp/D*.019+41.+T*7.1))-.5)*2.6*D+(vec2(n1(sp/D*.16+T*3.),n1(sp/D*.16+19.+T*3.))-.5)*1.1*D;
  vec2 c=p+wob;
@@ -122,12 +122,12 @@ void main(){
  float e=0.,rim=0.,lw=sky?1.:clamp(WEIGHT/pow(max(z,1.),.42),.42,2.5)*D*WEIGHT/7.;
  float nearest=z;
  for(int i=0;i<8;i++){float a=float(i)*.7854+.39;vec2 o=vec2(cos(a),sin(a))*max(lw,.75);ivec2 q=lim(c+o);vec4 gi=texelFetch(G0,q,0);float zi=lin(texelFetch(GZ,q,0).r);
-  nearest=min(nearest,zi);if(abs(gi.b*255.-9.)<.5)continue;
+  nearest=min(nearest,zi);if(gi.b*255.>8.5)continue;
   bool di=abs(gi.a-g.a)>.002,dn=dot(oct(gi.rg),n)<.86,dd=abs(zi-z)>.012*z+.05;
   if(di||dn||dd)e+=1.;if(zi>z*1.04+.4)rim+=1.;}
  e=smoothstep(.6,3.6,e);rim=smoothstep(.6,3.6,rim);
  float zz=sky?nearest:z;
- float mist=1.-exp(-pow(zz/FAR,1.6));
+ float mist=1.-exp(-pow(zz/FAR,HAZE));
  float line=e*(1.-smoothstep(.55,.98,mist)*.75);
  float ink=0.,white=0.,acc=0.;
  vec2 uv=p/R;
@@ -180,7 +180,7 @@ void main(){
   ink=mix(ink,ink*step(.5,1.-0.)*(1.-far)+far*strokes(vec2(P.x+P.z*.7,P.y),mpp,3.2*D,mix(.34,.02,far*far),2.,.2),far*.85);white*=1.-far;
   dark=black;
   if(mat==3.){acc=1.;ink=max(line,hat*.55*step(.4,tone));white=0.;}
-  if(mat==8.){acc=1.;ink=0.;white=0.;}if(mat==9.){ink=0.;white=1.;}
+  if(mat==8.){acc=1.;ink=0.;white=0.;}if(mat==9.){ink=0.;white=1.;}if(mat>9.5){acc=1.;ink=0.;white=0.;}
   white=max(white,0.);
  }else{ink=line*(1.-mist);}
  float cut=smoothstep(.0,.55,keep);
@@ -192,18 +192,19 @@ void main(){
  float grain=(h1(p+floor(T*40.))-.5);
  /* by day: black on paper, white over black; by night the same hand scratches light out of a black sheet */
  vec3 day,ngt;
- {float bg=sky?dots*.62:dots*.62*smoothstep(.1,.95,mist)*(1.-ink);vec3 pap=mix(PAPER,PAPER2,sky?bg:bg*.8);
-  if(!sky)pap=mix(PAPER,pap,smoothstep(.2,.9,mist));
-  float gouache=LEAVE;if(gouache>.0&&!sky){pap=mix(PAPER,INKC*0.+vec3(.97,.965,.94),smoothstep(.34,.6,lit)*gouache*cut*(1.-smoothstep(.3,.9,mist)));}
+ float wash=0.;if(WASH>0.){float gr=fb(sp/D*vec2(.011,.013))*.5+n1(sp/D*.55)*.22+h1(floor(sp/D/1.2))*.2;wash=clamp(WASH*(.12+.62*smoothstep(-.1,1.15,uv.x*.72+(1.-uv.y)*.4)+(gr-.46)*.5),0.,1.)*mix(.3,1.,keep);dots=wash;}
+ {float bg=WASH>0.?wash:sky?dots*.62:dots*.62*smoothstep(.1,.95,mist)*(1.-ink);vec3 pap=mix(PAPER,PAPER2,sky?bg:bg*.8);
+  if(!sky&&WASH<=0.)pap=mix(PAPER,pap,smoothstep(.2,.9,mist));
+  float gouache=LEAVE;if(gouache>.0&&!sky){pap=mix(pap*(1.-.2*smoothstep(.0,.5,.5-lit)*(1.-mist)),vec3(.97,.965,.94),smoothstep(.3,.62,lit+(fb(sp/D*.05)-.5)*.3)*gouache*cut*(1.-smoothstep(.2,.8,mist)));}
   day=mix(pap,INKC,ink);day=mix(day,gouache>0.?vec3(.95,.94,.92):PAPER,white*(1.-acc));day=mix(day,mix(ACC,INKC,ink),acc);
-  day+=grain*.035;}
+  day+=grain*(WASH>0.?.075:.035);if(WASH>0.)day+=(n1(p/D*.8)-.5)*.05*(1.-ink);}
  {float l=max(line,0.)*cut*(sky?1.-mist:mix(1.,.25,smoothstep(.2,1.,mist)));float glow=0.;
   float lam=0.;if(!sky){vec4 w=IVP*vec4(c/R*2.-1.,dz*2.-1.,1.);vec3 P=w.xyz/w.w;vec3 lv=LAMP-P;float ld=length(lv);lam=max(0.,dot(n,lv/ld)*.6+.4)/(1.+ld*ld*.0016);
    float mpp=z*PX;vec2 su=abs(n.y)>.6?P.xz:abs(n.x)>abs(n.z)?vec2(P.z,P.y):vec2(P.x,P.y);float t=clamp(lam*1.25*(1.-dark*.35),0.,.95)*(1.-smoothstep(.3,1.,mist));
    glow=strokes(su,mpp,mix(9.,3.4,t)*D,mix(.03,.3,t),floor(g.a*8.),mix(.6,.15,t))*smoothstep(.04,.2,t);glow=max(glow,smoothstep(.72,.9,t));glow*=cut;}
   float nw=max(l*mix(.35,1.,h1(floor(sp/D/60.)+g.a)),max(glow,white*.5));
   float star=0.;
-  ngt=mix(NPAPER,NINK,clamp(nw,0.,1.));float nd=dots*GREY*.5*(sky?1.:0.);ngt=mix(ngt,mix(NPAPER,NINK,.22),nd);
+  ngt=mix(NPAPER,NINK,clamp(nw,0.,1.));float nd=WASH>0.?wash*.3:dots*GREY*.5*(sky?1.:0.);ngt=mix(ngt,mix(NPAPER,NINK,.22),nd);
   ngt=mix(ngt,mix(NACC,NPAPER,line*.5),acc);ngt+=grain*.03;}
  float turn=smoothstep(.42,.58,NIGHT*1.3+(fb(sp/D*.02)-.5)*.6-.15);if(NIGHT<.001)turn=0.;if(NIGHT>.999)turn=1.;
  vec3 col=mix(day,ngt,turn);
@@ -218,7 +219,7 @@ void main(){
   function build(name) {
     const key = name + (wide ? '' : ':tall'); if (sets[key]) return sets[key];
     const fn = cfg.sets[name] || cfg.sets.home, b = Builder(cfg.seed + name.length * 37 + name.charCodeAt(0)), info = fn(b, wide) || {};
-    const s = { parts: [], sun: info.sun || cfg.sun, bounds: info.bounds || { c: [0, 0, 0], r: 120 }, far: info.far || cfg.far, lamp: info.lamp || [0, 0, 0], grey: info.grey, live: info.live, n: 0 };
+    const s = { parts: [], sun: info.sun || cfg.sun, bounds: info.bounds || { c: [0, 0, 0], r: 120 }, follow: info.follow, far: info.far || cfg.far, lamp: info.lamp || [0, 0, 0], grey: info.grey, haze: info.haze || cfg.haze || 1.6, live: info.live, n: 0 };
     const part = (k, list, use) => {
       const d = new Float32Array(list), va = gl.createVertexArray(); gl.bindVertexArray(va);
       gl.bindBuffer(gl.ARRAY_BUFFER, vb[k]); [[0, 3, 0], [1, 3, 12], [2, 3, 24]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
@@ -232,15 +233,17 @@ void main(){
     const N = name === 'home' && !S.phone ? 2048 : 1024, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, N, N, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]].forEach(([a, v]) => gl.texParameteri(gl.TEXTURE_2D, a, v));
-    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]);
-    const B = s.bounds, L = norm(s.sun), eye = B.c.map((v, i) => v + L[i] * B.r * 2), V4 = lookAt(eye, B.c, 0);
-    s.svp = mul(ortho(B.r, B.r * 4), V4); s.shadow = t;
-    gl.viewport(0, 0, N, N); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); pD.use(); gl.uniformMatrix4fv(pD.u.VP, false, s.svp); drawSet(s); gl.disable(gl.POLYGON_OFFSET_FILL);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f);
+    s.light = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, s.light); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]);
+    s.shadow = t; s.N = N; light(s, s.bounds.c);
     return (sets[key] = s);
   }
+  function light(s, c) {
+    const B = s.bounds, L = norm(s.sun), eye = c.map((v, i) => v + L[i] * B.r * 2); s.lit = c; s.svp = mul(ortho(B.r, B.r * 4), lookAt(eye, c, 0));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, s.light); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, s.N, s.N); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); pD.use(); gl.uniformMatrix4fv(pD.u.VP, false, s.svp); drawSet(s); gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
   /* the few things that do move are laid out anew for each drawing */
-  function alive(s) { const b = Builder(cfg.seed + 5); s.live(b, S.t, S); s.moving.forEach((p) => { const l = b.out[p.k]; p.n = l.length / 12; if (p.n) { gl.bindBuffer(gl.ARRAY_BUFFER, p.ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l), gl.DYNAMIC_DRAW); } }); drawSet({ parts: s.moving.filter((p) => p.n) }); }
+  function alive(s, p) { const b = Builder(cfg.seed + 5); s.live(b, S.t, S, p); s.moving.forEach((p) => { const l = b.out[p.k]; p.n = l.length / 12; if (p.n) { gl.bindBuffer(gl.ARRAY_BUFFER, p.ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l), gl.DYNAMIC_DRAW); } }); drawSet({ parts: s.moving.filter((p) => p.n) }); }
   function drawSet(s) { s.parts.forEach((p) => { gl.bindVertexArray(p.va); gl.drawArraysInstanced(gl.TRIANGLES, 0, p.verts, p.n); }); gl.bindVertexArray(null); }
 
   /* ---------- a little linear algebra ---------- */
@@ -294,7 +297,7 @@ void main(){
   const cam = { eye: [0, 0, 0], look: [0, 0, -1], roll: 0, fov: 0.9 };
   let at = 'home', from = null, tm = 1, moveMs = 1, setNow = 'home', dirty = true;
   const mixP = (a, b, k) => ({ eye: a.eye.map((v, i) => lerp(v, b.eye[i], k)), look: a.look.map((v, i) => lerp(v, b.look[i], k)), roll: lerp(a.roll || 0, b.roll || 0, k), fov: lerp(a.fov, b.fov, k) });
-  function pose(name) { const p = cfg.poses(name, wide, S); return { eye: p.eye, look: p.look, roll: p.roll || 0, fov: p.fov || 0.9, set: p.set || name }; }
+  function pose(name) { const p = cfg.poses(name, wide, S); return { eye: p.eye, look: p.look, roll: p.roll || 0, fov: p.fov || 0.9, set: p.set || name, lamp: p.lamp }; }
   function moved(p, amt) {
     /* the pointer leans the camera a little, about what it looks at */
     const kx = (S.ptr.sx / S.w - 0.5) * amt, ky = (S.ptr.sy / S.h - 0.5) * amt, f = norm(p.look.map((v, i) => v - p.eye[i])), r = norm(cross(f, [0, 1, 1e-4])), u = cross(r, f), d = Math.hypot(...p.look.map((v, i) => v - p.eye[i]));
@@ -303,10 +306,11 @@ void main(){
   }
   function shoot(p, name, win) {
     const s = build(name), n = cfg.near || 0.5, f = (s.far || 400) * 4;
+    if (s.follow) { const d = norm(p.look.map((v, i) => v - p.eye[i])), c = p.eye.map((v, i) => v + d[i] * s.follow); if (!s.lit || Math.hypot(...c.map((v, i) => v - s.lit[i])) > s.bounds.r * 0.12) light(s, c); }
     let vw = W, vh = H, vx = 0, vy = 0; if (win) { vx = Math.floor(hb[0]); vy = Math.floor(H - hb[1] - hb[3]); vw = Math.ceil(hb[2]); vh = Math.ceil(hb[3]); }
     const VPm = mul(persp(p.fov, vw / vh, n, f), lookAt(p.eye, p.look, p.roll));
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(vx, vy, vw, vh); gl.enable(gl.SCISSOR_TEST); gl.scissor(vx, vy, vw, vh); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.clearColor(0.5, 0.5, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    pG.use(); gl.uniformMatrix4fv(pG.u.VP, false, VPm); gl.uniform1f(pG.u.FL, FLOATS ? 1 : 0); drawSet(s); if (s.live) alive(s);
+    pG.use(); gl.uniformMatrix4fv(pG.u.VP, false, VPm); gl.uniform1f(pG.u.FL, FLOATS ? 1 : 0); drawSet(s); if (s.live) alive(s, p);
     gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.scissor(vx, vy, vw, vh);
     const u = pI.use().u, k = cfg.look;
     G.bind(u.G0, 0, g0); G.bind(u.G1, 1, g1); G.bind(u.GZ, 2, gz); G.bind(u.SM, 3, s.shadow); if (hm) G.bind(u.HM, 4, hm);
@@ -314,11 +318,13 @@ void main(){
     const sx = W / vw, sy = H / vh, ox = (W - 2 * vx) / vw - 1, oy = (H - 2 * vy) / vh - 1, M = mul(inv(VPm), new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, ox, oy, 0, 1]));
     gl.uniformMatrix4fv(u.IVP, false, M); gl.uniformMatrix4fv(u.SVP, false, s.svp); gl.uniform3fv(u.EYE, p.eye); gl.uniform3fv(u.SUN, norm(s.sun)); gl.uniform2f(u.R, W, H); gl.uniform2f(u.NF, n, f);
     gl.uniform1f(u.PX, 2 * Math.tan(p.fov / 2) / vh); gl.uniform1f(u.D, D); gl.uniform1f(u.T, tick % 5 * 0.37); gl.uniform1f(u.NIGHT, S.night); gl.uniform1f(u.FL, FLOATS ? 1 : 0); gl.uniform1f(u.FAR, s.far); gl.uniform1f(u.WIN, win ? 1 : 0); gl.uniform1f(u.WK, win || 0);
-    gl.uniform1f(u.GREY, s.grey === undefined ? k.grey : s.grey); gl.uniform1f(u.WEIGHT, k.weight || 7); gl.uniform1f(u.SCRATCH, k.scratch === undefined ? 1 : k.scratch); gl.uniform1f(u.LEAVE, k.gouache || 0); gl.uniform3fv(u.LAMP, s.lamp);
+    gl.uniform1f(u.GREY, s.grey === undefined ? k.grey : s.grey); gl.uniform1f(u.WEIGHT, k.weight || 7); gl.uniform1f(u.SCRATCH, k.scratch === undefined ? 1 : k.scratch); gl.uniform1f(u.LEAVE, k.gouache || 0); gl.uniform1f(u.WASH, k.wash || 0); gl.uniform1f(u.HAZE, s.haze); gl.uniform3fv(u.LAMP, s.follow ? p.lamp || p.eye.map((v, i) => v + s.lamp[i]) : s.lamp);
     gl.uniform3fv(u.PAPER, k.paper); gl.uniform3fv(u.PAPER2, k.tone); gl.uniform3fv(u.INKC, k.ink); gl.uniform3fv(u.ACC, k.accent); gl.uniform3fv(u.NPAPER, k.nightPaper); gl.uniform3fv(u.NINK, k.nightInk); gl.uniform3fv(u.NACC, k.nightAccent || k.accent);
-    const z = [], K = win ? 0 : S.secK; let zn = 0;
-    if (K > 0.001) for (const q of (cfg.paper || V.words)(S)) { if (zn >= 12) break; if (!q.width) continue; const pad = q.pad === undefined ? 10 : q.pad; z.push((q.left + q.width / 2) * D, (q.top + q.height / 2) * D, (q.width / 2 + pad) * D, (q.height / 2 + pad) * D); zn++; }
-    while (z.length < 48) z.push(0); gl.uniform4fv(u.Z, z); gl.uniform1i(u.ZN, zn); gl.uniform1f(u.KEEP, zn ? K : 0); gl.uniform4f(u.HB, ...hb);
+    const z = [], zk = [], K = win ? 0 : S.secK; let zn = 0;
+    const lay = (q, k) => { if (zn >= 14 || !q.width || k < 0.004) return; const pad = q.pad === undefined ? 10 : q.pad; z.push((q.left + q.width / 2) * D, (q.top + q.height / 2) * D, (q.width / 2 + pad) * D, (q.height / 2 + pad) * D); zk.push(k * (q.k2 === undefined ? 1 : q.k2)); zn++; };
+    if (!win && cfg.marks) for (const q of cfg.marks(S)) lay(q, q.k === undefined ? 1 : q.k);
+    if (K > 0.001) for (const q of (cfg.paper || V.words)(S)) lay(q, K);
+    while (z.length < 56) z.push(0); while (zk.length < 14) zk.push(0); gl.uniform4fv(u.Z, z); gl.uniform1fv(u.ZK, zk); gl.uniform1i(u.ZN, zn); gl.uniform4f(u.HB, ...hb);
     G.full(); gl.disable(gl.SCISSOR_TEST);
   }
   let tick = 0, focusName = '', shownFocus = 0, scrolled = 0;
@@ -326,7 +332,7 @@ void main(){
   const slow = U.held(FPS || cfg.fps || 9), quick = U.held(FPS || cfg.moveFps || 18);
   function draw() {
     tick++;
-    const p = from ? mixP(from.p, pose(at), MJ(tm)) : pose(at), nm = from && tm < 0.5 ? from.set : pose(at).set;
+    const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at), nm = from && tm < 0.5 ? from.set : pose(at).set;
     shoot(moved(p, from ? 0.4 : 1), nm);
     if (S.focusK > 0.01 && focusName && at === 'home') { const q = pose(focusName + '~') || pose(focusName); shoot(moved(q, 0.6), q.set.replace('~', ''), S.focusK); }
     if (cfg.after) cfg.after(S);
@@ -335,8 +341,8 @@ void main(){
     cv, resize,
     frame(st, dt, now) {
       const want = st.route && cfg.sets[st.route] ? st.route : st.route ? 'book' : 'home';
-      if (want !== at) { const p = from ? mixP(from.p, pose(at), MJ(tm)) : pose(at); from = { p, set: from && tm < 0.5 ? from.set : pose(at).set }; at = want; tm = 0; moveMs = st.t < 0.6 || V.hold ? 1 : cfg.moveMs || 2000; }
-      if (from) { tm = Math.min(1, tm + dt * 1000 / moveMs); if (tm >= 1) from = null; }
+      if (want !== at) { const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at); from = { p, set: from && tm < 0.5 ? from.set : pose(at).set }; at = want; tm = 0; moveMs = st.t < 0.6 || V.hold ? 1 : cfg.moveMs || 2000; }
+      if (from) { tm = clamp(tm + dt * 1000 / moveMs); if (tm >= 1) from = null; }
       if (st.focus >= 0 && st.focusK > 0) { const n = st.doors[st.focus].id; if (cfg.sets[n] || cfg.sets[n + '~'] || n === 'me') focusName = n; }
       const busy = from || Math.abs(st.focusK - shownFocus) > 0.001 || Math.abs((st.scroll || 0) - scrolled) > 1 || document.documentElement.classList.contains('v-turning');
       if (!(busy ? quick(now) : slow(now))) return;
@@ -344,6 +350,7 @@ void main(){
     },
     still(x, w, h) { draw(); x.drawImage(cv, 0, 0, w, h); },
     destroy() { G.end(); },
+    depth() { const p = from ? mixP(from.p, pose(at), (cfg.ease || MJ)(tm)) : pose(at); return p.eye[1]; },
     get count() { return Object.fromEntries(Object.entries(sets).map(([k, s]) => [k, s.n])); },
   };
 }
