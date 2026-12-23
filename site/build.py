@@ -6,6 +6,7 @@
   python3 site/build.py --local          # the sections from the local branches (default: what origin has)
   python3 site/build.py --worker FILE    # also write the Pages worker (src/worker.js: one address, the link preview) with the content api
   python3 site/build.py --lab-kit DIR    # also write the lab kit (design-system: system/lab-kit/v*/) to DIR/lab-kit/
+  python3 site/build.py --plain          # the page alone, without the other worlds (variants/)
 
 Nothing here is a copy of another branch. The build reads, with git, from the branches that own each part:
   design-system  tokens.json, components/bundle.css, components/bundle.js, fonts/AphesisScript-VF.woff2;
@@ -24,6 +25,10 @@ Its fonts, tokens and runtime are dropped: the page carries them once. In the pa
                               history, addEventListener, timers, observers...) are the shell's sandbox, so that
                               unmounting can stop every loop and remove every listener the section made
 See src/shell.js for the mount, the unmount and the route scheme.
+
+The other worlds the page can wear live in variants/, on this branch. Once the page is written, variants/build.py joins
+them to it: the core and the hand go into the page, and each world becomes a script of its own in v/, beside it, loaded
+when a visitor asks for it. A fragment is one file, so it has none of them.
 
 The section ref defaults to the local branch section/<name>; pass NAME=REF to build another commit, e.g.
   python3 site/build.py experimental=origin/section/experimental
@@ -337,6 +342,15 @@ def build(fragment, refs):
             + page.replace('<!--__BODY__-->', '</head>\n<body>', 1) + '\n</body>\n</html>\n')
 
 
+def variants(page):
+    """The other worlds, joined to the page just written: variants/build.py changes it in place and writes v/ beside it.
+    It stops the build if the shell no longer has one of the places it is joined at (HOOKS there)."""
+    script = os.path.join(WT, 'variants', 'build.py')
+    if os.path.exists(script):
+        sys.stdout.flush()
+        subprocess.run([sys.executable, script, '--page', page], check=True)
+
+
 def lab_kit(dest):
     """The lab kit, the design system for the laboratory's research viewers, as static files: every file under
     system/lab-kit/ on design-system (pinned like the rest of the build) is written to DEST/lab-kit/, so v1/lab.css is
@@ -356,7 +370,7 @@ def lab_kit(dest):
 
 if __name__ == '__main__':
     args = sys.argv[1:]
-    out, frag, refs, worker, labkit = os.path.join(D, 'index.html'), False, {}, None, None
+    out, frag, plain, refs, worker, labkit = os.path.join(D, 'index.html'), False, False, {}, None, None
     LOCAL = '--local' in args
     args = [a for a in args if a != '--local']
     while args:
@@ -365,6 +379,8 @@ if __name__ == '__main__':
             out, frag = args.pop(0), True
         elif a == '--out':
             out = args.pop(0)
+        elif a == '--plain':
+            plain = True
         elif a == '--worker':
             worker = args.pop(0)
         elif a == '--lab-kit':
@@ -388,6 +404,8 @@ if __name__ == '__main__':
     page = build(frag, refs)
     open(out, 'w', encoding='utf-8').write(page)
     print(out, len(page))
+    if not (frag or plain):
+        variants(out)
     if worker:
         # dist/_worker.js: every other host to https://aphes.ist, and `/` with the owner's meta.title and meta.description
         js = open(os.path.join(D, 'src', 'worker.js'), encoding='utf-8').read()

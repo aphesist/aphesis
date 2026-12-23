@@ -7,3 +7,4 @@ __pycache__/
 *.pyc
 # the page is built by the deploy, from secrets (the gate), and never committed
 site/index.html
+site/v/

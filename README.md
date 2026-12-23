@@ -27,6 +27,7 @@ python3 site/build.py --turnstile-sitekey KEY   # the wall and the forum go live
 python3 site/build.py --require-gate     # stop if APHESIS_GATE_PHRASE or APHESIS_GATE_ROUTE is missing (the deploy sets it)
 python3 site/build.py --worker FILE      # also write the Pages worker (src/worker.js: one address, the link preview) with the content api
 python3 site/build.py --lab-kit DIR      # also write the lab kit to DIR/lab-kit/ (the deploy: dist/lab-kit/)
+python3 site/build.py --plain            # the page alone, without the other worlds
 ```
 
 The build copies nothing from other branches; it reads them with git:
@@ -37,6 +38,9 @@ The build copies nothing from other branches; it reads them with git:
 - `mark`: `engine/model.js` and `engine/core.js`, the live drawing of the φ
 - `section/<name>`: each section, built by its own `build.py`
 - Special Elite is vendored once, in `site/vendor/` (Apache License 2.0).
+
+Then it joins the other worlds to the page (`variants/`, below): the page grows by their core and the hand, and each world
+is written beside it as a script of its own, in `v/`. The page and `v/` are served together.
 
 ## The shell
 
@@ -88,6 +92,19 @@ So book returns to its leaf, the archive to its post and scroll, the descent to 
 Only the mounted section draws or listens, and the page never holds more than the fog and one section's contexts
 (two simulacrum canvases at most). Going home and straight back into the same section costs no context, shader or
 picture upload at all; giving the contexts back is done on the way into the next section, not on the way home.
+
+## The other worlds
+
+The hand beside the ear opens a ring of φs, one for each world the site can wear: hum, city, shaft, field, orbit, vesper,
+buffer and afterimage, and the fog, which is the site as it is and what everyone meets first. A world changes what the
+marks, the doors, the pictures and the ground are made of, by day (the open eye) and by night (the closed one), and
+nothing about where they are or what they do. The choice is remembered; `https://aphes.ist/?v=orbit` opens the site in one.
+
+They live in `variants/`, on this branch; its README says how a world is made and where every picture in it comes from.
+A visitor who stays in the fog loads only the core, the hand and the ring's small φs, never a world's script or pictures.
+`variants/build.py` joins them to the shell at four places of `site/src/shell.js`, by their text (`HOOKS`), and to the end
+of the shell's stylesheet. If a change to the shell moves one of them, the build stops and names it, and nothing is
+published: bring `HOOKS` in step with the shell, or build with `--plain` meanwhile.
 
 ## The clearing
 
@@ -324,11 +341,11 @@ the runtime script and the section script. Its routes are `#<name>` and `#<name>
 
 `aphes.ist` is served by Cloudflare Pages, project `aphesist`, from this branch. The page is **built in the deploy,
 not committed**: `.github/workflows/deploy.yml` checks the branch out with its full history, runs `site/build.py`
-(which reads every section, design-system and mark from origin) with `--worker dist/_worker.js` (the link preview),
-adds `site/public/` (`_headers`, `_routes.json`, `robots.txt`, the icons, the link preview's card and the manifest) and
-publishes `dist/`. It runs on every push to `site` and by hand (workflow_dispatch). The
-gate's phrase and route therefore exist only as GitHub secrets and as hashes in the published page, never in the
-repository. Refreshing a section is pushing it and re-running the workflow.
+(which reads every section, design-system and mark from origin, and joins the worlds in `variants/`, written to `dist/v/`)
+with `--worker dist/_worker.js` (the link preview), adds `site/public/` (`_headers`, `_routes.json`, `robots.txt`, the
+icons, the link preview's card and the manifest) and publishes `dist/`. It runs on every push to `site` and by hand
+(workflow_dispatch). The gate's phrase and route therefore exist only as GitHub secrets and as hashes in the published
+page, never in the repository. Refreshing a section is pushing it and re-running the workflow.
 
 Repository settings (Settings, Secrets and variables, Actions):
 
