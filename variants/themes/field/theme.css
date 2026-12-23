@@ -72,7 +72,7 @@
 
 /* ---------- descent: the burrow is the door ---------- */
 &[data-sec="experimental"]{--ink:#f6f8e4;--ink-soft:#eef2d2;--accent:var(--pollen);--accent-text:#f3e29a}
-&.is-dark:is([data-sec="forum"],[data-sec="archive"]){--ink-soft:#c6dbd2;--accent-text:#cfe8f2}   /* a leaf with a firefly on it is lighter than the night round it */
+&.is-dark:is([data-sec="forum"],[data-sec="archive"]){--ink-soft:#d3e6dd;--accent-text:#cfe8f2}   /* a leaf with a firefly on it is lighter than the night round it */
 &.is-dark[data-sec="experimental"]{--ink:#e4f0ee;--ink-soft:#cfe2dc;--accent-text:#b9dcec}
 &[data-sec="experimental"] #aph-host{
   #doorway{opacity:0}
