@@ -299,9 +299,9 @@
 /* ---------- the descent ---------- */
 &[data-sec="experimental"] #aph-host{#caption{background:var(--bg);padding:4px 10px 6px;clip-path:var(--cut);color:var(--ink);font-size:16px;line-height:20px}}
 
-/* ---------- the gate: the bell of the door has an eye, and it is that eye that is alive. behind it the desk: a sheet that hides the whole street ---------- */
+/* ---------- the gate: the bell of the door has an eye, and it is on its tube, not in the page. behind it the desk: a sheet that hides the whole street ---------- */
 &[data-sec="gate"] #aph-host{
-  .gate-eye{color:var(--ink);.iris{color:var(--live);opacity:1}}
+  .gate-eye svg{visibility:hidden}
   .gate-line{color:var(--vfd);.marks,.mirror{color:var(--vfd)}.caret{color:var(--on)}.baseline{color:var(--vfd-soft)}&:focus-within .baseline{color:var(--vfd-soft)}}
   .desk{background:var(--bg);text-shadow:none;box-shadow:-14px 0 0 -12px var(--k),14px 0 0 -12px var(--k)}
   .places{gap:12px 26px}

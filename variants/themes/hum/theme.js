@@ -16,14 +16,15 @@ V.define('hum', {
     return { strokes: R(6.95, 4.95, 17.95, 19.95, 0.26) + L([[10.2, 8.2], [10.2, 11.5]], 0.3) + L([[14.4, 8.5], [14.4, 11.2]], 0.3) + o(12.15, 16.15, 1.5, 0.34), dots: sq };
   },
   world(V, box) {
-    let ears = null, none = null, onAt = 0, last = -1, drawn = 0;
+    let ears = null, eyes = null, none = null, onAt = 0, last = -1, drawn = 0;
     const w = Ink(box, {
       seed: SEED, sets: SETS, poses: POSES, look: LOOK, meshes: SHAPES, fit: Object.keys(SETS), sun: [0.62, 0.55, 0.42], far: 1500, near: 1, fps: 9, dpr: 1.5, least: 1.5, hand: PRINT, post: SHEET, marks: () => [], busy: () => (S.route === 'forum' || S.route === 'music') && sky.busy, paper: (S) => (ROOMS.has(S.sec) ? [] : V.words(S)),
       uniforms(gl, u, S, p, D, G) { const c = S.center, win = p.win; const m = lamp(S, c); gl.uniform3f(u.CTR, m[0] * D, m[1] * D, m[2]); gl.uniform4f(u.FOC, S.focusK, 0, 0.355, { archive: 3, wall: 2 }[S.sec] || 0); gl.uniform1f(u.CK, S.t); Line.set(gl, u, G, S, false);
         drawn = S.scroll || 0; const sl = S.route === 'forum' && sky.lamp; gl.uniform4f(u.SL, ...(sl ? [sl[0], sl[1], S.h * 0.5, S.secK * (U.hash(Math.floor(S.t * 11), 6) > 0.06 ? 1 : 0.55)] : [0, 0, 1, 0])); gl.uniform1f(u.KD, S.sec === 'forum' ? 70 : 0);
-        /* the wall's picture is only fetched when somebody goes there */
-        Loud.hear(); Ear.hear(S); const e = Ear.now(), wl = S.sec === 'wall'; if (wl && !ears) { ears = 1; U.image(asset('ears.webp')).then((im) => { ears = G.tex(0, 0, { src: im, mip: true }); }, () => {}); } if (!none) none = G.tex(1, 1, {}); if (wl && ears !== 1) onAt = clamp(onAt + (last < 0 ? 0 : S.t - last) / 1.5); else if (!wl) onAt = 0; last = S.t;
-        G.bind(u.EA, 7, ears && ears !== 1 ? ears : none); gl.uniform4f(u.EB, ...wallPlace(S.w, S.h).box); gl.uniform4f(u.EP, S.ptr.x, S.ptr.y, wl && S.ptr.seen && !S.phone ? 1 : 0, 0); gl.uniform3f(u.EW, V.hold || STILL ? 1 : onAt, clamp(e.typed + e.loud), e.sent); },
+        /* the pictures of the wall and of the gate are only fetched when somebody goes there */
+        Loud.hear(); Ear.hear(S); const e = Ear.now(), wl = S.sec === 'wall', gt = S.sec === 'gate'; if (gt && !eyes) { eyes = 1; U.image(asset('eyes.webp')).then((im) => { eyes = G.tex(0, 0, { src: im, mip: true }); }, () => {}); } if (wl && !ears) { ears = 1; U.image(asset('ears.webp')).then((im) => { ears = G.tex(0, 0, { src: im, mip: true }); }, () => {}); } if (!none) none = G.tex(1, 1, {}); if (wl && ears !== 1) onAt = clamp(onAt + (last < 0 ? 0 : S.t - last) / 1.5); else if (!wl) onAt = 0; last = S.t;
+        const im = gt ? eyes : ears, ok = im && im !== 1; G.bind(u.EA, 7, ok ? im : none); if (gt) { const q = Peep.at(S, ok ? 1 : 0); gl.uniform4f(u.EB, q.cell % 4, q.cell >> 2, q.open, q.shake); gl.uniform4f(u.EP, q.near, 0, 0, 0); gl.uniform3f(u.EW, 1, 0, 0); return; }
+        gl.uniform4f(u.EB, ...wallPlace(S.w, S.h).box); gl.uniform4f(u.EP, S.ptr.x, S.ptr.y, wl && S.ptr.seen && !S.phone ? 1 : 0, 0); gl.uniform3f(u.EW, V.hold || STILL ? 1 : onAt, clamp(e.typed + e.loud), e.sent); },
       postUniforms(gl, u, S, D) { const c = S.center; gl.uniform2f(u.RI, S.w * D, S.h * D); gl.uniform2f(u.C0, (c.x + c.s / 2) / S.w, (c.y + c.s / 2) / S.h); gl.uniform1f(u.CK, S.t); gl.uniform1f(u.CALM, STILL && !V.hold ? 1 : 0); gl.uniform1f(u.TL, 1 - 0.85 * Line.strung); },
     }); if (!w) return null;
     const f = w.frame, on = U.held(24), ring = Ring(), cv = box.querySelector('canvas');

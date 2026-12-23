@@ -234,6 +234,19 @@ void main(){
    if(night){col=mix(vec3(.052,.2,.21),vec3(.02,.1,.115),clamp(vg*.9,0.,1.));col*=.93+.14*ln+.03*sin((u.y*1.3+CK*.11)*6.283);col+=wn*vec3(.02,.05,.052);}
    else{col=mix(vec3(.972,.958,.925),vec3(.82,.795,.765),clamp(vg*.75,0.,1.));col*=1.-.022*ln;col=mix(col,vec3(1.,.995,.98),wn*.7);}
    col=mix(col,K*(night?.3:1.),smoothstep(-.12,.04,rd));}
+  if(mat==37.){
+   /* the pane of the bell at the gate: the eye of whoever looks out, in lines that swell where the engraver cut deep.
+      EB: which of the eight (column, row), how high the picture is, how much it shakes. EP: how near it has come */
+   vec2 u=fa.xy/fa.zw,h=min(u,1.-u)*fa.zw,sz=fa.zw/mpp,v=u*2.-1.;float cr=min(fa.z,fa.w)*.085,rd=length(max(cr-h,0.))-cr,vg=dot(v,v),t9=floor(CK*9.),pit=clamp(sz.y/60.,3.2,6.5),ln=(1.-u.y)*sz.y/pit+sin(u.x*sz.x*.05+CK*31.)*EB.w*.7,fr=fract(ln),jr=floor(ln);
+   vec2 q=vec2(u.x,.5+((jr+.5)*pit/sz.y-.5)/max(EB.z,.012));q.x+=(h1(vec2(jr,t9))-.5)*(.003+EB.w*.07+(1.-EB.z)*.12);q-=.5;q.y*=sz.y/sz.x*1.75;q=q*(1.+.045*vg)/(1.+.55*EP.x)+.5;
+   vec2 at=(EB.xy+q)/vec2(4.,2.);float L=max(0.,log2(448./sz.x*pit*.42/(1.+.55*EP.x))),ins=step(0.,min(q.x,q.y))*step(max(q.x,q.y),1.),a=textureLod(EA,at,L).r*ins,m=textureLod(EA,at,L+4.).r*ins,t;
+   vec2 wq=vec2(u.x-.912+(u.y-.76)*(u.y-.76)*.5,u.y-.76+(u.x-.912)*.35);float wn=step(abs(wq.x),.02)*step(abs(wq.y),.115)*step(.0022,abs(wq.x-.003))*step(.0045,abs(wq.y-.02))*step(.0045,abs(wq.y+.052));
+   /* by night it is lit from the tube itself: the light is on the lid and in the white, and dies away behind it */
+   if(night){float r9=length((q-vec2(.5,.53))*vec2(2.25,2.1));t=pow(1.-clamp(a*1.2,0.,1.),1.5)*exp(-r9*r9*r9)*(.55+.45*min(1.,m*3.3))*ins;}else t=clamp(pow(a,.82)*1.12+.6*(a-m),0.,1.);
+   float cv=clamp((.1+.9*t-abs(fr-.5)*2.)*pit*.5*D+.5,0.,1.);
+   if(night){vec3 gd=mix(vec3(.03,.115,.13),vec3(.012,.05,.06),clamp(vg*.55,0.,1.)),lt=mix(vec3(.12,.34,.36),vec3(.8,.97,.93),smoothstep(.05,.62,t));lt=mix(lt,vec3(.62,.09,.17),smoothstep(.7,.92,a));col=mix(gd,lt,cv*(1.-.25*vg))+wn*vec3(.02,.05,.052);}
+   else{vec3 gd=mix(vec3(.965,.952,.92),vec3(.82,.795,.765),clamp(vg*.5,0.,1.)),ik=K;float rr=nl(cs*.0125+vec2(CK*.012,CK*-.02))*.68+nl(cs*.041+4.)*.32;ik=mix(ik,vec3(.36,.045,.075),stp(rr,.58)*step(.6,t));col=mix(gd,ik,cv);col=mix(col,vec3(1.,.995,.98),wn*.6*(1.-cv*.6));}
+   col=mix(col,K*(night?.3:1.),smoothstep(-.12,.04,rd));}
   if(mat>=10.&&mat<17.){vec2 u=fa.xy/fa.zw,h=min(u,1.-u)*fa.zw;float kk=mat-10.,cr=min(fa.z,fa.w)*.14,rd=length(max(cr-h,0.))-cr,v=tv(u,kk,rs);
    vec3 dk=vec3(.085,.12,.13),lt=mix(vec3(.85,.87,.85),vec3(.6,.79,.77),step(.5,rs));col=mix(dk,lt,v);col=mix(col,vec3(.6,.06,.1),step(.93,rs)*.5*v);col=mix(col,K,smoothstep(-.4,.1,rd));}
   if(mat>29.5&&mat<34.5){
@@ -263,7 +276,7 @@ void main(){
     if(t>.62){float rr=nl(cs*.0125+vec2(CK*.012,CK*-.02)+s1*9.)*.68+nl(cs*.041+4.)*.32;ik=mix(ik,vec3(.36,.045,.075),stp(rr,.6));}
     col=mix(gd,ik,cv);if(off)col*=.93;col=mix(col,vec3(1.,.995,.98),wn*.5*(1.-cv));}
    col=mix(col,K*(night?.3:1.),smoothstep(-.1,.03,rd));}
-  float glowing=0.;if(mat==7.||(mat>29.5&&mat<34.5))glowing=1.;
+  float glowing=0.;if(mat==7.||mat==37.||(mat>29.5&&mat<34.5))glowing=1.;
   if(mat==21.){vec2 u=fa.xy;float sl=step(.42,fract(u.y/1.15)),on=step(.42,fract(id*5.7));col=mix(K,B,sl*step(.3,lit+.3));if(night&&on>.5){float fl=.72+.28*h1(vec2(floor(CK*7.),id))*step(.5,fract(id*3.1));col=mix(vec3(.05,.16,.18),mix(vec3(.52,.88,.84),vec3(.8,.82,.77),step(.62,fract(id*11.))),(.35+.65*sl)*fl);glowing=1.;}}
   if(mat==8.){col=night?vec3(.95,.24,.27):vec3(.62,.05,.09);glowing=1.;}
   if(mat==27.){col=night?vec3(.74,.97,.93):vec3(.95,.925,.89);glowing=1.;}

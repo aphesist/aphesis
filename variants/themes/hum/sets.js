@@ -214,7 +214,7 @@ const POSES = (name, wide, S, z) => {
   /* reading goes down the poles, at their distance as fast as the page does */
   if (name === 'forum' || name === 'forum~') { const y = 15 + Math.max(0, Rows.max() - (S.route === 'forum' ? S.scroll || 0 : 0)) * SKY.dl * Math.tan(0.4) * 2 / S.h; return { eye: [0, y, 0], look: [0, y, -100], fov: 0.8, set: 'forum', shift: [0, (0.5 - SKY.hz) * 2] }; }
   if (name === 'music' || name === 'music~') return { eye: [0, 15, 0], look: [0, 15, -100], fov: 0.8, set: 'music', shift: [0, (0.5 - TONE.hz) * 2] };
-  if (name === 'gate' || name === 'gate~') return { eye: [0, 15, 0], look: [0, 15, -100], fov: 0.8, set: 'gate', shift: [0, (0.5 - GATE.hz) * 2] };
+  if (name === 'gate' || name === 'gate~') return { eye: [0, 15, 0], look: [0, 15, -GATE.d], fov: 0.8, set: 'gate', shift: [0, (0.5 - GATE.hz) * 2] };
   if (name === 'descent~') return { eye: [0, -3, 30], look: [0, -1, 0], fov: 0.8 };
   return { eye: [0, 16, 0], look: [0, 59, -100], fov: 0.88, set: 'home' };
 };
