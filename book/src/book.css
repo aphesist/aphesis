@@ -75,11 +75,16 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 
 /* ---------- the text page ---------- */
+/* it ends above the foot, and a text taller than it scrolls and fades at both edges. The margins of the entry centre a
+   text that fits; `justify-content: center` would also push a taller one over the top edge, where nothing can be
+   scrolled to */
 #leaf {
-  position: fixed; z-index: var(--z-main); left: 50vw; right: 0; top: 0; bottom: 0;
-  display: flex; flex-direction: column; justify-content: center;
-  padding: var(--space-7) var(--space-7) calc(var(--space-7) + var(--space-5)) var(--space-6);
+  position: fixed; z-index: var(--z-main); left: 50vw; right: 0; top: 0; bottom: calc(var(--space-7) + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column;
+  padding: var(--space-7) var(--space-7) var(--space-5) var(--space-6);
   overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--space-4), #000 calc(100% - var(--space-5)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--space-4), #000 calc(100% - var(--space-5)), transparent);
 }
 #entry, #index { max-width: 34em; margin: auto 0; }
 #entry.leaving { opacity: 0; filter: blur(6px); transition: opacity var(--duration-quick) var(--easing-settle), filter var(--duration-quick) var(--easing-settle); }
@@ -190,9 +195,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
     left: 0; top: calc(var(--space-4) + 64px + var(--space-3) + 38dvh + var(--space-4) + env(safe-area-inset-top, 0px));
     bottom: calc(var(--space-7) + var(--space-6) + var(--space-4) + env(safe-area-inset-bottom, 0px));
     padding: var(--space-4) max(var(--space-4), env(safe-area-inset-right, 0px)) var(--space-5) max(var(--space-4), env(safe-area-inset-left, 0px));
-    justify-content: flex-start;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--space-4), #000 calc(100% - var(--space-5)), transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--space-4), #000 calc(100% - var(--space-5)), transparent);
   }
   #entry, #index { margin: 0 auto; width: 100%; }
   .heading { font-size: 36px; }
@@ -211,10 +213,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- a short landscape screen (a phone on its side): the foot clears the passage too ---------- */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
   #foot { bottom: calc(var(--space-3) + var(--space-6) + env(safe-area-inset-bottom, 0px)); }
-  /* the leaf ends above the foot and fades at its edges, as in portrait */
-  #leaf {
-    bottom: calc(var(--space-7) + var(--space-6) + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--space-5);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--space-4), #000 calc(100% - var(--space-5)), transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--space-4), #000 calc(100% - var(--space-5)), transparent);
-  }
+  /* the leaf still ends above it, and begins higher: there is little room for the text */
+  #leaf { bottom: calc(var(--space-7) + var(--space-6) + env(safe-area-inset-bottom, 0px)); padding-top: var(--space-5); }
 }
