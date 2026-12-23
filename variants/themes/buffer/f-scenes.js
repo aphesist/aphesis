@@ -24,11 +24,13 @@ const LONG = matchMedia('(max-width:640px) and (min-height:740px)'), footOf = (S
 function beside(E, sel, list) {
   const { S, U } = E, range = document.createRange(), AFTER = Node.DOCUMENT_POSITION_FOLLOWING; let at = -1e9, rows = [];
   function read() {
-    rows = []; const col = V.find(sel)[0]; if (!col) return; const end = col.querySelector(list), all = col.getBoundingClientRect(), y = end ? end.getBoundingClientRect().top : all.top;
-    const row = (r) => { if (r.width < 3 || r.bottom < 96 || r.top > S.h) return; const big = r.height > 44, t = r.top + (big ? r.height * 0.2 : 0), b = r.bottom - (big ? r.height * 0.16 : 0), o = rows.find((q) => Math.min(q.b, b) - Math.max(q.t, t) > 0.45 * Math.min(b - t, q.b - q.t)); if (o) { o.l = Math.min(o.l, r.left); o.r = Math.max(o.r, r.right); o.t = Math.min(o.t, t); o.b = Math.max(o.b, b); } else rows.push({ l: r.left, r: r.right, t, b }); };
+    rows = []; const col = V.find(sel).find((e) => e.getBoundingClientRect().height > 10); if (!col) return; const end = col.querySelector(list), all = col.getBoundingClientRect(), y = end ? end.getBoundingClientRect().top : all.top;
+    const row = (r) => { if (r.width < 3 || r.bottom < 96 || r.top > S.h) return; const big = r.height > 44, t = r.top + (big ? r.height * 0.2 : 0), b = r.bottom - (big ? r.height * 0.16 : 0), o = rows.find((q) => Math.min(q.b, b) - Math.max(q.t, t) > 0.45 * Math.min(b - t, q.b - q.t)); if (o) { o.r = Math.max(o.r, r.right); o.t = Math.min(o.t, t); o.b = Math.max(o.b, b); } else rows.push({ l: 0, r: r.right, t, b }); };
     const walk = document.createTreeWalker(col, NodeFilter.SHOW_TEXT); for (let t; (t = walk.nextNode());) { if (end && (end.contains(t) || end.compareDocumentPosition(t) & AFTER)) break; if (!t.data.trim() || t.parentElement.closest('[hidden],.sr')) continue; range.selectNodeContents(t); for (const r of range.getClientRects()) row(r); }
     col.querySelectorAll('button,[data-stage]').forEach((e) => { if (!end || (!end.contains(e) && e.compareDocumentPosition(end) & AFTER)) row(e.getBoundingClientRect()); });
-    rows = rows.slice(0, 20); if (all.bottom > y) rows.push({ l: 0, r: S.w, t: Math.max(y, 100), b: Math.min(all.bottom, S.h - (footOf(S) || 60)) });
+    rows.sort((a, b) => a.t - b.t); rows = rows.slice(0, 11); if (all.bottom > y) rows.push({ l: 0, r: S.w, t: Math.max(y, 100), b: Math.min(all.bottom, S.h - (footOf(S) || 60)) });
+    /* between one line and the next no crumbs are left */
+    for (let i = rows.length - 2; i >= 0; i--) { const a = rows[i], b = rows[i + 1]; if (b.t - a.b > 4 && b.t - a.b < 90) rows.splice(i + 1, 0, { l: 0, r: Math.min(a.r, b.r), t: a.b, b: b.t }); }
   }
   return (add, far, k) => { if (E.now - at > 180 || at > E.now) { at = E.now; read(); } rows.forEach((r) => { const t = Math.max(r.t, 92); if (r.b > t) add({ left: r.l, top: t + S.oy, width: r.r - r.l, height: r.b - t }, U.clamp(S.secK * 1.6) * (k === undefined ? 1 : k), 2, far, 5); }); };
 }
