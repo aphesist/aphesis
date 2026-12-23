@@ -248,8 +248,10 @@ def main():
     os.makedirs(os.path.join(a.out, 'v'), exist_ok=True)
     have = [w for w in WORLDS if os.path.exists(os.path.join(D, 'themes', w['id'], 'theme.js'))]
     build = [w for w in have if not a.only or w['id'] in a.only.split(',')]
+    at = {}   # a mark of what is in each script, for its address
     for w in build:
         js, beside = world(w['id'])
+        at[w['id']] = hashlib.sha1(js.encode()).hexdigest()[:8]
         open(os.path.join(a.out, 'v', w['id'] + '.js'), 'w', encoding='utf-8').write(js)
         for name, path in beside.items():
             os.makedirs(os.path.join(a.out, 'v', w['id']), exist_ok=True)
@@ -265,9 +267,9 @@ def main():
     for i, (old, new) in enumerate(HOOKS):
         page = one(page, old, new, f'hook {i + 1}')
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
-    chips = [dict(id=w['id'], name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
+    chips = [dict(id=w['id'], at=at.get(w['id'], ''), name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
     head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'
-    core = '<script>\n' + head + '\n' + read('core', 'core.js') + read('core', 'plate.js') + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+(window.APH_VBASE||\'v/\')+APHV.pending+\'.js"><\\/script>\')</script>\n'
+    core = '<script>\n' + head + '\n' + read('core', 'core.js') + read('core', 'plate.js') + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
     if a.sample:
         import sample
         core = '<script>\n' + sample.script(git) + '</script>\n' + core
