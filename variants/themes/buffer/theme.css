@@ -11,11 +11,13 @@
 @font-face{font-family:"v-title";src:url(asset:../../fonts/buffer-title.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"v-text";src:url(asset:../../fonts/buffer-text.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"v-body";src:url(asset:assets/buffer-body.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@keyframes bf-in{0%{opacity:1;-webkit-mask-image:url(asset:assets/d1.png);mask-image:url(asset:assets/d1.png)}17%{-webkit-mask-image:url(asset:assets/d2.png);mask-image:url(asset:assets/d2.png)}34%{-webkit-mask-image:url(asset:assets/d3.png);mask-image:url(asset:assets/d3.png)}50%{-webkit-mask-image:url(asset:assets/d4.png);mask-image:url(asset:assets/d4.png)}67%{-webkit-mask-image:url(asset:assets/d5.png);mask-image:url(asset:assets/d5.png)}84%{-webkit-mask-image:url(asset:assets/d6.png);mask-image:url(asset:assets/d6.png)}100%{opacity:1;-webkit-mask-image:none;mask-image:none}}
-@keyframes bf-out{0%{opacity:1;-webkit-mask-image:url(asset:assets/d6.png);mask-image:url(asset:assets/d6.png)}30%{-webkit-mask-image:url(asset:assets/d4.png);mask-image:url(asset:assets/d4.png)}60%{-webkit-mask-image:url(asset:assets/d2.png);mask-image:url(asset:assets/d2.png)}100%{opacity:0;-webkit-mask-image:url(asset:assets/d1.png);mask-image:url(asset:assets/d1.png)}}
+@keyframes bf-in{0%{opacity:1;-webkit-mask-image:var(--d1);mask-image:var(--d1);-webkit-mask-repeat:repeat;mask-repeat:repeat;-webkit-mask-position:0 0;mask-position:0 0;-webkit-mask-size:auto;mask-size:auto}17%{-webkit-mask-image:var(--d2);mask-image:var(--d2)}34%{-webkit-mask-image:var(--d3);mask-image:var(--d3)}50%{-webkit-mask-image:var(--d4);mask-image:var(--d4)}67%{-webkit-mask-image:var(--d5);mask-image:var(--d5)}84%{-webkit-mask-image:var(--d6);mask-image:var(--d6);-webkit-mask-repeat:repeat;mask-repeat:repeat;-webkit-mask-position:0 0;mask-position:0 0;-webkit-mask-size:auto;mask-size:auto}100%{opacity:1}}
+@keyframes bf-out{0%{opacity:1;-webkit-mask-image:var(--d6);mask-image:var(--d6)}30%{-webkit-mask-image:var(--d4);mask-image:var(--d4)}60%{-webkit-mask-image:var(--d2);mask-image:var(--d2)}100%{opacity:0;-webkit-mask-image:var(--d1);mask-image:var(--d1)}}
 &{
   --bg:#ebebea;--ink:#0b0a16;--ink-soft:#46445e;--line:#1a0aee;--fog:#1a0aee;--accent:#1a0aee;--accent-text:#1a0aee;--seal:#0b0a16;--rubedo:#1a0aee;--rubedo-text:#1a0aee;
   --inv:#e5f511;--blk:#1a0aee;--at:#1a0aee;--tint:#1a0aee1c;
+  --d1:url(asset:assets/d1.png);--d2:url(asset:assets/d2.png);--d3:url(asset:assets/d3.png);--d4:url(asset:assets/d4.png);--d5:url(asset:assets/d5.png);--d6:url(asset:assets/d6.png);
+  --edge:url(asset:assets/up.png),linear-gradient(#000,#000),url(asset:assets/down.png);--aph-bands:var(--edge);
   --font-text:"v-body","Aphesis Script",sans-serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:48px;--v-gap:24px;--v-dim:.35;
   --type-body-size:15px;--type-body-line:24px;--type-lede-size:19px;--type-lede-line:28px;--type-label-size:11px;--type-label-tracking:0;--type-meta-size:11px;--type-meta-line:16px;--type-meta-tracking:0;--type-heading-size:37.333px;--type-heading-line:32px;--type-title-line:1;--type-gloss-size:20px;color-scheme:light}
 &.is-dark{--bg:#06060b;--ink:#e4e4f4;--ink-soft:#a7a5c8;--line:#5a4dff;--fog:#5a4dff;--accent:#8f86ff;--accent-text:#a39cff;--seal:#e4e4f4;--rubedo:#e5f511;--rubedo-text:#e5f511;--blk:#2c1eff;--at:#e5f511;--tint:#5a4dff40;color-scheme:dark}
@@ -85,16 +87,53 @@
   .ltr{transition-timing-function:steps(1,end)}
   textarea,input{font-family:"v-body","Aphesis Script",sans-serif;text-shadow:none}
 }
-/* what comes is there bit by bit, in the order of a dither */
+/* nothing is blurred: what the site lets out of a mist is written in here, bit by bit in the order of a dither, and what
+   it lets go falls apart the same way */
 &[data-sec] #aph-host{
   .enter,.m-e.m-on,.in{animation:bf-in .5s steps(1,end) both;filter:none!important;transform:none;translate:none;transition:none}
   .m-e{filter:none;translate:none;transition:none}
   .leaving{animation:bf-out .22s steps(1,end) both;filter:none!important;transition:none}
+  #wallHead,#composer,#desk.enter :is(.desk-head,.places,.desk-body){animation:bf-in .5s steps(1,end) backwards}
+  .ready #closed{animation:bf-in .5s steps(1,end) .3s both}
+  #desk.enter .places{animation-delay:.12s}
+  #desk.enter .desk-body{animation-delay:.24s}
+  .turning #head,[style*="blur("]{filter:none!important}
+  &[data-wait] [data-aph-keep]{animation:bf-in .5s steps(1,end) both;opacity:1!important;translate:none!important;transition:none!important}
+  /* what a script fades by hand goes through the same six steps: the tenth its opacity stands at says which */
+  :is(.view *,.ghost)[style*="opacity: 0."]{--m:var(--d1);opacity:1!important;transform:none!important;-webkit-mask-image:var(--m);mask-image:var(--m)}
+  :is(.view *,.ghost):is([style*="opacity: 0.2"],[style*="opacity: 0.3"]){--m:var(--d2)}
+  :is(.view *,.ghost)[style*="opacity: 0.4"]{--m:var(--d3)}
+  :is(.view *,.ghost)[style*="opacity: 0.5"]{--m:var(--d4)}
+  :is(.view *,.ghost):is([style*="opacity: 0.6"],[style*="opacity: 0.7"]){--m:var(--d5)}
+  :is(.view *,.ghost):is([style*="opacity: 0.8"],[style*="opacity: 0.9"]){--m:var(--d6)}
 }
+
+/* the words of a room that is left fall apart; those of one that is come back to are written in again. How many of their
+   bits are there is counted in the script, so that they keep time with the squares */
+#aph-host :is([data-fell],[data-back]){-webkit-mask-image:var(--bit)!important;mask-image:var(--bit)!important;-webkit-mask-repeat:repeat!important;mask-repeat:repeat!important;-webkit-mask-position:0 0!important;mask-position:0 0!important;-webkit-mask-size:auto!important;mask-size:auto!important}
+#aph-host[data-bit="0"] [data-fell]{opacity:0!important}
+#aph-host[data-bit="1"]{--bit:var(--d1)}
+#aph-host[data-bit="2"]{--bit:var(--d2)}
+#aph-host[data-bit="3"]{--bit:var(--d3)}
+#aph-host[data-bit="4"]{--bit:var(--d4)}
+#aph-host[data-bit="5"]{--bit:var(--d5)}
+#aph-host[data-bit="6"]{--bit:var(--d6)}
+/* where a page runs on under its edge it is not faded: it falls apart, fewer and fewer of its bits. --t and --b say how far
+   from the top and from the foot it is whole */
+&[data-sec] #aph-host :where(#leaf,#scroller,#desk,.music){--t:20px;--b:20px;
+  -webkit-mask-repeat:repeat-x,no-repeat,repeat-x;mask-repeat:repeat-x,no-repeat,repeat-x;
+  -webkit-mask-position:0 calc(var(--t) - 20px),0 var(--t),0 calc(100% - var(--b) + 20px);mask-position:0 calc(var(--t) - 20px),0 var(--t),0 calc(100% - var(--b) + 20px);
+  -webkit-mask-size:128px 20px,100% calc(100% - var(--t) - var(--b)),128px 20px;mask-size:128px 20px,100% calc(100% - var(--t) - var(--b)),128px 20px}
+&[data-sec] #aph-host #desk{--t:80px;--b:84px}
+/* the book's page ends above its foot, also where the window is low and the text is long */
+@media (min-aspect-ratio:1/1) and (min-height:521px){&[data-sec="book"] #aph-host #leaf{--t:0px;--b:20px;-webkit-mask-image:var(--edge);mask-image:var(--edge)}}
+@media (max-aspect-ratio:1/1),(max-height:520px){&[data-sec="book"] #aph-host #leaf{-webkit-mask-image:var(--edge);mask-image:var(--edge)}}
+@media (max-width:820px),(max-height:520px){&[data-sec="forum"] #aph-host #scroller{-webkit-mask-image:var(--edge);mask-image:var(--edge)}}
+@media (max-width:640px){&[data-sec="archive"] #aph-host #scroller{--t:132px;--b:108px;-webkit-mask-image:var(--edge);mask-image:var(--edge)}}
 
 &[data-sec="book"] #aph-host{
   #spine{visibility:hidden}
-  #head{left:98px;top:26px;animation:none;opacity:1}
+  #head{left:98px;top:26px;animation:bf-in .5s steps(1,end) .05s both;opacity:1}
   #eMeta{margin:0 0 28px;color:var(--ink-soft);max-width:52ch}
   .note p{margin:0 0 16px;max-width:560px}
   .note a,.prose a{color:var(--accent-text);text-decoration-thickness:2px;text-underline-offset:4px;&:hover{background:var(--blk);color:var(--inv);text-decoration:none}}
@@ -175,6 +214,8 @@
 }
 
 &[data-sec="forum"] #aph-host{
+  #scroller{filter:none;transition:opacity .34s steps(4,end)}
+  #scroller.away{filter:none;animation:bf-out .3s steps(1,end) both;-webkit-mask-repeat:repeat;mask-repeat:repeat;-webkit-mask-position:0 0;mask-position:0 0;-webkit-mask-size:auto;mask-size:auto}
   h1 .gloss{margin:0 0 10px}
   .lede{margin:22px 0 0}
   .tools button:hover{color:var(--inv);background:var(--blk)}
@@ -196,6 +237,7 @@
 .quote-tip.aph-tip{background:var(--blk);color:var(--inv);.owner-name,.qs,.qo{color:var(--inv)}}
 
 &[data-sec="gate"] #aph-host{
+  .gate-eye svg{visibility:hidden}
   .gate-line{height:60px;
     .baseline{visibility:hidden}
     .marks{bottom:20px}
@@ -240,20 +282,22 @@
 @media (max-width:899px){
   &[data-sec="music"] #aph-host .music{
     --lie:calc(min(56px,6.7vh) * 2 + 80px);
-    -webkit-mask-image:linear-gradient(to bottom,transparent var(--aph-band-top-clear),rgba(0,0,0,.4) calc(var(--aph-band-top) - 12px),#000 var(--aph-band-top),#000 calc(100% - var(--lie) - 14px),transparent calc(100% - var(--lie)));
-    mask-image:linear-gradient(to bottom,transparent var(--aph-band-top-clear),rgba(0,0,0,.4) calc(var(--aph-band-top) - 12px),#000 var(--aph-band-top),#000 calc(100% - var(--lie) - 14px),transparent calc(100% - var(--lie)));
+    --t:var(--aph-band-top);--b:calc(var(--lie) + 20px);
     &::after{height:calc(var(--lie) + 44px)}
   }
 }
 
 @media (max-width:640px),(max-aspect-ratio:1/1){
-  #aph-passage{right:max(44px,env(safe-area-inset-right,0px));max-width:min(230px,calc(100vw - 208px))}
+  #aph-passage{max-width:min(230px,calc(100vw - 208px))}
   &[data-sec] #aph-host{.title,h1,.m-title{font-size:112px;line-height:78px;margin-left:-6px}.post-title,.heading,.prose h2{font-size:56px;line-height:44px;margin-left:-3px}}
 }
+@media (max-width:600px){#aph-passage{right:max(44px,env(safe-area-inset-right,0px))}}
+/* a low window: the title of the text smaller by one pixel in four, so that a page of the book is seen whole */
+@media (min-aspect-ratio:1/1) and (min-height:521px) and (max-height:800px){&[data-sec="book"] #aph-host{#leaf{padding-top:36px;padding-bottom:28px}.heading{font-size:56px;line-height:44px;margin:0 0 12px -3px}}}
 /* a list on a long phone ends a little higher: at the foot of the page the place it stands in is seen again */
 @media (max-width:640px) and (min-height:740px){
   &[data-sec="archive"] #aph-host{
-    #scroller{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 92px,#000 140px,#000 calc(100% - 164px),transparent calc(100% - 142px));mask-image:linear-gradient(to bottom,transparent 0,transparent 92px,#000 140px,#000 calc(100% - 164px),transparent calc(100% - 142px))}
+    #scroller{--b:164px}
     .col{padding-bottom:176px}
   }
   &[data-sec="forum"] #aph-host #scroller{bottom:142px}

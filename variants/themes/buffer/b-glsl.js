@@ -42,7 +42,8 @@ float thr(ivec2 b,int l,float loose){int seg=b.x/14;float d=hj(ivec3(b.y,seg,l))
 void main(){
   ivec2 c=ivec2(gl_FragCoord.xy),ci=ivec2(C)-1,cc=c>>1;
   if(c.x>ci.x||c.y>ci.y){O=vec4(N>.5?PIT:PAPER,1.);return;}
-  float loc=tone(c,0).a,sh=slipOf(cc.y,T)*(.12+1.7*loc+JOLT*2.)*SLIP;
+  /* rows slip; what has a half in the last place of its kind holds still */
+  float loc=tone(c,0).a,sh=slipOf(cc.y,T)*(.12+1.7*loc+JOLT*2.)*SLIP*step(.1,abs(kind(c,0).a-.5));
   ivec2 s=ivec2(clamp(c.x-2*int(round(sh)),0,ci.x),c.y);
   ivec2 b=s;int l=0;vec4 z=vec4(0.);
   for(int i=6;i>=0;i--){b=s>>i;l=i;z=tone(b,i);if(i==0)break;if(z.b*8.+CO>=float(i)-.02)break;}

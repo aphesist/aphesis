@@ -3,11 +3,16 @@
    paper and lemon on ultramarine; blue and green is that lemon itself, for a cell that stands on ink. */
 const INK = { black: '#f00', blue: '#0f0', paper: '#ff0', flip: '#00f', lit: '#0ff' };
 function marks(E) {
-  const { U } = E, cv = U.canvas(4, 4), x = U.ctx(cv, { willReadFrequently: true });
+  const { U } = E, cv = U.canvas(4, 4), x = U.ctx(cv, { willReadFrequently: true }), parts = [];
   return {
     cv, x,
     size(w, h) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } },
     clear() { x.clearRect(0, 0, cv.width, cv.height); },
+    /* of all that is there now only so many parts of seven, in the order of the dither: what is on its way in or out */
+    thin(n) {
+      if (!parts[n]) { const t = table(), q = U.canvas(64, 64), c = U.ctx(q), d = c.createImageData(64, 64); for (let i = 0; i < 4096; i++) d.data[i * 4 + 3] = t[i] * 7 < n * 256 ? 255 : 0; c.putImageData(d, 0, 0); parts[n] = x.createPattern(q, 'repeat'); }
+      x.globalCompositeOperation = 'destination-in'; x.fillStyle = parts[n]; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'source-over';
+    },
     /* a run of cells */
     r(c, i, j, w, h) { x.fillStyle = INK[c]; x.fillRect(Math.round(i), Math.round(j), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); },
     /* the cell that is being written: the one lit point there is, in a frame of the ink it is seen on */

@@ -4,7 +4,7 @@
    colour is what the ink becomes when it is turned over. */
 const INKS = { paper: '#ebebea', um: '#1a0aee', black: '#0b0a16', inv: '#e5f511', pit: '#06060b' };
 const RGB = Object.fromEntries(Object.entries(INKS).map(([k, v]) => [k, new Float32Array(U.rgb(v))]));
-const FPS = +(V.q.get('fps') || 0), STILL = matchMedia('(prefers-reduced-motion: reduce)');
+const FPS = +(V.q.get('fps') || 0);
 
 function world(V, box) {
   const src = U.canvas(8, 8), G = V.gl(src); if (!G) return plain(box); document.documentElement.dataset.bits = '';
@@ -34,6 +34,26 @@ function world(V, box) {
   /* by night the row of light: it comes by itself, more often where the page is mostly words, and when a page is opened */
   const write = (now) => { if (now - age0 > SWEEP * 1.05) { age1 = age0; age0 = now; } };
   const name = () => (scenes[S.route] ? S.route : '');
+  /* from one room to the next the grid is let go of in three steps and taken up again: each is held, so that no square of
+     it turns more than a few times. The one room becomes the other while the squares are at their largest */
+  const letGo = (k) => (k < 0.09 || k > 0.92 ? 0 : k < 0.22 || k > 0.80 ? 2 : k < 0.36 || k > 0.67 ? 4 : 5.2);
+  /* the site blurs the words of a room away and back. Nothing is blurred here: they fall apart in six steps, together with
+     the marks, and a room that one comes back to is written in again. What the site had set on them is kept, and given
+     back when this world ends */
+  const host = document.getElementById('aph-host'), OWN = ['transition', 'filter', 'translate', 'opacity'], fell = new Map(); let before = new Map(), back = [], gone = 0, came = 0;
+  const bit = (n) => { if (n === undefined) delete host.dataset.bit; else if (host.dataset.bit !== String(n)) host.dataset.bit = n; }, whole = () => { came = 0; back.forEach((e) => { delete e.dataset.back; }); back = []; bit(); };
+  const words = new MutationObserver(() => host.querySelectorAll('[style*="blur("]').forEach((e) => {
+    const st = e.style, o = before.get(e); if (!st.getPropertyPriority('filter')) return; if (!gone) { gone = performance.now(); bit(V.calm ? 0 : 6); }
+    fell.set(e, OWN.map((p) => st.getPropertyValue(p))); e.dataset.fell = ''; OWN.slice(0, 3).forEach((p) => st.setProperty(p, 'none', 'important')); if (o) st.setProperty('opacity', o); else st.removeProperty('opacity');
+  }));
+  const rooms = new MutationObserver(() => {
+    if (host.hasAttribute('inert')) { whole(); before = new Map([...host.querySelectorAll('[style]')].map((e) => [e, e.style.opacity])); words.observe(host, { attributes: true, attributeFilter: ['style'], subtree: true }); return; }
+    words.disconnect(); before.clear(); gone = 0; back = [...fell.keys()].filter((e) => host.contains(e)); back.forEach((e) => { fell.delete(e); delete e.dataset.fell; e.dataset.back = ''; });
+    if (back.length && !V.calm) { came = performance.now(); bit(1); } else whole();
+  });
+  const spell = (now) => { if (gone) bit(V.calm ? 0 : Math.max(0, 6 - Math.floor((now - gone) / 75))); else if (came) { const n = 1 + Math.floor((now - came) / 85); if (n < 7) bit(Math.max(1, n)); else whole(); } };
+  const mend = () => { rooms.disconnect(); words.disconnect(); whole(); fell.forEach((v, e) => { delete e.dataset.fell; OWN.forEach((p, i) => e.style.setProperty(p, v[i], 'important')); }); fell.clear(); };
+  rooms.observe(host, { attributes: true, attributeFilter: ['inert'] });
 
   function rects() {
     const q = new Float32Array(128), k = new Float32Array(128), c = E.fine; let n = 0;
@@ -44,9 +64,9 @@ function world(V, box) {
     if (scenes[name()].quiet) scenes[name()].quiet(add); E.quiet = { q, k, n };
   }
   function ground1() {
-    const c = E.fine, b = bits.use().u, P = places; G.bind(b.ZA, 0, P[mix < 1 && old ? 1 - front : front].z); G.bind(b.KA, 1, P[mix < 1 && old ? 1 - front : front].k); G.bind(b.ZB, 2, P[front].z); G.bind(b.KB, 3, P[front].k); G.bind(b.MARK, 4, markT); G.bind(b.BN, 5, bn);
+    const c = E.fine, b = bits.use().u, P = places, going = mix < 1 && old !== null; G.bind(b.ZA, 0, P[going ? 1 - front : front].z); G.bind(b.KA, 1, P[going ? 1 - front : front].k); G.bind(b.ZB, 2, P[front].z); G.bind(b.KB, 3, P[front].k); G.bind(b.MARK, 4, markT); G.bind(b.BN, 5, bn);
     gl.bindFramebuffer(gl.FRAMEBUFFER, page.f); gl.viewport(0, 0, E.pw, E.ph); gl.disable(gl.DEPTH_TEST);
-    gl.uniform2f(b.C, E.fw, E.fh); gl.uniform1f(b.MX, mix < 1 && old ? U.smooth(0.3, 0.7, mix) : 0); gl.uniform1f(b.CO, Math.max(mix < 1 && old ? 5.4 * Math.pow(Math.sin(Math.PI * mix), 1.2) : 0, 5.2 * (1 - U.smooth(0.28, 0.97, E.wake)))); gl.uniform1f(b.T, E.slip); gl.uniform1f(b.SLIP, 1); gl.uniform1f(b.JOLT, E.jolt + (mix < 1 ? Math.sin(Math.PI * mix) * 0.5 : 0));
+    gl.uniform2f(b.C, E.fw, E.fh); gl.uniform1f(b.MX, going ? U.smooth(0.38, 0.65, mix) : 0); gl.uniform1f(b.CO, Math.max(going ? letGo(mix) : 0, 5.2 * (1 - U.smooth(0.28, 0.97, E.wake)))); gl.uniform1f(b.T, E.slip); gl.uniform1f(b.SLIP, 1); gl.uniform1f(b.JOLT, E.jolt + (going ? Math.sin(Math.PI * mix) * 0.2 : 0));
     gl.uniform1f(b.N, S.night); if (E.frozen) gl.uniform2f(b.AGE, 3.4, 99); else gl.uniform2f(b.AGE, Math.max(0, (E.now - age0) / 1000), Math.min(99, (E.now - age1) / 1000)); gl.uniform1f(b.GLOW, scenes[name()].often ? 1.7 : 0.5); gl.uniform1f(b.SWEEP, SWEEP / 1000);
     rects(); gl.uniform4fv(b.Q, E.quiet.q); gl.uniform4fv(b.QK, E.quiet.k); gl.uniform1i(b.QN, E.quiet.n);
     const d = new Float32Array(21), vis = S.ring && !S.route ? 1 : 0; S.doors.slice(0, 7).forEach((o, i) => { const r = (S.phone ? 42 : 66) * (1 + 0.35 * (i === S.focus ? S.focusK : 0)) * (1 - S.u); d.set([o.x / c, o.y / c, vis ? Math.max(0, r / c) : 0], i * 3); }); gl.uniform3fv(b.DR, d);
@@ -94,8 +114,8 @@ function world(V, box) {
     eye() { write(E.now || performance.now()); E.jolt = 0.8; dirty = true; },
     press(e) { if (S.u < 0.5 && !(e.target.closest && e.target.closest('a,button'))) E.jolt = Math.max(E.jolt, 0.35); },
     frame(S, dt, now) {
-      pointer(now); if (!page.tex) room(); const live = document.getElementById('aph-ring'), seen = document.getElementById('aph-seal'); if (live.dataset.bits === undefined) { live.dataset.bits = ''; seen.dataset.bits = ''; }
-      const still = E.frozen = STILL.matches, seal = [S.seal.x, S.seal.y, S.seal.s].map((v) => v.toFixed(2)).join(), rest = seal === lastSeal; lastSeal = seal;
+      pointer(now); spell(now); if (!page.tex) room(); const live = document.getElementById('aph-ring'), seen = document.getElementById('aph-seal'); if (live.dataset.bits === undefined) { live.dataset.bits = ''; seen.dataset.bits = ''; }
+      const still = E.frozen = V.calm, seal = [S.seal.x, S.seal.y, S.seal.s].map((v) => v.toFixed(2)).join(), rest = seal === lastSeal; lastSeal = seal;
       const again = phi.place(S.seal, S.dpr, rest); if (!still) phi.touch(S.ptr, now);
       const quick = !rest || phi.rippling, tick = due(now);
       if (!tick && !again && !dirty && !(quick && !FPS && S.n % 2 === 0)) return;
@@ -109,7 +129,9 @@ function world(V, box) {
         const f = S.focus >= 0 && S.focusK > 0.02 ? S.doors[S.focus] : null; if (f && E.near !== f.id) { E.near = f.id; E.jolt = Math.max(E.jolt, 0.5); } if (!f) E.near = '';
         /* the light comes from above, and leans a little towards the hand */
         const lx = -0.62 + (S.ptr.sx / S.w - 0.5) * 0.5, ly = -0.5 + (S.ptr.sy / S.h - 0.5) * 0.4, l = Math.hypot(lx, ly, 0.6); E.sun[0] = lx / l; E.sun[1] = ly / l; E.sun[2] = 0.6 / l;
-        phi.swell(); M.clear(); if (scenes[cur].marks) scenes[cur].marks(M); E.after(M); if (!still) hand(now);
+        /* the marks of the one room go with its words; those of the other come when the squares are small again */
+        phi.swell(); M.clear(); const turn = mix < 1 && old !== null, going = turn && mix < 0.35, n = !turn ? 7 : going ? 6 - Math.floor(mix * 20) : Math.floor((mix - 0.64) * 20), who = scenes[going ? old : cur];
+        if (n > 0 && who.marks) { who.marks(M); if (n < 7) M.thin(n); } E.after(M); if (!still) hand(now);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, markT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, M.cv);
         if (mix < 1 && old !== null) scene(old, 1 - front); scene(cur, front);
         fit(); ground1(); lay(); dirty = false;
@@ -117,7 +139,7 @@ function world(V, box) {
       fit(); phi.draw(src, page, { t: still ? 0 : now / 1000, now, n: S.night, um: RGB.um, inv: RGB.inv, px: E.wake < 1 ? [48, 32, 24, 16, 12, 8, 6, 4, 2][Math.min(8, Math.floor(E.wake * 9))] * (S.dpr || 1) : 1 });
     },
     still(x, w, h) { x.imageSmoothingEnabled = false; E.bare = true; dirty = true; this.frame(S, 0, performance.now()); const k = E.fine * w / S.w; x.drawImage(ground, 0, 0, E.fw * k, E.fh * k); },
-    destroy() { if (LIVE === E) LIVE = null; Object.values(scenes).forEach((s) => s.end && s.end()); removeEventListener('pointermove', feel); point.remove(); delete document.documentElement.dataset.bits; delete document.getElementById('aph-ring').dataset.bits; delete document.getElementById('aph-seal').dataset.bits; G.end(); src.width = src.height = 1; ground.width = ground.height = 1; },
+    destroy() { if (LIVE === E) LIVE = null; Object.values(scenes).forEach((s) => s.end && s.end()); removeEventListener('pointermove', feel); mend(); point.remove(); delete document.documentElement.dataset.bits; delete document.getElementById('aph-ring').dataset.bits; delete document.getElementById('aph-seal').dataset.bits; G.end(); src.width = src.height = 1; ground.width = ground.height = 1; },
   };
 }
 /* without WebGL 2 there is paper, and the φ in ink */

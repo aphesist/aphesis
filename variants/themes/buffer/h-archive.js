@@ -42,7 +42,9 @@ function archive(E) {
   }
   /* where a point of the platter is on the page */
   const slant = () => { if (S.phone) { const w = S.w / 390, a = 60 * Math.PI / 180, b = -24 * Math.PI / 180; return { ph: true, ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), D: 900 * w, x: 300 * w, y: (60 - 30 * post) * w, r0: 70 * w, r1: 300 * w }; }
-    const ph = S.tall, a = (ph ? 60 : 64) * Math.PI / 180, b = (ph ? -38 : -25) * Math.PI / 180; return { ph, ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), D: ph ? 1000 : 1420, x: ph ? S.w * 0.52 : S.w * (0.5 + 0.02 * (1 - post)), y: ph ? S.h * 0.5 : S.h * 0.55, r0: (ph ? 190 : 400) * (1 + 0.2 * post) * (ph ? 1 : S.w / 1440), r1: (ph ? 440 : 850) * (1 + 0.2 * post) * (ph ? 1 : S.w / 1440) }; };
+    /* in a tall window so large that the head of the arm, wherever it reads, stands between the column and the edge */
+    const ph = S.tall; if (ph) { const a = 60 * Math.PI / 180, b = -38 * Math.PI / 180, x = S.w * 0.52, out = (X) => { const t = (X - x) / 0.7454; return t / (1 - 8.64e-5 * t); }, k = 1 + 0.06 * post, r0 = out(S.w * 0.5 + 274); return { ph, ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), D: 1200, x, y: S.h * 0.5, r0: r0 * k, r1: Math.max(r0 + 120, out(S.w - 24)) * k }; }
+    const a = 64 * Math.PI / 180, b = -25 * Math.PI / 180, z = (1 + 0.2 * post) * S.w / 1440; return { ph, ca: Math.cos(a), sa: Math.sin(a), cb: Math.cos(b), sb: Math.sin(b), D: 1420, x: S.w * (0.5 + 0.02 * (1 - post)), y: S.h * 0.55, r0: 400 * z, r1: 850 * z }; };
   const on = (q, r, a) => { const X = r * Math.cos(a), Y = r * Math.sin(a), s = q.D / (q.D - Y * q.sa), x = X * s, y = Y * q.ca * s; return [q.x + x * q.cb - y * q.sb, q.y + x * q.sb + y * q.cb]; };
   return {
     often: 5200, get words() { return S.phone ? 0 : 26; }, get close() { return S.phone ? 13 : 34; }, quiet(add) { if (S.phone) heads(add, 22); else if (post > 0.5) add({ left: S.w - 62, top: S.h * 0.5 - 350, width: 62, height: 700 }, 1, 0, 20, 0); },
