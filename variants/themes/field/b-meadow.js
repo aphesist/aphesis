@@ -249,15 +249,15 @@ function Meadow(box) {
   function bokeh(p, x, y, r, a) { const k = a * clamp(5 / r, 0.12, 1); p.disc(x, y, r, 252, 252, 244, 0.4 * k, 0.5 * k, 0.78); }
 
   /* ---------- the wind that crosses the field, and what else moves the grass ---------- */
-  const gusts = [];   /* { x, z, dx, dz, t, speed, wide, k, spread, life } : a front travelling from (x, z) along (dx, dz) */
+  const gusts = [];   /* { x, z, dx, dz, t, speed, wide, k, spread, life } : a front travelling from (x, z) along (dx, dz), or away from it on all sides (ring) */
   const hand = { x: 0, y: 0, k: 0, r: 90, vx: 0 };      /* the pointer, in the picture's pixels: it parts the grass like a hand */
   let partAt = null;                    /* { x, z, k } a plant that is being shown: the grass in front of it leans aside */
   function gustAt(x, z) {
     let lean = 0, lit = 0;
     for (const g of gusts) {
-      const dx = x - g.x, dz = z - g.z, s = dx * g.dx + dz * g.dz, q = -dx * g.dz + dz * g.dx, f = g.t * g.speed, side = g.spread ? Math.exp(-(q * q) / (g.spread * g.spread * (0.3 + Math.max(0, s)))) : 1;
+      const dx = x - g.x, dz = z - g.z, s = g.ring ? Math.hypot(dx, dz) : dx * g.dx + dz * g.dz, q = -dx * g.dz + dz * g.dx, f = g.t * g.speed, side = g.ring ? 1 / (1 + 0.16 * s) : g.spread ? Math.exp(-(q * q) / (g.spread * g.spread * (0.3 + Math.max(0, s)))) : 1;
       if (s < -0.4) continue; const d = s - f, b = d > 0 ? Math.exp(-(d * d) / (0.10 * g.wide)) : Math.exp(-(d * d) / (0.9 * g.wide)), rag = 0.45 + 0.9 * vn(x * 1.3 + g.seed, z * 1.3 - g.t * 0.8), k = g.k * b * side * rag * smooth(0, 0.3, g.t) * smooth(g.life, g.life - 0.7, g.t);
-      lean += k * g.sx; lit += k;
+      lean += k * (g.ring ? (dx * B.rx + dz * B.rz) / (s + 0.3) * 0.7 : g.sx); lit += k;
     }
     return [lean, lit];
   }
@@ -393,7 +393,7 @@ function Meadow(box) {
         gl.bindVertexArray(VA.none.o); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); for (const q of [0, 1]) { gl.uniform1f(u.uPass, q); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 12, o.cols * o.rows); } gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); break; }
       /* a picture in a leaf (kind 0), a petal (1), a long leaf (2) or a drop (3): x, y its middle, a, b half its size, axis how
          it leans, pin [x, y, turn] where it hangs and how it swings, fit [x, y, w, h] the picture from its middle */
-      case 'print': { const u = use(prog.print), f = o.fit || [0, 0, 1, 1]; G.bind(u.uI, 5, o.tex || T.blank); gl.uniform4f(u.uBox, o.x, o.y, o.a, o.b); gl.uniform3f(u.uPin, o.pin[0], o.pin[1], o.pin[2]); gl.uniform1f(u.uMore, 4); gl.uniform4f(u.uFit, f[0], f[1], f[2], f[3]); gl.uniform3fv(u.uTone, new Float32Array(o.tone.flat().map((v) => v / 255))); c3(u.uVein, o.vein); c3(u.uSide, o.side);
+      case 'print': { const u = use(prog.print), f = o.fit || [0, 0, 1, 1]; G.bind(u.uI, 5, o.tex || T.blank); gl.uniform4f(u.uBox, o.x, o.y, o.a, o.b); gl.uniform3f(u.uPin, o.pin[0], o.pin[1], o.pin[2]); gl.uniform1f(u.uMore, o.shape === 3 ? 4 + 0.09 * Math.max(o.a, o.b) : 4); gl.uniform4f(u.uFit, f[0], f[1], f[2], f[3]); gl.uniform3fv(u.uTone, new Float32Array(o.tone.flat().map((v) => v / 255))); c3(u.uVein, o.vein); c3(u.uSide, o.side);
         gl.uniform1f(u.uKind, o.shape); gl.uniform1f(u.uAxis, o.axis || 0); gl.uniform1f(u.uK, o.k || 0); gl.uniform1f(u.uGain, o.gain || 1); gl.uniform1f(u.uCeil, o.ceil === undefined ? 0.8 : o.ceil); gl.uniform1f(u.uSeed, o.seed || 1); gl.uniform1f(u.uRest, o.rest === undefined ? 0.42 : o.rest); gl.uniform1f(u.uA, o.alpha === undefined ? 1 : o.alpha); gl.uniform1f(u.uHas, o.tex ? 1 : 0); gl.uniform1f(u.uTime, tau); gl.uniform1f(u.uPx, Math.max(0.6, PR / 0.62)); 
         if (sharp) gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); quad(); if (sharp) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); break; }
       /* a leaf seen from near by: x, y where it leaves the stem, long, wide (half), turn, rise, droop, shade; kind2 [how blunt at

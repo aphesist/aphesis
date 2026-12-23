@@ -288,7 +288,9 @@ void main(){
   float al = clamp(.5 - d / 1.2, 0., 1.); if (al < .003) discard;
   if (uKind > 2.5) {   // the drop: a lens. What lies behind it stands on its head in it, and the picture lies inside
     vec2 e = vP / b; float r = clamp(length(e), 0., 1.), z = sqrt(max(0., 1. - r * r)); vec2 q = e * (1. - .22 * z) ; float k = pic(q * b * 1.04, 0.) * uHas, h0 = -e.y * .5 + .5;
-    vec3 back = mix(uTone[0], uTone[1], smoothstep(.15, .8, 1. - h0 + (n2(e * vec2(9., 2.) + uSeed) - .5) * .35)); vec3 c = mix(back, tone(min(k, uCeil + .25)), smoothstep(.03, .3, k) * uK);
+    vec3 back = mix(uTone[0], uTone[1], smoothstep(.15, .8, 1. - h0 + (n2(e * vec2(9., 2.) + uSeed) - .5) * .35)); if (uAxis > 5.) {   // on a leaf: its rib and its veins, the wrong way up, and the more bent the nearer the edge
+      vec2 le = -e * mix(2.5, 1.15, z); float rx = le.x - (uAxis - 10.), ly = le.y * 2.6 + abs(rx) * .30 + .06 * sin(le.x * 5. + uSeed), vl = (1. - smoothstep(.014, .040, abs(rx))) + (1. - smoothstep(.010, .035, abs(fract(ly) - .5) / 2.6)) * .55; back = mix(back, uTone[1], .30 * smoothstep(0., .5, fract(ly) - .5) * z); back = mix(back, uVein, min(vl, 1.) * .34 * z); }
+    vec3 c = mix(back, tone(min(k, uCeil + .25)), smoothstep(.03, .3, k) * uK);
     c += uVein * (.50 * pow(r, 7.) * smoothstep(-.2, .9, e.y) + .18 * pow(r, 3.) * smoothstep(.1, .9, e.y)); c *= 1. - .62 * smoothstep(.70, 1., r) * smoothstep(.5, -.7, e.y);
     float sp = smoothstep(.105, .04, length((e - vec2(-.40, -.50)) * vec2(.8, 1.5))) + .5 * smoothstep(.05, .02, length(e - vec2(-.20, -.63))); c += vec3(1.) * sp; o = vec4(c * al, al) * uA; return;
   }
@@ -314,7 +316,7 @@ void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); flo
   const FS_LEAF = F3 + `
 in vec2 vP; uniform vec4 uBox, uHow, uGlow, uKind; uniform vec3 uTone[4]; uniform vec3 uVein, uDry, uGlowC; uniform float uPx, uSeed, uRest, uA, uNight;
 vec3 tone(float k){ return k < .34 ? mix(uTone[0], uTone[1], k / .34) : k < .68 ? mix(uTone[1], uTone[2], (k - .34) / .34) : mix(uTone[2], uTone[3], (k - .68) / .32); }
-float form(float t, float sd){ float u = clamp((t - .035) / .965, 0., 1.), f = min(1., uKind.x * sqrt(u)) * pow(max(0., 1. - pow(u, uKind.y)), 1.15); return f * (1. + .07 * (n2(vec2(t * 6. + uSeed, sd * 3.)) - .5) + .020 * (n2(vec2(t * 33., uSeed + sd)) - .5)); }
+float form(float t, float sd){ float u = clamp((t - .035) / .965, 0., 1.), w = uKind.x * sqrt(u), f = w / pow(1. + w * w * w * w, .25) * pow(max(0., 1. - pow(u, uKind.y)), 1.15); return f * (1. + .07 * (n2(vec2(t * 6. + uSeed, sd * 3.)) - .5) + .020 * (n2(vec2(t * 33., uSeed + sd)) - .5)); }
 float outline(vec2 p, out float y, out float t){
   t = p.x / uBox.z; float a = 1. - smoothstep(0., .17, t), b = max(0., (t - .68) / .32); y = p.y - uHow.y * a * a - uHow.z * b * b; float sd = y < 0. ? -1. : 1., W = uBox.w, f = form(t, sd), g = (form(t + .004, sd) - form(t - .004, sd)) * W / (.008 * uBox.z), stalk = uPx * mix(3.0, 2.0, clamp(t / .06, 0., 1.));
   return max((abs(y) - max(f * W, t < .10 ? stalk : 0.)) / sqrt(1. + g * g), max(-p.x - stalk, p.x - uBox.z));

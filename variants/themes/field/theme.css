@@ -126,8 +126,23 @@
   .post .sigil{color:var(--ink-soft)}
   .post.hit .sigil,.post:focus-visible .sigil{color:var(--accent)}
   .pic{margin-top:9px}
+  #vbar{--ink:#f6fae6;--ink-soft:#dfeac6;--accent-text:#d8f08a;color:var(--ink);text-shadow:0 0 14px rgba(4,20,8,.8)}
   .pic figcaption{margin-top:17px}
 }
+
+/* ---------- music: cream words in the shade, and the player on a leaf with the light behind it ---------- */
+&[data-sec="music"]{--ink:#f4f7e6;--ink-soft:#d3dfbd;--line:#b4c896;--fog:#eaf1d2;--accent:#f0cf62;--accent-text:#f6dd86}
+&.is-dark[data-sec="music"]{--ink:#eef6f4;--ink-soft:#b9d0d4;--line:#8fb0b6;--fog:#d8ece8;--accent:#c4f07a;--accent-text:#d2f29a}
+&[data-sec="music"] #aph-host{
+  .music,.m-away{text-shadow:none}
+  .m-title{font-size:clamp(60px,7.4vw,112px);line-height:.95}
+  .m-deck{--ink:#14300f;--ink-soft:#284a1c;--line:#3a5f28;--fog:#1f4416;--accent:#3f6d12;--accent-text:#2f5a0a}
+  .m-cover canvas{opacity:0!important}
+  .row{font-size:16px}
+  .row .r-g{color:var(--ink-soft)}
+  .row:hover .r-g,.row.on .r-g{color:var(--accent)}
+}
+&.is-dark[data-sec="music"] #aph-host .m-deck{--ink:#eef7f4;--ink-soft:#c2dadb;--line:#9fc0c4;--fog:#d8ece8;--accent:#c4f07a;--accent-text:#d2f29a}
 
 /* ---------- what follows the hand: a drop of dew ---------- */
 .aph-cursor{mix-blend-mode:normal;background:
