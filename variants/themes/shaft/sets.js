@@ -106,7 +106,7 @@ const POSES = (name, wide, st) => {
     wall: { eye: [0, D.wall, 0], look: [0, D.wall + 1, -60], fov: wide ? 0.8 : 0.96, roll: -0.035 },
     forum: { eye: [0, D.forum - s, 4], look: [0, D.forum - 1 - s, -60], fov: wide ? 0.86 : 0.98, roll: -0.05 },
     music: { eye: [0, D.music + 1 - s * 0.4, 2], look: [0, D.music + 3 - s * 0.4, -60], fov: wide ? 0.86 : 0.98, roll: 0.08 },
-    descent: { eye: [3, -792, 2], look: [0, -1000, 0], fov: wide ? 0.98 : 1.16, roll: 0.2 }, gate: { eye: [-2, -850, 1], look: [0, -1000, 0], fov: 1.0, roll: 0.9 },
+    descent: { eye: [3, -792, 2], look: [0, -1000, 0], fov: wide ? 0.98 : 1.16, roll: 0.2 }, gate: name === 'gate' ? Pool.pose() : null,
     'book~': { eye: [-6, D.book + 6, -8], look: [-14, D.book - 6, -50], fov: 0.8, roll: 0.1 }, 'archive~': { eye: [0, D.archive + 14, 0], look: [6, D.archive - 14, -40], fov: 0.9, roll: -0.1 },
     'wall~': { eye: [14, D.wall + 6, -10], look: [20, D.wall + 6, -60], fov: 0.8 }, 'forum~': { eye: [0, D.forum + 4, -8], look: [6, D.forum + 2, -60], fov: 0.7 }, 'music~': { eye: [8, D.music + 6, -4], look: [27, D.music + 6, -50], fov: 0.9 },
     'descent~': { eye: [4, -790, 2], look: [0, -1000, 0], fov: 0.9, roll: 0.3 }, 'me~': { eye: [-10, 30, -6], look: [34, 40, -60], fov: 0.9, roll: 0.3 },

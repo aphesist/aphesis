@@ -51,7 +51,7 @@ float opening(vec2 l,float soft){float d=length(l);if(d>1.02)return 0.;float a=a
 const NIGHT = (() => {
   const lean = U.mover(0, 1500); let still = 0, x = 0, y = 0, sc = 0, at = '';
   /* where the light falls, how wide it is, where it comes from */
-  const places = { home: [[27, -5, -44], 15, [-0.86, 0.42, 0.3]], book: [[2, -121, -62], 17, [-0.5, 0.62, 0.6]], archive: [[17, -256, -36], 13, [-0.62, 0.56, 0.55]], wall: [[5, -389, -44], 13, [-0.5, 0.5, 0.71]], forum: [[25, -516, -48], 16, [-0.62, 0.5, 0.6]], music: [[26, -654, -38], 15, [-0.5, 0.6, 0.62]], descent: [[21, -824, -16], 13, [-0.5, 0.78, 0.3]], gate: [[21, -884, -16], 13, [-0.5, 0.78, 0.3]] };
+  const places = { home: [[27, -5, -44], 15, [-0.86, 0.42, 0.3]], book: [[2, -121, -62], 17, [-0.5, 0.62, 0.6]], archive: [[17, -256, -36], 13, [-0.62, 0.56, 0.55]], wall: [[5, -389, -44], 13, [-0.5, 0.5, 0.71]], forum: [[25, -516, -48], 16, [-0.62, 0.5, 0.6]], music: [[26, -654, -38], 15, [-0.5, 0.6, 0.62]], descent: [[21, -824, -16], 13, [-0.5, 0.78, 0.3]], gate: [[3, -932, 2], 21, [-0.42, 0.8, -0.42]] };
   return {
     step(st, dt) {
       if (!st.dark || st.route !== at || Math.abs(st.ptr.x - x) + Math.abs(st.ptr.y - y) > 2 || Math.abs((st.scroll || 0) - sc) > 2) { still = 0; x = st.ptr.x; y = st.ptr.y; sc = st.scroll || 0; at = st.route; }
@@ -59,7 +59,7 @@ const NIGHT = (() => {
     },
     get busy() { return lean.v > 0.002 && lean.v < 0.998; },
     beam(st, name, p) {
-      const y = p.eye[1], n = name === 'front' ? '' : Object.keys(places).reduce((a, k) => (Math.abs(DEPTH[k] - y) < Math.abs(DEPTH[a] - y) ? k : a), 'home'), q = n ? places[n] : [[19, y - 36, -15], 12, [-0.5, 0.78, 0.3]], wide = S.w > S.h * 0.95;
+      const y = p.eye[1], n = name === 'front' ? '' : name === 'gate' ? name : Object.keys(places).reduce((a, k) => (Math.abs(DEPTH[k] - y) < Math.abs(DEPTH[a] - y) ? k : a), 'home'), q = n ? places[n] : [[19, y - 36, -15], 12, [-0.5, 0.78, 0.3]], wide = S.w > S.h * 0.95;
       return { at: [q[0][0] * (wide ? 1 : 0.5) + Math.sin(st.t * 0.021) * 2.4, q[0][1], q[0][2]], from: q[2], r: q[1] * (wide ? 1 : 0.72), a: st.t * 0.016, b: lean.v, k: n ? 1 : 0.8 };
     },
   };
@@ -103,7 +103,7 @@ V.define('shaft', {
     x.lineWidth = 1.3 * d; x.stroke(); if (a.k >= 1) x.clearRect(0, 0, W, H);
   },
   world(V, box) {
-    const w = Ink(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: (st) => NIGHT.busy || Well.busy(st), beam: NIGHT.beam, opening: GRATE, after: Well.draw, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().map((q) => ({ ...q, pad: q.k === 'title' ? 14 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
+    const w = Ink(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: (st) => NIGHT.busy || Well.busy(st) || Pool.busy(), bend: BEND, uniforms: Pool.uniforms, beam: NIGHT.beam, opening: GRATE, after: Well.draw, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().filter((q) => q.k !== 'eye').map((q) => ({ ...q, k: q.k === 'line' ? 'text' : q.k, pad: q.k === 'title' ? 14 : q.k === 'line' ? 0 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
     const f = w.frame, on = U.held(24), g = gauge(box); w.frame = (st, dt, now) => { NIGHT.step(st, dt); Well.step(st, dt); f(st, dt, now); g(-w.depth() + (Well.place(st) ? Well.turns() : 0), st); if (on(now)) V.lines(ring); };
     return w;
   },
