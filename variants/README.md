@@ -43,7 +43,7 @@ Serve the folder and open `index.html?v=city`. The page is made by the `site` br
 that branch, so nothing of the site is copied here; `build.py` joins the shell to `core/` at the places in its `HOOKS`
 and stops if one of them is not found exactly once.
 
-For looking at it: `?eye=open|closed`, `?hold` (every movement is already over), `?fps=2` (fewer held drawings), `?scale=.6`
+For looking at it: `?eye=open|closed`, `?hold` (every movement is already over), `?calm` (a world that stands still), `?fps=2` (fewer held drawings), `?scale=.6`
 (a world's canvas at less than its size). `APHV.go('shaft', { hold: .4 })` stops the change of worlds on its way.
 
 ## folders
@@ -205,7 +205,8 @@ underneath: when that one blinks, looks aside, opens wide or is refused, the wor
 - the gestures of the home: nothing is bound to pressing the φ, and a full turn round a door still means what it means;
 - the φ leaves nowhere: it goes to its corner, closes, and comes back;
 - one page that never reloads; one frame loop (`frame` is called from the shell's); every canvas is given back in `destroy`;
-- reduced motion, the keyboard, the names the doors have for a screen reader.
+- the site always moves, whatever the system's motion setting (the owner's rule): a world asks `V.calm`, never the browser;
+- the keyboard, the names the doors have for a screen reader.
 
 ## before a world is done
 

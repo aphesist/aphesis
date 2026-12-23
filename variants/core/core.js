@@ -38,8 +38,12 @@
   };
   const V = window.APHV = {
     A, base: B, S, defs: {}, T: null, id: 'fog', world: null, shell: null,
-    list: window.APH_VARIANTS || [], q: Q, hold: Q.has('hold'), getContext0,
+    /* calm: every world can stand still (no drift and no flicker, and one place simply becomes the next), but the site always
+       moves, whatever the system's motion setting: the owner's rule. A world asks here, never the browser, so this is the
+       one line that would change it; ?calm shows it */
+    list: window.APH_VARIANTS || [], q: Q, hold: Q.has('hold'), calm: Q.has('calm'), getContext0,
   };
+  document.documentElement.classList.toggle('v-calm', V.calm);
 
   /* ---------- small tools every world uses ---------- */
   const U = V.u = {
