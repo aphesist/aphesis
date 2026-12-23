@@ -124,3 +124,20 @@
   .pm{padding-left:50px;min-height:42px}
   .pm .sigil,.pm .owner-eye{left:4px;top:14px;width:44px;height:44px}
 }}
+
+/* ---------- music: pale gold before the end of an evening; by night pale silver ---------- */
+&[data-sec="music"]{--bg:#160d05;--ink:#f8e7bf;--ink-soft:#e2c792;--line:#d0a65a;--fog:#f3d28e;--accent:#f4c05a;--accent-text:#ffd88a;--rubedo:#f4c05a;--rubedo-text:#ffd88a}
+&[data-sec="music"].is-dark{--bg:#070a10;--ink:#e8edf3;--ink-soft:#b9c4d1;--line:#8b97a8;--fog:#d3dce6;--accent:#f0bd6c;--accent-text:#ffd795;--rubedo:#f0bd6c;--rubedo-text:#ffd795}
+&[data-sec="music"] #aph-host{
+  .music{text-shadow:0 0 3px rgba(20,10,3,.92),0 0 9px rgba(20,10,3,.7)}
+  .m-lede{font-size:18px}
+  .row{font-size:16.5px}
+  .m-views button,.h-acts button,.m-search input{font-size:16px}
+  .row .r-t,.row .r-f,.row .r-d,.row .r-r,.row .r-m,.row .r-x,.row .r-sub,.m-cols{font-size:12.5px}
+  .row:hover .r-n,.row.active .r-n{text-decoration:none;color:var(--accent-text)}
+  .row.on .r-n{font-weight:500}
+  .n-title{font:500 25px/1.15 "v-title",serif;letter-spacing:.005em;color:var(--ink)}
+  .n-by{font-size:15.5px}
+  .s-fill{color:var(--accent);opacity:1}
+}
+&.is-dark[data-sec="music"] #aph-host .music{text-shadow:0 0 3px rgba(5,8,14,.92),0 0 9px rgba(5,8,14,.7)}

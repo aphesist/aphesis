@@ -12,6 +12,7 @@ uniform sampler2D uVe,uMo,uSk,uSg;
 uniform vec4 uHb,uMs,uHu;               // the picture's scale, its horizon, how far one has read, how far one has stepped aboard; the moored boats: their two places and scales; the hull: middle, half width, stern, bow
 uniform vec4 uRo[12],uRl[12];           // the boats: middle, water line, scale (below 0: turned round), which; lights, reached for, seed, sail
 uniform vec4 uLe[10],uLf[10],uLn[12];   // the letters; their seals: place, cell, wax; the lanterns on the rail
+uniform float uRb;                      // where a rib lies: between the lines, never under one
 uniform float uDim;                     // 1 while a picture is held up on the sail
 const vec3 LI=vec3(1.,.56,.19);
 vec2 har(vec2 p){return vec2(720.+(p.x-uS.x*.5)/uHb.x,330.+(p.y-uHb.y)/uHb.x);}
@@ -21,7 +22,9 @@ vec3 air(vec2 g){
   float r=exp(-pow((g.x-1190.)/310.,2.)),l=exp(-pow((g.x-130.)/240.,2.));
   e+=(vec3(1.,.43,.105)*(exp(-y*5.)*r*.60+exp(-y*17.)*(.10+.20*l))+vec3(.52,.15,.075)*exp(-y*2.4)*r*.17)*(.70+L*2.4);
   vec3 n=vec3(L)*vec3(.24,.31,.44)+vec3(.0035,.0055,.0105);vec2 m=g-vec2(214.,136.);float md=length(m);
-  n+=vec3(.30,.34,.41)*(exp(-md*.032)*.50+exp(-md*.008)*.10)*(.55+L*3.);n=mix(n,vec3(.80,.81,.76)*(.86+.2*vn(g*.12)),ss(16.,14.,md+(vn(g*.3)-.5)*1.3));
+  n+=vec3(.30,.34,.41)*(exp(-md*.032)*.50+exp(-md*.008)*.10)*(.55+L*3.);
+  // the moon: round, its rim a little worn, its seas faintly on it
+  if(md<24.){float sea=ss(.44,.66,fb(m*.075+vec2(4.3,1.2)))*.30+ss(.5,.75,fb(m*.16+9.))*.12,lb=sqrt(max(1.-md*md/330.,0.));n=mix(n,vec3(.86,.865,.80)*(1.-sea)*(.80+.24*lb),ss(18.3,16.9,md+(fb(m*.9)-.5)*1.1));}
   return mix(e,n,uN);
 }
 /* the other shore, low, with its windows */
@@ -80,7 +83,7 @@ void letter(int i,vec2 q,vec2 dir,float wd,inout vec3 S,inout float paper,inout 
   a.x+=(a.y/r.w-.5)*(h11(se)-.5)*7.;b.x=r.z-a.x;float ee=min(min(a.x,b.x),min(a.y,b.y))+(vn(a*.09+se)-.5)*3.4+(vn(a*.42+se)-.5)*1.5;
   vec2 o=vec2(4.,9.)-dir*3.,a2=a-o,b2=r.zw-a2;float sd=length(max(max(-a2,-b2),0.));if(paper<.5)S*=1.-.62*ss(26.,0.,sd)*(1.-ss(-.5,.5,ee));if(ee<-1.)return;
   float A=ss(-.7,.7,ee),y3=r.w>150.?r.w/3.:r.w*.5,fy=abs(a.y-y3*floor(a.y/y3+.5)),fo=step(9.,min(a.y,b.y))*ss(1.7,.2,fy),fx=ss(1.5,.2,abs(a.x-r.z*.5)),n=fb(a*.013+se),n2=vn(a*vec2(.9,.06)+se)*.5+vn(a*vec2(.06,.9)+se)*.5;
-  vec3 P=vec3(.70,.585,.385)*(.82+.30*n)*(.93+.14*n2);P*=1.-.30*ss(9.,0.,ee)-.14*ss(34.,0.,ee);P*=1.-(.24*fo*(.4+.6*vn(a*.2))+.16*fx)*(1.-.6*wd);P=mix(P,vec3(.42,.27,.12),ss(.66,.74,fb(a*.02+se*2.))*.20*(1.-wd));P=mix(P,vec3(lum(P))*vec3(.68,.84,1.08),uN*.86);
+  vec3 P=vec3(.70,.585,.385)*(.82+.30*n)*(.93+.14*n2);P*=1.-.30*ss(9.,0.,ee)-.14*ss(34.,0.,ee);P*=1.-(.24*fo*(.4+.6*vn(a*.2))+.16*fx)*(1.-.6*wd);P=mix(P,vec3(.42,.27,.12),ss(.66,.74,fb(a*.02+se*2.))*.20*(1.-wd));P=mix(P,vec3(lum(P))*vec3(.93,.98,1.02),uN*.82);
   float sg=sign(fract(a.y/y3)-.5);S=mix(S,P*(.93+.10*sg*ss(0.,30.,fy)),A);paper=max(paper,A);hb=mix(hb,.535+(n2-.5)*.012-.020*fo-.012*fx+.018*ss(14.,0.,ee)*vn(a*.03+se),A);va=mix(va,.16,A);ck*=1.-A;
 }
 /* aboard: boards, ribs, a rail with lanterns, and what has been laid down there */
@@ -92,12 +95,12 @@ void aboard(vec2 p,inout vec3 C,inout float h,inout float va,inout float em,inou
   if(ed<0.){C*=1.-.75*ss(-40.,0.,ed);C+=C*LI*gl*1.4+LI*gl*.004;float rf=0.;for(int i=0;i<12;i++){vec4 l=uLn[i];if(l.z<=0.)continue;vec2 d=pq-l.xy;d.x=abs(d.x+(vn(vec2(p.x*.03,p.y*.24+uT))-.5)*22.)-20.;rf+=ss(16.,2.,abs(d.y+(vn(vec2(p.x*.09,p.y*.05))-.5)*10.))*exp(-abs(d.x)/34.)*l.z*step(.46,vn(vec2(p.x*.045,p.y*.42-uT*.4)));}C+=LI*rf*.26;return;}
   vec3 S;float hh,hb=.5,u=q.x*W/max(w,60.),pw=W>300.?98.:74.,k=floor(u/pw+.5),f=u-k*pw;
   S=wood(vec2(f,q.y),k,hh);hb+=(hh-.5)*.030;float sm=ss(1.4,.4,abs(abs(f)-pw*.5)-1.);S*=1.-.85*sm;hb-=sm*.03;S*=1.-.35*ss(9.,0.,pw*.5-abs(f));
-  float ry=mod(q.y-uHu.z-150.,246.)-123.,ra=abs(ry);if(ra<40.){float h2;vec3 R=wood(vec2(ry,q.x*1.1),floor((q.y-uHu.z-150.)/246.)+40.,h2);float rb=ss(16.5,15.,ra);S*=1.-.62*ss(40.,14.,ry)*ss(12.,17.,ry)*step(0.,ry);R*=1.25*(1.-.4*ss(11.,16.,ra));S=mix(S,R,rb);hb=mix(hb,.575+(h2-.5)*.03-.03*ss(10.,16.,ra),rb);
+  float ry=mod(q.y-uRb+123.,246.)-123.,ra=abs(ry);if(ra<40.){float h2;vec3 R=wood(vec2(ry,q.x*1.1),floor((q.y-uRb+123.)/246.)+40.,h2);float rb=ss(16.5,15.,ra);S*=1.-.62*ss(40.,14.,ry)*ss(12.,17.,ry)*step(0.,ry);R*=1.25*(1.-.4*ss(11.,16.,ra));S=mix(S,R,rb);hb=mix(hb,.575+(h2-.5)*.03-.03*ss(10.,16.,ra),rb);
     float nl=length(vec2(abs(f)-pw*.26,ra-7.));S=mix(S,vec3(.012,.010,.009),ss(3.1,2.,nl)*rb);hb+=.03*ss(3.4,1.,nl)*rb;}
   if(e<34.){float h2;vec3 R=wood(vec2(e,q.y),70.+sign(q.x),h2)*1.5;float rb=ss(25.5,24.,e);S*=1.-.7*ss(60.,24.,e)*(1.-rb);R*=.62+.5*ss(0.,9.,e)*ss(25.,16.,e);S=mix(S,R,rb);hb=mix(hb,.5+.13*sqrt(clamp(1.-pow((e-12.5)/13.,2.),0.,1.))+(h2-.5)*.03,rb);}else S*=1.-.6*ss(92.,26.,e);
   if(top<44.){float h2;vec3 R=wood(vec2(top,q.x),93.,h2)*1.35;float rb=ss(31.,29.,top);S*=1.-.7*ss(70.,30.,top)*(1.-rb);S=mix(S,R,rb);hb=mix(hb,.60+(h2-.5)*.03,rb);}
   float paper=0.;va=.62;ck=.12;for(int i=0;i<10;i++)letter(i,pq,dir,wd,S,paper,hb,va,ck);
-  vec3 amb=mix(vec3(.60,.64,.74),vec3(.24,.31,.46),uN);S*=amb*mix(1.,mix(.50,1.,uN),paper)+LI*vec3(1.,1.12,1.45)*gl*mix(1.,.40,paper)*mix(1.,.8,uN);
+  vec3 amb=mix(vec3(.60,.64,.74),vec3(.24,.31,.46),uN);S*=mix(amb,vec3(.285,.315,.375),paper*uN)*mix(1.,mix(.50,1.,uN),paper)+LI*vec3(1.,1.12,1.45)*gl*mix(1.,.40,paper)*mix(1.,.8,uN);
   // wax, and the sign in it
   for(int i=0;i<10;i++){vec4 z=uLf[i];if(uLe[i].z<2.||z.z<0.)continue;vec2 d=pq-z.xy;float R=z.w>99.?21.:29.,an=atan(d.y,d.x+.001),r=length(d)*28./R+(vn(vec2(cos(an),sin(an))*2.1+z.z*3.)-.5)*9.+(vn(vec2(cos(an),sin(an))*5.+z.z)-.5)*3.;if(r>36.)continue;
     float col=mod(z.w,100.);vec3 wx=col<.5?vec3(.62,.36,.07):col<1.5?vec3(.020,.060,.36):col<2.5?vec3(.030,.135,.075):col<3.5?vec3(.040,.030,.024):vec3(.50,.21,.034);
@@ -169,15 +172,16 @@ void room(vec2 p,out vec4 c,out vec4 m){
         const ho = e.matches(':hover,:focus-visible') ? 1 : 0; q.h = now ? ho : (q.h || 0) + (ho - (q.h || 0)) * Math.min(1, dt * 6); ro.set([tx - 12 - L, r.top + r.height / 2 + (im ? h * 0.36 : 21) + S.oy, sc * (q.flip ? -1 : 1), q.kind], i * 4); rl.set([Math.min(q.n, 23), q.h, q.seed, im ? Math.max(ph ? 54 : 62, h * 0.92) : 0], i * 4); i++; }
       st.fRo = ro; st.fRl = rl; sheet();
     } else if (st.fRo) { ro.set(st.fRo); rl.set(st.fRl); }
-    const col = V.find('#forum')[0], cr = col ? col.getBoundingClientRect() : { left: S.w / 2 - 320, width: 640 }, cx = cr.left + cr.width / 2, half = ph ? S.w / 2 + 13 : cr.width / 2 + 96; let stern = -200, bow = S.h * 2, nr = 0;
+    const col = V.find('#forum')[0], cr = col ? col.getBoundingClientRect() : { left: S.w / 2 - 320, width: 640 }, cx = cr.left + cr.width / 2, half = ph ? S.w / 2 + 13 : cr.width / 2 + 96; let stern = -200, bow = S.h * 2, nr = 0, rib = 0;
     if (on) {
       const head = V.find('#head')[0]; if (head) stern = head.getBoundingClientRect().top - (ph ? 40 : 118);
+      const tl = V.find('.tools')[0], cu = V.find('.crumbs')[0]; rib = tl && cu ? (tl.getBoundingClientRect().bottom + cu.getBoundingClientRect().top) / 2 + 1 : stern + 273;
       V.find('.posts .post').forEach((e) => { const r = e.getBoundingClientRect(), s = e.querySelector('.sigil,.owner-eye'), sd = nr++ % 2 ? 1 : -1, q = s ? WAX(s, st) : null; put(r, q && s.getBoundingClientRect(), q ? q.cell : -1, q ? q.wax : 0); if (r.bottom > -160 && r.top < S.h + 160 && k < 12) { ln.set([cx + sd * (half - 13), r.top + Math.min(64, r.height * 0.5) + S.oy, 1, nr * 0.37 % 1], k * 4); k++; } });
       const r = sheet(); if (r) bow = r.bottom + 130; if (st.sgNew) { st.sgNew = false; SIGNS(st.R); }
     }
     [['uRo[0]', ro], ['uRl[0]', rl], ['uLe[0]', le], ['uLf[0]', lf], ['uLn[0]', ln]].forEach(([n, a]) => gl.uniform4fv(u[n], a));
     st.fMove = (st.fAb > 0 && st.fAb < 1) || V.pictures.some((q) => q.kind === 'viewer' && q.going);
-    return { uHb: [ph ? cv * 0.8 : cv, hz + S.oy, y, ab], uMs: [ph ? -36 : -84 * cv, ph ? cv * 0.36 : cv * 0.99, ph ? S.w + 26 : S.w + 20 * cv, ph ? cv * 0.40 : cv * 0.99], uHu: [cx, half, stern + S.oy, bow + S.oy], uDim: dim };
+    return { uHb: [ph ? cv * 0.8 : cv, hz + S.oy, y, ab], uMs: [ph ? -36 : -84 * cv, ph ? cv * 0.36 : cv * 0.99, ph ? S.w + 26 : S.w + 20 * cv, ph ? cv * 0.40 : cv * 0.99], uHu: [cx, half, stern + S.oy, bow + S.oy], uRb: rib + S.oy, uDim: dim };
   },
   soft: (S) => (S.phone || V.find('.posts')[0] ? 34 : 260),
   follow: (st) => st.S.scroll !== st.sY,
