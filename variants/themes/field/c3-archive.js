@@ -55,7 +55,7 @@ PLACES.archive = (m, env) => {
       const out = [], n = S.night, ph = S.w < 760, w = mix(0.88, 0.56, n), col = V.words().find((q) => q.k === 'column'); if (!col) return out; const c = col, list = V.find('.view.list:not(.leaving) .entry').length, L = ph ? c.left + (list ? 40 : 0) : c.left + (list ? 84 : 40);
       /* mist behind what is read, and none over a petal */
       const y0 = Math.max(c.top - 10, -80), y1 = Math.min(c.top + c.height + 30, S.h + 80), cuts = V.pictures.filter((q) => q.kind === 'figure').map((q) => [q.frame.y + q.frame.h * 0.02, q.frame.y + q.frame.h * 0.93]).sort((a, b) => a[0] - b[0]), R = c.left + c.width + (ph ? 8 : -30);
-      const bar = (a, b) => { if (b - a > 24) out.push({ left: L, top: a, width: R - L, height: b - a, k: 0.95, o: { wash: w, r: (ph ? 96 : 168) * m.PR } }); }; let y = y0; for (const [a, b] of cuts) { if (b < y0 || a > y1) continue; bar(y, a - (ph ? 24 : 80)); y = Math.max(y, b + (ph ? 14 : 44)); } bar(y, y1);
+      const bar = (a, b) => { if (b - a > 24) out.push({ left: L, top: a, width: R - L, height: b - a, k: 0.95, o: { wash: w, r: (ph ? 90 : 130) * m.PR, rx: (ph ? 90 : 380) * m.PR } }); }; let y = y0; for (const [a, b] of cuts) { if (b < y0 || a > y1) continue; bar(y, a - (ph ? 24 : 80)); y = Math.max(y, b + (ph ? 14 : 44)); } bar(y, y1);
       for (const q of V.marks()) if (q.name !== 'seal') out.push(Object.assign({}, q, { k: 0.7, o: { dark: true, wash: 0.42, r: 84 * m.PR } })); return out;
     },
   };

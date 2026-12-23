@@ -10,7 +10,7 @@ function World(V, box) {
   const { clamp, mix, smooth, rng, ground, wind } = M;
   m.picture('phi', asset('phi.webp')); let flora = 0;
   const air = Air(m, 64, 30), weather = Weather(m), doors = Doors(), line = SeedLine(m), held = U.held(FPS || 12), env = { m, air, weather };
-  const places = {}, at = { id: '', go: 1, ms: 2300, from: null }; let nar = null, home = null, clocks = [], clk = 0, last = -1, late = 0, slow = 0;
+  const places = {}, at = { id: '', go: 1, ms: 2300, from: null }; let nar = null, home = null, clocks = [], clk = 0, last = -1; const pace = [];
   const near = U.mover(0, 900), handK = U.mover(0, 700), leave = U.mover(1, 500);
 
   /* ---------- home ---------- */
@@ -75,13 +75,20 @@ function World(V, box) {
     m.veiled(out);
   }
 
+  /* when the page falls behind, the meadow is painted smaller: the middle one of the last frames says so */
+  function tune(S, dt) {
+    if (FPS || V.hold || document.hidden) return; pace.push(dt); if (pace.length < 48) return; const mid = pace.sort((a, b) => a - b)[24]; pace.length = 0;
+    if (mid > 0.058 && m.QL > 0.56) { m.QL = Math.max(0.55, m.QL * 0.82); m.resize(S, scale()); }
+  }
   function frame(S, dt, now) {
-    clk += calm.matches ? 0 : dt; travel(S, dt);
+    clk += calm.matches ? 0 : dt; travel(S, dt); tune(S, dt);
     const f = S.focus >= 0 ? S.doors[S.focus] : null, on = f && f.on, gust = weather.now;
     if (on && last !== S.focus) { last = S.focus; if (!at.id && m.B) { const k = m.PR, c = S.center, a = m.unproject((c.x + c.s * 0.5) * k, (c.y + c.s * 0.86) * k, 1.0), b = m.unproject(f.x * k, Math.max(f.y, S.h * 0.55) * k, 1.0); weather.breath(a.x, a.z, b.x, b.z, 1.15); } } if (!on) last = -1;
     const nearK = near.at(on && f.id === 'me' ? 1 : 0, dt);
     doors.step(S, dt, now, (d) => { const i = S.doors.indexOf(d); return calm.matches ? 0 : Math.sin(clk * 1.25 + i * 1.7) * 0.035 + gust * 0.2 + (d.on ? Math.sin(clk * 2.6) * 0.05 + (d.x < S.w / 2 ? -0.09 : 0.09) : 0); });
-    if (!held(now)) return; const step = Math.min(0.25, (now - (frame.t || now)) / 1000); frame.t = now;
+    /* twelve pictures a second; while a page is scrolled what hangs on its words keeps up with them, and where nothing may move four are enough */
+    const here = at.id && places[at.id], since = now - (frame.t || 0), up = here && here.live && S.scroll !== frame.s && since > 30, quiet = calm.matches && at.go >= 1 && since < 240 && since > 0; if (!up && (quiet || !held(now))) return; frame.s = S.scroll;
+    const step = Math.min(0.25, (now - (frame.t || now)) / 1000); frame.t = now; m.still = calm.matches;
     m.tau = 3.7 + clk * 0.4; sky(S.night); weather.step(step, calm.matches);
     /* the pointer goes through the grass like a hand */
     const p = S.ptr, k = m.PR, still = now - p.at > 2600; m.hand.vx = clamp((p.sx * k - m.hand.x) / 60, -0.8, 0.8); m.hand.x = p.sx * k; m.hand.y = p.sy * k; m.hand.r = 64 * k; m.hand.k = handK.at(p.seen && !still && !S.phone && !calm.matches ? 1 : 0, step) * 0.8;
@@ -111,4 +118,4 @@ function World(V, box) {
 /* without WebGL2: the same day and the same night, as two gradients */
 function Plain(box) { box.classList.add('fd-plain'); return { frame() { V.lines(() => {}); }, resize() {}, destroy() {}, still(x, w, h) { const g = x.createLinearGradient(0, 0, 0, h); (S.dark ? [[0, '#0a1624'], [0.5, '#3a5a65'], [0.52, '#1f3a3c'], [1, '#040c10']] : [[0, '#b9c4c2'], [0.5, '#f4f5ee'], [0.52, '#a9c07e'], [1, '#3f6b2a']]).forEach(([a, c]) => g.addColorStop(a, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); } }; }
 
-V.define('field', { css: CSS, icons: PLANTS, world: World, brush: blade, stipple: patch, seal: SKIN, nightMs: 2900, ready: () => PHI.decode().catch(() => {}), arrive: overgrow, arriveMs: 3100, arriveFps: 14, takes: (kind) => ['chamber', 'leaf', 'figure', 'cover', 'viewer'].includes(kind) && !!PLACES[S.route], pictureMs: { chamber: [3600, 1900], leaf: [3000, 1700] } });
+V.define('field', { css: CSS, icons: PLANTS, world: World, brush: blade, stipple: patch, seal: SKIN, nightMs: 2900, ready: () => PHI.decode().catch(() => {}), arrive: overgrow, arriveMs: 3100, arriveFps: 14, takes: (kind) => ['chamber', 'leaf', 'figure', 'cover', 'viewer'].includes(kind) && !!PLACES[S.route], pictureMs: { chamber: [3600, 1900], leaf: [3000, 1700], cover: [1500, 800] } });

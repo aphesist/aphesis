@@ -266,7 +266,7 @@ void main(){
 void main(){ vec2 q = (vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.) * (uBox.zw + uMore); vP = q;
   vec2 d = uBox.xy + q - uPin.xy; float c = cos(uPin.z), s = sin(uPin.z); gl_Position = clip((uPin.xy + vec2(d.x * c - d.y * s, d.x * s + d.y * c)) * uSc); }`;
   const FS_PRINT = F3 + `
-in vec2 vP; uniform sampler2D uI; uniform vec4 uBox, uFit; uniform vec3 uTone[4]; uniform vec3 uVein, uSide; uniform float uKind, uAxis, uK, uGain, uCeil, uSeed, uRest, uA, uHas, uTime, uPx;
+in vec2 vP; uniform sampler2D uI; uniform vec4 uBox, uFit; uniform vec3 uTone[4]; uniform vec3 uVein, uSide; uniform vec3 uFall; uniform vec4 uBack; uniform float uKind, uAxis, uK, uGain, uCeil, uSeed, uRest, uA, uHas, uTime, uPx;
 float pic(vec2 p, float l){ vec2 u = (p - uFit.xy) / uFit.zw, e = min(u, 1. - u); return min(1., textureLod(uI, clamp(u, 0., 1.), l).r * uGain) * smoothstep(0., .03, min(e.x, e.y)); }
 vec3 tone(float k){ return k < .34 ? mix(uTone[0], uTone[1], k / .34) : k < .68 ? mix(uTone[1], uTone[2], (k - .34) / .34) : mix(uTone[2], uTone[3], (k - .68) / .32); }
 void main(){
@@ -295,11 +295,11 @@ void main(){
     float sp = smoothstep(.105, .04, length((e - vec2(-.40, -.50)) * vec2(.8, 1.5))) + .5 * smoothstep(.05, .02, length(e - vec2(-.20, -.63))); c += vec3(1.) * sp; o = vec4(c * al, al) * uA; return;
   }
   float k0 = uRest + (cell - .5) * .07 + (n2(vP * .035 / px + uSeed) - .5) * .13 + (n2(vP * vec2(.16, .10) / px) - .5) * .06, lit = .5 - .5 * (vP.x * .7 + vP.y * .7) / (W + L);
-  k0 += (lit - .5) * .16;
+  k0 += (lit - .5) * .16; float fall = uFall.z > 0. ? 1. - smoothstep(uFall.y, uFall.x, t + (n2(vP * .012 / px + 5.) - .5) * .07) : 0., back = uBack.w * exp(-dot(vP - uBack.xy, vP - uBack.xy) / (uBack.z * uBack.z + 1.)); k0 -= uFall.z * fall; vein *= 1. - .62 * fall; rib *= 1. - .66 * fall;   // the light behind it does not reach all the way down
   // the print comes up from the veins outward, patch by patch; it goes the same way
   float patchy = n2(vP * .018 / px + uSeed * 3.) * .62 + n2(vP * .07 / px) * .22 + cell * .16, come = smoothstep(0., .22, uK * 1.24 - patchy), k = pic(vP, 0.); k = mix(k, k * k * (3. - 2. * k), .45); k = min(k, uCeil + .24 * k);
-  k = mix(k0, .05 + .95 * k + (k0 - uRest) * .45, come * uHas);
-  vec3 c = tone(clamp(k, 0., 1.)); c = mix(c, uVein, vein * mix(.34, .16, smoothstep(.5, 1., k))); c = mix(c, uVein, rib * .62); c *= 1. - .20 * smoothstep(0., 1., rib) * step(0., x) * .5;
+  k = mix(k0, .05 + .95 * k + (k0 - uRest) * .45, come * uHas) + back * (1. - .7 * vein) * (1. - .5 * rib);
+  vec3 c = tone(clamp(k, 0., 1.)); c = mix(c, uVein, vein * mix(.34, .10, smoothstep(.5, 1., k))); c = mix(c, uTone[2], (vein * .34 + (cell - .5) * .10) * smoothstep(.60, .95, k) * uHas); c = mix(c, uVein, rib * .62); c *= 1. - .20 * smoothstep(0., 1., rib) * step(0., x) * .5;
   float rim = smoothstep(-px * 7., 0., d); c = mix(c, uSide, rim * .5); c *= .93 + .16 * lit;
   // what lives on it has eaten a little of its edge
   if (uKind < .5) { float bs = L / 330., in1 = -d / bs, bite = n2(vP * .045 / bs + uSeed * 7.), eat = smoothstep(.70, .73, bite) * smoothstep(30., 12., in1); al *= 1. - eat; c = mix(c, uSide * .7, smoothstep(.63, .70, bite) * smoothstep(38., 14., in1) * .8); }
@@ -374,6 +374,68 @@ void main(){
   float a = clamp(.5 - dd * uPx / 1.2, 0., 1.), sa = .46 * exp(-max(d, 0.) / 17.) * (1. - a) * smoothstep(-1.5, 0., d) + smoothstep(1., -4., hole) * step(d, 0.) * (1. - a) * .55;
   o = vec4(c * a + vec3(.03, .07, .03) * (1. - uNight * .6) * sa, a + sa) * uA;
 }`;
+  /* one bell of the lily of the valley (music): a round wall with six tips that roll back at its mouth, worked out in the round, so
+     that it can swing any way and be looked into from below. One strip for each row of each of its six sides (uRow: which side, the
+     first row). uB where it hangs from, how long it is, how much of it is there; uT how it swings aside, how far its mouth is turned to
+     us, how it is turned about itself, which one it is; uL where the light comes from, how much there is, the lamp in it by night */
+  const VS_BELL = V3 + `
+uniform vec4 uB, uT; uniform vec3 uRow; out vec3 vN; out vec4 vU;
+vec3 at(float w, float v){
+  float s = min(v / .72, 1.), t = max(0., (v - .72) / .28), r, y;
+  if (s < .52) { float b = s / .52 * 1.5708; r = .445 * pow(max(sin(b), 0.), .94); y = .45 * (1. - cos(b)); } else { float e = (s - .52) / .48; r = .445 - .085 * e * e * (3. - 2. * e) + .012 * e * e * e * e; y = .45 + .42 * e; }
+  float th = 2.75 * t; r += .098 * (1. - cos(th)); y += .098 * sin(th); w *= mix(1., sqrt(max(0., 1. - pow(t, 1.7))) * .92, smoothstep(0., .22, t));
+  float a = (uRow.x + .5 + w) * 1.0471976 + uT.z; r *= 1. + .022 * sin(a * 3. + uT.w) + .030 * cos(a * 2. + uT.w * 3.) * s; return vec3(r * sin(a), y, r * cos(a));
+}
+vec3 turned(vec3 p){ float c = cos(uT.y), s = sin(uT.y); p = vec3(p.x, p.y * c - p.z * s, p.z * c + p.y * s); c = cos(uT.x); s = sin(uT.x); return vec3(p.x * c + p.y * s, p.y * c - p.x * s, p.z); }
+void main(){
+  float w = float(gl_VertexID >> 1) / 8. - .5, v = clamp((float(gl_InstanceID) + uRow.y + float(gl_VertexID & 1)) / 25., .004, .999), e = .012;
+  vec3 p = at(w, v), dw = at(w + e, v) - at(w - e, v), dv = at(w, min(v + e, .9995)) - at(w, max(v - e, .001)); vec3 n = cross(dv, dw);
+  vN = turned(normalize(n + vec3(0., -1e-7, 0.))); vU = vec4(w, max(0., (v - .72) / .28), p.y, atan(p.x, p.z)); gl_Position = clip((uB.xy + uB.z * turned(p).xy) * uSc);
+}`;
+  const FS_BELL = F3 + MOON + `
+in vec3 vN; in vec4 vU; uniform vec4 uB, uT; uniform vec3 uRow; uniform vec4 uL; uniform vec3 uLamp, uIn, uFogC; uniform float uFace, uGlow, uFog;
+void main(){
+  vec3 n = normalize(vN), l = normalize(uL.xyz); float f = n.z, fw = max(fwidth(vN.z), 1e-3), a = uFace > 0. ? clamp(f / fw + .5, 0., 1.) : uFace < 0. ? clamp(.5 - f / fw, 0., 1.) : 1.; bool in_ = f < 0.; if (in_) n = -n;
+  if (vU.y > .12) a *= clamp(min((.5 - abs(vU.x)) / max(fwidth(vU.x), 1e-4), (1. - vU.y) / max(fwidth(vU.y), 1e-4)), 0., 1.);
+  if (a < .003) discard;
+  float y = vU.z, rib = 1. - smoothstep(.0, .055, abs(vU.x)), seam = smoothstep(.40, .5, abs(vU.x)) * smoothstep(.38, .86, y) * step(vU.y, .02), fib = n2(vec2(vU.w * 17. + uT.w, y * 3.2)) - .5, lim = 1. - n.z;
+  // light that falls on it, and light that comes through it from behind
+  float on = clamp(dot(n, vec3(l.xy, abs(l.z))) * .5 + .5, 0., 1.), thro = pow(clamp(dot(-n, l) * .5 + .5, 0., 1.), 1.5), k = in_ ? .60 + .34 * thro + .16 * smoothstep(.45, .95, y) : .50 + .42 * on * on + .26 * thro;
+  k += fib * .05 - rib * (in_ ? .05 : .035) - seam * .10 + vU.y * .10; k -= .16 * lim * lim * (in_ ? .4 : 1.);
+  vec3 c = mix(vec3(.60, .68, .50), vec3(1.0, 1.0, .955), clamp((k - .42) / .50, 0., 1.)); c *= .78 + .26 * clamp(k, 0., 1.2); c = mix(c, c * vec3(.74, .88, .50), smoothstep(.30, .0, y) * (in_ ? .3 : .75)); if (in_) c = mix(c, uIn, .30 + .35 * smoothstep(.8, .2, y));
+  c = moon(c * uL.w); c += (uNight > 0. ? vec3(.62, .80, .86) : vec3(1., .99, .86)) * pow(lim, 2.4) * clamp(dot(n.xy, l.xy) * 1.4, 0., 1.) * mix(.22, .46, uNight);
+  // the lamp: brightest at the mouth, and every rib is a shadow in front of it
+  float g = uGlow * (in_ ? 1.05 : (.16 + .84 * smoothstep(.12, .92, y)) * (.42 + .58 * n.z) * (1. - .30 * rib) * (1. - .28 * seam)) * (1. - .55 * vU.y); c = mix(c, uLamp, clamp(g, 0., 1.) * .86);
+  c = mix(c, uFogC, uFog); a *= uB.w; o = vec4(c * a, a);
+}`;
+  /* inside a daisy that has shut (gate): two rings of rays with the light outside them, their feet round the edge of the page
+     and their tips together over one's head. uC the place they meet at and how large a pixel of the drawing is, uIn the page's edges
+     from there; uHow how far they are open, how tight they are held, how much of what is outside can be seen; uTyped how many of the
+     rays have been touched; uFly a light in here with one */
+  const FS_DAISY = F3 + `
+uniform vec2 uRes, uSun, uPage; uniform vec3 uC; uniform vec4 uHow; uniform vec4 uFly; uniform vec3 uK[5]; uniform vec3 uFlyC; uniform float uPx, uA, uTime, uTyped, uNight;
+const float N = 17., TAU = 6.2831853;
+void main(){
+  vec2 g = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uPx, q = (g - uC.xy) / uC.z; float r = length(q), a = atan(q.y, q.x), open = uHow.x, px = uPx * uC.z;
+  // what stands out there in the light leaves its shadow on them
+  float sun = exp(-dot(g - uSun, g - uSun) / (uPage.x * uPage.x * .10 + uPage.y * uPage.y * .14)), sh = 0.;
+  for (int i = 0; i < 8; i++) { float f = float(i), up = (uPage.y - g.y) / uPage.y, lean = (h(vec2(f, 3.)) - .5) * .9, len = .55 + .75 * h(vec2(f, 5.)), x = uPage.x * (f + .2 + .6 * h(vec2(f, 1.))) / 8. + lean * up * up * uPage.y * .5 + (sin(uTime * .8 + f * 1.7) * 9. + sin(uTime * .31 + f) * 16.) * up * up, w = (5. + 13. * h(vec2(f, 7.))) * uC.z * pow(clamp(1. - up / len, 0., 1.), .6), s = 5. + 26. * h(vec2(f, 9.)); sh = max(sh, smoothstep(w + s, w - s, abs(g.x - x)) * step(up, len) * (1. - .55 * s / 31.)); }
+  float li = mix(.66, 1., sun) * (1. - .20 * sh) * (1. - .16 * smoothstep(430., 900., r)); vec3 c = mix(uK[1], uK[0], clamp(sun * 1.1 + exp(-r * r / 40000.) * .5, 0., 1.)); float al = uHow.z, lid = 0.;
+  for (int w = 0; w < 2; w++) for (int j = 0; j < 17; j++) {
+    float fw = float(w), id = float(j) + fw * 40., h1 = h(vec2(id, 11.)), h2 = h(vec2(id, 23.)), h3 = h(vec2(id, 37.)), h4 = h(vec2(id, 53.)), th = (float(j) + fw * .5 + (h1 - .5) * .42) / N * TAU + .11, rank = mod(float(j) * 7. + 3., N), hit = fw > .5 ? clamp(uTyped - rank, 0., 1.) : 0.;
+    float da = mod(a - th - (.62 * exp(-r / 135.) + .10) * (1. - open) + 3.14159, TAU) - 3.14159; if (abs(da) > 1.45) continue;
+    vec2 e = vec2(cos(th), sin(th)), hb = vec2(e.x > 0. ? uPage.x - uC.x : uC.x, e.y > 0. ? uPage.y - uC.y : uC.y) / uC.z; float edge = min(hb.x / max(abs(e.x), 1e-3), hb.y / max(abs(e.y), 1e-3)), tip = mix(-26. + 46. * h2 + 34. * hit - 20. * uHow.y, edge * (.93 + .14 * h2) + 300. * max(0., open - 1.), min(open, 1.));
+    float along = r * cos(da), across = r * sin(da) + 11. * sin(along / 150. + h4 * 6.28) * smoothstep(40., 260., along), L = along - tip; if (L < -1.) continue;
+    float W = (50. + 17. * h3) * sqrt(1. + r * r / 176000.) * (1. + .22 * open) * (1. + .05 * uHow.y), v = across / W; L -= 7. * (1. - abs(cos(v * 4.6))) * smoothstep(60., 0., L); W *= pow(clamp(L / 120., 0., 1.), .40); float d = abs(across) - W;
+    c *= 1. - .20 * exp(-max(d, 0.) / 11.) * smoothstep(0., 30., L + 8.); float k = clamp(.5 - d * px / 1.4, 0., 1.); if (k <= 0.) continue;
+    v = clamp(across / max(W, 1.), -1., 1.); float fold = .055 * cos(v * 8.6 + h1) - .035 * v, fib = n2(vec2(v * 15. + id, along / 160.)) - .5, vein = smoothstep(.80, 1., abs(sin(v * 12.5 + .5 * n2(vec2(along / 70., id))))) * (1. - v * v);
+    vec3 t = mix(uK[2], uK[3], smoothstep(210., 780., along + 60. * (h3 - .5))); t = mix(t, uK[4], smoothstep(210., 0., L) * (.15 + .55 * h4) * (.35 + .65 * v * v));
+    float own = li * mix(1., .90, fw) * (.95 + .10 * h2) + fold + fib * .05 - vein * .045 + hit * .10; vec3 b = mix(c * t * .92, t * own, .66); b *= 1. - .10 * smoothstep(-9., 0., d); b = mix(b, uK[0], (1. - smoothstep(0., 2.4, abs(d + 1.8))) * .28 * (1. - .5 * uNight));
+    c = mix(c, b, k); al = max(al, k); lid += k;
+  }
+  if (uFly.w > 0.) { float f = length(g - uFly.xy) / uFly.z; c += uFlyC * uFly.w * exp(-f * f * 1.6) * min(1., lid) * (.55 + .45 * exp(-f * 2.)); }
+  o = vec4(c * al, al) * uA;
+}`;
   const FS_SKY = F3 + `
 uniform vec2 uRes, uHz, uN, uSun; uniform float uUp, uF, uRoll, uSunR; uniform vec4 uCl[12]; uniform vec3 uK[5]; uniform vec4 uCc; uniform vec4 uS[4]; uniform vec4 uM; uniform vec4 uDisc; uniform vec3 uDiscC;
 void main(){
@@ -402,7 +464,8 @@ void main(){
   }
   float u = (dot(p - uHz, uN) / uF + .05) / .21;
   c = mix(c, uM.rgb, u < 0. || u > 1. ? 0. : u < .3 ? uM.a * u / .3 : uM.a * (1. - (u - .3) / .7));
-  o = vec4(c, 1.);
+  // the disc has a clean edge: the brush would make steps of it
+  o = vec4(c, 1. - uDisc.w * smoothstep(1.16, 1.08, length(p - uDisc.xy) / max(uDisc.z, 1e-3)));
 }`;
   /* the near ground, worked out for each pixel: where its ray first meets the ground (traced over a small map of the
      land's height, bumps and all, which matter to a camera a hand above them), and how far off that is, coloured as the
@@ -561,5 +624,5 @@ void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.
   const FS_SPARK = F3 + `in vec2 vQ; flat in vec4 vC; flat in float vR; uniform float uR;
 void main(){ float d = length(vQ), core = smoothstep(vR + .7, vR - .7, d), R = max(vR * 9., 6.), g = exp(-d * d / (R * R * .22)) * .42 + exp(-d / (R * .5)) * .22 * smoothstep(R * 1.6, R * .4, d);
   o = vec4((vC.rgb * g + mix(vC.rgb, vec3(1.), .55) * core) * vC.a, 0.); }`;
-  return { VS_LEAF, FS_LEAF, FS_FOLIO, VS_QUAD, VS_FULL, VS_BLADE, FS_BLADE, VS_PRIM, FS_PRIM, VS_LAND, FS_LAND, VS_RIBBON, FS_RIBBON, VS_FLORA, FS_FLORA, VS_SEAL, FS_SEAL, VS_SHEET, FS_SHEET, VS_BANK, FS_BANK, FS_EARTH, VS_PRINT, FS_PRINT, FS_SKY, FS_GROUND, FS_GRAD, VS_BLIT, FS_BLIT, FS_LIGHT, FS_MAIN, VS_SPARK, FS_SPARK };
+  return { VS_LEAF, FS_LEAF, FS_FOLIO, FS_DAISY, VS_BELL, FS_BELL, VS_QUAD, VS_FULL, VS_BLADE, FS_BLADE, VS_PRIM, FS_PRIM, VS_LAND, FS_LAND, VS_RIBBON, FS_RIBBON, VS_FLORA, FS_FLORA, VS_SEAL, FS_SEAL, VS_SHEET, FS_SHEET, VS_BANK, FS_BANK, FS_EARTH, VS_PRINT, FS_PRINT, FS_SKY, FS_GROUND, FS_GRAD, VS_BLIT, FS_BLIT, FS_LIGHT, FS_MAIN, VS_SPARK, FS_SPARK };
 })();
