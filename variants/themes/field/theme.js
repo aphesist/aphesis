@@ -9,7 +9,7 @@ function World(V, box) {
   const m = Meadow(box); if (!m) return Plain(box);
   const { clamp, mix, smooth, rng, ground, wind } = M;
   m.picture('phi', asset('phi.webp')); let flora = 0;
-  const air = Air(m, 64, 30), weather = Weather(m), doors = Doors(), line = SeedLine(m), held = U.held(FPS || 12), env = { m, air, weather };
+  const air = Air(m, 64, 30), weather = Weather(m), doors = Doors(), line = SeedLine(m), moss = Moss(m), held = U.held(FPS || 12), env = { m, air, weather };
   const places = {}, at = { id: '', go: 1, ms: 2300, from: null }; let nar = null, home = null, clocks = [], clk = 0, last = -1; const pace = [];
   const near = U.mover(0, 900), handK = U.mover(0, 700), leave = U.mover(1, 500);
 
@@ -100,7 +100,7 @@ function World(V, box) {
     air.step(step, { wind: 0.05, gust, night: S.night, turn: 1, few: 1, heart: { x: (S.center.x + S.center.s / 2) * k, y: S.center.y * k + S.center.s * 0.86 * k }, goal: on && !at.id ? { x: f.x * k, y: f.y * k, r: (S.phone ? 34 : 58) * k, k: S.focusK, share: S.night > 0.5 ? 0.3 : 0.52 } : null });
     for (const q of list) for (const f of q.fields) if (!f.own) f.k = q.k;
     m.open([home].concat(...list.map((q) => q.fields)));
-    if (home.k > 0.05) drawClocks(home.k);
+    if (home.k > 0.05) drawClocks(home.k); if (away < 1) moss(S, s, 1 - away * away, clk, gust);
     for (const q of list) q.draw(S, q.k, step, clk);
     air.draw({ few: list.length ? mix(1, list[0].few === undefined ? 0.6 : list[0].few, list[0].k) : 1, sky: list.length && list[0].sky !== undefined && list[0].k > 0.5 ? list[0].sky : undefined });
     m.paint(); m.run(); veils(S); m.print(clk);

@@ -51,7 +51,14 @@ PLACES.music = (m, env) => {
   }
   /* what lies under the player: x, y its middle, half as wide a, half as long b, all in the page's pixels */
   function deckLeaf() { const d = V.find('.m-deck')[0]; if (!d) return null; const r = d.getBoundingClientRect(); if (!r.width) return null; const top = r.top + S.oy - (ph ? 96 : 104), bot = ph ? r.bottom + S.oy + 150 : S.h + 190; return { x: r.left + r.width / 2 + (ph ? 0 : 4), y: (top + bot) / 2, a: r.width / 2 + (ph ? 58 : 74), b: (bot - top) / 2 }; }
-  function blade(p, q, turn, o, n, k) { const K = m.PR; p.own({ kind: 'print', shape: 2, x: q.x * K, y: q.y * K, a: q.a * K, b: q.b * K, axis: 0, pin: [q.x * K, (q.y + q.b) * K, turn], tone: tones(TONE, n), vein: two(VEIN[0], VEIN[1], n), side: two(SIDE[0], SIDE[1], n), rest: o.rest, fall: o.fall, seed: o.seed, alpha: k, tex: o.tex, fit: o.fit && o.fit.map((v) => v * K), k: o.k || 0, gain: o.gain, ceil: o.ceil, back: o.back && o.back.map((v, i) => (i < 3 ? v * K : v)) }); }
+  /* where words stand on its middle rib: there the rib goes out */
+  let hush = [], hushAt = -1e9; const words = document.createRange();
+  function quiet(D) {
+    const now = performance.now(); if (now - hushAt > 260) { hushAt = now; const l = []; for (const e of V.find('.m-lede, .m-stats, .m-now > *, .m-modes, .m-queue li, .m-queue > *:not(ol):not(ul)')) { if (!e.offsetWidth) continue; words.selectNodeContents(e); const r = words.getBoundingClientRect(); if (r.width && r.left < D.x + 12 && r.right > D.x - 12) l.push([r.top + S.oy + 2, r.bottom + S.oy - 2]); }
+      hush = []; for (const q of l.sort((a, b) => a[0] - b[0])) { const e = hush[hush.length - 1]; if (e && q[0] - e[1] < 34) e[1] = Math.max(e[1], q[1]); else hush.push(q); } if (hush.length > 4) hush = [[hush[0][0], hush[0][1]], [hush[1][0], hush[1][1]], [hush[2][0], hush[2][1]], [hush[3][0], hush[hush.length - 1][1]]]; }
+    return hush.map(([a, b]) => [a - D.y, b - D.y]);
+  }
+  function blade(p, q, turn, o, n, k) { const K = m.PR; p.own({ kind: 'print', shape: 2, x: q.x * K, y: q.y * K, a: q.a * K, b: q.b * K, axis: 0, pin: [q.x * K, (q.y + q.b) * K, turn], tone: tones(TONE, n), vein: two(VEIN[0], VEIN[1], n), side: two(SIDE[0], SIDE[1], n), rest: o.rest, fall: o.fall, seed: o.seed, alpha: k, tex: o.tex, fit: o.fit && o.fit.map((v) => v * K), k: o.k || 0, gain: o.gain, ceil: o.ceil, hush: o.hush && o.hush.map((q) => q.map((v) => v * K)), back: o.back && o.back.map((v, i) => (i < 3 ? v * K : v)) }); }
   return {
     pose: base, ms: 2500, few: 0.4, sky: 0, fields: [field], get live() { return ph; }, get sun() { return sun; },
     day: { k0: [96, 134, 82], k1: [70, 108, 66], k2: [46, 82, 54], k3: [32, 64, 46], k4: [24, 52, 40], cloud: [90, 130, 84, 0], haze: [66, 102, 66], mist: [110, 146, 92, 0.25], band: [92, 130, 80, 0.4], far: [48, 82, 50], mid: [28, 62, 32], light: [64, 108, 48], rim: [150, 186, 90], deep: [10, 28, 16], fog: 0.9, sunR: 0.85, s0: [244, 252, 196, 0.80], s1: [220, 240, 150, 0.60], s2: [156, 196, 96, 0.36], s3: [90, 136, 66, 0.12], gl: [0.72, 2.6, 0.8, 1], washC: [0.16, 0.27, 0.17], shadeC: [0.055, 0.125, 0.075], mistC: [0.40, 0.55, 0.34], mistA: 0.12 },
@@ -78,7 +85,7 @@ PLACES.music = (m, env) => {
         m.stand(0.26, (p) => blade(p, { x: -34, y: S.h * 0.66, a: 150, b: S.h * 0.60 }, -0.10 + sway * 2, { rest: mix(0.22, 0.17, n), seed: 4 }, n, k), { blur: 4.5 * u });
         m.stand(0.25, (p) => blade(p, { x: S.w - 40, y: S.h * 0.70, a: 196, b: S.h * 0.66 }, 0.17 + sway * 1.4, { rest: mix(0.34, 0.22, n), seed: 6 }, n, k), { blur: 2.6 * u });
       }
-      if (D) { const v = V.pictures.find((q) => q.kind === 'cover' && q.k > 0.003), b = v && v.box; m.stand(0.16, (p) => blade(p, D, sway * 0.5, { rest: mix(0.67, 0.33, n) + 0.03 * hum, seed: 2, fall: ph ? [0.70, 0.52, mix(0.46, 0.10, n)] : [0.73, 0.53, mix(0.47, 0.10, n)], tex: v ? m.G.picture(v, 5) : null, fit: v ? [b.x - D.x, b.y - D.y, b.w, b.h] : null, k: v ? v.k : 0, gain: v ? v.gain * 1.12 : 1, ceil: v ? v.ceiling : 1, back: [S.w * (ph ? 0.80 : 0.905) - D.x, S.oy + S.vh * (ph ? 0.05 : 0.13) - lift - D.y, ph ? 150 : 250, mix(0.52, 0.30, n)] }, n, k), { blur: 0 }); }
+      if (D) { const v = V.pictures.find((q) => q.kind === 'cover' && q.k > 0.003), b = v && v.box; m.stand(0.16, (p) => blade(p, D, sway * 0.5, { rest: mix(0.67, 0.33, n) + 0.03 * hum, seed: 2, fall: ph ? [0.70, 0.52, mix(0.46, 0.10, n)] : [0.73, 0.53, mix(0.47, 0.10, n)], tex: v ? m.G.picture(v, 5) : null, fit: v ? [b.x - D.x, b.y - D.y, b.w, b.h] : null, k: v ? v.k : 0, gain: v ? v.gain * 1.12 : 1, ceil: v ? v.ceiling : 1, hush: quiet(D), back: [S.w * (ph ? 0.80 : 0.905) - D.x, S.oy + S.vh * (ph ? 0.05 : 0.13) - lift - D.y, ph ? 150 : 250, mix(0.52, 0.30, n)] }, n, k), { blur: 0 }); }
     },
     veil(S) {
       /* the shade in the grass goes from the left edge to under the leaf, so that it has no sides */

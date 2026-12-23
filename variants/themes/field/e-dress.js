@@ -50,6 +50,26 @@ const SKIN = {
   over: '<g clip-path="url(#fd-c)"><image class="fd-paint" href="' + asset('phi.webp') + '" x="-45" y="-90" width="1090" height="1090" preserveAspectRatio="none"/></g>',
 };
 
+/* What grows on the φ while it stands in the meadow: moss along its outline, long where light and rain come from and thin
+   underneath, and a few seeds that were caught in it and tremble there */
+function Moss(m) {
+  let key = '', at = [], when = -1e9; const { mix, clamp, smooth, vn } = M;
+  function grow(d) {
+    key = d; at = []; const R = M.rng(61), N = 620; try {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'), P = new Path2D(d), x = U.canvas(2, 2).getContext('2d'); p.setAttribute('d', d); const L = p.getTotalLength();
+      for (let i = 0; i < N; i++) { const s = (i + R()) / N * L, r = R(), r2 = R(), ph = R() * 6.28, a = p.getPointAtLength(s), b = p.getPointAtLength((s + 3) % L), l = Math.hypot(b.x - a.x, b.y - a.y); if (l < 1e-3 || l > 9 || a.y > 640) continue; let nx = (b.y - a.y) / l, ny = (a.x - b.x) / l; if (x.isPointInPath(P, a.x + nx * 6, a.y + ny * 6)) { nx = -nx; ny = -ny; } at.push({ x: a.x, y: a.y, nx, ny, r, r2, ph, c: smooth(0.30, 0.62, vn(a.x * 0.016 + 3, a.y * 0.016)), seed: i % 131 === 58 }); }
+    } catch (_) { /* a browser that cannot measure a path shows the φ without moss */ }
+  }
+  return function (S, s, k, clk, gust) {
+    const d = V.phi.path(), now = performance.now(); if (d !== key && now - when > 300) { when = now; grow(d); } if (k < 0.02 || !at.length) return;
+    const n = S.night, q = s.s / 1090 * m.PR, X = (s.x + 45 * s.s / 1090) * m.PR, Y = (s.y + 90 * s.s / 1090) * m.PR, w = Math.max(0.62, 2.5 * q), dark = two([58, 88, 42], [26, 56, 62], n), lit = two([214, 226, 138], [178, 214, 206], n), sm = S.phone ? 2 : 1;
+    m.stand(1.0, (p) => {
+      for (let i = 0; i < at.length; i += sm) { const h = at[i], up = Math.max(0, -h.ny), len = (7 + 22 * h.r) * (0.30 + 0.85 * up + 0.25 * Math.max(0, -h.nx)) * (0.35 + 0.95 * h.c), t = Math.sin(clk * 1.5 + h.ph) * 0.10 + gust * 0.45 + (h.r2 - 0.5) * 1.1, ax = h.nx * 0.85 - h.ny * t, ay = h.ny * 0.85 + h.nx * t - 0.30, x0 = h.x - h.nx * 9, y0 = h.y - h.ny * 9, x1 = h.x + ax * len, y1 = h.y + ay * len + len * 0.10, l = clamp(0.30 + 0.62 * (h.nx * -0.80 + h.ny * -0.55) + (h.r2 - 0.5) * 0.45, 0, 1), c = [mix(dark[0], lit[0], l), mix(dark[1], lit[1], l), mix(dark[2], lit[2], l)], f = 1 - smooth(560, 640, h.y); p.ribbon(X + x0 * q, Y + y0 * q, X + (h.x + ax * len * 0.35) * q, Y + (h.y + ay * len * 0.5) * q, X + x1 * q, Y + y1 * q, w * (0.8 + 0.7 * h.r2), w * 0.5, c, c, k * f * 0.92, 0, -1, 0); }
+      for (const h of at) if (h.seed && h.y < 540) { const z = Math.max(3.2, 15 * q), t = Math.atan2(-h.nx, -h.ny - 0.35) + Math.sin(clk * 2.3 + h.ph) * 0.10 + gust * 0.8; m.seedMark(p, X + (h.x + h.nx * 4) * q - Math.sin(t) * z * 0.9, Y + (h.y + h.ny * 4) * q - Math.cos(t) * z * 0.9, z, t, k, 0.55 * (1 - n)); }
+    }, { dst: 'D', blur: 0 });
+  };
+}
+
 /* The line the doors turn on: seeds of the grass, one after another, and here and there a dandelion's that was caught */
 function SeedLine(m) {
   const R = A.rng(77), hung = Array.from({ length: 17 }, (_, i) => ({ a: (i + 0.15 + 0.7 * R()) / 17 * Math.PI * 2, s: 6.5 + 4.5 * R(), r: (R() - 0.5) * 0.7, p: R() * 9 }));

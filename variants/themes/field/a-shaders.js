@@ -165,7 +165,7 @@ void main(){
   // the light: a thin bright edge toward the sun, a wider soft one inside it, and shade on the far side
   float r1 = clamp((m(u, 1.) - m(u + uL * .010, 1.4)) * 1.5, 0., 1.), r2 = clamp(m(u, 2.) - m(u + uL * .026, 2.8), 0., 1.), sh = clamp(m(u, 2.) - m(u - uL * .034, 3.2), 0., 1.);
   float br = .35 + .95 * n2(u * vec2(38., 64.) + 3.), hi = smoothstep(.72, .30, u.y);
-  c *= 1. - .42 * sh * br;
+  c *= mix(.90, 1., uNight) * (1. - .52 * sh * br);
   c = mix(c, uRim, clamp((r1 * .86 + r2 * .26) * br * mix(.35, 1., hi), 0., .9));
   c = mix(c, uDeep, uFoot * smoothstep(.40, .80, u.y) * .74);
   c = mix(c, uFogC, uFogA);
@@ -267,7 +267,7 @@ void main(){
 void main(){ vec2 q = (vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1.) * (uBox.zw + uMore); vP = q;
   vec2 d = uBox.xy + q - uPin.xy; float c = cos(uPin.z), s = sin(uPin.z); gl_Position = clip((uPin.xy + vec2(d.x * c - d.y * s, d.x * s + d.y * c)) * uSc); }`;
   const FS_PRINT = F3 + `
-in vec2 vP; uniform sampler2D uI; uniform vec4 uBox, uFit; uniform vec3 uTone[4]; uniform vec3 uVein, uSide; uniform vec3 uFall; uniform vec4 uBack; uniform float uKind, uAxis, uK, uGain, uCeil, uSeed, uRest, uA, uHas, uTime, uPx;
+in vec2 vP; uniform sampler2D uI; uniform vec4 uBox, uFit; uniform vec3 uTone[4]; uniform vec3 uVein, uSide; uniform vec3 uFall; uniform vec4 uBack; uniform vec2 uHush[4]; uniform float uKind, uAxis, uK, uGain, uCeil, uSeed, uRest, uA, uHas, uTime, uPx;
 float pic(vec2 p, float l){ vec2 u = (p - uFit.xy) / uFit.zw, e = min(u, 1. - u); return min(1., textureLod(uI, clamp(u, 0., 1.), l).r * uGain) * smoothstep(0., .03, min(e.x, e.y)); }
 vec3 tone(float k){ return k < .34 ? mix(uTone[0], uTone[1], k / .34) : k < .68 ? mix(uTone[1], uTone[2], (k - .34) / .34) : mix(uTone[2], uTone[3], (k - .68) / .32); }
 void main(){
@@ -296,7 +296,7 @@ void main(){
     float sp = smoothstep(.105, .04, length((e - vec2(-.40, -.50)) * vec2(.8, 1.5))) + .5 * smoothstep(.05, .02, length(e - vec2(-.20, -.63))); c += vec3(1.) * sp; o = vec4(c * al, al) * uA; return;
   }
   float k0 = uRest + (cell - .5) * .07 + (n2(vP * .035 / px + uSeed) - .5) * .13 + (n2(vP * vec2(.16, .10) / px) - .5) * .06, lit = .5 - .5 * (vP.x * .7 + vP.y * .7) / (W + L);
-  k0 += (lit - .5) * .16; float fall = uFall.z > 0. ? 1. - smoothstep(uFall.y, uFall.x, t + (n2(vP * .012 / px + 5.) - .5) * .07) : 0., back = uBack.w * exp(-dot(vP - uBack.xy, vP - uBack.xy) / (uBack.z * uBack.z + 1.)); k0 -= uFall.z * fall; vein *= 1. - .62 * fall; rib *= 1. - .66 * fall;   // the light behind it does not reach all the way down
+  k0 += (lit - .5) * .16; float fall = uFall.z > 0. ? 1. - smoothstep(uFall.y, uFall.x, t + (n2(vP * .012 / px + 5.) - .5) * .07) : 0., back = uBack.w * exp(-dot(vP - uBack.xy, vP - uBack.xy) / (uBack.z * uBack.z + 1.)); k0 -= uFall.z * fall; vein *= 1. - .62 * fall; rib *= 1. - .66 * fall; for (int i = 0; i < 4; i++) rib *= 1. - .88 * smoothstep(uHush[i].x - 14. * px, uHush[i].x, vP.y) * smoothstep(uHush[i].y + 14. * px, uHush[i].y, vP.y);   // the light behind it does not reach all the way down
   // the print comes up from the veins outward, patch by patch; it goes the same way
   float patchy = n2(vP * .018 / px + uSeed * 3.) * .62 + n2(vP * .07 / px) * .22 + cell * .16, come = smoothstep(0., .22, uK * 1.24 - patchy), k = pic(vP, 0.); k = mix(k, k * k * (3. - 2. * k), .45); k = min(k, uCeil + .24 * k);
   k = mix(k0, .05 + .95 * k + (k0 - uRest) * .45, come * uHas) + back * (1. - .7 * vein) * (1. - .5 * rib);
