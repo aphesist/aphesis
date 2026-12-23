@@ -73,6 +73,21 @@ vec3 paint(vec2 p){
   if(n>0.)s=texture(ST,p/R).r*(1.-l)*(1.-on)*n*(1.-q*.8);
   float k=dust(p);a.z=max(a.z,-k*.8);return printed(vec4(a,max(s,k*.55)),n);}` },
 
+  /* the gate: an eye over the same mountain. It is the glass, lying down; what lies behind it stands on its head in it, and a round thing in its middle looks out.
+     LU and LL the circles of the upper and of the lower lid (LU.w 0: it is shut), EC its middle, IR the ring of the iris, PU the pupil */
+  oculus: { ink: 'land', maps: ['home'], glsl: LANDS + `
+uniform sampler2D A,B;uniform vec4 LU,LL,IR,RK;uniform vec2 EC;uniform float PU;
+vec3 paint(vec2 p){
+  float n=night(p),c=corner(p),q=quiet(p,46.),k=dust(p);vec2 u=(p-LA.xy)/LA.zw;float l=inland(u),up=1.-clamp(p.y/R.y*1.5,0.,1.);
+  vec3 a=texture(A,lap(u)).rgb;a+=(a-textureLod(A,lap(u),4.5).rgb)*.30;a.y*=mix(1.-.62*(1.-l)*smoothstep(.58,.30,u.y),1.,n);a*=mix(vec3(.80,1.02,.88),vec3(1.18),n);a=mix(a,textureLod(A,lap(u),5.).rgb*mix(.62,1.2,n),q*.8*(1.-l));a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05;
+  float s=n>0.?texture(ST,p/R).r*(1.-l)*n*(1.-q*.8):0.,e1=distance(p,LU.xy)-LU.z,e2=distance(p,LL.xy)-LL.z,e=max(e1,e2),in1=clamp(-e*D+.5,0.,1.)*LU.w;
+  a.z=max(a.z+.22*exp(-max(e,0.)/24.)*(1.-in1)*LU.w,-k*.8);vec3 o=printed(vec4(a,max(s,k*.55)),n);if(in1<=0.)return o;
+  /* the white of it is paper, darker under the lid */
+  vec3 b=textureLod(A,lap((EC-(p-EC)*1.9-LA.xy)/LA.zw),2.6).rgb;float lid=exp(min(e1,0.)/34.),low=exp(min(e2,0.)/16.);vec3 v=b*vec3(.13,.17,.10)+vec3(.0,.03,.0);v.z+=.30*lid+.10*low;v.x+=.10*lid;
+  vec2 d=(p-IR.xy)/max(IR.z,1.);float r=length(d),on=0.;
+  if(r<1.02&&IR.z>1.){vec3 w=roundInk(lamp(B,.5+d*RK.z*vec2(1.,1./RK.w)),RK.y)*mix(1.,1.1,n);w.z+=.60*smoothstep(.78,1.,r)+.34*lid;w=mix(w,vec3(1.,.5,1.15),clamp((PU-r*IR.z)*D+.5,0.,1.));on=clamp((1.-r)*IR.z*D+.5,0.,1.);v=mix(v,w,on);}
+  vec3 o1=printed(vec4(v,0.),n);if(n>0.)o1=mix(o1,shade(indigo(p,1.02)*(1.14-.36*(b.z+.5*b.x))*(1.-.52*lid)*(1.-.22*low),n),n*(1.-on));return mix(o,o1,in1);}` },
+
   /* totality over the same mountain; at night the moon in the earth's shadow. LT how much of the daylight is there: when it has come back, the middle of the sheet is bare paper and the land is only at its edges. DK the disc; DH the diamond: its angle, how much of it, how much of the corona is there, how much of the disc;
      TN a fall through round things, each inside the last: how far, their number, is it on */
   eclipse: { ink: 'eclipse', maps: ['home', 'corona', 'redmoon'], glsl: LANDS + `
@@ -130,9 +145,9 @@ vec3 paint(vec2 p){
 
   /* two who look at the same thing. LN the lens the talk is in: middle x, y, half its width, the radius of both circles. What is seen on its left (LA) and on its right (LB) are two places of one picture */
   men: { ink: 'land', maps: ['twomen'], glsl: `
-uniform sampler2D A;uniform vec4 LA,LB,LN,SO;
+uniform sampler2D A;uniform vec4 LA,LB,LN,SO;uniform vec2 LO;
 vec3 paint(vec2 p){
-  float n=night(p),c=corner(p),q=quiet(p,40.);vec2 far=(p-LB.xy)/LB.zw,u=p.x<LN.x?(p-LA.xy)/LA.zw:far;float o=LN.w-LN.z,e=max(distance(p,LN.xy+vec2(o,0.)),distance(p,LN.xy-vec2(o,0.)))-LN.w,in1=clamp(-e*D+.5,0.,1.);
+  float n=night(p),c=corner(p),q=quiet(p,40.);vec2 far=(p-LB.xy)/LB.zw,u=p.x<LN.x?(p-LA.xy)/LA.zw:far;float e=max(distance(p,LN.xy+LO),distance(p,LN.xy-LO))-LN.w,in1=clamp(-e*D+.5,0.,1.);
   vec3 a=texture(A,clamp(u,0.,1.)).rgb;float y=p.y/R.y,dk=smoothstep(.32,1.1,a.z+a.y*.35);
   float glow=exp(-dot((p-SO.xy)/vec2(R.x*.42,R.y*.40),(p-SO.xy)/vec2(R.x*.42,R.y*.40)));
   vec3 day=a*vec3(.66,.60,.74);day+=vec3(.40*smoothstep(.75,.0,y),.10*glow,-.10*glow)*(1.-dk);day.x*=1.-.5*glow*(1.-dk);day.z+=c*.10+.12*dk;

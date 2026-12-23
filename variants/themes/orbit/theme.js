@@ -61,7 +61,8 @@ function world(V, box) {
   };
 
   /* ---------- what moves in the rooms ---------- */
-  const mv = (v, ms) => U.mover(v, ms), M = { door: mv(0, 420), here: mv(0, 1500), read: mv(0, 520), tone: mv(0, 160), wrote: mv(0, 240) };
+  const mv = (v, ms) => U.mover(v, ms), M = { door: mv(0, 420), here: mv(0, 1500), read: mv(0, 520), tone: mv(0, 160), wrote: mv(0, 240), page: mv(0, 1300) };
+  const IRIS = ['eye2', 'urchin', 'moon', 'snow', 'ammonite', 'splash', 'diatom', 'pine', 'globe', 'owl', 'hurricane', 'glass', 'crater', 'saxifrage'];
   const m = { door: 0, here: 0, light: 0, lit: false, gaps: [], fall: 0, falling: false, f0: '', f1: '', f2: '', read: 0, sand: 0, layers: [], view: [0, 1], wheel: 0, figure: null, wrote: 0, tone: 0, spin: 0, turn: 0, leaf: 0, leaves: 6 };
   const FALL = ['eye2', 'pine', 'crater', 'eye4', 'pelagia', 'urchin', 'hurricane', '']; let fallAt = 0, step = '', looked = 0, leafFrom = 0, leafAt = -1e9, lastScroll = 0, holdFwd = null, arcs = '';
   const coins = Coins(), lit = (on) => { if (on === m.lit) return; m.lit = on; const e = document.documentElement; if (on) e.dataset.o = 'light'; else delete e.dataset.o; };
@@ -84,15 +85,24 @@ function world(V, box) {
       const f = one('.line.fwd'); if (f !== holdFwd) { holdFwd = f; if (f) m.figure = Object.assign(constellation(f), { k: calm ? 1 : 0 }); else if (m.figure) m.figure.off = true; } if (m.figure) { m.figure.k += (m.figure.off ? -3.2 : 1.5) * dt; if (m.figure.k > 1) m.figure.k = 1; if (m.figure.k <= 0 && m.figure.off) m.figure = null; }
     },
     /* two circles for each thread, the nearer the more it has been answered; and an arc from every answer to what it answers */
-    forum(now) {
+    forum(now, dt) {
+      /* a picture is opened: the glass bends in the first half of its coming, and is flat again only when it has gone */
+      const v = V.pictures.find((p) => p.kind === 'viewer'); if (v && v.img) m.aspect = (v.img.naturalWidth || v.img.width) / (v.img.naturalHeight || v.img.height); m.open = v ? U.smooth(0, v.going < 0 ? 0.85 : 0.6, v.k) : 0;
       if (now - looked < 300) return; looked = now;
       V.find('.threads a.row').forEach((r) => { if (r.dataset.near) return; const n = parseInt((r.querySelector('.meta') || r).textContent.replace(/^\D+/, ''), 10) || 0; r.dataset.near = n; r.style.setProperty('--near', (4 + 37 / (1 + n * 0.24)).toFixed(1) + 'px'); });
-      const l = one('.posts'), all = l ? V.find('.posts > .post, .posts li.post') : [], sig = l ? all.length + '|' + l.offsetHeight + '|' + l.offsetWidth : ''; if (sig === arcs) return; arcs = sig; V.find('.o-arcs').forEach((e) => e.remove()); if (!l || S.tall) return;
-      const T = l.getBoundingClientRect(), num = (p) => (p.querySelector('.num') || p).textContent.replace(/\D+/g, ''), at = {}; all.forEach((p) => { const g = p.querySelector('.sigil, .owner-eye'), r = (g || p).getBoundingClientRect(); at[num(p)] = r.top - T.top + r.height / 2; }); let d = '', e = '';
+      const l = one('.posts'), all = l ? V.find('.posts .post') : [], sig = l ? all.length + '|' + l.offsetHeight + '|' + l.offsetWidth : ''; if (sig === arcs && (!l || l.querySelector('.o-arcs') || m.noArcs)) return; arcs = sig; V.find('.o-arcs').forEach((e) => e.remove()); if (!l || S.tall) return;
+      const down = (e) => { let y = e.offsetHeight / 2; for (; e && e !== l; e = e.offsetParent) y += e.offsetTop; return y; }, num = (p) => (p.querySelector('.num') || p).textContent.replace(/\D+/g, ''), at = {}; all.forEach((p) => { at[num(p)] = down(p.querySelector('.sigil, .owner-eye') || p.querySelector('.pm') || p); }); let d = '', e = '';
       all.forEach((p) => { const n = num(p), b = at[n]; new Set([...p.querySelectorAll('a.ref')].map((q) => (q.dataset.ref || q.textContent).replace(/\D+/g, ''))).forEach((k) => { const a = at[k]; if (a === undefined || b === undefined || a === b) return; const h = b - a, w = Math.min(64, 14 + Math.sqrt(Math.abs(h)) * 2.3), pts = []; for (let i = 0; i <= 26; i++) { const t = i / 26, v = 1 - t; pts.push([-9 - 4 * v * t * w, a + h * t]); } d += burin(pts, 2.6, +n * 7 + +k, 0.3, 0); [a, b].forEach((q) => { e += 'M-11.2 ' + N1(q) + 'a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0'; }); }); });
-      if (d) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'o-arcs'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<path d="' + d + '"/><path d="' + e + '"/>'; l.appendChild(s); }
+      m.noArcs = !d; if (d) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'o-arcs'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<path d="' + d + '"/><path d="' + e + '"/>'; l.appendChild(s); }
     },
-    gate() {},
+    /* what looks out of the eye is another thing each time it has been shut, and with every sign that is written */
+    gate(now, dt) {
+      const e = one('#eye'), b = (e && e.dataset.blink) || 'drawing'; if (m.typed === undefined || step !== 'gate') { step = 'gate'; m.seen = 0; m.turns = 0; m.typed = 0; m.page = 0; m.blink = ''; m.iris = ''; IRIS.slice(0, 3).forEach(g.round); }
+      m.seen += dt; if (now - looked > 120) { looked = now; const p = plans.gate, q = ROOMS.gate.plan(S); if (!p || Math.abs(p.y - q.y) > 0.5 || p.w !== q.w || p.ok !== q.ok || p.land[1] !== q.land[1]) { plans.gate = q; delete fields.gate; } const w = one('#gate .mirror'), n = V.find('#gate .marks > *').length + (w ? w.textContent.length : 0); if (n !== m.typed) { m.typed = n; m.turns++; } }
+      if (b === 'closed' && m.blink !== 'closed') m.turns++; m.blink = b; m.gaze = e && e.dataset.gaze;
+      const i = m.turns % IRIS.length; [i, (i + 1) % IRIS.length, (i + 2) % IRIS.length].forEach((j) => g.round(IRIS[j])); if (g.hasRound(IRIS[i])) m.iris = IRIS[i];
+      m.page = M.page.at(plan('gate').ok ? 0 : 1, dt);
+    },
     music(now, dt) { let l = 0; try { const p = window.AphesisMusic && window.AphesisMusic.player, s = A.Sound && A.Sound.level(); l = s ? Math.min(1, (s.rms || 0) * 3.4 + (s.peak || 0) * 0.35) : 0; m.playing = !!(p && p.playing); } catch (_) { /* silent */ } m.tone = M.tone.at(+l.toFixed(2), dt); if (!calm) m.spin = (m.spin + dt * (m.playing ? 0.42 : 0.0)) % (TAU * 100); if (now - looked > 160) { looked = now; delete plans.music; m.gaps = gaps(plan('music').hz, 9); } },
     book(now, dt) {
       if (now - looked > 160) { looked = now; const e = one('#folio'), t = e && e.textContent.split('·').map((s) => roman(s.trim())); if (t && t.length > 1 && t[0] > 0 && t[1] > 0) { m.leaves = t[1]; if (t[0] - 1 !== m.leaf) { m.leaf = t[0] - 1; leafFrom = m.turn; leafAt = now; } } }
@@ -139,7 +149,7 @@ function world(V, box) {
     if (outer) dirty = g.paint(0, 'land', homeAt()) || dirty;
     if (I > 0 && room) {
       const P = plan(inner); let v;
-      if (inner === 'gate') { v = homeAt(); v.words = words(V.words()); v.u.RK = [0, 0, 1, 1]; } else { if (nf[0] && inner === 'descent') stars(day, P.land); if (nf[0] && inner === 'wall') around(); const cb = S.corner; v = Object.assign({ night: nf, ring: [cb.x + cb.s / 2, cb.y + cb.s / 2, cb.s * 0.60], words: words(inner === 'wall' ? V.words().concat(V.find('#lines .line:not(.faint)').map((e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left / 4) * 4, top: Math.round((r.top + S.oy) / 4) * 4, width: r.width, height: r.height }; })) : inner === 'music' ? V.words() : []).concat(words(V.marks().filter((q) => q.name === 'senses' || q.name === 'passage'))), sky: nf[0] ? starAt + pole : '' }, room.u(P, S, m, secs(now, room.fps))); }
+      { if (nf[0] && (inner === 'descent' || inner === 'gate')) stars(day, P.land); if (nf[0] && inner === 'wall') around(); const cb = S.corner; v = Object.assign({ night: nf, ring: [cb.x + cb.s / 2, cb.y + cb.s / 2, cb.s * 0.60], words: words(inner === 'wall' ? V.words().concat(V.find('#lines .line:not(.faint)').map((e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left / 4) * 4, top: Math.round((r.top + S.oy) / 4) * 4, width: r.width, height: r.height }; })) : inner === 'music' ? V.words() : inner === 'forum' ? V.words().filter((q) => q.k === 'note') : inner === 'gate' ? V.words().filter((q) => q.k !== 'eye') : []).concat(words(V.marks().filter((q) => q.name === 'senses' || q.name === 'passage'))), sky: nf[0] ? starAt + pole : '' }, room.u(P, S, m, secs(now, room.fps))); }
       dirty = g.paint(1, room.place, v) || dirty;
     }
     const mode = I <= 0 || !room ? 0 : I >= 1 ? 2 : 1, sig = mode + '|' + (mode === 1 ? rad.toFixed(1) : ''); if (dirty || sig !== glSig || pics.length || moved) { rad0 = rad; mode0 = mode; if (g.ready(mode === 2 ? 1 : 0)) compose(mode, S, now); glSig = pics.length ? '' : sig; }
@@ -151,8 +161,8 @@ function world(V, box) {
       if (door && reach > 0.12) { const e = door.a.querySelector('.tx'), r = e && e.getBoundingClientRect(); if (r && r.width > 4) L.wipe((x) => x.rect(r.left - 8, r.top + S.oy + 1, r.width + 16, r.height - 2)); }
       const [c0, c1] = field(); L.colour(c0, c1, nf); moons(L, S, o, dark); if (I > 0) { L.x.globalCompositeOperation = 'destination-out'; L.x.globalAlpha = 1 - a * a; L.x.fillRect(0, 0, S.w, S.h); L.x.globalAlpha = 1; L.x.globalCompositeOperation = 'source-over'; } lineSig = '';
     } else {
-      const P = plan(inner), s2 = JSON.stringify([inner, S.scrollK.toFixed(4), minute, nf.map(Math.round), S.w, S.h, S.secK.toFixed(3), m.here.toFixed(2), m.lit, m.gaps.length && m.gaps[0], room.live || (m.figure && m.figure.k) || m.sand > 0 || m.here !== 1 && m.here > 0 ? now : 0, m.wrote, m.turn, m.view, m.layers.length, m.playing, P.x, P.y, document.documentElement.dataset.next]);
-      if (s2 !== lineSig) { lineSig = s2; L.clear(); L.sun = L.stages = null; if (room.field) { margins(L, S, q); room.lines(L, S, P, q, m); const key = inner + (P.hz || '') + m.lit, [c0, c1] = fields[key] || (fields[key] = room.field(S, P, g.has('home') && g.map('home').im, m)); L.colour(c0, c1, nf); if (room.after) room.after(L.x, L, dark); if (L.sun && S.secK > 0.4) { const u = L.sun; L.x.save(); if (u.clip) { L.x.beginPath(); L.x.rect(0, 0, S.w, u.clip - 0.6); L.x.clip(); } sun(L.x, u.X, u.Y, u.r, dark); L.x.restore(); } } }
+      const P = plan(inner), s2 = JSON.stringify([inner, S.scrollK.toFixed(4), minute, nf.map(Math.round), S.w, S.h, S.secK.toFixed(3), m.here.toFixed(2), m.lit, m.gaps.length && m.gaps[0], room.live || (m.figure && m.figure.k) || m.sand > 0 || m.here !== 1 && m.here > 0 ? now : 0, m.wrote, m.turn, m.view, (m.open || 0).toFixed(3), m.blink, m.gaze, m.page && m.page.toFixed(3), m.blink === 'drawing' && m.seen, m.layers.length, m.playing, P.x, P.y, document.documentElement.dataset.next]);
+      if (s2 !== lineSig) { lineSig = s2; L.clear(); L.sun = L.stages = null; if (room.field) { margins(L, S, q); room.lines(L, S, P, q, m); const key = inner + (P.hz || '') + m.lit + (inner === 'forum' && m.open > 0 ? 'o' : ''); if ((inner === 'forum' && m.open > 0) || (inner === 'gate' && m.blink !== m.fieldOf)) { delete fields[key]; m.fieldOf = m.blink; } const [c0, c1] = fields[key] || (fields[key] = room.field(S, P, g.has('home') && g.map('home').im, m)); L.colour(c0, c1, nf); if (room.after) room.after(L.x, L, dark); if (L.sun && S.secK > 0.4) { const u = L.sun; L.x.save(); if (u.clip) { L.x.beginPath(); L.x.rect(0, 0, S.w, u.clip - 0.6); L.x.clip(); } sun(L.x, u.X, u.Y, u.r, dark); L.x.restore(); } } }
     }
   }
   function resize() { const D = Math.max(1, Math.min(S.dpr, Math.floor(4 * Math.sqrt(6.2e6 / (S.w * S.h))) / 4)) * SCALE; g.resize(S.w, S.h, D); L.resize(S.w, S.h, S.dpr); measure(); pole = 0; want = true; glSig = lineSig = ''; }
@@ -178,4 +188,4 @@ const WORDS = [
   { o: 'Numquid coniungere valebis micantes stellas Pleiadas?', l: 'la', t: 'can you bind together the shining stars of the pleiades?', a: 'job 38, 31' },
   { o: 'Videmus nunc per speculum in aenigmate.', l: 'la', t: 'now we see through a glass, darkly', a: 'first letter to the corinthians 13, 12' },
 ];
-V.define('orbit', { css: CSS, icons: ICONS, world, brush: burin, stipple: hatch, seal: SEAL, door: limb, nightMs: 2400, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], pictureMs: { chamber: [3800, 1800], leaf: [2300, 1100], figure: [2400, 1200], cover: [1600, 800], viewer: [1700, 900] }, passages: (own) => WORDS.concat(own), arrive, arriveMs: 3200, arriveFps: 12, ready: () => Promise.race([Promise.all([U.image(GROUND.home), darkSide()]), new Promise((r) => setTimeout(r, 6000))]).catch(() => {}) });
+V.define('orbit', { css: CSS, icons: ICONS, world, brush: burin, stipple: hatch, seal: SEAL, door: limb, nightMs: 2400, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], pictureMs: { chamber: [3800, 1800], leaf: [2300, 1100], figure: [2400, 1200], cover: [1600, 800], viewer: [3000, 1200] }, passages: (own) => WORDS.concat(own), arrive, arriveMs: 3200, arriveFps: 12, ready: () => Promise.race([Promise.all([U.image(GROUND.home), darkSide()]), new Promise((r) => setTimeout(r, 6000))]).catch(() => {}) });

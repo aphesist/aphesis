@@ -107,14 +107,23 @@ const ROOMS = {
   forum: {
     place: 'men', fps: 4,
     plan(S) { const tall = S.tall, k = S.vh / 900, x = S.w / 2, half = tall ? S.w * 0.56 : Math.min(404, S.w * 0.46), w = tall ? 1180 * k : Math.max(2082 * k, S.w * 1.3), h = w * 0.707, w2 = 1900 * k, h2 = w2 * 0.707, side = Math.max(120, (x - half) * 0.5); return tall ? { x, y: S.oy + S.vh * 0.98, half, R: S.vh * 0.90, land: [S.w * 0.22 - 0.294 * w, S.oy + 150 * k - 0.488 * h, w, h], tree: [S.w * 0.22 - 0.294 * w, S.oy + 150 * k - 0.488 * h, w, h], sun: [S.w * 0.62, S.oy + S.vh * 0.2] } : { x, y: S.oy + S.vh / 2, half, R: 3000 * Math.max(1, k), land: [side - 0.2715 * w2, S.oy + 852 * k - 0.681 * h2, w2, h2], tree: [side - 0.294 * w, S.oy + 560 * k - 0.488 * h, w, h], sun: [x - 20, S.oy + S.vh * 0.50] }; },
-    u(P) { return { u: { LA: P.land, LB: P.tree, LN: [P.x, P.y, P.half, P.R], SO: [P.sun[0], P.sun[1], 0, 0] } }; },
-    lens(P) { const o = P.R - P.half, h = Math.acos(o / P.R); return { a: [P.x + o, P.y, P.R, Math.PI - h, Math.PI + h], b: [P.x - o, P.y, P.R, -h, h] }; },
-    field(S, P) { const { a, b } = this.lens(P); return [twoTone(S, LINE.cream, LINE.ink, (x) => { x.arc(...a); x.arc(...b); x.closePath(); }), LINE.pale]; },
-    lines(L, S, P, q) {
-      const k = q.k, { a, b } = this.lens(P); [[a, -1], [b, 1]].forEach(([c, s]) => { const p = [], n = 60; for (let i = 0; i <= n; i++) { const g = c[3] + (c[4] - c[3]) * i / n; p.push([c[0] + Math.cos(g) * (c[2] + 1), c[1] + Math.sin(g) * (c[2] + 1)]); } L.fill(k, (x) => swell(x, p, (i) => 0.9 + 1.5 * Math.pow(Math.sin(i / n * Math.PI), 6)));
-        if (!S.tall) { L.pen(0.8, k * 0.8, (x) => x.arc(c[0], c[1], c[2] + 8, c[3], c[4])); L.pen(0.9, k * 0.9, (x) => { const m = 0.34 / 180 * Math.PI, g0 = s < 0 ? Math.PI : 0; for (let i = -40; i <= 40; i++) { const g = g0 + i * m, l = i % 5 ? 4 : 9; x.moveTo(c[0] + Math.cos(g) * (c[2] + 8), c[1] + Math.sin(g) * (c[2] + 8)); x.lineTo(c[0] + Math.cos(g) * (c[2] + 8 + l), c[1] + Math.sin(g) * (c[2] + 8 + l)); } }); } });
+    /* the glass is what two circles have in common. Over the words it stands, tall and nearly flat; when a picture is opened it bends until it
+       has the picture's shape, round, or lying down like an eye if the picture is wide; and the two are looking at that */
+    glass(P, S, m) {
+      const e = m.open || 0, a = U.clamp(m.aspect || 1, 0.62, 2), W = S.tall ? S.w / 2 - 9 : Math.min(S.w / 2 - 130, S.vh), H = S.tall ? S.vh * 0.36 : S.vh / 2 - 44, h1 = Math.min(H, W / a), w1 = h1 * a, h0 = Math.sqrt(P.R * P.R - (P.R - P.half) ** 2), go = (u, v) => u * Math.pow(v / u, e), w = go(P.half, w1), h = go(h0, h1), R = (w * w + h * h) / 2 / Math.min(w, h), y1 = S.oy + S.vh * (S.tall ? 0.45 : 0.5);
+      return { x: P.x, y: U.lerp(P.y, y1, e), w, h, w1, h1, y1, R, ox: h >= w ? R - w : 0, oy: h >= w ? 0 : R - h };
     },
-    pic(p, P, S) { const b = p.box, f = wound.from(p), c = [b.x + f[0] * b.w, b.y + f[1] * b.h]; return { c, b: (S.tall ? 2.7 : 3.2) * close(S), grow: 0.0052, far: farthest(c, b) * 1.03, day: [...LINE.ink, 1], night: [...LINE.pale, 0.95], paper: [1, 0], thin: 0.06, soft: 0.14, k: p.k, round: 0.6 }; },
+    arcs(G) { const h = Math.acos(Math.hypot(G.ox, G.oy) / G.R), g = G.oy ? UP : Math.PI; return [[G.x + G.ox, G.y + G.oy, G.R, g - h, g + h], [G.x - G.ox, G.y - G.oy, G.R, g + Math.PI - h, g + Math.PI + h]]; },
+    u(P, S, m) { const G = this.glass(P, S, m); return { u: { LA: P.land, LB: P.tree, LN: [G.x, G.y, G.w, G.R], LO: [G.ox, G.oy], SO: [P.sun[0], P.sun[1], 0, 0] } }; },
+    field(S, P, im, m) { const [a, b] = this.arcs(this.glass(P, S, m)); return [twoTone(S, LINE.cream, LINE.ink, (x) => { x.arc(...a); x.arc(...b); x.closePath(); }), LINE.pale]; },
+    lines(L, S, P, q, m) {
+      const k = q.k, e = m.open || 0; this.arcs(this.glass(P, S, m)).forEach((c) => { const p = [], n = 72; for (let i = 0; i <= n; i++) { const g = c[3] + (c[4] - c[3]) * i / n; p.push([c[0] + Math.cos(g) * (c[2] + 1), c[1] + Math.sin(g) * (c[2] + 1)]); } L.fill(k, (x) => swell(x, p, (i) => 0.9 + 1.5 * Math.pow(Math.sin(i / n * Math.PI), 6 - 5 * e)));
+        if (S.tall && !e) return; const v = S.tall ? e : 1, r = c[2] + 8, st = (S.tall ? 11 : 17.8) / r, h = (c[4] - c[3]) / 2, g0 = (c[3] + c[4]) / 2, l = S.tall ? [2.5, 5.5] : [4, 9]; L.pen(0.8, k * 0.8 * v, (x) => x.arc(c[0], c[1], r, c[3], c[4])); L.pen(0.9, k * 0.9 * v, (x) => { for (let N = Math.floor(h / st), i = -N; i <= N; i++) { const g = g0 + i * st, t = r + (i % 5 ? l[0] : l[1]); x.moveTo(c[0] + Math.cos(g) * r, c[1] + Math.sin(g) * r); x.lineTo(c[0] + Math.cos(g) * t, c[1] + Math.sin(g) * t); } }); });
+    },
+    pic(p, P, S, m) {
+      if (p.kind === 'viewer') { const G = this.glass(P, S, m), f = wound.from(p), a = m.aspect || 1, h = 2 * Math.max(G.h1, G.w1 / a), w = h * a, box = { x: G.x - G.w1 - U.clamp(f[0] * w - G.w1, 0, w - 2 * G.w1), y: G.y1 - G.h1 - U.clamp(f[1] * h - G.h1, 0, h - 2 * G.h1), w, h }, c = [box.x + f[0] * w, box.y + f[1] * h]; return { c, box, clip: [G.x + G.ox, G.y + G.oy, G.R - 4], clip2: [G.x - G.ox, G.y - G.oy, G.R - 4], b: (S.tall ? 2.5 : 3.0) * close(S), grow: 0.0026, far: farthest(c, box) * 1.01, day: [...LINE.ink, 1], night: [...LINE.pale, 0.95], paper: [1, 0], thin: 0.06, soft: 0.01, fade: 0.3, k: p.going < 0 ? U.smooth(0.35, 1, p.k) : U.smooth(0.3, 1, p.k), round: 0.6 }; }
+      const b = p.box, f = wound.from(p), c = [b.x + f[0] * b.w, b.y + f[1] * b.h]; return { c, b: (S.tall ? 2.7 : 3.2) * close(S), grow: 0.0052, far: farthest(c, b) * 1.03, day: [...LINE.ink, 1], night: [...LINE.pale, 0.95], paper: [1, 0], thin: 0.06, soft: 0.14, k: p.k, round: 0.6 };
+    },
   },
 
   /* ---------- music: one string, from one edge of the world to the other ---------- */
@@ -169,8 +178,34 @@ const ROOMS = {
     pic(p, P, S) { const { box, c } = wound.round(p, P.x, P.y, P.r), one = reads1(p); return { c, box, b: (S.tall ? 2.2 : 2.9) * close(S), grow: S.tall ? 0.0052 : 0.0040, far: Math.hypot(c[0] - P.x, c[1] - P.y) + P.r * 1.17, day: [...LINE.ink, 1], night: [...LINE.pale, 0.95], paper: [1, 0], thin: 0.085, soft: one ? 0.10 : 0.16, k: p.k, clip: [P.x, P.y, P.r - 1], round: 0.62, fade: 0 }; },
   },
 
-  /* ---------- the gate: the land, and nothing done to it ---------- */
-  gate: { place: 'land', fps: 6, plan(S) { const r = ring(S); return { land: null, r }; }, u: null, field: null, lines() {} },
+  /* ---------- the gate: the glass lies down, and is an eye ---------- */
+  gate: {
+    place: 'oculus', fps: 8, noLeft: true, noRight: true,
+    plan(S) {
+      const e = one('#eye'), r = e && e.getBoundingClientRect(), ok = r && r.width > 20, tall = S.tall, W = ok ? r.width : Math.max(200, Math.min(S.w, S.vh) * 0.62), x = ok ? r.left + W / 2 : S.w / 2, y = ok ? r.top + r.height / 2 + S.oy : S.oy + S.vh * 0.46, w = Math.min(S.w / 2 - 14, W * (tall ? 0.68 : 0.62)), h = w * 0.5, g = V.find('.gate-line').map((q) => q.getBoundingClientRect().bottom).reduce((a, b) => Math.max(a, b), 0), top = Math.max(y + h + 70, g + S.oy + (tall ? 46 : 58));
+      return { x, y, w, h, ok, land: landRect(S, S.w / 2, top, tall ? S.h * 1.05 : Math.max(S.w * 1.29, S.h * 1.9)) };
+    },
+    /* how far each lid is from the middle; the eye itself says which of its drawings is on show */
+    lids(P, S, m) {
+      const k = { open: [1, 0.9], wide: [1.22, 1.04], half: [0.30, 0.9], squint: [0.62, 0.58], closed: [0, 0.9], drawing: [0, 0.9] }[m.blink] || [1, 0.9], e = m.page || 0, go = (a, b) => a * Math.pow(b / a, e), w = go(P.w, S.w * 1.6), hu = k[0] ? go(P.h * k[0], S.vh * 1.5) : 0, hl = go(P.h * k[1], S.vh * 1.5), R = (h) => (w * w + h * h) / 2 / h, a = (h, r) => (h > w ? Math.PI - Math.asin(w / r) : Math.asin(w / r)), Ru = hu ? R(hu) : 1, Rl = R(hl);
+      return { shut: !hu, w, hu, hl, u: [P.x, P.y + Ru - hu, Ru, UP - a(hu || 1, Ru), UP + a(hu || 1, Ru)], l: [P.x, P.y - Rl + hl, Rl, -UP - a(hl, Rl), -UP + a(hl, Rl)] };
+    },
+    iris(P, m) { const t = String(m.gaze || 'centre'), d = [(/right/.test(t) ? 1 : /left/.test(t) ? -1 : 0), (/down/.test(t) ? 1 : /up/.test(t) ? -1 : 0)], q = d[0] && d[1] ? 0.76 : 1, r = P.h * 0.80 * (1 - (m.page || 0)); return { x: P.x + d[0] * q * P.w * 0.27, y: P.y + d[1] * q * P.h * 0.20, r, p: r * (t === 'narrow' ? 0.20 : t === 'dilated' ? 0.60 : 0.37) }; },
+    u(P, S, m) { const G = this.lids(P, S, m), I = this.iris(P, m); return { u: { LA: P.land, LU: [G.u[0], G.u[1], G.u[2], G.shut ? 0 : 1], LL: [G.l[0], G.l[1], G.l[2], 0], EC: [P.x, P.y], IR: [I.x, I.y, I.r, 0], RK: roundK(m.iris), PU: I.p }, rounds: { B: m.iris } }; },
+    field(S, P, im, m) { const f = landField(im, P.land, S.w, S.h, INK.land); if (m.page > 0.5) return [LINE.ink, LINE.pale]; const G = this.lids(P, S, m); if (!G.shut) { const x = U.ctx(f[0]); x.save(); x.scale(1 / 6, 1 / 6); x.fillStyle = rgb(LINE.ink); x.beginPath(); x.arc(...G.u); x.arc(...G.l); x.fill(); x.restore(); } return f; },
+    lines(L, S, P, q, m) {
+      const k = q.k * (1 - (m.page || 0)); if (k < 0.01) return; const G = this.lids(P, S, m), I = this.iris(P, m), tall = S.tall, on = m.blink === 'drawing' ? U.clamp(m.seen / 1.7) : 1, arc = (c, w0, w1, e) => { const n = 80, p = []; for (let i = 0; i <= n * on; i++) { const g = c[3] + (c[4] - c[3]) * (e > 0 ? i / n : 1 - i / n); p.push([c[0] + Math.cos(g) * c[2], c[1] + Math.sin(g) * c[2]]); } if (p.length > 2) L.fill(k, (x) => swell(x, p, (i) => w0 + w1 * Math.pow(Math.sin(i / n * Math.PI), 1.6))); };
+      arc(G.l, 0.9, tall ? 1.0 : 1.5, -1); if (!G.shut) arc(G.u, 1.1, tall ? 1.8 : 2.9, 1);
+      /* the lashes are the divisions of the glass; when it is shut they hang from the one line that is left */
+      const rays = (c, st, l0, l1, a, o) => { const r = c[2] + o, h = (c[4] - c[3]) / 2, g0 = (c[3] + c[4]) / 2, s = st / r; L.pen(1, k * a, (x) => { for (let N = Math.floor(h / s * 0.96), i = -N; i <= N; i++) { if ((i + N) / (2 * N) > on) break; const g = g0 + i * s, l = i % 5 ? l0 : l1; x.moveTo(c[0] + Math.cos(g) * r, c[1] + Math.sin(g) * r); x.lineTo(c[0] + Math.cos(g) * (r + l), c[1] + Math.sin(g) * (r + l)); } }); };
+      const st = tall ? 7.5 : 11.5; if (G.shut) rays(G.l, st, 5, tall ? 11 : 17, 0.95, 6); else { rays(G.u, st, 5, tall ? 11 : 17, 0.95, 7); rays(G.l, st, 3, 6, 0.8, 5); }
+      /* the ring of the iris, as far as the lids let it be seen */
+      if (!G.shut) { const x = L.x; x.save(); x.beginPath(); x.arc(...G.u); x.arc(...G.l); x.clip(); L.pen(1.1, k, (x) => x.arc(I.x, I.y, I.r + 4, 0, TAU)); L.pen(0.8, k * 0.85, (x) => ticks(x, I.x, I.y, I.r + 4, 72, 6, 3, 7)); L.pen(1.1, k, (x) => x.arc(I.x, I.y, I.p + 3, 0, TAU)); x.restore(); const X = I.x - Math.cos(0.78) * I.p, Y = I.y - Math.sin(0.78) * I.p, top = G.u[1] - Math.sqrt(Math.max(0, G.u[2] ** 2 - (X - G.u[0]) ** 2)); if (Y - 7 > top) L.sun = { X, Y, r: tall ? 4.6 : 6.4 }; }
+      /* the axis it lies on, with the hour and the age of the moon */
+      const a = P.x - P.w - 16, b = P.x + P.w + 16, y = P.y; if (a > 30) { L.pen(0.9, k * 0.7, (x) => { const e = a * (1 - on); x.moveTo(e, y); x.lineTo(a, y); x.moveTo(S.w - e, y); x.lineTo(b, y); for (let i = 1; i < 40; i++) { const X = a - i * 16; if (X < 12) break; [X, S.w - X].forEach((u) => { x.moveTo(u, y); x.lineTo(u, y - (i % 5 ? 3.5 : 7)); }); } }); L.fill(k, (x) => { dot(x, a, y, 2); dot(x, b, y, 2); });
+        if (!tall) L.pen(1.15, k * 0.95, (x) => { sign(x, q.clock.getHours() * 100 + q.clock.getMinutes(), a - 160, y - 34, 24, 'hour'); sign(x, Math.floor(SKY.moon(q.d).days) + 1, b + 160, y - 34, 24, 'moon'); }); }
+    },
+  },
 };
 const reads1 = (p) => wound.reads(p).drawn;
 let wound = null;   /* set by the world, for as long as it is on */

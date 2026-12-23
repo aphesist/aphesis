@@ -4,7 +4,7 @@
    ink where there is paper, pale where there is night, and its last turns run out into the landscape. */
 const WOUND = `#version 300 es
 precision highp float;in vec2 uv;out vec4 O;
-uniform sampler2D M;uniform vec2 R;uniform float D,T,NM,CU,FD,RT;uniform vec4 B,W,H,P,X,CL,NF,LV,RG;uniform vec4 CD,CN;uniform vec3 AC;uniform vec2 MD;
+uniform sampler2D M;uniform vec2 R;uniform float D,T,NM,CU,FD,RT;uniform vec4 B,W,H,P,X,CL,CM,NF,LV,RG;uniform vec4 CD,CN;uniform vec3 AC;uniform vec2 MD;
 #define TAU 6.2831853
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -44,7 +44,7 @@ void main(){
   /* where it begins and ends: cut across, and the end is a bead */
   s*=clamp((H.y-rr)*D*TAU+.5,0.,1.)*clamp((rr-H.x)*D*TAU+.5,0.,1.);
   float g=(fract(turns(H.y))-X.w)*TAU;vec2 tip=W.xy+H.y*vec2(cos(g),sin(g));float bead=H.y<H.z*.98?clamp((3.4-distance(p,tip))*D+.5,0.,1.):0.;s=max(s,bead);
-  if(CL.w>0.)s*=clamp((CL.z-distance(p,CL.xy))*D+.5,0.,1.);
+  if(CL.w>0.)s*=clamp((CL.z-distance(p,CL.xy))*D+.5,0.,1.);if(CM.w>0.)s*=clamp((CM.z-distance(p,CM.xy))*D+.5,0.,1.);
   vec4 c=mix(CD,CN,N);c.rgb=mix(c.rgb,AC,clamp(gl,0.,1.));float al=s*c.a*mix(.62,1.,smoothstep(.10,.3,wd))*smoothstep(1.,.86,r/H.z);O=vec4(c.rgb*al,al);}`;
 
 /* where the line begins. The pictures of the descent are always the same: the bridge of the nose, the hub, the flask, the sun
@@ -82,7 +82,7 @@ function Wound(E) {
     from(p) { const s = p.kind === 'chamber' && STARTS[S.chamber]; if (s) return innerHeight > innerWidth * 1.1 && s[2] ? [s[2], s[3]] : [s[0], s[1]]; if (p.kind === 'chamber') return [0.5, 0.5]; return reads(p).at || p.focus || [0.5, 0.4]; },
     /* the picture in a round window: all of what matters in it can be seen, in the middle; and where the line begins */
     round(p, x, y, r) { const q = reads(p), iw = p.img.naturalWidth || p.img.width, ih = p.img.naturalHeight || p.img.height, e = q.body || [0, 0, 1, 1], s = 2 * r * (q.fit || 1.08) / Math.hypot((e[2] - e[0]) * iw, (e[3] - e[1]) * ih), box = { x: x - (e[0] + e[2]) / 2 * iw * s, y: y - (e[1] + e[3]) / 2 * ih * s, w: iw * s, h: ih * s }, f = E2.from(p); return { box, c: [box.x + f[0] * box.w, box.y + f[1] * box.h] }; },
-    /* o: { c: middle, b: between the first turns, grow, k how much of it, going, far: where it is lost, day, night: colours [r, g, b, a], paper: how it is read [by day, at night], nf, clip: [x, y, r], thin, accent: colour, box, soft, turn, round: how dark round a lit figure, fade: 0 if it stays as strong to its end, along: [x, y, a, b, tilt] a ring it lies along } */
+    /* o: { c: middle, b: between the first turns, grow, k how much of it, going, far: where it is lost, day, night: colours [r, g, b, a], paper: how it is read [by day, at night], nf, clip and clip2: circles [x, y, r] that it stays inside of, thin, accent: colour, box, soft, turn, round: how dark round a lit figure, fade: 0 if it stays as strong to its end, along: [x, y, a, b, tilt] a ring it lies along } */
     draw(p, o, t) {
       if (!p.img || o.k <= 0) return; if (!prog) prog = G.prog(V.VS, WOUND, { p: 0 }); const u = prog.use().u, B = o.box || p.box, q = reads(p), far = o.far;
       const x0 = Math.max(0, Math.floor((o.c[0] - far) * E.D)), x1 = Math.min(E.W, Math.ceil((o.c[0] + far) * E.D)), y0 = Math.max(0, Math.floor((o.c[1] - far) * E.D)), y1 = Math.min(E.H, Math.ceil((o.c[1] + far) * E.D)); if (x1 <= x0 || y1 <= y0) return;
@@ -92,7 +92,7 @@ function Wound(E) {
       const go = Math.pow(U.clamp(o.k), 0.6), a = o.going < 0 ? (1 - o.k) * far : 0, z = o.going < 0 ? far * 1.01 : Math.max(1, go * far * 1.01); gl.uniform4f(u.H, a, z, far, o.along ? go : o.soft === undefined ? 0.16 : o.soft); const w = o.along || [0, 0, 0, 0, 0]; gl.uniform4f(u.RG, w[0], w[1], w[2], w[3]); gl.uniform1f(u.RT, w[4]); gl.uniform1f(u.FD, o.fade === undefined ? 1 : o.fade); gl.uniform4f(u.P, p.gain, p.erosion, p.scatter, p.ceiling);
       const iw = p.img.naturalWidth || p.img.width; gl.uniform4f(u.X, o.accent ? p.accent : 0, Math.max(2, Math.log2(iw / 26)), o.thin === undefined ? 0.09 : o.thin, o.turn || 0); gl.uniform4f(u.LV, q.lo, q.hi, o.fine === undefined ? 0.7 : o.fine, o.round === undefined ? 0.5 : o.round); gl.uniform3f(u.AC, ...(o.accent || [0, 0, 0]).map((v) => v / 255));
       const col = (c) => [c[0] / 255, c[1] / 255, c[2] / 255, c[3] === undefined ? 1 : c[3]]; gl.uniform4f(u.CD, ...col(o.day)); gl.uniform4f(u.CN, ...col(o.night)); gl.uniform2f(u.MD, ...o.paper.map((v) => (v === 1 && q.drawn ? 2 : v)));
-      gl.uniform1f(u.NM, o.nf[0]); gl.uniform4f(u.NF, o.nf[1], o.nf[2], o.nf[3], o.nf[4]); const c = o.clip; gl.uniform4f(u.CL, c ? c[0] : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 1 : 0);
+      gl.uniform1f(u.NM, o.nf[0]); gl.uniform4f(u.NF, o.nf[1], o.nf[2], o.nf[3], o.nf[4]); const c = o.clip; gl.uniform4f(u.CL, c ? c[0] : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 1 : 0); const c2 = o.clip2; gl.uniform4f(u.CM, c2 ? c2[0] : 0, c2 ? c2[1] : 0, c2 ? c2[2] : 0, c2 ? 1 : 0);
       G.full(); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
     },
     tidy() { for (const id of kinds.keys()) if (!V.pictures.some((p) => p.id === id)) kinds.delete(id); },
