@@ -78,8 +78,8 @@ o=vec4((C0*p*(.35+.65*p)+C1*q*(.5+.5*q))*n,0.);}`,
 uniform vec4 AT; uniform vec2 R; uniform float ROT; out vec2 q;
 void main(){vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));q=c;vec2 h=(c-.5)*AT.zw;float a=cos(ROT),b=sin(ROT);vec2 s=(AT.xy+vec2(h.x*a-h.y*b,h.x*b+h.y*a))/R*2.-1.;gl_Position=vec4(s.x,-s.y,0.,1.);}`,
   sprF: `
-in vec2 q; out vec4 o; uniform sampler2D I; uniform vec4 CELL; uniform vec3 COL; uniform float FLIP;
-void main(){vec2 p=q;if(FLIP>.5)p.x=1.-p.x;float v=texture(I,CELL.xy+p*CELL.zw).r;o=vec4(COL*v,0.);}`,
+in vec2 q; out vec4 o; uniform sampler2D I; uniform vec4 CELL; uniform vec3 COL; uniform float FLIP,OV;
+void main(){vec2 p=q;if(FLIP>.5)p.x=1.-p.x;float v=texture(I,CELL.xy+p*CELL.zw).r;o=vec4(COL*v,min(v*OV,1.));}`,
   /* the letter as light */
   phiF: `
 in vec2 uv; out vec4 o; uniform sampler2D PHI; uniform vec2 R; uniform vec3 BOX; uniform vec3 COL; uniform float MIXU;

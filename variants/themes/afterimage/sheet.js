@@ -77,13 +77,13 @@ o=vec4(c,1.);}`;
 
 function Sheet(box) {
   const cv = document.createElement('canvas'); box.appendChild(cv);
-  const G = V.gl(cv); if (!G) return null;
-  const gl = G.gl, { clamp, lerp } = U, scale = +(V.q.get('scale') || 1);
+  const G = V.gl(cv); if (!G) { cv.remove(); return null; }
+  const gl = G.gl, { clamp, lerp } = U;
   const F16 = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   const deep = F16 ? { internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT } : {};
   const MS = F16 ? (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) || [0])[0] : 4, samples = Math.min(4, MS);
   const P = {}, prog = (k, vs, fs, at) => P[k] || (P[k] = G.prog(vs, FILM.common + fs, at));
-  const still = V.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = CALM;
   let D = 1, d1 = 1, cw = 0, ch = 0, w1 = 0, h1 = 0, t = {}, name = null, first = true, ended = false, wake = 40, wasDark = S.dark;
   const mesh = {}, rods = {}, sheets = {}, title = Title(G);
   const st = { black: 0, frame: 0, glare: 0, trail: [-105, 0], lamp: [0, 0, 0, 0], px: 0, py: 0, seed: [0, 0], shift: [0, 0], lev: 0, door: '', fk: 0, since: 0, time: 0, closed: S.night > 0.5, lid: 0, born: S.t, lit: V.hold || still ? 1 : 0, zAt: -1e9, zLast: 3, burst: 0, blink: S.t + 50, track: '' };
@@ -107,7 +107,7 @@ function Sheet(box) {
 
   /* ---------- the sheets ---------- */
   function resize(S) {
-    const s = S || V.S; D = Math.min(s.phone ? 2 : 1.5, s.dpr) * scale; cw = Math.max(2, Math.round(s.w * D)); ch = Math.max(2, Math.round(s.h * D));
+    const s = S || V.S; D = Math.min(s.phone ? 2 : 1.5, s.dpr) * (+V.q.get('scale') || 1); cw = Math.max(2, Math.round(s.w * D)); ch = Math.max(2, Math.round(s.h * D));
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     d1 = Math.min(D, s.phone ? 1.4 : 1); const a = Math.max(2, Math.round(s.w * d1)), b = Math.max(2, Math.round(s.h * d1)); if (a === w1 && b === h1) return; w1 = a; h1 = b;
     Object.values(t).forEach((x) => { (x.tex || []).forEach((q) => gl.deleteTexture(q)); (x.rb || []).forEach((q) => gl.deleteRenderbuffer(q)); gl.deleteFramebuffer(x.fb); });
@@ -150,8 +150,9 @@ function Sheet(box) {
   function letterLight(S, b, col, mix) { const u = prog('phi', V.VS, FILM.phiF).use().u; G.bind(u.PHI, 0, phi); gl.uniform2f(u.R, S.w, S.h); gl.uniform3f(u.BOX, b.x, b.y, b.s); gl.uniform3fv(u.COL, col); gl.uniform1f(u.MIXU, mix); adding(() => G.full()); }
   /* one cell of a sheet of pictures: middle, size, turn, light */
   const nothing = gl.createVertexArray();
-  function sprite(S, x, cell, at, col, rot, flip) { const u = prog('spr', FILM.sprV, FILM.sprF).use().u; G.bind(u.I, 0, x); gl.uniform4fv(u.CELL, cell); gl.uniform4fv(u.AT, at); gl.uniform2f(u.R, S.w, S.h); gl.uniform3fv(u.COL, col); gl.uniform1f(u.ROT, rot || 0); gl.uniform1f(u.FLIP, flip ? 1 : 0); gl.bindVertexArray(nothing); adding(() => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)); gl.bindVertexArray(null); }
-  const horse = (S, n, at, col, rot, flip) => { const k = ((n % 12) + 12) % 12; sprite(S, pic('horse', asset('horse.webp'), { mip: true, clamp: true }), [(k % 4) / 4 + 0.001, Math.floor(k / 4) / 3 + 0.001, 0.248, 0.331], at, col, rot, flip); };
+  /* over: it stands before what is there already, and is not added to it */
+  function sprite(S, x, cell, at, col, rot, flip, over) { const u = prog('spr', FILM.sprV, FILM.sprF).use().u; G.bind(u.I, 0, x); gl.uniform4fv(u.CELL, cell); gl.uniform4fv(u.AT, at); gl.uniform2f(u.R, S.w, S.h); gl.uniform3fv(u.COL, col); gl.uniform1f(u.ROT, rot || 0); gl.uniform1f(u.FLIP, flip ? 1 : 0); gl.uniform1f(u.OV, over || 0); gl.bindVertexArray(nothing); gl.enable(gl.BLEND); if (over) gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.bindVertexArray(null); }
+  const horse = (S, n, at, col, rot, flip, over) => { const k = ((n % 12) + 12) % 12; sprite(S, pic('horse', asset('horse.webp'), { mip: true, clamp: true }), [(k % 4) / 4 + 0.001, Math.floor(k / 4) / 3 + 0.001, 0.248, 0.331], at, col, rot, flip, over); };
 
   /* what is in L burns itself in: `k` how strongly, `last` how many seconds the eye keeps it */
   function burnIn(S, k, last, kept) { const u = prog('burn', V.VS, FILM.burnF).use().u; to(t.Z1); G.bind(u.L, 0, (kept ? t.E0 : t.L).t); G.bind(u.Z0, 1, t.Z0.t); gl.uniform2f(u.K, k, 0); G.full(); [t.Z0, t.Z1] = [t.Z1, t.Z0]; st.zAt = S.t; st.zLast = last; }
@@ -250,12 +251,12 @@ function Sheet(box) {
     /* what sets the letter alight: the page opens; and further down, a door is taken, the eye is opened, a track begins */
     if (Coming.old && !Coming.lit) { Coming.lit = true; clock.flash(S.t); }   /* the letter is white before the light has spread */
     if (!st.lit && (Coming.old ? Coming.open : S.t - st.born > 0.45)) { st.lit = 1; clock.flash(S.t); if (!key && !Coming.old) st.burst = 1; st.blink = S.t + 52; }
-    if (key !== name) { if (!first) { if (V.hold) wake = 60; else { burnIn(S, 1.4, key ? 4 : 6, true); st.black = 2; clock.flash(S.t); st.blink = S.t + 52; } st.clear = 1; st.glare = Math.max(st.glare, 0.4); } name = key; st.since = 0; if (set.enter) set.enter(api, st, S); }
+    if (key !== name) { if (!first) { if (HOLD) wake = 60; else { burnIn(S, 1.4, key ? 4 : 6, true); st.black = 2; clock.flash(S.t); st.blink = S.t + 52; } st.clear = 1; st.glare = still ? 0 : Math.max(st.glare, 0.4); } name = key; st.since = 0; if (set.enter) set.enter(api, st, S); }
     st.since += f / FPS; st.glare *= Math.pow(0.962, f);
     /* the eye: lids come down in three or four frames, and what was seen is still there in its opposite; opened, it is dazzled */
     const n = S.night, shut = S.dark ? n > 0.24 : n > 0.80; if (S.dark !== wasDark) { wasDark = S.dark; }
     st.lid = still || V.hold ? 0 : Math.round((S.dark ? (shut ? 0 : U.smooth(0, 0.2, n)) : (shut ? 0 : U.smooth(0.42, 0.80, n))) * 4) / 4;
-    if (shut !== st.closed) { if (V.hold) wake = 60; else { burnIn(S, 1.2, shut ? 7 : 3, true); if (!shut) { clock.flash(S.t); if (!key) st.burst = 1; } st.blink = S.t + 52; } st.closed = shut; st.clear = 1; st.glare = shut ? 1.7 : 0.8; }
+    if (shut !== st.closed) { if (HOLD) wake = 60; else { burnIn(S, 1.2, shut ? 7 : 3, true); if (!shut) { clock.flash(S.t); if (!key) st.burst = 1; } st.blink = S.t + 52; } st.closed = shut; st.clear = 1; st.glare = still ? 0 : shut ? 1.7 : 0.8; }
     const np = document.getElementById('aph-np'), tr = np && np.classList.contains('playing') ? np.querySelector('.np-name').textContent : ''; if (tr !== st.track) { st.track = tr; if (tr && !V.hold) { clock.flash(S.t); st.blink = S.t + 52; } }
     /* at rest the eye blinks now and then, and what it had stopped seeing is there again for a while */
     if (!V.hold && !still && S.t > st.blink) { st.blink = S.t + 44 + 20 * rnd(st.frame); clock.flash(S.t, 1.6); if (!key) { st.black = 2; st.burst = 0.6; } }
@@ -273,7 +274,7 @@ function Sheet(box) {
     st.seed = still ? [11, 37] : [Math.floor(rnd(st.frame * 3.1) * 256), Math.floor(rnd(st.frame * 7.7 + 5) * 256)];
     if (!still && rnd(st.frame * 1.37) > 0.86) st.shift = [Math.floor(rnd(st.frame) * 9) / 9, Math.floor(rnd(st.frame + 40) * 7) / 7];
     /* when time is held for a picture the sheet is given its light at once */
-    let cue; if (V.hold && wake > 0) { for (let i = 0; i < 5; i++) cue = expose(S, set, 9); wake = 0; } else cue = expose(S, set, still ? 4 : f);
+    let cue; if (HOLD && wake > 0) { for (let i = 0; i < 5; i++) cue = expose(S, set, 9); wake = 0; } else cue = expose(S, set, still ? 4 : f);
     if (set.after) set.after(S, st, f, api);
     const u1 = cue.unit.toFixed(3); if (V.shell && V.shell.host.__un !== u1) { V.shell.host.__un = u1; V.shell.host.style.setProperty('--un', u1); }
     show(S, set, cue); st.cue = cue; st.set = set; first = false;
@@ -282,7 +283,12 @@ function Sheet(box) {
     G, gl, st, frame, resize, plaster, tex, pic, prog, to, sprite, horse, picture, skin, reel, adding, burnIn, S,
     get size() { return { w1, h1, d1, D }; }, sheet: (k) => t[k].t,
     still(x, w, h, S) { if (st.cue) { show(S, st.set, st.cue); x.drawImage(cv, 0, 0, w, h); } },
-    destroy() { ended = true; Coming.on = false; Coming.tex = null; Coming.made = null; unlight(); clock.end(); title.end(); Object.values(SETS).forEach((q) => { if (q.leave) q.leave(); }); G.end(); cv.remove(); },
+    /* what it has written on the page goes with it */
+    clean() {
+      V.find('[data-ghost],[data-edge],[data-t],[style*="--age"],[style*="--off"],[style*="--cut"]').forEach((e) => { ['--age', '--was', '--off', '--cut'].forEach((n) => e.style.removeProperty(n)); ['ghost', 'edge', 't'].forEach((n) => delete e.dataset[n]); ['__aged', '__of', '__t', '__off', '__far', '__cut'].forEach((n) => delete e[n]); });
+      if (V.shell) { V.shell.host.style.removeProperty('--un'); delete V.shell.host.__un; }
+    },
+    destroy() { this.clean(); ended = true; Coming.on = false; Coming.tex = null; Coming.made = null; unlight(); clock.end(); title.end(); Object.values(SETS).forEach((q) => { if (q.leave) q.leave(); }); G.end(); cv.remove(); },
   };
   return api;
 }

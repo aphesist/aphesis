@@ -40,9 +40,8 @@
 .aph-tip{font-family:var(--font-text);background:var(--dark);color:var(--ink);border:1px solid var(--accent);letter-spacing:0;text-shadow:none}
 
 /* ---------- every screen ---------- */
-/* a word reached for leaves the last places it was seen at behind it */
-&{--trail:-.22em 0 0 color-mix(in srgb,var(--accent) 62%,transparent),-.44em 0 0 color-mix(in srgb,var(--accent) 34%,transparent),-.66em 0 0 color-mix(in srgb,var(--accent) 16%,transparent)}
-&.is-dark{--trail:-.22em 0 0 color-mix(in srgb,var(--ink) 26%,transparent),-.44em 0 0 color-mix(in srgb,var(--ink) 13%,transparent),-.66em 0 0 color-mix(in srgb,var(--ink) 6%,transparent)}
+/* a word reached for is underlined in the colour of what was just there. (The titles leave the last places they were seen at
+   behind them; small type that did would look struck out.) */
 &[data-sec] #aph-host{
   &{font-size:15px;line-height:1.72;letter-spacing:0}
   .title,h1,.m-title,.post-title,#eTitle,.heading,.prose h2,.prose h3{font-family:"v-title",Impact,sans-serif;font-weight:400;font-stretch:87.5%;font-variation-settings:normal;letter-spacing:.012em;line-height:.92;padding:0;color:var(--ink);text-shadow:none;text-transform:lowercase}
@@ -55,13 +54,16 @@
   .aph-meta,.aph-label,.m-stats{letter-spacing:.01em}
   .col,.music,.prose,textarea,#controls button,.act,.desk{text-shadow:none}
   .prose em,.note em{font-family:"Aphesis Script"}
-  .act:hover,.act:focus-visible,.m-views button:hover,.h-acts button:hover,#send:hover,#send:focus-visible,.back:hover .aph-label,#bIndex:hover .name{color:var(--ink);text-shadow:var(--trail)}
+  .act:hover,.act:focus-visible,.m-views button:hover,.h-acts button:hover,#send:hover,#send:focus-visible,.back:hover .aph-label,#bIndex:hover .name{color:var(--ink);text-decoration:underline 1px var(--accent);text-underline-offset:.26em}
 }
 &[data-sec="archive"] #aph-host{
   #scroller{scroll-snap-type:y proximity}
+  /* the top of the page is a place to rest as well: in a low window the first frame would pull the page down by itself */
+  .head{scroll-snap-align:start;scroll-margin-top:60vh}
   .stages{gap:6px 22px;li::after{display:none}}
   .entry{position:relative;scroll-snap-align:center;padding:22px 0 26px;color:var(--ink);& + .entry{margin-top:16px}
-    &::after{content:attr(data-edge);position:absolute;right:calc(100% + 122px);top:0;height:100%;writing-mode:vertical-rl;transform:rotate(180deg);font:400 12.5px/1 "v-text",monospace;letter-spacing:.08em;color:var(--fog);opacity:.8;white-space:nowrap;text-align:center}}
+    &::after{content:attr(data-edge);position:absolute;right:calc(100% + 122px);top:0;height:100%;writing-mode:vertical-rl;transform:rotate(180deg);font:400 12.5px/1 "v-text",monospace;letter-spacing:.06em;color:var(--fog);opacity:.8;white-space:nowrap;text-align:center;overflow:hidden;
+      -webkit-mask-image:linear-gradient(transparent var(--cut,-30px),#000 calc(var(--cut,-30px) + 26px));mask-image:linear-gradient(transparent var(--cut,-30px),#000 calc(var(--cut,-30px) + 26px))}}
   .entry-link{padding:0}
   .entry-name{font:400 34px/1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.02em}
   .entry-summary{color:inherit;margin-top:9px;max-width:27em}
@@ -80,14 +82,14 @@
     blockquote{color:var(--ink);padding-left:30px;&::before{content:"";position:absolute;left:0;top:.5em;bottom:.4em;width:9px;background:repeating-linear-gradient(var(--fog) 0 7px,transparent 7px 13px);border-radius:2px;opacity:.75}.q-rule{display:none}}
     pre{border-left:0;padding-left:0}
     .cite,code{color:var(--ink-soft)}
-    a{text-decoration-color:var(--accent);&:hover{text-shadow:var(--trail)}}}
+    a{text-decoration-color:var(--accent);&:hover{text-decoration-thickness:2px}}}
   .sim-canvas{inset:0;width:100%;height:100%}
 }
 &[data-sec="archive"].is-dark #aph-host{.entry[data-stage="albedo"],.entry[data-stage="citrinitas"],.post-head:has([data-stage="albedo"]),.post-head:has([data-stage="citrinitas"]){color:#eba56c}}
 &[data-sec="forum"] #aph-host{
-  .row{padding:15px 0;.first{font-size:16px;line-height:1.6;color:var(--ink)}.meta{color:var(--age,var(--ink-soft));font-size:13px}&:hover .first,&:focus-visible .first{color:var(--ink);text-shadow:var(--trail)}}
+  .row{padding:15px 0;.first{font-size:16px;line-height:1.6;color:var(--ink)}.meta{color:var(--age,var(--ink-soft));font-size:13px}&:hover .first,&:focus-visible .first{color:var(--ink);text-decoration:underline 1px var(--accent);text-underline-offset:.26em}}
   .act{letter-spacing:0;font-size:16px;border-bottom:1px solid var(--accent);padding-bottom:5px}
-  .tools button{color:var(--ink-soft);&:hover{color:var(--ink);text-shadow:var(--trail)}}
+  .tools button{color:var(--ink-soft);&:hover{color:var(--ink);text-decoration:underline 1px var(--accent);text-underline-offset:.26em}}
   .is-thread h1,h1{color:var(--ink)}
   .pm{.num{font:400 24px/1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.03em;color:var(--ink)}.sigil{color:var(--age,var(--ink-soft))}.aph-meta,time{color:var(--age,var(--ink-soft))}}
   .post{padding:22px 0}
@@ -102,7 +104,7 @@
   .m-lede{color:var(--ink);font-size:16px}
   .m-views button[aria-pressed="true"]{text-decoration-thickness:2px}
   .m-cols{border-bottom:1px solid var(--line);margin-bottom:4px}
-  .row{font-size:15px;.r-g{color:var(--ink-soft)}.r-by,.r-t,.r-f,.r-d,.r-r{color:var(--ink-soft)}&:hover .r-n,&.active .r-n{text-decoration:none;text-shadow:var(--trail)}&.on{.r-n,.r-g{color:var(--accent-text)}}}
+  .row{font-size:15px;.r-g{color:var(--ink-soft)}.r-by,.r-t,.r-f,.r-d,.r-r{color:var(--ink-soft)}&:hover .r-n,&.active .r-n{text-decoration:underline 1px var(--accent);text-underline-offset:.26em}&.on{.r-n,.r-g{color:var(--accent-text)}}}
   .n-title{font:400 36px/1.1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.015em}
   .m-seek{.s-line,.s-fill{opacity:0}.s-track{height:44px}}
 }
@@ -128,14 +130,16 @@
   #caption{color:var(--ink)}
   #leaf,#foot{--ink:#0d0e11;--ink-soft:#363a42;--line:#6d727c;--accent:var(--accent-ink,#3527bd);--accent-text:var(--accent-ink,#3527bd);color:var(--ink)}
   @media (min-aspect-ratio:1/1){
-    #leaf{left:calc(50vw + 24px*var(--un,1));right:auto;width:min(calc(50vw - 92px*var(--un,1)),calc(640px*var(--un,1)));top:calc(64px*var(--un,1));bottom:calc(150px*var(--un,1));padding:34px calc(54px*var(--un,1)) 34px calc(48px*var(--un,1));
+    /* what does not fit begins at its beginning, and ends above the foot */
+    #leaf{justify-content:flex-start;left:calc(50vw + 24px*var(--un,1));right:auto;width:min(calc(50vw - 92px*var(--un,1)),calc(640px*var(--un,1)));top:calc(64px*var(--un,1));bottom:calc(98px*var(--un,1) + 58px);padding:34px calc(54px*var(--un,1)) 34px calc(48px*var(--un,1));
+      /* the paper is on the canvas and keeps its edge; only what is written goes under its margins as it is scrolled */
       -webkit-mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent)}
   }
   #entry,#index{text-shadow:none}
   .heading{font-size:clamp(46px,4.6vw,72px);margin-bottom:.16em}
   .note p,.note li,#eQuote p{font-size:16px;line-height:1.72}
   #eQuote p{color:var(--ink);&::before{color:var(--accent)}}
-  #foot{#bIndex .gl{color:var(--accent-text)}#folio{color:var(--ink)}}
+  #foot{#bIndex .gl{color:var(--accent-text)}#folio{color:var(--ink);text-shadow:none}}
   @media (min-aspect-ratio:1/1){#foot{left:calc(50vw + 72px*var(--un,1));bottom:calc(98px*var(--un,1))}}
   @media (max-aspect-ratio:1/1){#leaf{padding:20px 30px 26px}.title{font-size:clamp(64px,19vw,104px)}.heading{font-size:42px}}
   #index{ol{gap:0}button{padding:7px 0 8px}.no{color:var(--accent-text);font-size:14px}.t{font:400 25px/1.1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.02em}.by{color:var(--ink-soft)}button:hover .t,button:focus-visible .t,[aria-current] .t{text-shadow:-.13em 0 0 color-mix(in srgb,var(--accent) 45%,transparent),-.26em 0 0 color-mix(in srgb,var(--accent) 24%,transparent),-.39em 0 0 color-mix(in srgb,var(--accent) 11%,transparent)}}
@@ -144,7 +148,8 @@
 &[data-sec="book"].is-dark #aph-host{#leaf,#foot{--ink:#eba56c;--ink-soft:#d08c58;--line:#a5683b;--accent:#f0b27c;--accent-text:#f0b27c}}
 &[data-sec="experimental"] #aph-host{#door:focus-visible{outline-offset:10px;border-radius:50%}#caption{color:var(--ink);font-size:15px}}
 /* the lids are the world's own, and so is the line: it is where they meet */
-&[data-sec="gate"] #aph-host{.gate-eye svg,.gate-line .baseline{visibility:hidden}.gate-line .mirror,.gate-line .marks{color:var(--ink)}.gate-line .marks{bottom:9px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ink) 60%,transparent))}#one .caret{bottom:6px;color:var(--ink)}}
+&[data-sec="gate"]:not(.v-flat) #aph-host{.gate-eye svg,.gate-line .baseline{visibility:hidden}}
+&[data-sec="gate"] #aph-host{.gate-line .mirror,.gate-line .marks{color:var(--ink)}.gate-line .marks{bottom:9px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ink) 60%,transparent))}#one .caret{bottom:6px;color:var(--ink)}}
 /* ---------- a narrow page ---------- */
 @media (max-width:820px){
   &[data-sec] #aph-host{
@@ -164,11 +169,20 @@
   &[data-sec="music"] #aph-host{--w:min(134vw,62vh);--off:min(18vw,12vh);
     .m-deck{position:relative;grid-template-columns:minmax(0,1fr)}
     .m-cover{position:absolute;grid-area:auto;margin:0;width:var(--w);height:var(--w);top:calc(var(--w)*.015 + 8px);right:calc(var(--w)*-.5 - var(--off));pointer-events:none}
+    .m-stats{letter-spacing:0}
     .m-now{grid-area:1/1;max-width:calc(100vw - 14px + var(--off) - var(--w)*.515);.n-title,.n-by{white-space:normal}.n-title{font-size:30px;margin-bottom:6px}.n-by{line-height:1.5}}
     .m-ctl{grid-area:2/1;gap:4px;margin:14px 0 calc(var(--w)*.745 - 150px) -6px}
     .m-seek{grid-area:3/1;margin-top:0;.s-track{height:40px}}
     .m-modes,.m-vol{grid-area:4/1}
     .m-queue{grid-area:5/1}}
 }
+/* ---------- a browser without webgl: what the canvas draws under the words is plain paper and plain film there ---------- */
+&.v-flat[data-sec="book"] #aph-host{#leaf,#foot{background:#cdd1d8}#foot{padding:6px 12px}}
+&.v-flat.is-dark[data-sec="book"] #aph-host{#leaf,#foot{background:#150a07}}
+&.v-flat[data-sec="archive"] #aph-host{.entry,.post-head{--fr:#17181c;background:var(--fr);box-shadow:0 0 0 7px var(--fr)}
+  .entry[data-stage="albedo"],.post-head:has([data-stage="albedo"]){--fr:#e6e9ef}.entry[data-stage="citrinitas"],.post-head:has([data-stage="citrinitas"]){--fr:#bccf45}.entry[data-stage="rubedo"],.post-head:has([data-stage="rubedo"]){--fr:#571a24}}
+&.v-flat.is-dark[data-sec="archive"] #aph-host{.entry,.post-head{--fr:#d78447}
+  .entry[data-stage="albedo"],.post-head:has([data-stage="albedo"]),.entry[data-stage="citrinitas"],.post-head:has([data-stage="citrinitas"]){--fr:#170b07}.entry[data-stage="rubedo"],.post-head:has([data-stage="rubedo"]){--fr:#c27038}}
+&.v-flat[data-sec="experimental"] #aph-host #door{border-radius:50%;background:radial-gradient(circle,var(--ink) 0 30%,transparent 31% 66%,var(--accent) 67% 70%,transparent 71%)}
 ::selection{background:var(--burn);color:var(--dark)}
-@media (prefers-reduced-motion:reduce){&.v-moving #aph-ring a{animation:none!important}#aph-ring a .ico .k{animation:none!important}#aph-seal .em{animation:none!important}}
+&.v-calm{&.v-moving #aph-ring a{animation:none!important}#aph-ring a .ico .k{animation:none!important}#aph-seal .em{animation:none!important}}

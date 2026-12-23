@@ -80,7 +80,8 @@ k=ON(6.);if(k>0.){float ri=BOX.z*.60,w=1.1*UN;float a=smoothstep(w,0.,abs(r-ri))
       return {
         unit: un, things: [head, hand], keep: 0.90, letter: st.closed ? [0.95 * fl, 0.95 * fl, 0.95 * fl] : now.map((v) => v * 0.80 * fl),
         lamp: { rim: [-0.86, 0.28, -0.42], rimC: [2.02, 2.08, 2.18].map((v) => v * dim), fill: [0.3, 0.5, 0.8], fillC: [0.044, 0.05, 0.062].map((v) => v * dim), at: [cx + 40 * un, cy, 150 * un], atC: now.map((v) => v * 1.15 * glow * fl * st.lit * dim), reach: 262 * un },
-        draw(api) { if (mus > 0.02) { const w = 940 * un; api.horse(S, Math.floor(t * 12), [cx + 10 * un, cy + 40 * un, w, w * 0.625], [1.35, 1.38, 1.42].map((x) => x * mus)); } },
+        /* it gallops behind the letter, before all the places it has just been in */
+        draw(api) { if (mus > 0.02) { const w = 900 * un, n = Math.floor(t * 12); for (let i = 5; i >= 0; i--) api.horse(S, n - i, [cx + (60 - 62 * i * mus) * un, cy + 40 * un, w, w * 0.625], (i ? lightOf(0.35 + i * 0.95).map((v) => v * 0.62 * Math.pow(0.9, i)) : [1.15, 1.18, 1.24]).map((v) => v * mus), 0, false, 2.4 * mus); } },
       };
     },
   },

@@ -83,8 +83,8 @@ function Title(G) {
         if (tex) gl.deleteTexture(tex); tex = G.tex(w, h, { data: d, internal: gl.R16F, format: gl.RED, type: gl.FLOAT });
       }
       const at = { left: b.left - pad, top: b.top - pad + S.oy, width: b.width + 2 * pad, height: b.height + 2 * pad }, vy = was === null ? 0 : (at.top - was) / f; was = at.top;
-      const come = V.hold ? 0 : Math.pow(1 - U.clamp(since / 1.1), 2), tx = -z * (0.34 + 2.4 * come), ty = U.clamp(-vy * 2.4, -S.h * 0.4, S.h * 0.4), e = Math.abs(vy) > 1 ? 0.8 : 1 - Math.pow(0.72, f);
-      tr[0] = come ? tx : tr[0] + (tx - tr[0]) * (V.hold ? 1 : e); tr[1] += (ty - tr[1]) * (V.hold ? 1 : e); return { at, tr };
+      const come = HOLD ? 0 : Math.pow(1 - U.clamp(since / 1.1), 2), tx = -z * (0.34 + 2.4 * come), ty = CALM ? 0 : U.clamp(-vy * 2.4, -S.h * 0.4, S.h * 0.4), e = Math.abs(vy) > 1 ? 0.8 : 1 - Math.pow(0.72, f);
+      tr[0] = come ? tx : tr[0] + (tx - tr[0]) * (HOLD ? 1 : e); tr[1] += (ty - tr[1]) * (HOLD ? 1 : e); return { at, tr };
     },
     end() { if (tex) gl.deleteTexture(tex); tex = null; key = ''; },
   };

@@ -45,11 +45,17 @@ if(in0>0.){float lamp=.40+.75*exp(-sq((p.y-gate)/(R.y*.42))),u=H-ax;
     const ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), col = V.words()[0], post = V.find('.view.post:not(.leaving)').some((e) => e.offsetHeight > 2), c = col ? { x: col.left + col.width / 2, w: col.width } : { x: S.w / 2, w: 528 * un };
     const fr = places(post ? '.view.post:not(.leaving) .post-head' : '.view:not(.leaving) li.entry').filter(seen).slice(0, 14).map((r) => (post ? { el: r.el, left: r.left, top: r.top - 26 * un, width: r.width, height: r.height + 60 * un } : r)), pb = ph ? 41 : 92 * un, H = ph ? S.w / 2 + 31 : Math.min(c.w / 2 + 46 * un + pb, S.w / 2 + 6);   /* on a narrow page the film is wider than the page, and its holes run along the edges */
     this.pull = this.at === undefined ? 0 : S.scroll - this.at; this.at = S.scroll;
-    if (!post) fr.forEach((r) => { if (r.el.dataset.edge) return; const t = r.el.querySelector('time'), all = V.find('li.entry'), n = all.length - all.indexOf(r.el); r.el.dataset.edge = (n < 10 ? '0' : '') + n + '  ▸  ' + ((t && t.textContent.trim()) || '') + '  ▸  ' + n + 'a'; });
+    /* what is printed on the edge beside each frame: its number, its day, and the half number where there is room for it. It
+       stops above the signs in the corner */
+    const all = V.find('li.entry'), low = S.oy + S.vh - 84, by = V.marks().filter((q) => q.k > 0.02 && q.left < S.w / 2 && q.top > S.vh / 2).reduce((m, q) => Math.max(m, q.left + q.width), 0);
+    if (!post) fr.forEach((r) => {
+      const t = r.el.querySelector('time'), n = all.length - all.indexOf(r.el), day = (t && t.textContent.trim()) || '', one = (n < 10 ? '0' : '') + n + ' ▸ ' + day, two = one + ' ▸ ' + n + 'a', s = two.length * 8.3 < r.height ? two : one; if (r.el.dataset.edge !== s) r.el.dataset.edge = s;
+      const cut = r.left - 146 < by + 14 && r.top + r.height > low ? Math.round(r.top + r.height - low) + 'px' : ''; if (r.el.__cut !== cut) { r.el.__cut = cut; if (cut) r.el.style.setProperty('--cut', cut); else r.el.style.removeProperty('--cut'); }
+    });
     const stage = (el) => el.dataset.stage || (el.querySelector('[data-stage]') || { dataset: {} }).dataset.stage, figs = V.pictures.filter((q) => q.kind === 'figure');
     return {
       unit: un, things: [], keep: 0.8, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), dust: 0.8, streak: 0.5, post, titleTrail: 0.9,
-      words: fr, data: fr.map((r) => [Math.max(0, STAGES.indexOf(stage(r.el))), !post && r.el.matches(':hover,:focus-within') ? 1 : 0, post ? 3 : V.find('li.entry').indexOf(r.el), 0]), strip: [c.x, H, pb, st.since < 0.4 && !V.hold ? 40 : this.pull / Math.max(1, f)],
+      words: fr, data: fr.map((r) => [Math.max(0, STAGES.indexOf(stage(r.el))), !post && r.el.matches(':hover,:focus-within') ? 1 : 0, post ? 3 : V.find('li.entry').indexOf(r.el), 0]), strip: [c.x, H, pb, st.since < 0.4 && !HOLD ? 40 : this.pull / Math.max(1, f)],
       draw(api) { figs.forEach((q) => api.picture(S, q, [q.box.x + q.box.w / 2, q.box.y + q.box.h / 2, q.box.w, q.box.h], { edge: 0.09, amount: 1.1 })); },
     };
   },

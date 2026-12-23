@@ -30,6 +30,10 @@ const coolness = (days) => U.clamp(1.15 * Math.log2(1 + Math.max(0, days) * 6), 
 /* the same scale for the sheet's shaders */
 FILM.common += 'vec3 flight(float p){p=clamp(p,0.,7.);vec3 c=' + FLIGHT.map(([l], i) => { const v = 'vec3(' + l.map((x) => x.toFixed(3)).join(',') + ')'; return i ? 'c=mix(c,' + v + ',clamp(p-' + (i - 1) + '.,0.,1.));' : v + ';'; }).join('') + 'return c;}\n';
 
+/* CALM is a sheet that stands still: every movement is already over, nothing blinks, nothing is cut to. HOLD is the same
+   when time is held for a picture */
+const CALM = V.calm, HOLD = V.hold || CALM;
+
 /* the letter's clock. `flash(p)` starts it, from white or from further on; `tick` moves the page's colours when a step is due */
 const clock = {
   at: -1e9, p: 7, said: '',

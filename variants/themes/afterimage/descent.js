@@ -47,11 +47,11 @@ else{float q=r/u,at=atan(d.x,-d.y),a=at+Q1.y;vec3 k=vec3(.026,.028,.032)*(.7+.6*
   cue(S, st, f, api) {
     const de = document.documentElement.dataset, step1 = de.step || 'door', d = places('#door')[0] || { left: S.w / 2 - 100, top: S.oy + S.vh / 2 - 100, width: 200, height: 200 }, el = V.find('#door')[0], un = Math.min(S.h / 900, S.w / (S.tall ? 900 : 1100)), t = st.time, cx = d.left + d.width / 2, cy = d.top + d.height / 2;
     const near = el && el.matches(':hover,:focus-visible'), out = ['opening', 'gathering', 'chamber', 'closing', 'away'].includes(step1), next = Math.max(0, Math.min(8, +(de.next || 0))), zt = out ? 4 : 1, at = out ? 1.04 : (near ? 0.47 : 0.32) + 0.010 * Math.sin(Math.floor(t * 1.4) * 2.1);
-    const go = (v, w, k) => (V.hold ? w : v + (w - v) * (1 - Math.pow(1 - k, f))); this.z = go(this.z, zt, out ? 0.10 : 0.22); this.ap = go(this.ap, at, 0.24); this.turn = go(this.turn === undefined ? next : this.turn, next, 0.3); this.near = go(this.near || 0, near ? 1 : 0, 0.3);
+    const go = (v, w, k) => (HOLD ? w : v + (w - v) * (1 - Math.pow(1 - k, f))); this.z = go(this.z, zt, out ? 0.10 : 0.22); this.ap = go(this.ap, at, 0.24); this.turn = go(this.turn === undefined ? next : this.turn, next, 0.3); this.near = go(this.near || 0, near ? 1 : 0, 0.3);
     const now = lightOf(clock.p), pics = V.pictures.filter((q) => q.kind === 'chamber'), s = 186 * un * this.z, move = MOVED[S.chamber] || MOVED.veil, breath = Math.sin(Math.floor(t * 2) * 0.35), sl = SLEEP[S.chamber] || SLEEP.ouroboros, inside = this.z >= 3.4, LATE = FLIGHT[7][0];
     /* going in is a cut as well */
-    if (inside !== this.was) { if (this.was !== undefined) { if (inside && !V.hold) api.burnIn(S, 1.1, 3, true); st.clear = 1; } this.was = inside; }
-    pics.forEach((q) => { if (q.going < 0 && !q.cut && !V.hold) { q.cut = true; if (!q.over) { api.burnIn(S, 1.35, 3.6, true); st.clear = 1; } } if (q.going > 0) q.cut = false; });
+    if (inside !== this.was) { if (this.was !== undefined) { if (inside && !HOLD) api.burnIn(S, 1.1, 3, true); st.clear = 1; } this.was = inside; }
+    pics.forEach((q) => { if (q.going < 0 && !q.cut && !HOLD) { q.cut = true; if (!q.over) { api.burnIn(S, 1.35, 3.6, true); st.clear = 1; } } if (q.going > 0) q.cut = false; });
     return {
       unit: un, dk: this.near, keep: pics.length ? 0.935 : 0.88, habit: 0.05, trail: 1, letter: now.map((v) => v * 0.5 * st.lit), dust: 0.9, words: V.words(), ap: [cx, cy, this.z, this.ap], turn: [t * 0.012 + this.ap * 1.9, (this.turn + 0.5) / 14 * 6.2831853],
       /* the lid is in the middle of the opening */
@@ -69,6 +69,6 @@ else{float q=r/u,at=atan(d.x,-d.y),a=at+Q1.y;vec3 k=vec3(.026,.028,.032)*(.7+.6*
     };
   },
   uniforms(gl, u, S, st, api, cue) { const r = this.ring(api); if (r) api.G.bind(u.X0, 7, r); gl.uniform4f(u.Q0, ...cue.ap); gl.uniform4f(u.Q1, cue.turn[0], cue.turn[1], 0, 0); gl.uniform1f(u.DK, cue.dk); },
-  enter() { this.z = 1; this.ap = V.hold ? 0.32 : 0.02; this.turn = undefined; this.was = undefined; },
+  enter() { this.z = 1; this.ap = HOLD ? 0.32 : 0.02; this.turn = undefined; this.was = undefined; },
   leave() { this.tx = null; },
 };

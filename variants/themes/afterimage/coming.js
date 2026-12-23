@@ -11,7 +11,7 @@ const Coming = {
     if (a.k >= 1) { x.clearRect(0, 0, W, H); this.old = null; this.open = false; return; }
     if (this.old !== a.old) { this.old = a.old; this.n = 0; this.made = null; this.at = null; this.open = this.seen = this.lit = false; } this.n++; this.k = a.k;
     /* nothing flashes for whoever asked for stillness */
-    if (V.reduced) { x.globalCompositeOperation = 'copy'; x.globalAlpha = 1 - a.k; x.drawImage(a.old, 0, 0); x.globalAlpha = 1; return; }
+    if (CALM) { x.globalCompositeOperation = 'copy'; x.globalAlpha = 1 - a.k; x.drawImage(a.old, 0, 0); x.globalAlpha = 1; return; }
     /* a slow machine is still making the new sheet: the flash waits for it, so that it is seen */
     const f = U.clamp(Math.min(a.k / 0.13, V.hold ? 1 : this.n / 6)); if (f >= 1) { this.open = true; if (this.seen) { x.clearRect(0, 0, W, H); return; } }   /* not before the new sheet has the old one on it */
     x.globalCompositeOperation = 'copy'; x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'lighter';

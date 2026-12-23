@@ -4,7 +4,7 @@
 /* the ring: a mark for each frame of one turn, and a few places that have just been lit, which jump by one at a time and
    leave the colours of the last few behind them */
 function ring(x, e) {
-  const gap = S.phone ? 25 : 43, shut = S.night > 0.5, plain = shut ? '#1c0d06' : '#e9ecf2', n = Math.floor(S.t * 6), hue = [0, 1, 2, 3, 4].map((k) => U.css(colourOf(clock.p + k * 0.7, 1, shut))); let i = 0; x.lineCap = 'butt';
+  const gap = S.phone ? 25 : 43, shut = S.night > 0.5, plain = shut ? '#1c0d06' : '#e9ecf2', n = CALM ? 0 : Math.floor(S.t * 6), hue = [0, 1, 2, 3, 4].map((k) => U.css(colourOf(clock.p + k * 0.7, 1, shut))); let i = 0; x.lineCap = 'butt';
   V.stretches(gap).forEach((s) => {
     if (s.a1 <= s.a0) return; const m = Math.max(2, Math.round(s.len / (S.phone ? 5.2 : 7.6)));
     for (let k = 0; k <= m; k++, i++) {

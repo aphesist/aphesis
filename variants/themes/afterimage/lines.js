@@ -26,7 +26,7 @@ l*=.235*(.72+.34*h)*(1.-.46*quiet(p,38.*UN));
 vec3 raw=texture(E,un(p)).rgb+texture(B,un(p)).rgb*vec3(.16,.20,.34)+texture(F,un(p)).rgb*vec3(.20,.24,.46);
 f.light=l+max(f.light-raw,0.)*.9;f.ghost=vec3(0.);f.base*=.3;f.wear=.45;f.grain=.7;}`,
   cue(S, st, f) {
-    const ph = S.tall, un = ph ? S.vh / 844 * 0.72 : Math.min(S.h / 900, S.w / 1360), t = st.time, p = S.ptr, k = p.seen && !ph ? [(p.x / S.w - 0.5), (p.y / S.h - 0.5)] : [0, 0], m = this.m || (this.m = [0, 0]), e = V.hold ? 1 : 1 - Math.pow(0.86, f); m[0] += (k[0] - m[0]) * e; m[1] += (k[1] - m[1]) * e;
+    const ph = S.tall, un = ph ? S.vh / 844 * 0.72 : Math.min(S.h / 900, S.w / 1360), t = st.time, p = S.ptr, k = p.seen && !ph && !CALM ? [(p.x / S.w - 0.5), (p.y / S.h - 0.5)] : [0, 0], m = this.m || (this.m = [0, 0]), e = HOLD ? 1 : 1 - Math.pow(0.86, f); m[0] += (k[0] - m[0]) * e; m[1] += (k[1] - m[1]) * e;
     const X = (x) => S.w * x, Y = (y) => S.oy + S.vh * y, q = Math.floor(t * 4), bend = 9 * Math.sin(Math.floor(t * 3) * 0.17), sway = 4 * Math.sin(Math.floor(t * 3) * 0.11 + 1);
     /* one hand: nearer to a lantern its shadow is larger, and the three part when the hand (the pointer) goes to the side */
     const hand = (x, y, s, mask) => ({ of: 'hand', yaw: 92, pitch: 171 + bend * 0.6, roll: 25 + sway, x, y, s: s * un, mask }), dx = m[0] * S.w * 0.16, dy = m[1] * 60;
@@ -42,7 +42,7 @@ f.light=l+max(f.light-raw,0.)*.9;f.ghost=vec3(0.);f.base*=.3;f.wear=.45;f.grain=
   uniforms(gl, u, S, st, api, cue) { cue.lanterns.forEach((l, i) => gl.uniform4f(u['Q' + i], l[0], l[1], l[2], 0)); api.G.bind(u.D1T, 7, api.sheet('D0')); },
   /* each line in its three prints: how far apart they are is how long it has been there, and how far away */
   after(S, st) {
-    const p = S.ptr, R = S.phone ? 120 : 250, still = V.hold || V.reduced;
+    const p = S.ptr, R = S.phone ? 120 : 250, still = HOLD;
     V.find('#lines .line-text, #wallHead .title').forEach((e) => {
       const big = e.classList.contains('title'), s = big ? [...e.childNodes].filter((n) => !(n.classList && n.classList.contains('sr'))).map((n) => n.textContent).join('').trim() : e.textContent; if (e.dataset.t !== s) { e.dataset.t = s; e.__t = S.t; }
       if (e.__far === undefined) e.__far = big ? 0.42 : 1 - U.clamp(((parseFloat(getComputedStyle(e.parentElement).getPropertyValue('--alpha')) || 1) - 0.46) / 0.5);

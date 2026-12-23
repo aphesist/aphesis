@@ -34,17 +34,17 @@ if(Q3.x>0.){vec2 v=(p-vec2(R.x*.5,Q3.y))/vec2(R.x*.34,Q3.x*.40);float l=clamp(hi
 f.light=mix(f.light,Q1.x>.1?f.light/(1.+dot(f.light,vec3(.25,.65,.10))/Q1.x)*.92:f.light/(1.+hi(f.light)/Q1.x)*.9,q);f.ghost*=1.-.94*q;f.wear=mix(1.,.75,in0);}`,
   spin(t, n, len) { this.go = { t, n, len, s: this.side }; },
   cue(S, st, f, api) {
-    const ph = S.tall && S.w <= 820, un = ph ? S.vh / 844 * 0.62 : Math.min(S.h / 900, S.w / 1360), t = st.time, col = V.words()[0] || { left: S.w / 2 - 320 * un, width: 640 * un, top: 0, height: S.h }, thread = document.documentElement.classList.contains('is-thread'), pw = Math.min(S.w / 390, S.vh / 760), L = col.left, Rr = L + col.width, hd = [], quiet = V.hold || V.reduced;
+    const ph = S.tall && S.w <= 820, un = ph ? S.vh / 844 * 0.62 : Math.min(S.h / 900, S.w / 1360), t = st.time, col = V.words()[0] || { left: S.w / 2 - 320 * un, width: 640 * un, top: 0, height: S.h }, thread = document.documentElement.classList.contains('is-thread'), pw = Math.min(S.w / 390, S.vh / 760), L = col.left, Rr = L + col.width, hd = [], quiet = HOLD;
     const y = S.oy + S.vh * (ph ? 0.475 : 0.5), Y = (v) => S.oy + v * pw, silver = [1, 1.02, 1.07];
     /* it is spun when one comes in, when a thread is opened, and now and then */
     if (thread !== this.was) { if (this.was !== undefined && !quiet) this.spin(t, 2, 1.1); this.was = thread; }
     if (!quiet && t > this.next) { this.spin(t, 3, 2.1); this.next = t + 38; clock.flash(S.t, 0.5); }
     let a = 0; if (this.go) { const k = U.clamp((t - this.go.t) / this.go.len); a = (1 - Math.pow(1 - k, 2.1)) * this.go.n * Math.PI; this.side = (this.go.s + Math.floor(a / Math.PI + 0.5)) % 2; if (k >= 1) { this.go = null; a = 0; } }
-    this.wound = U.lerp(this.wound || 0, this.go ? 1 : 0, 0.2); this.turns = (this.turns || 0) + (this.go ? 0.9 : 0.012) * f; const sway = 0.045 * Math.sin(Math.floor(t * 4) * 0.19), mem = lightOf(Math.max(0.6, clock.p)).map((v) => v * 1.05 + 0.05);
+    this.wound = U.lerp(this.wound || 0, this.go ? 1 : 0, 0.2); this.turns = (this.turns || 0) + (this.go ? 0.9 : CALM ? 0 : 0.012) * f; const sway = 0.045 * Math.sin(Math.floor(t * 4) * 0.19), mem = lightOf(Math.max(0.6, clock.p)).map((v) => v * 1.05 + 0.05);
     this.near = U.lerp(this.near === undefined ? (thread ? 1 : 0) : this.near, thread ? 1 : 0, quiet ? 1 : 0.4); const cx = L + col.width / 2, Rd = Math.max(U.lerp(ph ? 690 : 560, ph ? 1400 : 1080, this.near) * un, col.width / 2 + 120 * un);   /* the cords never cross the column */
     /* a picture opened: as large as the page lets it be, and turning */
     const pic = V.pictures.find((q) => q.kind === 'viewer'), open = !!pic && pic.going >= 0, b = pic && pic.box, R1 = ph ? S.w * 0.46 : Math.min(S.vh * 0.43, S.w * 0.29), px = b ? b.x + b.w / 2 : S.w / 2, py = b ? b.y + b.h / 2 : y;
-    if (open !== !!this.open) { this.open = open; if (!quiet) { api.burnIn(S, 1.0, 2.6, true); this.spin(t, open ? 5 : 2, open ? 1.5 : 1.0); } st.clear = 1; } if (pic && !V.hold) this.turned = (this.turned || 0) + 0.37 * f;
+    if (open !== !!this.open) { this.open = open; if (!quiet) { api.burnIn(S, 1.0, 2.6, true); this.spin(t, open ? 3 : 2, open ? 1.7 : 1.1); }   /* never more than three half turns in a second: each of them is a flash */ st.clear = 1; } if (pic && !quiet) this.turned = (this.turned || 0) + 0.37 * f;
     if (pic) { const w0 = 1.93 * R1 / Math.hypot(b.w, b.h); this.pic = [px, py, b.w * w0, b.h * w0]; }
     if (open && !ph) {
       const s = 80 * un, n = Math.max(2, Math.min(4, V.find('.posts .post').length));
@@ -74,7 +74,7 @@ f.light=mix(f.light,Q1.x>.1?f.light/(1.+dot(f.light,vec3(.25,.65,.10))/Q1.x)*.92
     };
   },
   uniforms(gl, u, S, st, api, cue) { gl.uniform4f(u.Q0, ...cue.card); gl.uniform4f(u.Q1, cue.lim, cue.cord[0], cue.cord[2], cue.cord[3]); gl.uniform4f(u.Q2, ...cue.air); gl.uniform4f(u.Q3, ...cue.foot); },
-  enter(api, st) { this.was = undefined; this.near = undefined; this.side = 0; this.next = st.time + 38; if (!V.hold) this.spin(st.time, 3, 1.9); },
+  enter(api, st) { this.was = undefined; this.near = undefined; this.side = 0; this.next = st.time + 38; if (!HOLD) this.spin(st.time, 3, 1.9); },
   /* under a post that answers, the ghost of what it answers; and everything said has the colour of its age */
   after(S, st) {
     if (st.frame % 5 !== 1) return;
