@@ -73,11 +73,11 @@ V.define('city', {
     /* by night the sign lights what is near it, and its tube is not a good one: it fails for a drawing or two, and it
        shivers with whatever is sounding */
     const lamp = document.createElement('i'); lamp.className = 'v-exit'; box.appendChild(lamp);
-    const f = w.frame, on = U.held(24), tick = U.held(12), r = A.rng(5), calm = matchMedia('(prefers-reduced-motion: reduce)'); let bad = 0, was = '';
+    const f = w.frame, on = U.held(24), tick = U.held(12), r = A.rng(5); let bad = 0, was = '';
     w.frame = (st, dt, now) => {
       f(st, dt, now); if (on(now)) V.lines(ring);
       if (!tick(now)) return; const seal = document.getElementById('aph-seal'), q = seal.getBoundingClientRect(), loud = A.Sound ? A.Sound.level().rms : 0; if (bad > 0) bad--; else if (r() < 0.006) bad = 2 + Math.floor(r() * 7);
-      const k = st.night < 0.02 ? 0 : st.night * (calm.matches ? 1 : bad ? (r() < 0.55 ? 0.25 : 0.9) : 1 - Math.min(0.5, loud * 2.4) * r()), key = [k.toFixed(2), Math.round(q.left), Math.round(q.top), Math.round(q.width)].join(); if (key === was) return; was = key;
+      const k = st.night < 0.02 ? 0 : st.night * (V.calm ? 1 : bad ? (r() < 0.55 ? 0.25 : 0.9) : 1 - Math.min(0.5, loud * 2.4) * r()), key = [k.toFixed(2), Math.round(q.left), Math.round(q.top), Math.round(q.width)].join(); if (key === was) return; was = key;
       lamp.style.cssText = 'opacity:' + k.toFixed(2) + ';--x:' + (q.left + q.width / 2).toFixed(0) + 'px;--y:' + (q.top + q.height * 0.48).toFixed(0) + 'px;--r:' + (q.width * 1.18).toFixed(0) + 'px'; seal.style.filter = st.night > 0.5 && k < 0.98 ? 'brightness(' + (0.42 + 0.58 * k).toFixed(2) + ')' : '';
     };
     const end = w.destroy; w.destroy = () => { document.getElementById('aph-seal').style.filter = ''; lamp.remove(); if (end) end(); };
