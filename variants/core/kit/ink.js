@@ -147,7 +147,7 @@ void main(){
  /* where the page has words the drawing stops */
  float keep=1.;
  if(ZN>0){float rag=(fb(sp/D*.021)-.47)*74.+(n1(sp/D*vec2(.35,.045))-.5)*26.;
-  for(int i=0;i<14;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 q=abs(sp-z.xy)-z.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.),s=min(1.,(z.z+z.w)/D/120.);keep=min(keep,mix(1.,smoothstep(-6.*s,58.*s,d/D+rag*s),ZK[i]));}}
+  for(int i=0;i<14;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 h=abs(z.zw),q=abs(sp-z.xy)-h;float d=z.z<0.?(length((sp-z.xy)/h)-1.)*min(h.x,h.y):length(max(q,0.))+min(max(q.x,q.y),0.),s=min(1.,(h.x+h.y)/D/120.);keep=min(keep,mix(1.,smoothstep(-6.*s,58.*s,d/D+rag*s),ZK[i]));}}
  /* the hand trembles: it does not go over the whole sheet at once, but over one patch of it after the other, each in its turn */
  vec2 wq=sp/D;float te=mod(floor((TK+floor(h1(floor((wq+(vec2(n1(wq*.013),n1(wq*.013+77.))-.5)*170.)/88.)+5.)*7.))/7.),5.)*.37;
  vec2 wob=(vec2(n1(wq*.019+te*7.1),n1(wq*.019+41.+te*7.1))-.5)*2.6*D+(vec2(n1(wq*.16+te*3.),n1(wq*.16+19.+te*3.))-.5)*1.1*D;
@@ -364,9 +364,13 @@ void main(){
     gl.uniform1f(u.GREY, s.grey === undefined ? k.grey : s.grey); gl.uniform1f(u.WEIGHT, k.weight || 7); gl.uniform1f(u.SCRATCH, k.scratch === undefined ? 1 : k.scratch); gl.uniform1f(u.LEAVE, k.gouache || 0); gl.uniform1f(u.WASH, k.wash || 0); gl.uniform1f(u.HAZE, s.haze); gl.uniform3fv(u.LAMP, s.follow ? p.lamp || p.eye.map((v, i) => v + s.lamp[i]) : s.lamp);
     gl.uniform3fv(u.PAPER, k.paper); gl.uniform3fv(u.PAPER2, k.tone); gl.uniform3fv(u.INKC, k.ink); gl.uniform3fv(u.ACC, k.accent); gl.uniform3fv(u.NPAPER, k.nightPaper); gl.uniform3fv(u.NINK, k.nightInk); gl.uniform3fv(u.NACC, k.nightAccent || k.accent);
     const z = [], zk = [], K = win ? 0 : S.secK; let zn = 0;
-    const lay = (q, k) => { if (zn >= 14 || !q.width || k < 0.004) return; const pad = q.pad === undefined ? 10 : q.pad; z.push((q.left + q.width / 2) * D, (q.top + q.height / 2) * D, (q.width / 2 + pad) * D, (q.height / 2 + pad) * D); zk.push(k * (q.k2 === undefined ? 1 : q.k2)); zn++; };
+    const lay = (q, k) => { if (zn >= 14 || !q.width || k < 0.004) return; const pad = q.pad === undefined ? 10 : q.pad; z.push((q.left + q.width / 2) * D, (q.top + q.height / 2) * D, (q.width / 2 + pad) * D * (q.round ? -1 : 1), (q.height / 2 + pad) * D); zk.push(k * (q.k2 === undefined ? 1 : q.k2)); zn++; };
     if (!win && cfg.marks) for (const q of cfg.marks(S)) lay(q, q.k === undefined ? 1 : q.k);
-    if (K > 0.001) for (const q of (cfg.paper || V.words)(S)) lay(q, K);
+    if (K > 0.001) {   /* an eye and the line under it stand in one round opening; everything else has a panel of its own */
+      const all = (cfg.paper || V.words)(S), eye = all.filter((q) => q.k === 'eye' || q.k === 'line');
+      if (eye.length) { const l = Math.min(...eye.map((q) => q.left)), t = Math.min(...eye.map((q) => q.top)), w = Math.max(...eye.map((q) => q.left + q.width)) - l, h = Math.max(...eye.map((q) => q.top + q.height)) - t; lay({ left: l, top: t, width: w, height: h, pad: 34, round: true }, K); }
+      for (const q of all) if (eye.indexOf(q) < 0) lay(q, K);
+    }
     while (z.length < 56) z.push(0); while (zk.length < 14) zk.push(0); gl.uniform4fv(u.Z, z); gl.uniform1fv(u.ZK, zk); gl.uniform1i(u.ZN, zn); gl.uniform4f(u.HB, ...hb);
     if (cfg.uniforms) cfg.uniforms(gl, u, S, p, D, G);
     G.full(); gl.disable(gl.SCISSOR_TEST);
