@@ -73,7 +73,7 @@ export function createArchiveEditor({ api, root, onDirty }) {
       const t = text(n.text, { class: 'note-t aph-ink', 'aria-label': 'the note', 'data-spell': '1' });
       const li = h('li', {}, h('span', { class: 'aph-meta', 'aria-hidden': 'true', text: '[^' }), id, h('span', { class: 'aph-meta', 'aria-hidden': 'true', text: ']' }), t,
         act('remove', () => { li.remove(); refresh(); }));
-      [id, t].forEach((x) => x.addEventListener('input', refresh));
+      [id, t].forEach((x) => x.addEventListener('input', () => refresh()));
       return li;
     }
     p.notes.forEach((n) => notesEl.append(noteRow(n)));
