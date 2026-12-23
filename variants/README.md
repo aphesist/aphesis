@@ -56,7 +56,8 @@ For looking at it: `?eye=open|closed`, `?hold` (every movement is already over),
     core/plate.js                        how a world shows a picture (V.plate), and WebGL2 for a world's own canvas (V.gl)
     core/kit/ink.js                      built geometry, drawn by a hand in a second pass: Ink(box, cfg)
     core/kit/pen.js                      other hands for the site's marks: Pen.ruled, Pen.hatch, Pen.cells
-    themes/<id>/                         a world: theme.js, theme.css, icons/, assets/, chip.webp
+    themes/<id>/                         a world: theme.js, theme.css, icons/, assets/, chip.webp; SOURCES.md says where
+                                         every picture in it comes from
     fonts/  licenses/                    open fonts (SIL OFL), cut to what is set; made by tools/fonts.py
     tools/                               what made the icons and the fonts
 
@@ -163,6 +164,9 @@ now. The site goes on calling as it always did; the canvas it calls for stays em
 `S.chamber` is the name of the chamber (`ouroboros hands scholar tablet fortune veil alchemist sky ending`) and `S.gesture` how
 far its gesture has gone. `G.picture(p, unit)` of a world's `V.gl` is the picture as a texture with its smaller sizes made, sent
 again only when its version has changed. A picture that is not taken goes to `plate`, as before.
+
+A picture opened in the forum (`viewer`) has the whole screen: while it is there the thread counts as gone, `V.words()` gives only
+the viewer's own bar (`k: 'note'`), and a world may leave the forum for it (`place`). Once it is closed it has 1.3 seconds to go.
 
 No two worlds draw them with the same kind of line. The city has level floors that lean out of a wall, the shaft one stair
 going round and round, hum wires that hang, the field blades and leaves that were left in the light, the buffer its cells,
