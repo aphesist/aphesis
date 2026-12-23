@@ -20,7 +20,7 @@
   'use strict';
   const A = window.Aphesis, ROOT = document.documentElement, D = document;
   const $ = (id) => D.getElementById(id);
-  const MJ = A.MJ, clamp = A.clamp, lerp = A.lerp;
+  const clamp = A.clamp, lerp = A.lerp, MJ = (t) => clamp(A.MJ(t));   /* (near its end it is a hair more than 1, and the root of what is left then is no number) */
   const B = {};
   ['brush', 'stipple', 'icon', 'Fog', 'Simulacrum', 'themeShift', 'cursor', 'tooltip'].forEach((k) => { B[k] = A[k]; });
   const ICONS0 = A.ICONS;
@@ -222,7 +222,8 @@
   /* the ink boils: eight times a second a filter gives its edge another tremble, and each time the browser inks every layer of
      the φ again. A skin says `film: 6` when all that trembles is in `under` and in the φ itself: these are then kept as that many
      drawings, each with a tremble of its own, and shown one at a time in no order; once each has been seen nothing is inked any
-     more. A world where that edge is not seen says `boil: false` (or a function, asked each time) */
+     more. While night falls or day breaks the drawing that is seen stays, and takes the new colour as slowly as the φ always has.
+     A world where that edge is not seen says `boil: false` (or a function, asked each time) */
   let film = [], shot = -1;
   function skin() {
     const k = (V.T && V.T.seal) || {}, n = V.hold ? 0 : k.film || 0, f0 = $('aph-boil');
@@ -238,7 +239,7 @@
   }
   const boil = () => { let i = Math.floor(Math.random() * (film.length - 1)); if (i >= shot && shot >= 0) i++; if (film[shot]) film[shot].classList.remove('on'); shot = i; film[i].classList.add('on'); };
   /* asked by the shell each time it would change the tremble: false, and it leaves it as it is */
-  V.boils = () => { const T = V.T; if (!T || V.hold) return true; if (film.length) { boil(); return false; } const b = T.seal && T.seal.boil !== undefined ? T.seal.boil : true; return typeof b === 'function' ? !!b(S) : b !== false; };
+  V.boils = () => { const T = V.T; if (!T || V.hold) return true; const b = T.seal && T.seal.boil !== undefined ? T.seal.boil : true, on = typeof b === 'function' ? !!b(S) : b !== false; if (!film.length) return on; if (on && Math.abs(S.night - (S.dark ? 1 : 0)) < 0.001) boil(); return false; };
   V.sealSvg = sealSvg;
 
   /* on its way between the middle and the corner the φ gets another size and another outline from the shell on every frame, and
@@ -473,7 +474,7 @@
     const p = S.ptr, k = Math.min(1, dt * 4); p.sx += (p.x - p.sx) * k; p.sy += (p.y - p.sy) * k;
     let f = -1; const vis = ringEl.classList.contains('visible');
     S.doors.forEach((d, i) => { d.x = d.a._x || 0; d.y = (d.a._y || 0) + S.oy; d.on = vis && d.a.classList.contains('on'); if (d.on) f = i; });
-    if (f >= 0) S.focus = f; S.focusK = focM.at(f >= 0 ? 1 : 0, dt); if (f < 0 && S.focusK < 1e-3) S.focus = -1;
+    if (f >= 0) S.focus = f; S.focusK = focM.at(f >= 0 ? 1 : 0, dt); if (f < 0 && S.focusK < 1e-3) S.focus = -1; if (A.Sound && A.Sound.reach) A.Sound.reach(S.focus);
     S.ring = vis;   /* S.scroll, S.scrollK (how far down the section has been read: pixels, and 0..1) come from V.read */
     crisp(f >= 0 && vis && V.T);
     /* the pictures the world makes itself (plate.js), and the chamber they belong to */

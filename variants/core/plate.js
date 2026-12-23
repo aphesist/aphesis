@@ -187,7 +187,7 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
     const gl = V.getContext0.call(cv, 'webgl2', Object.assign({ alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, o || {}));
     /* without it a world is its type, its marks and its doors on a plain ground: the root says so, for the world's css */
     document.documentElement.classList.toggle('v-flat', !gl); if (!gl) return null;
-    let gone = false; const born = V.making || null, par = gl.getExtension('KHR_parallel_shader_compile'), asked = [];
+    let gone = false; const born = V.making || null, par = gl.getExtension('KHR_parallel_shader_compile'), asked = [], made = []; let fence = null;
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
     cv.addEventListener('webglcontextrestored', () => { if (!gone) (back || (() => V.restart(born)))(); });
     /* what is wrong with a program, said only when it is wrong: asking a program that is still being made would stop the page until it is */
@@ -220,9 +220,18 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
         const u = {}; const q = { p, use() { gl.useProgram(p); return q; }, u: new Proxy(u, { get(t, n) { if (!(n in t)) t[n] = gl.getUniformLocation(p, n); return t[n]; } }), get there() { return !par || gl.isContextLost() || gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR); } };
         return q;
       },
+      /* That a program is there the browser knows by itself. The first question about its inputs goes all the way to the card's own process and
+         waits behind whatever stands in the queue: so it is asked here and not in the first drawing, after a fence says that the queue is
+         empty, and for no longer than two milliseconds of a frame */
       compiled() {
-        for (let i = 0; i < asked.length;) { const [p, l] = asked[i]; if (par && !gl.isContextLost() && !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) { i++; continue; } check(p, l); l.forEach(([q]) => gl.deleteShader(q)); asked.splice(i, 1); if (!par) break; }
-        return !asked.length;
+        if (gl.isContextLost()) { asked.length = made.length = 0; fence = null; return true; }
+        const have = ([p, l]) => { check(p, l); l.forEach(([q]) => gl.deleteShader(q)); made.push(p); };
+        if (par) for (let i = 0; i < asked.length;) { if (gl.getProgramParameter(asked[i][0], par.COMPLETION_STATUS_KHR)) have(asked.splice(i, 1)[0]); else i++; }
+        if (!asked.length && !made.length) return true; if (par && !made.length) return false;
+        if (!fence) { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return false; }
+        if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return false; gl.deleteSync(fence); fence = null;
+        if (!par) have(asked.shift()); const t = performance.now(); do gl.getUniformLocation(made.shift(), 'R'); while (made.length && performance.now() - t < 2);
+        return !asked.length && !made.length;
       },
       /* a program's first drawing is where a driver finishes it: done with one point of nothing, into a target like the one it will have.
          `va` is what it reads (none: the full triangle), `f` the target (none: a scrap of the same kind as the page's canvas. The

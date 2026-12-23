@@ -341,12 +341,21 @@
   const slow = (p) => { try { p.automationRate = 'k-rate'; } catch (_) { /* it always is, or the browser has no choice to offer */ } };
   const waves = new WeakMap(); function wave(x, a) { let m = waves.get(x); if (!m) waves.set(x, m = new Map()); const k = a.join(); let w = m.get(k); if (!w) { const im = new Float32Array(a.length + 1); im.set(a, 1); w = x.createPeriodicWave(new Float32Array(a.length + 1), im, { disableNormalization: true }); m.set(k, w); } return w; }
 
+  /* What goes round in a circle of delays comes back a block of 128 samples late in most browsers, and in time in others; and a tube that is so much too long stands about a fourth too low. So the first house measures it:
+     one tick in a small circle, and when it is heard again. (The rooms are circles too, but there it only sets the walls half a metre back) */
+  let late = -1; function* circle() {
+    try {
+      const x = new OAC(1, 1024, 48000), q = x.createBufferSource(), b = x.createBuffer(1, 1, 48000), d = x.createDelay(1), g = x.createGain(); b.getChannelData(0)[0] = 1; q.buffer = b; d.delayTime.value = 256 / 48000; g.gain.value = 0.5; q.connect(d); d.connect(g); g.connect(d); d.connect(x.destination); q.start(0);
+      const l = (yield x.startRendering()).getChannelData(0); let i = 512; while (i < 1024 && Math.abs(l[i]) < 0.1) i++; late = i % 512;
+    } catch (_) { late = 0; }
+  }
+
   /* ---------- the bench ---------- */
   /* Where a screen, an event or a bake is built. What is made on it is stopped and unplugged with it; times are the context's, in seconds.
        s.x the context, s.out where everything goes, s.t0 when it begins, s.now, s.o what it was asked with (a chamber), s.S the page's state */
   class Bench {
     constructor(h, x, to, o) {
-      Object.assign(this, { h, x, o: o || {}, r: h.r, S: h.S, sr: x.sampleRate, nodes: [], plays: new Set(), tasks: [], asked: [], nights: [], looks: [], hands: [], ways: {}, taps: [], over: false, until: 0, k: 1, lvl: 1, me: null, t0: x.currentTime + (h.baking ? 0 : 0.04) });
+      Object.assign(this, { h, x, o: o || {}, r: h.r, S: h.S, sr: x.sampleRate, nodes: [], plays: new Set(), tasks: [], asked: [], nights: [], looks: [], hands: [], doors: [], keys: [], ways: {}, taps: [], over: false, until: 0, k: 1, lvl: 1, me: null, t0: x.currentTime + (h.baking ? 0 : 0.04) });
       this.last = this.t0; this.out = this.gain(1, to);
     }
     get now() { return this.x.currentTime; } get dark() { return this.h.dark; } get always() { return this.h.base && this.h.base.me; }   /* always: what the world's own `always` gave back */
@@ -436,10 +445,18 @@
     }
 
     /* the page. night: fn(k, secs) now and whenever the eye turns, k 1 by night; watch: fn(S) a few times a second at most, for what the page does slowly; pointer: fn({ x, y, v }, t), v how
-       fast it goes (about 1 is quick), a few times a second while it moves and once with v 0 when it rests */
+       fast it goes (about 1 is quick), a few times a second while it moves and once with v 0 when it rests. reach: fn(i, was) in the very frame in which another door is reached for: its place
+       in the ring, or -1. typed: fn(what, n) when a letter lands or is taken back: 'passage' is the one that writes itself on home, 'line' is whoever writes; n how many stand there now */
     night(fn) { this.nights.push(fn); safe(fn, this.dark ? 1 : 0, 0); return this; }
     watch(fn, secs) { this.looks.push({ fn, gap: secs || 0.4, next: 0 }); return this; }
     pointer(fn) { this.hands.push(fn); return this; }
+    reach(fn) { this.doors.push(fn); return this; }
+    /* the letters are only looked at while somebody listens for them, and never what they are; in a render the tools say when one lands */
+    typed(fn) {
+      if (this.keys.push(fn) > 1 || !this.h.live) return this; const el = document.getElementById('aph-ptext'), say = (what, n) => { if (this.h.heeds && this.x.state === 'running') for (const f of this.keys) safe(f, what, n); };
+      if (el) { let n = el.textContent.length; this.own(new MutationObserver(() => { const m = el.textContent.length; if (m !== n) say('passage', (n = m)); })).observe(el, { childList: true, characterData: true, subtree: true }); }
+      const put = (e) => { const v = e.target && e.target.value; if (typeof v === 'string') say('line', v.length); }; document.addEventListener('input', put, true); this.own({ disconnect() { document.removeEventListener('input', put, true); } }); return this;
+    }
 
     /* places. send: also into a room of the world's (its `rooms`), as loud as k; what is sent fades with the bench */
     send(node, name, k, l, till) {
@@ -460,7 +477,7 @@
     }
     /* A column of air: a delay that hears itself. f: its lowest note; shut: closed at one end (only the odd partials answer); t: seconds it rings; tone: how far up it answers */
     tube(o, to) {
-      o = { f: 60, shut: false, t: 1, tone: 900, gain: 1, ...o }; const T = (o.shut ? 0.5 : 1) / o.f, g = Math.pow(10, -3 * T / o.t), inp = this.gain(1), d = this.delay(Math.max(0.003, T - 1 / (Math.PI * o.tone))), l = this.low(o.tone, -6), k = this.gain(o.shut ? -g : g), out = this.gain(o.gain * Math.sqrt(1 - g * g), to || this.out);
+      o = { f: 60, shut: false, t: 1, tone: 900, gain: 1, ...o }; const T = (o.shut ? 0.5 : 1) / o.f, g = Math.pow(10, -3 * T / o.t), inp = this.gain(1), d = this.delay(Math.max(0, Math.max(0.003, T - 1 / (Math.PI * o.tone)) - Math.max(0, late) / this.sr)), l = this.low(o.tone, -6), k = this.gain(o.shut ? -g : g), out = this.gain(o.gain * Math.sqrt(1 - g * g), to || this.out);
       inp.connect(d); d.connect(l); l.connect(k); k.connect(d); l.connect(out); return inp;
     }
 
@@ -471,7 +488,7 @@
     fade(v, secs, at) { this.k = v; const t = Math.max(at || 0, this.now); go(this.out.gain, v * this.lvl, secs, t); for (const k in this.ways) go(this.ways[k].gain, v * this.lvl, secs, t); }
     end() {
       if (this.over) return; this.over = true; for (const n of this.plays) { n.onended = null; try { n.stop(); } catch (_) { /* it never began */ } n.disconnect(); } for (const [a, b] of this.taps) try { a.disconnect(b); } catch (_) { /* it went first */ }
-      for (const k in this.ways) if (this.h.sleep[k]) this.h.sleep[k].leave(this); for (const n of this.nodes) n.disconnect(); this.nodes = []; this.plays.clear(); this.tasks = []; this.nights = this.looks = this.hands = this.taps = [];
+      for (const k in this.ways) if (this.h.sleep[k]) this.h.sleep[k].leave(this); for (const n of this.nodes) n.disconnect(); this.nodes = []; this.plays.clear(); this.tasks = []; this.nights = this.looks = this.hands = this.doors = this.keys = this.taps = [];
     }
   }
 
@@ -491,7 +508,7 @@
   }
   class House {
     constructor(id, def, x, o) {
-      Object.assign(this, { id, def, x, r: o.r || Math.random, S: o.S || S, dark: !!o.dark, run: o.run || run, bufs: o.bufs || new Map(), benches: new Set(), halls: {}, sleep: {}, fired: {}, first: [], oven: null, stocked() {}, cur: null, next: null, job: null, baker: null, heard: { rms: 0, peak: 0 }, heardAt: -1e9, wave: new Float32Array(512), over: false });
+      Object.assign(this, { id, def, x, r: o.r || Math.random, S: o.S || S, live: !o.S, heeds: false, dark: !!o.dark, run: o.run || run, bufs: o.bufs || new Map(), benches: new Set(), halls: {}, sleep: {}, fired: {}, first: [], oven: null, stocked() {}, cur: null, next: null, job: null, baker: null, heard: { rms: 0, peak: 0 }, heardAt: -1e9, wave: new Float32Array(512), over: false });
       /* everything goes through this: what is too low to be anything but heat, a hand on what is suddenly loud, a little less air at the top, and a lid (-16 dBFS) that is hardly ever reached.
          The hand's own make-up gain is taken out again: what is put in at -30 dBFS comes out at -30 */
       const g = (v) => { const n = x.createGain(); n.gain.value = v; return n; }, f = (t, h, d) => { const n = x.createBiquadFilter(); n.type = t; n.frequency.value = h; if (d) n.gain.value = d; return n; };
@@ -527,7 +544,7 @@
       }
     }
     *open(place, secs, alone) {
-      if (!stock.walk) { const there = new Promise((ok) => { this.stocked = ok; }); this.bake(alone); if (!alone) yield there; yield* stocking(); } else this.bake(alone); if (this.over) return;
+      if (late < 0) yield* circle(); if (!stock.walk) { const there = new Promise((ok) => { this.stocked = ok; }); this.bake(alone); if (!alone) yield there; yield* stocking(); } else this.bake(alone); if (this.over) return;
       this.base = new Bench(this, this.x, this.mix); this.benches.add(this.base); if (this.def.always) this.base.me = safe(() => this.def.always(this.base));
       for (const n in this.def.rooms) { yield 0; this.hall(n); }   /* put up beforehand, each in a frame of its own: they cost the page two milliseconds, and nothing at all while they sleep */
       yield 0; const p = place(); this.go(p.name, p.o, secs);
@@ -560,6 +577,8 @@
     }
     eye(dark, secs) { this.dark = dark; for (const b of [...this.benches].concat(this.next || [])) for (const f of b.nights) safe(f, dark ? 1 : 0, secs); }
     hand(p) { const t = this.x.currentTime; if (this.lean.pan) go(this.lean.pan, (p.x - 0.5) * 0.24, 0.9, t); for (const b of this.benches) for (const f of b.hands) safe(f, p, t); }
+    /* what is said at once, to whoever listens for it: who is 'doors' or 'keys' */
+    tell(who, a, b) { for (const q of this.benches) for (const f of q[who]) safe(f, a, b); }
     /* a few times a second: what is due soon is planned, what is over is cleared away */
     tick() {
       const now = this.x.currentTime; for (const b of this.benches) {
@@ -587,7 +606,7 @@
   /* the site's engine is put away once it is silent, on its stillest voice (it plans nothing then), and taken out again as it was */
   function away(ms) { clearTimeout(quiet); was.duck(0, Math.max(1, ms)); quiet = setTimeout(() => { if (mine()) { was.scene('music', { transition: 0 }); engine(false); } }, ms + 400); }
   function back(ms) { clearTimeout(quiet); engine(true); was.scene(place.name, { ...place.o, transition: 0 }); was.duck(duck, ms); }
-  const gate = (h, v, secs) => go(h.gate.gain, v, secs, h.x.currentTime);
+  const gate = (h, v, secs) => { h.heeds = v > 0; go(h.gate.gain, v, secs, h.x.currentTime); };
   function leave(h, secs) { if (old && old !== h) old.end(); gate(h, 0, secs); h.rest(); old = h; setTimeout(() => { h.end(); if (old === h) old = null; }, secs * 1500 + 200); }
   const rests = () => { clearTimeout(timer); timer = 0; };
   /* everything that may have changed comes here (the world, the ear, the page, the state of the context, the context itself), and here it is seen what is to be done about it */
@@ -621,6 +640,8 @@
   };
   O.duck = function (v, ms) { duck = clamp(v === undefined ? 0.2 : v); if (!mine()) return was.duck(v, ms); if (house) go(house.ducks.gain, duck, (ms || 1500) / 1000, house.x.currentTime); return O; };
   O.level = function () { return mine() && house ? (open && runs() ? house.level() : { rms: 0, peak: 0 }) : was.level(); };
+  /* the core says in every frame which door is reached for (S.focus, -1: none) */
+  let door = -1; O.reach = function (i) { const was = door; if (i === was) return O; door = i; if (house && open && runs()) house.tell('doors', i, was); return O; };
   addEventListener('aph:world', (e) => { const n = e.detail.id; if (n === id) return; const m = mine(); id = n; look(); if (m && !mine()) back(PAGE * 1000); else if (mine() && !runs()) away(0); });
   document.addEventListener('visibilitychange', () => { if (mine()) look(); });
   let hx = 0, hy = 0, ht = 0, rest = 0; addEventListener('pointermove', (e) => {
@@ -630,7 +651,7 @@
 
   /* ---------- for the tools ---------- */
   /* the same house on a context that plays faster than time: render('hum', 60, { scene, chamber, night, seed, timeline }) -> an AudioBuffer. timeline: [{ at, scene, chamber, transition } | { at, event } | { at, night } | { at, duck, ms } |
-     { at, pointer: { x, y, v } } | { at, set: { focus: 2 } }]; alone: the screen itself is not heard, only what happens on it */
+     { at, pointer: { x, y, v } } | { at, set: { focus: 2 } } | { at, typed: ['passage', 5] }]; alone: the screen itself is not heard, only what happens on it */
   async function drive(gen) { let v, bad = false, err; for (;;) { const r = bad ? gen.throw(err) : gen.next(v); v = undefined; bad = false; if (r.done) return r.value; if (r.value && typeof r.value.then === 'function') try { v = await r.value; } catch (e) { bad = true; err = e; } } }
   const quick = (gen) => { const j = { o: {}, stop() {} }; j.done = drive(gen); j.done.catch((e) => console.error(e)); return j; };
   async function render(world, secs, o) {
@@ -638,7 +659,7 @@
     const h = new House(world, T, x, { dark: !!o.night, S: st, run: quick, r }), t0 = performance.now(); gate(h, 1, 0.01); await drive(h.open(() => ({ name: o.scene || 'home', o }), 0.05, true)); await h.baker.done; await h.job.done; if (o.alone) for (const b of [h.cur, h.base]) if (b) { b.lvl = 0; b.fade(1, 0.01); } h.tick(); const spent = performance.now() - t0;
     const tl = (o.timeline || []).slice().sort((a, b) => a.at - b.at), step = Math.round(0.25 * rate / 128) * 128 / rate;
     for (let t = step; t < secs - step; t += step) x.suspend(t).then(async () => {
-      while (tl.length && tl[0].at <= t + 1e-6) { const a = tl.shift(); if (a.scene) { h.go(a.scene, a, (a.transition === undefined ? 3600 : a.transition) / 1000); await h.job.done; } if (a.event) h.fire(a.event, a.k === undefined ? (h.dark ? 1 : 0) : a.k); if (a.night !== undefined) { st.dark = !!a.night; st.night = a.night; h.eye(!!a.night, 2.4); h.fire('shift', a.night ? 1 : 0); } if (a.duck !== undefined) go(h.ducks.gain, a.duck, (a.ms || 1500) / 1000, x.currentTime); if (a.pointer) h.hand(a.pointer); if (a.set) Object.assign(st, a.set); }
+      while (tl.length && tl[0].at <= t + 1e-6) { const a = tl.shift(); if (a.scene) { h.go(a.scene, a, (a.transition === undefined ? 3600 : a.transition) / 1000); await h.job.done; } if (a.event) h.fire(a.event, a.k === undefined ? (h.dark ? 1 : 0) : a.k); if (a.night !== undefined) { st.dark = !!a.night; st.night = a.night; h.eye(!!a.night, 2.4); h.fire('shift', a.night ? 1 : 0); } if (a.duck !== undefined) go(h.ducks.gain, a.duck, (a.ms || 1500) / 1000, x.currentTime); if (a.pointer) h.hand(a.pointer); if (a.set) { const f = st.focus; Object.assign(st, a.set); if (st.focus !== f) h.tell('doors', st.focus, f); } if (a.typed) h.tell('keys', ...a.typed); }
       h.tick(); x.resume();
     });
     const t1 = performance.now(), b = await x.startRendering(); b.spent = spent; b.took = performance.now() - t1; b.weight = h.weight(); h.end(); return b;

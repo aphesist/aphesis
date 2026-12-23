@@ -64,9 +64,9 @@ HOOKS = [
     # a world's own classes on <html> are nobody's section's
     ("const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark'];",
      "const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark', 'v-on', 'v-wait', 'v-moving', 'v-turning', 'v-choosing'];"),
-    # one frame for the page: the world is drawn after the doors are placed
+    # one frame for the page: the world is drawn after the doors are placed (and the next frame is asked for first, so that a world that fails cannot stop the page)
     ("  placeInscription();\n  requestAnimationFrame(loop);\n}",
-     "  placeInscription();\n  APHV.frame(now, dt);\n  requestAnimationFrame(loop);\n}"),
+     "  placeInscription();\n  requestAnimationFrame(loop);\n  APHV.frame(now, dt);\n}"),
     # in a world the doors are placed as often as there is a way for them to go, however fast the screen is
     ("  const at = spin + ' ' + vw", "  const at = APHV.spun(spin) + ' ' + vw"),
     # the fog's calm zones are measured only for the fog; a world measures what it needs at the same moment, before anything is written

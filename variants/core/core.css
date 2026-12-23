@@ -30,7 +30,7 @@
    world puts over the φ stands in the φ's own drawing and has to stay over the film) */
 #aph-seal .v-film{position:absolute;left:0;top:0;opacity:0;fill:currentColor;will-change:opacity}
 :root:not([data-variant="fog"]) #aph-seal>svg:not(.v-film){position:relative}
-#aph-seal .v-film.on{opacity:1}
+#aph-seal .v-film.on{opacity:1;transition:color var(--duration-theme) ease}
 #aph-seal .v-inked{visibility:hidden}
 :root:not([data-variant="fog"]) #aph-ring a .ico{display:block;width:var(--v-ico,70px);height:var(--v-ico,70px);color:var(--ink);transition:transform .5s var(--easing-settle)}
 :root:not([data-variant="fog"]) #aph-ring.phone a .ico{width:var(--v-ico-s,46px);height:var(--v-ico-s,46px)}

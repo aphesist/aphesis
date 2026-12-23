@@ -62,7 +62,7 @@ function World(V, box) {
   function sky(n) {
     const set = smooth(0, 0.52, n), up = smooth(0.48, 1, n); m.SUN.el = n < 0.5 ? mix(0.1, -0.16, set) : mix(-0.1, 0.17, up); m.light(n < 0.5 ? 1 - set * 0.4 : up, n < 0.5 ? 0 : up);
     let p = n <= 0 ? DAY : n >= 1 ? NIGHT : n < 0.5 ? mixPal(DAY, DUSK, n * 2) : mixPal(DUSK, NIGHT, n * 2 - 1);
-    for (const id in places) { const q = places[id]; if (q.k > 0.01 && q.day) p = mixPal(p, Object.assign({}, p, mixPal(q.day, q.night, n)), smooth(0.1, 0.9, q.k)); }
+    for (const id in places) { const q = places[id]; if (q.k > 0.01 && q.day) p = mixPal(p, mixPal(Object.assign({}, p, q.day), Object.assign({}, p, q.night), n), smooth(0.1, 0.9, q.k)); }
     m.tone(p, smooth(0.25, 0.95, n)); m.SUN.yaw = -0.5;
     /* where one looks up, the light is up there too, and it goes and comes at the edge that is nearest to it */
     for (const id in places) { const q = places[id]; if (q.k > 0.4 && q.sun) { const f = smooth(0.45, 0.95, q.k), d = m.SUN.el - (n < 0.5 ? 0.1 : 0.17); m.SUN.yaw = mix(m.SUN.yaw, q.sun.yaw, f); m.SUN.el = mix(m.SUN.el, q.sun.el + d * 4, f); } }
@@ -122,4 +122,4 @@ function World(V, box) {
 /* without WebGL2: the same day and the same night, as two gradients */
 function Plain(box) { box.classList.add('fd-plain'); return { frame() { V.lines(() => {}); }, resize() {}, destroy() {}, still(x, w, h) { const g = x.createLinearGradient(0, 0, 0, h); (S.dark ? [[0, '#0a1624'], [0.5, '#3a5a65'], [0.52, '#1f3a3c'], [1, '#040c10']] : [[0, '#b9c4c2'], [0.5, '#f4f5ee'], [0.52, '#a9c07e'], [1, '#3f6b2a']]).forEach(([a, c]) => g.addColorStop(a, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); } }; }
 
-V.define('field', { css: CSS, icons: PLANTS, world: World, brush: blade, stipple: patch, seal: SKIN, nightMs: 2900, ready: () => PHI.decode().catch(() => {}), arrive: overgrow, arriveMs: 3100, arriveFps: 14, takes: (kind) => ['chamber', 'leaf', 'figure', 'cover', 'viewer'].includes(kind) && !!PLACES[S.route], pictureMs: { chamber: [3600, 1900], leaf: [3000, 1700], cover: [1500, 800] } });
+V.define('field', { css: CSS, icons: PLANTS, world: World, brush: blade, stipple: patch, seal: SKIN, sound: SOUND, nightMs: 2900, ready: () => PHI.decode().catch(() => {}), arrive: overgrow, arriveMs: 3100, arriveFps: 14, takes: (kind) => ['chamber', 'leaf', 'figure', 'cover', 'viewer'].includes(kind) && !!PLACES[S.route], pictureMs: { chamber: [3600, 1900], leaf: [3000, 1700], cover: [1500, 800] } });
