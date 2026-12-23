@@ -97,7 +97,7 @@ const Shut = (() => {
       const r = V.gate.line(); if (r && away < 0.02) { const y0 = r.top, y1 = r.bottom, g = Math.min(26, r.left - 5), x0 = r.left - g, x1 = r.right + g; slab(x0 - 4, y0 - 2, x1 + 4, y1 + 16, 7.6, 1.2, 1, 0.2); slab(x0, y0 + 2, x1, y1 + 12, 8, 0.6, 5, 0.61); [[x0 + 8, y0 + 10], [x1 - 8, y0 + 10], [x0 + 8, y1 + 4], [x1 - 8, y1 + 4]].forEach(([X, Y]) => slab(X - 2, Y - 2, X + 2, Y + 2, 8.2, 0.3, 1)); }
     }
     /* the lamps on the galleries, and the one at the bottom that is always on */
-    for (let i = 0; i < 16; i++) { if (lamps < i + 0.5) break; const l = 1 + Math.floor(i / 2.7), [R0] = FLOORS_[Math.min(5, l - 1)], [R1, z] = FLOORS_[Math.min(6, l)], c = -2.3 + i * 1.13, rr = (R0 + R1) / 2; b.box(Math.cos(c) * rr, Math.sin(c) * rr, z + 0.5, 1.9, 1.1, 0.7, 8, [0, 0, Math.sin((c - Math.PI / 2) / 2), Math.cos((c - Math.PI / 2) / 2)], 0.5); }
+    for (let i = 0; i < 16; i++) { if (lamps < i + 0.5) break; const l = 1 + Math.floor(i / 2.7), [R0] = FLOORS_[Math.min(5, l - 1)], [R1, z] = FLOORS_[Math.min(6, l)], c = -0.5 + ((i * 0.618 + 0.35) % 1) * (Math.PI + 1), rr = (R0 + R1) / 2; b.box(Math.cos(c) * rr, Math.sin(c) * rr, z + 0.5, 1.9, 1.1, 0.7, 8, [0, 0, Math.sin((c - Math.PI / 2) / 2), Math.cos((c - Math.PI / 2) / 2)], 0.5); }
     b.box(-4, 4.4, -DEEP + 0.6, 2.7, 3.7, 0.5, 8, undefined, 0.5); b.box(-4, 4.4, -DEEP + 0.2, 3.7, 4.7, 0.5, 1, undefined, 0.2);
     /* one of them goes round, and round */
     const c = 1.2 - t * 0.011; person(b, Math.cos(c) * (RIM + 3.6), Math.sin(c) * (RIM + 3.6), 0, c + Math.PI, Math.sin(t * 5.4) > 0 ? 1 : -1);
