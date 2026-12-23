@@ -193,6 +193,7 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
     /* what is wrong with a program, said only when it is wrong: asking a program that is still being made would stop the page until it is */
     const check = (p, l) => { if (gl.isContextLost() || gl.getProgramParameter(p, gl.LINK_STATUS)) return; for (const [q, s] of l) if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(q) || ''; console.error(log + '\n' + s.split('\n').map((t, i) => (i + 1) + ' ' + t).filter((_, i) => log.includes(':' + (i + 1) + ':')).join('\n')); } console.error(gl.getProgramInfoLog(p)); };
     const kept = new Map();   /* the pictures as textures: { tex, version } by the picture's id */
+    let scrap = null;
     const G = {
       gl,
       /* a picture of V.pictures as a texture, at `unit`; those no longer there are given back. They are grey: a world that reads
@@ -224,8 +225,9 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
         return !asked.length;
       },
       /* a program's first drawing is where a driver finishes it: done with one point of nothing, into a target like the one it will have.
-         `va` is what it reads (none: the full triangle), `f` the target */
-      warm(q, f, va) { gl.bindFramebuffer(gl.FRAMEBUFFER, f || null); gl.viewport(0, 0, 1, 1); q.use(); if (va) { gl.bindVertexArray(va); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); } else G.full(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); },
+         `va` is what it reads (none: the full triangle), `f` the target (none: a scrap of the same kind as the page's canvas. The
+         canvas itself would be emptied by it, and show nothing but that point until all of it is drawn again) */
+      warm(q, f, va) { if (!f && !scrap) { const was = gl.getParameter(gl.TEXTURE_BINDING_2D); scrap = G.fbo(G.tex(1, 1)); gl.bindTexture(gl.TEXTURE_2D, was); } gl.bindFramebuffer(gl.FRAMEBUFFER, f || scrap); gl.viewport(0, 0, 1, 1); q.use(); if (va) { gl.bindVertexArray(va); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); } else G.full(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); },
       tex(w, h, k) {
         k = k || {}; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
         const f = k.nearest ? gl.NEAREST : gl.LINEAR, m = k.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
