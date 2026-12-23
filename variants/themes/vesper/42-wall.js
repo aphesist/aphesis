@@ -1,0 +1,63 @@
+/* ---------- the wall: the paint has come off, and people have written on the gold ---------- */
+/* The ground of an old panel, larger than the screen: leaf over umber clay, a halo punched and scored into it, angels left at its
+   sides. The figures it was made for are gone; where they stood is bare gesso. Their picture is still in it, and comes up for a
+   while where the lamp goes by. Lines are scratched into all of it. At the foot burns a candle for every line that is there. */
+ROOMS.wall = {
+  frag: `
+uniform sampler2D uGo,uGn;uniform vec4 uCd;uniform float uCa[40];   // candles: how many, the first, the last, how near each other; how high each still is
+const vec2 UV=1./vec2(1440.,900.);
+void room(vec2 p,out vec4 c,out vec4 m){
+  float cv=max(uS.x/1440.,uS.y/900.),px=uS.x/uR.x/cv;vec2 g=(p-uS*.5)/cv+vec2(720.,450.);float lo=max(0.,log2(1.2*px));
+  vec4 T=texture(uTr,p/uS);float tr=ss(.10,.75,T.r+(fb(g*.023)-.5)*.35),wd=T.g;
+  vec2 u=g*UV;vec3 G=pow(textureLod(uGo,u,lo).rgb,vec3(2.2));float L=lum(G);
+  float f=textureLod(uGn,u,0.).r,fw=textureLod(uGn,u,5.6).r,n=fb(g*.019),n2=vn(g*.16),n3=vn(g*.55);vec3 kn=textureLod(uCq,ckat(p*1.25),0.).rgb;
+  // the figures: come off in islands, a few still hold along the outline and low down
+  float left0=ss(-.015,.02,kn.b*.52+n*.62-mix(.60,.985,ss(.44,.80,fw))-wd*.4+.05*ss(560.,900.,g.y)),gs=ss(.40,.56,f+(n2-.5)*.22)*(1.-left0);
+  vec3 ge=vec3(.665,.555,.385)*(.80+.34*n)*(1.+.20*(vn(g*vec2(.9,.055)+n)-.5)+.16*(vn(g*vec2(.05,.8))-.5));
+  vec3 clay=mix(vec3(.225,.105,.045),vec3(.140,.062,.027),n2)*(.8+.5*n3);
+  float bo=ss(.585,.66,fb(g*.034+5.)*.8+kn.b*.2);ge=mix(ge,clay*1.7+.04,bo*.62*(1.-wd));
+  float sc=ss(.72,.80,vn(g*rot(.35)*vec2(.014,.62)+7.))*ss(.45,.7,n)+ss(.75,.82,vn(g*rot(-1.05)*vec2(.018,.7)+17.))*.7;ge*=1.+.16*sc;
+  // under it the picture, brushwork first
+  float e=1.6;float dx=lum(pow(textureLod(uGo,u+vec2(e,0)*UV,lo+.6).rgb,vec3(2.2)))-lum(pow(textureLod(uGo,u-vec2(e,0)*UV,lo+.6).rgb,vec3(2.2))),dy=lum(pow(textureLod(uGo,u+vec2(0,e)*UV,lo+.6).rgb,vec3(2.2)))-lum(pow(textureLod(uGo,u-vec2(0,e)*UV,lo+.6).rgb,vec3(2.2)));
+  float dr=ss(.02,.14,length(vec2(dx,dy))),gh=mix(.20,.86,tr)*(1.-wd*.72)*(1.-bo*.5);ge*=1.-dr*(.26+.34*gh);ge=mix(ge,G*1.18+vec3(.030,.022,.012),gh*ss(.18,.5,n2*.4+n*.7+tr*.45-.2)*.86);
+  // the gold: paler where it was burnished, gone here and there down to the clay
+  float au=ss(.12,.34,(G.r-G.b)/max(G.r,.01))*ss(.13,.27,L),wr=ss(.655,.70,n*.74+kn.b*.27+.05*n3-wd*.2);
+  vec3 C=mix(G,clay,wr*.88);au*=1.-wr;
+  C=mix(C,ge,gs);au*=1.-gs;
+  float rim=ss(.0,.5,f)*ss(1.,.5,f);C=mix(C,vec3(.80,.70,.52)*(.7+.5*n3),rim*(1.-left0)*step(.42,n2)*.75);
+  // where words are it has been rubbed by those who wrote: the fine net is gone, the leaf is thin and paler, in strokes
+  float rb=wd*ss(.10,.62,wd+(vn(g*vec2(.035,.30))-.5)*.55+(vn(g*vec2(.012,.09)+4.)-.5)*.45);vec3 Gb=pow(textureLod(uGo,u,lo+3.6).rgb,vec3(2.2));
+  C=mix(C,mix(Gb*.62+vec3(.30,.215,.095),vec3(.70,.585,.390)*(.94+.12*n),gs),rb*.74);au*=1.-rb*.55;
+  // night takes the colour out of the metal
+  C=mix(C,mix(vec3(lum(C)),C,.42)*mix(vec3(.60,.74,1.),vec3(.30,.36,.48),gs)*.72,uN);
+  float h=.5+(L-.4)*.055*(1.-gs)*(1.-wd*.6)-gs*.018-wr*.012+(n3-.5)*.006,em=0.;
+  // the foot: a rail with spikes, and what burns on it
+  float rl=uS.y-9.*uU;vec3 gl=vec3(0);float nc=uCd.x;
+  if(nc>.5&&p.y>uS.y-250.*uU){
+    float k0=floor((p.x-uCd.y)/uCd.w+.5);vec3 I=vec3(1.,.56,.19);float s=0.;
+    for(int j=-4;j<=4;j++){float k=k0+float(j);if(k<0.||k>nc-.5)continue;float hh=uCa[int(k)];if(hh<=0.)continue;vec2 q=vec2(uCd.y+k*uCd.w+(h11(k*3.3)-.5)*uCd.w*.42,rl-hh*uU-7.*uU);float fl=.93+.07*sin(uT*5.+k*2.4)+.05*sin(uT*11.+k);float d=length((p-q)*vec2(1.,.78))/uU;s+=fl*(exp(-d/26.)*.55+exp(-d/92.)*.20);
+      vec2 z=(p-q)/uU;float a=.10*sin(uT*3.1+k*1.7);z.x+=z.y*a*.35;float w=3.1*sqrt(max(0.,1.-pow(abs(z.y-1.)/8.6,1.6)))*(z.y<1.?mix(.35,1.,ss(-8.,2.,z.y)):1.);float F=ss(w+.6,w-.8,abs(z.x))*step(-7.8,z.y)*step(z.y,8.8);
+      // the wax, thin at the top and lit from inside; it has run
+      float wx=5.4+1.2*h11(k+5.),yb=z.y-6.5,run=1.5*ss(.45,.8,vn(vec2(z.x*.5+k*9.,k)))*ss(20.,6.,yb);float B=ss(wx+run*.5+.5,wx+run*.5-.5,abs(z.x))*step(-run*.6,yb)*step(p.y,rl+1.);vec3 wc=vec3(.80,.60,.34)*(.30+.55*exp(-max(yb,0.)/9.)+.12*ss(wx,0.,abs(z.x-1.2)));
+      C=mix(C,wc,B);au*=1.-B;em=mix(em,.30*exp(-max(yb,0.)/8.),B);h=mix(h,.5+.05*(1.-pow(abs(z.x)/wx,2.)),B);
+      float sp=ss(1.3,.5,abs(z.x))*step(5.5,z.y)*step(yb,1.2);C=mix(C,vec3(.03,.015,.008),sp*(1.-B*.5));
+      vec3 fc=mix(vec3(1.,.50,.10),vec3(1.,.90,.62),ss(1.,.1,length(z*vec2(.42,.15)-vec2(0.,.12))));fc=mix(fc,vec3(.16,.28,.80),ss(4.,8.5,z.y)*.6);C=mix(C,fc,F);em=max(em,F*.95);au*=1.-F;}
+    gl=I*s;float bar=ss(2.7*uU,1.9*uU,abs(p.y-rl-2.*uU))*step(uCd.y-26.*uU,p.x)*step(p.x,uCd.z+26.*uU);C=mix(C,vec3(.030,.022,.017)+gl*.10,bar);au*=1.-bar;h=mix(h,.53,bar);
+    C+=C*gl*mix(.85,2.3,uN)+gl*.012;
+  }
+  c=vec4(pow(clamp(C,0.,1.),vec3(1./2.2)),au*.96);
+  m=vec4(h,mix(.42,.30,gs)*(1.-wd*.5),.5+.5*clamp(em,0.,1.),mix(.34,.60,gs)*(1.-.6*wd));
+}`,
+  assets: (R) => ({ uGo: R.pic(asset('gold.webp'), { empty: [196, 146, 74, 255], mip: true }), uGn: R.pic(asset('gone.webp'), { empty: [0, 0, 0, 255], mip: true }) }),
+  /* a candle for every line on the wall; one that is new burns up from nothing */
+  values(st) {
+    /* every scratch has an edge that catches the lamp: the one away from it */
+    const la = st.lamp; for (const e of V.find('#lines .line-text')) { const r = e.getBoundingClientRect(), dx = r.left + r.width / 2 - la.x, dy = r.top + r.height / 2 - la.y, d = Math.hypot(dx, dy) || 1, k = (dx / d).toFixed(1) + (dy / d).toFixed(1) + Math.round(d / 40); if (e._lit !== k) { e._lit = k; e.style.setProperty('--sx', (dx / d * 1.1).toFixed(2) + 'px'); e.style.setProperty('--sy', (dy / d * 1.1).toFixed(2) + 'px'); e.style.setProperty('--sa', (0.42 + 0.5 * Math.exp(-d / 240)).toFixed(2)); } }
+    const S = st.S, el = V.find('#lines .line'), n = Math.min(40, el.length), P = S.phone, x0 = P ? S.w * 0.34 : S.w * 0.17, x1 = P ? S.w * 0.72 : S.w * 0.83, w = Math.min((x1 - x0) / Math.max(1, n - 1), P ? 26 : 78), a = (S.w - w * (n - 1)) / 2;
+    const h = st.wH || (st.wH = new Float32Array(40)); if (st.wN === undefined || V.hold) st.wN = 0; for (let i = 0; i < 40; i++) { const to = i < n ? (P ? 12 : 17) + (P ? 12 : 26) * U.hash(i * 7.3, 2) : 0; h[i] = V.hold || STILL ? to : h[i] + (to - h[i]) * 0.14; } st.wN = n;
+    return { uCd: [n, a, a + w * (n - 1), w], 'uCa[0]': h };
+  },
+  words: () => V.find('#lines .line-text').map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top + V.S.oy, width: r.width, height: r.height }; }),
+  fps: 8, live: () => false,
+  light: { ab: [0.12, 0.20, 0.36], abN: [0.10, 0.12, 0.14], hz: [0.002, 0.0014, 0.0005], am: [0.92, 0.86, 0.74], amN: [0.40, 0.50, 0.68], lamp: [1, 0.80, 0.50], lampN: [1.0, 0.60, 0.26], li: 0.62, liN: 1.05, lr: 270, lrN: 205, vg: 0.46, vgN: 0.62, rl: 2.6, ck: 0.8, cs: 0.62, gn: 1 },
+};

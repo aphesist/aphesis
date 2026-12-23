@@ -1,2 +1,126 @@
-/* vesper */
-&{--v-ico:70px}
+/* vesper: gold on umber.
+   The interface is leaf and shell gold: everything that can be taken, the marks, the ring, the focus, links. By night the gold
+   of the picture is silver, and what the candle touches (the marks, what is reached for) stays warm. The one colour beside it is
+   what medieval gold was set with: the blue of limoges enamel and of the glass at chartres; it lies in the cells of the jewels and
+   is the first colour of the light that falls from windows. Green and amber glass come after it. There is no red accent: --rubedo
+   is gold as well, and ruby is one small pane among many. */
+@font-face{font-family:"v-title";src:url(asset:../../fonts/vesper-title.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"v-text";src:url(asset:../../fonts/vesper-text.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"v-text";src:url(asset:../../fonts/vesper-italic.woff2) format("woff2");font-weight:400 500;font-style:italic;font-display:swap}
+&{--v-dim:.62;--gild:#e3b765;--azure:#8fb2ff;--bg:#1a140b;--ink:#ecd9ab;--ink-soft:#c3ab78;--line:#c3a25c;--fog:#d8b56a;--accent:#d9a441;--accent-text:#e8bd62;--rubedo:#d9a441;--rubedo-text:#e8bd62;--seal:#d9a441;--font-text:"v-text",Garamond,serif;--v-ico:70px;color-scheme:dark}
+&.is-dark{--bg:#0a0d13;--ink:#d8dde4;--ink-soft:#9aa4b2;--line:#8b97a8;--fog:#b9c4d2;--accent:#e3a955;--accent-text:#efbd74;--rubedo:#e3a955;--rubedo-text:#efbd74;--seal:#c4ccd8}
+
+/* the φ and the jewels are drawn by the light */
+&.v-lit #aph-seal{opacity:0}
+#v-front canvas{width:auto;height:auto;transform-origin:0 0}
+#aph-ring a .ico{overflow:visible}
+#aph-ring a .ico>canvas.v-jewel{position:absolute;left:-20%;top:-20%;width:140%;height:140%}
+
+/* the pointer is the light itself: an ember, and a small halo over what can be taken */
+.aph-cursor{mix-blend-mode:screen;background:radial-gradient(circle,#fff3cf 0 5%,rgba(255,206,120,.85) 9%,rgba(255,170,70,.30) 26%,rgba(255,140,40,.10) 48%,transparent 70%)}
+#aph-ring a .tx{text-shadow:0 0 3px #1a120a,0 0 9px #1a120a,0 0 16px #1a120a}
+#aph-ring a .nm{font:500 19px/1 "v-title",serif;font-variation-settings:normal;letter-spacing:.02em}
+#aph-ring a[data-icon="wall"].on .tx,#aph-ring a[data-icon="wall"]:hover .tx{color:#2b1305;text-shadow:0 0 3px #f0c56a,0 0 8px #e9b957,0 0 14px #e9b957;.gl{color:#5a1c08}}
+::selection{background:#c9973c;color:#160e05}
+
+/* ---------- what every screen shares: titles in blackletter written with a broad pen, text in a humanist's roman ---------- */
+&[data-sec] #aph-host{
+  body,&{font-size:16.5px;line-height:1.62;letter-spacing:0}
+  .title,h1,.m-title,.post-title{font-family:"v-title",serif;font-weight:500;font-style:normal;font-variation-settings:normal;letter-spacing:-.004em;line-height:.92;color:var(--ink);text-shadow:none}
+  .title,h1,.m-title{font-size:clamp(64px,8.6vw,124px)}
+  .post-title{font-size:clamp(44px,5.6vw,80px);line-height:.94}
+  .heading,.prose h2,.prose h3{font-family:"v-title",serif;font-weight:500;font-style:normal;font-variation-settings:normal;letter-spacing:.002em;line-height:1.02}
+  .heading{font-size:clamp(34px,3.6vw,50px)}
+  .lede{font-size:19px;line-height:1.5}
+  .aph-meta,.aph-label{letter-spacing:.05em}
+  .prose em,.note em{font-family:"v-text",serif;font-style:italic}
+}
+.aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+.aph-tip{font-family:var(--font-text);background:none;color:var(--ink);letter-spacing:.01em}
+
+/* ---------- the book: brown ink on vellum; by night silver on vellum dyed black ---------- */
+&[data-sec="book"]:not(.is-dark){--bg:#d3bd8f;--ink:#2a1608;--ink-soft:#5b3d1e;--line:#96743f;--fog:#5b3d1e;--accent:#855710;--accent-text:#74490b;--rubedo:#855710;--rubedo-text:#74490b;--gild:#7a4f0c;--azure:#24408f;color-scheme:light}
+&[data-sec="book"]{
+  #aph-passage,#aph-controls,#aph-np{text-shadow:none}
+  &:not(.is-dark) #aph-passage{color:var(--ink-soft)}
+  #aph-host{
+    *{text-shadow:none!important}
+    #spine{display:none}
+    #head{top:14px}
+    .title{font-size:clamp(56px,7.4vw,106px)}
+    #index .t{font:500 25px/1.1 "v-title",serif;letter-spacing:.005em}
+    #index .no{font:500 19px/1.2 "v-title",serif;color:var(--gild)}
+    #index li:nth-child(even) .no{color:var(--azure)}
+    #entry{max-width:512px}
+    #eTitle{font-size:clamp(34px,4vw,56px);line-height:.95;letter-spacing:0}
+    #eQuote{font-style:italic}
+  }
+}
+
+/* ---------- the descent: the door is the painting's own ---------- */
+&[data-sec="experimental"]{
+  #doorway,#fog{opacity:0!important}
+  #aph-host{#caption{color:var(--ink);text-shadow:0 0 4px #0c0905,0 0 12px #0c0905}}
+}
+
+/* ---------- the archive: dark ink on limewash; by night light on dark stone ---------- */
+&[data-sec="archive"]:not(.is-dark){--bg:#cdbf9f;--ink:#1d140a;--ink-soft:#46361f;--line:#7d6a45;--fog:#46361f;--accent:#6b4207;--accent-text:#5c3805;--rubedo:#6b4207;--rubedo-text:#5c3805;color-scheme:light}
+@media (min-width:760px){&[data-sec="archive"]:not(.is-dark) :is(#aph-controls,#aph-passage,#aph-np){--accent:#ecc981;--ink:#f3e2b8;--ink-soft:#ecd6a4;color:#f0dcae;text-shadow:0 0 3px #1c150a,0 0 9px #1c150a}}
+&[data-sec="archive"]{
+  #aph-host{
+    *{text-shadow:none!important}
+    .title{font-size:clamp(72px,9.4vw,136px)}
+    .entry-title{font:500 26px/1.15 "v-title",serif}
+    .entry-summary{line-height:1.45}
+    .lede{font-size:20px}
+    .stage-icon.small{width:22px;height:22px}
+  }
+}
+
+/* ---------- the wall: scratched into gold and gesso ---------- */
+&[data-sec="wall"]:not(.is-dark){--bg:#c79a4e;--ink:#120801;--ink-soft:#331c06;--line:#4a2d0e;--fog:#3f260c;--accent:#4c2a05;--accent-text:#3d2104;--rubedo:#4c2a05;--rubedo-text:#3d2104;color-scheme:light}
+&[data-sec="wall"].is-dark{--ink:#f3dfb4;--ink-soft:#cdb78a}
+&[data-sec="wall"]{
+  #aph-host{
+    .title{font-size:clamp(64px,8vw,116px)}
+    .line-text{font-family:"v-title",serif;font-weight:400;letter-spacing:.012em;line-height:1.16;filter:none!important;font-size:calc(var(--size)*1.38);font-weight:500;opacity:max(var(--alpha),.94);text-shadow:var(--sx,0px) var(--sy,1px) 0 rgba(255,238,196,var(--sa,.6)),calc(var(--sx,0px)*-.8) calc(var(--sy,1px)*-.8) 0 rgba(48,24,4,.35)}
+    .line{filter:none!important}
+    .line.faint .line-text{opacity:.5}
+    #line,.mirror{font-family:"v-title",serif;font-weight:400}
+    #wallHead *,#composer *{text-shadow:0 1px 0 rgba(255,236,190,.45)}
+  }
+  &.is-dark #aph-host{.line-text,#wallHead *,#composer *{text-shadow:0 1px 1px rgba(0,0,0,.75),0 0 9px rgba(20,10,2,.7)}}
+}
+
+/* ---------- the forum: pale gold over dark water; aboard, brown ink on letters ---------- */
+&[data-sec="forum"]{
+  --bg:#0f1512;--ink:#f1dfb2;--ink-soft:#cbb381;--fog:#e6c98c;--accent:#e3b052;--accent-text:#f2c86e;--v-letter:#1c1107;
+  #aph-host{
+    #fog{opacity:0!important}
+    h1{font-size:clamp(64px,8.2vw,118px)}
+    .is-thread h1,.is-thread .w{font-size:clamp(46px,4.8vw,70px)}
+    h1,.lede,.tools,.board-top,.threads,.crumbs{text-shadow:0 0 3px rgba(6,9,8,.85),0 0 10px rgba(6,9,8,.7)}
+    .lede{max-width:46ch}
+    .act.start,.crumbs .act{font:500 20px/1.2 "v-title",serif;letter-spacing:.01em;color:var(--accent-text)}
+    .row .first{font-size:18px;line-height:1.4}
+    .row .meta{color:var(--ink-soft)}
+    .row .thumb{transform:translate(var(--v-sail,-48px),-21px);color:#f0cf90;opacity:.9}
+    .posts li{margin:0 0 30px}
+    .post,.composer{--ink:#160c04;--ink-soft:#2c1b09;--line:#6d4f22;--fog:#2c1b09;--accent:#64390a;--accent-text:#4c2c05;--rubedo:#64390a;--rubedo-text:#4c2c05;color:var(--ink);text-shadow:none;*{text-shadow:none}}
+    .post{position:relative;padding:24px 4px 30px 34px}
+    .post .body{line-height:1.6}
+    .pm,.pm *,.pic figcaption,.pic figcaption *,.post .aph-meta{font-size:13.5px;font-weight:500;color:var(--ink-soft);opacity:1}
+    .pm .num{color:var(--ink);font-weight:600}
+    .pm button:hover,.pm .num:hover,.pic figcaption a:hover{color:var(--accent-text)}
+    .composer{padding:16px 4px 14px 34px;margin-top:34px;.act{color:var(--ink)}}
+    .pm .sigil,.pm .owner-eye{position:absolute;left:-44px;top:12px;width:60px;height:60px;margin:0;display:grid;place-items:center}
+    .owner-name{color:#5b3605}
+  }
+}
+&.v-lit[data-sec="forum"] #aph-host :is(.pm .sigil,.pm .owner-eye) svg{opacity:0}
+@media (max-width:720px){&[data-sec="forum"] #aph-host{
+  .row .thumb{--v-sail:2px}
+  .post,.composer{padding-left:8px;padding-right:8px}
+  .pm{padding-left:50px;min-height:42px}
+  .pm .sigil,.pm .owner-eye{left:4px;top:14px;width:44px;height:44px}
+}}
