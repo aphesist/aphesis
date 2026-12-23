@@ -271,7 +271,7 @@
       &::after{right:0;width:36px;height:18px;margin-top:-9px;background:linear-gradient(var(--nut),var(--nut)) 0 50%/7px 8px no-repeat,linear-gradient(var(--live2),var(--live2)) 7px 50%/5px 18px no-repeat,linear-gradient(var(--off) 0 3px,var(--hole) 3px) 12px 50%/17px 16px no-repeat,linear-gradient(var(--off) 0 2px,var(--hole) 2px) 29px 50%/7px 9px no-repeat}}}
   .m-list:focus-visible .row.active{outline:2px solid var(--on);outline-offset:-3px}
   /* the amplifier: black iron with a small tube on it that says what is on */
-  .m-deck{color:var(--sign-ink)}
+  .m-deck{color:var(--sign-ink);--sign-soft:var(--tape-soft)}
   .m-caption{line-height:20px;min-height:27px;margin-top:4px;color:var(--ink);&:not(:empty){display:table;margin-left:auto;max-width:100%;background:var(--bg);padding:0 9px 2px;min-height:0;margin-bottom:5px;clip-path:var(--cut)}}
   .m-now{margin-top:12px;padding:0 6px;.n-title{font:400 16px/30px var(--font-text);color:var(--vfd)}.n-by{font:400 16px/25px var(--font-text);color:var(--vfd-soft)}.n-tech{font:400 16px/19px var(--font-text);letter-spacing:0;color:var(--vfd-soft)}}
   .m-deck.idle .n-title{color:var(--vfd-soft)}
@@ -287,10 +287,14 @@
   .c-vol{color:var(--sign-soft)!important;&:hover{color:var(--sign-ink)!important}}
   .c-lossless{font:400 16px/24px var(--font-text);letter-spacing:0;color:var(--sign-soft);&[aria-pressed="true"]{color:var(--sign-ink);text-decoration-thickness:2px;text-decoration-color:var(--on)}&:hover{color:var(--on)}}
   .m-vol{margin-top:0}.m-queue{margin-top:3px}
+  /* only whole lines of it, and never as far down as the passage */
+  .m-queue ol{flex:0 0 auto;max-height:48px;@media (min-height:950px){max-height:96px}@media (min-height:1060px){max-height:192px}}
   .q-head{color:var(--sign-soft);margin:0}
   .m-queue{li,li button{font:400 16px/24px var(--font-text);letter-spacing:0}li button{padding:0;color:var(--sign-ink);&:hover{color:var(--on);text-decoration:none}}.q-by,li.q-more{color:var(--sign-soft);font-size:16px;letter-spacing:0}li.q-on button{color:var(--on);&::before{content:">> ";color:inherit}}}
   .m-away{a{background:var(--sign);color:var(--sign-ink);padding:10px 20px 12px;clip-path:var(--cut)}.aph-gloss{color:var(--sign-soft)}}
 }
+
+&.is-dark[data-sec="music"] #aph-host{.m-stats,.m-crumbs,.h-text,.m-cols{color:#b9d5cf}}
 
 /* ---------- the descent ---------- */
 &[data-sec="experimental"] #aph-host{#caption{background:var(--bg);padding:4px 10px 6px;clip-path:var(--cut);color:var(--ink);font-size:16px;line-height:20px}}

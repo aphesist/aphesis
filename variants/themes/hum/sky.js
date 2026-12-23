@@ -30,8 +30,13 @@ const Rows = (() => {
 })();
 /* a bat, hanging by its feet from P: k its size, sw how it swings, open 0..1 its wings */
 function bat(b, P, k, sw, open, shut) {
-  const g = on(b, P, RZ(sw || 0), k); g.cyl(-0.15, -0.16, 0, 0.05, 0.5, 20).cyl(0.15, -0.16, 0, 0.05, 0.5, 20).put('drop', 0, -1.12, 0, 0.86, 1.7, 0.7, 20, RZ(Math.PI)).put('ball', 0, -2.04, 0.08, 0.62, 0.56, 0.6, 20);
-  [-1, 1].forEach((s) => { g.put('wing', s * 0.2, -2.16, 0.12, 0.5, 0.72, 1, 20, RZ(Math.PI + s * 0.2)); if (open < 0.1) g.put('drop', s * 0.36, -1.08, 0.12, 0.46, 1.9, 0.4, 20, RZ(Math.PI - s * 0.13)); else { const a = -0.5 + open * 0.9, Y = [s * Math.cos(a), Math.sin(a), 0], N = nrm(crs([0, 0, 1], Y)); g.put('wing', s * 0.2, -0.95, 0.05, 2, 3.4 * open, 1, 20, axes(crs(Y, N), Y, N)); } if (!shut) g.box(s * 0.13, -2.08, 0.42, 0.1, 0.1, 0.08, 27); });
+  const g = on(b, P, RZ(sw || 0), k), asleep = open < 0.12, m = (s, l) => l.map(([x, y]) => [s * x, y, 0.12]); g.put(asleep ? 'bats' : 'batb', 0, 0, 0, 1, 1, 1, 20);
+  [-1, 1].forEach((s) => {
+    if (!asleep) g.put('batw', 0, 0, -0.05, s * open, 1, 1, 20);
+    /* the bones of a hand, with a skin between them */
+    (asleep ? [[[0.84, -2.08], [0.7, -1.35], [0.32, -0.6]], [[0.6, -2.06], [0.38, -1.3], [0.12, -0.62]]] : [[[1.7 * open, -2.26], [3.4 * open, -1.7]], [[1.7 * open, -2.26], [2.8 * open, -0.6]], [[1.7 * open, -2.26], [1.76 * open, -0.2]]]).forEach((l, i) => { const q = m(s, l); for (let j = 1; j < q.length; j++) g.pipe(q[j - 1], q[j], 0.035, i || !asleep ? 1 : 0, 0.4); });
+    if (!shut) g.box(s * 0.17, -2.36, 0.14, 0.11, 0.1, 0.06, 27);
+  });
 }
 /* the cord of a telephone between two places of the page: coiled, and stretched as far as it has to be. bow: how far it hangs
    out to the side */
@@ -77,7 +82,7 @@ function lines(b, wide) {
   const live = (g, t, S, p) => {
     const E = Eye(g, p, S.w, S.h), ph = S.phone, dt = last < 0 ? 0 : clamp(t - last, 0, 0.3), L = Rows.read(S), night = S.night > 0.42, z = ph ? 0.8 : 1; last = t;
     const vx = S.ptr.x - seen[0], vy = S.ptr.y - seen[1], mv = Math.hypot(vx, vy), py = seen[1]; seen = [S.ptr.x, S.ptr.y]; sway = clamp(sway * 0.72 + ((S.scroll || 0) - was) * 0.12, -26, 26); was = S.scroll || 0;
-    const C = S.w / 2, W = Math.min(304, S.w / 2 - 16), rl = ph ? 0 : 23, rr = ph ? 15 : 17, pl = C - W - 86, pr = ph ? S.w + 3 : C + W + 90, xl = ph ? -30 : pl + rl + 17, xr = ph ? pr - rr - 9 : pr - rr - 15, dl = SKY.dl, dr = SKY.dr, dep = (x) => lerp(dl, dr, clamp((x - xl) / (xr - xl), -0.3, 1.3)), D3 = (x, y, e) => E.at(x, y, dep(x) + (e || 0));
+    const [pl, pr] = sky.poles(S), rl = ph ? 0 : 23, rr = ph ? 15 : 17, xl = ph ? -30 : pl + rl + 17, xr = ph ? pr - rr - 9 : pr - rr - 15, dl = SKY.dl, dr = SKY.dr, dep = (x) => lerp(dl, dr, clamp((x - xl) / (xr - xl), -0.3, 1.3)), D3 = (x, y, e) => E.at(x, y, dep(x) + (e || 0));
     const A1 = ph ? null : mast(g, E, S, pl, dl, rl, 40, 2, -1), A2 = mast(g, E, S, pr, dr, rr, ph ? -400 : 74, 7, ph ? -1 : 1), sc = S.scroll || 0, Lp = 1360;
     /* ---- what is on the poles ---- */
     sky.lamp = null;
@@ -91,7 +96,10 @@ function lines(b, wide) {
       hang(tops[2], tr[0], 26, 2.6, dl - 1, dr - 1); hang(tops[3], tr[1], 16, 2.2, dl - 1, dr - 1); hang(tops[0], [-60, y - 96], 18, 2.8, dl - 1, 60); hang(tops[1], [-60, y - 60], 22, 2.2, dl - 1, 64); hang([pl - 70, y + 44], [-60, y + 10], 24, 2, dl - 1, 66); hang(tr[2], [S.w + 60, y - 120], 20, 2.4, dr - 1, 70); hang([pr + 70, y + 12], [S.w + 60, y - 60], 16, 1.8, dr - 1, 70); hang([pl + 60, y + 44], [pr - 64, y + 20], 34, 1.6, dl + 1, dr + 1);
     }
     /* ---- the lines ---- */
+    /* somebody looks at a picture: then every line there is goes up between the poles, those who sat here leave, and nobody is on the telephone */
+    const vw = V.pictures.find((q) => q.kind === 'viewer'), vk = vw ? vw.k : 0;
     const line = (o, px, sag, opt) => {
+      px *= 1 - 0.55 * vk;
       let q = mem.get(o.key); if (!q) { q = { amp: 0, b: [], s: U.hash(o.y + sc, 3), t: -9 }; mem.set(o.key, q); } const f = (x) => { const e = clamp((x - xl) / (xr - xl)); return o.y + 3 + sag * 4 * e * (1 - e) - sag * 0.62; };
       /* a finger that goes across one plucks it */
       if (!STILL && dt && S.ptr.seen && S.ptr.x > xl && S.ptr.x < xr && (py - f(S.ptr.x - vx)) * (S.ptr.y - f(S.ptr.x)) < 0 && mv > 2) { q.amp = clamp(0.3 + mv / 90); q.at = clamp((S.ptr.x - xl) / (xr - xl), 0.1, 0.9); q.t = t; sky.pluck = { k: o.i || 0, a: q.amp }; } q.amp *= Math.pow(0.05, dt); if (q.amp < 0.02) q.amp = 0; if (o.hot && !q.hot) q.t = t; q.hot = o.hot;
@@ -110,27 +118,31 @@ function lines(b, wide) {
     L.forEach((o) => { o.key = o.el; line(o, ph ? 2.6 : 3, ph ? 7 : 11); });
     /* ---- those who answered ---- */
     const kk = (ph ? 9.4 : 11.6), sit = (o, x, y, d, j, m) => {
-      const h = U.hash(o.i * 7 + j, 5), u = E.u(d), q = o.q, B = q.b[j] || (q.b[j] = { t: -9, h }), ago = t - q.t; if (!STILL && ago < 0.12 && h < 0.75 && B.t < q.t - 0.5) B.t = t + h * 0.25; const fl = STILL ? 9 : t - B.t;
-      if (night) { const op = fl > 0 && fl < 1.1 ? Math.sin(fl / 1.1 * 3.1416) : 0; bat(g, E.at(x, y + 1, d), kk * 0.92 * (0.86 + h * 0.3) * u, 0.05 * Math.sin(t * 1.1 + h * 9) + q.amp * 0.3 * Math.sin(t * 30 + j), op, U.hash(Math.floor(t * 2.2 + h * 20), h) > 0.9); return; }
+      const h = U.hash(o.i * 7 + j, 5), u = E.u(d), gone = clamp(vk * 1.8 - h * 0.6); if (gone >= 1) return;
+      if (gone > 0) { const s = h < 0.5 ? -1 : 1, P = E.at(x + s * gone * S.w * 0.4, y - 4 - gone * (1.4 - gone * 0.4) * S.h * 0.9, d); if (night) bat(g, P, 13 * u, Math.PI - s * 0.5, [1, 0.8, 0.4, 0.75][(Math.floor(t * 12) + j) & 3], true); else bird(g, P, [s, 0, 0.3], kk * u, false, Math.floor(t * 14) + j); return; }
+      const q = o.q, B = q.b[j] || (q.b[j] = { t: -9, h }), ago = t - q.t; if (!STILL && ago < 0.12 && h < 0.75 && B.t < q.t - 0.5) B.t = t + h * 0.25; const fl = STILL ? 9 : t - B.t;
+      if (night) { const op = fl > 0 && fl < 1.1 ? Math.sin(fl / 1.1 * 3.1416) : 0; bat(g, E.at(x, y + 1, d), (ph ? 10.4 : 13) * (0.88 + h * 0.26) * u, 0.05 * Math.sin(t * 1.1 + h * 9) + q.amp * 0.3 * Math.sin(t * 30 + j), op, U.hash(Math.floor(t * 2.2 + h * 20), h) > 0.9); return; }
       const a = (h < 0.5 ? -1 : 1) * (0.9 + h * 0.7), lk = S.ptr.seen && !ph && Math.hypot(S.ptr.x - x, S.ptr.y - y) < 190 ? clamp((S.ptr.x - x) / 60, -1, 1) * 1.3 - a * 0.4 : (U.hash(Math.floor((t + h * 9) * 0.7), h) - 0.5) * 2.2, k = kk * (0.84 + h * 0.34) * u;
       if (fl > 0 && fl < 1) { const e = fl, up = Math.sin(e * 3.1416); bird(g, E.at(x + Math.sin(e * 6.28) * 14 * (h - 0.5), y - 3 - up * (20 + h * 30), d), [Math.sin(a), 0, 0.3], k, false, Math.floor(t * 14) + j); } else bird(g, E.at(x, y - 1.6 + (o.hot && U.hash(Math.floor(t * 9), h) > 0.8 ? -3 : 0), d), [Math.sin(a), 0, Math.cos(a)], k, true, 0, lk); void m;
     };
     L.forEach((o) => {
       let n = o.thread ? (U.hash(o.i, 8) > 0.6 || o.i === 0 ? 1 : 0) : Math.min(o.n, 24), x = Math.max(o.x1, night ? o.x2 : 0) + (ph ? 16 : 26), j = 0; const lim = xr - (ph ? 12 : 20);
-      while (n > 0 && x < lim) { sit(o, x, o.f(x), dep(x), j); x += (ph ? 12.5 : 17) + U.hash(o.i + j, 2) * U.hash(o.i, j) * 34; n--; j++; }
+      while (n > 0 && x < lim) { sit(o, x, o.f(x), dep(x), j); x += (night ? (ph ? 21 : 27) : ph ? 12.5 : 17) + U.hash(o.i + j, 2) * U.hash(o.i, j) * 34; n--; j++; }
       if (n > 0 && o.out) { const l = o.out, m = l.length - 1; let e = 0.1; while (n > 0 && e < 0.96) { const i = Math.min(m - 1, Math.floor(e * m)), v = mix3(l[i], l[i + 1], e * m - i); sit(o, v[0], v[1], v[2], j); e += 0.05 + U.hash(o.i * 3 + j, 4) * 0.08; n--; j++; } }
     });
     /* ---- who answers whom ---- */
-    if (L.thread) { const lane = []; L.forEach((o) => o.to.forEach((n) => {
-      const m = L.at(n); if (!m) return; const y1 = o.y + 1, y0 = m.y + 1, a = Math.min(y0, y1), c = Math.max(y0, y1); if (c < -20 || a > S.h + 20) return; let k = 0; while (lane[k] && lane[k].some(([p0, p1]) => a < p1 && c > p0)) k++; (lane[k] = lane[k] || []).push([a, c]);
+    if (L.thread && vk < 0.9) { const lane = [], fall = vk * vk * S.h * 1.6; L.forEach((o) => o.to.forEach((n) => {
+      const m = L.at(n); if (!m) return; const y1 = o.y + 1 + fall, y0 = m.y + 1 + fall, a = Math.min(y0, y1), c = Math.max(y0, y1); if (c < -20 || a > S.h + 20) return; let k = 0; while (lane[k] && lane[k].some(([p0, p1]) => a < p1 && c > p0)) k++; (lane[k] = lane[k] || []).push([a, c]);
       const x = o.x0 - (ph ? 3 : 7), hot = o.hot || m.hot; cord(g, E, [x - 2, y0 + 5], [x - 2, y1 - 3], (ph ? 7 : 17) + k * (ph ? 4 : 10) + sway * 0.4, dl - 0.6 - k * 0.3, ph ? 3.4 : 5.2, hot ? 8 : k % 3 === 2 ? 3 : 2, ph ? 1.05 : 1.3);
       [[y0 + 1, 1], [y1 + 1, -1]].forEach(([y, v]) => { const q = E.at(x, y, dl - 0.6), u = E.u(dl); g.box(q[0], q[1] - v * 2 * u, q[2], 9 * u, 11 * u, 7 * u, 1, null, 0.3); });
     })); }
+    /* what the lines of a picture are held by: porcelain on both sides of either pole, one for every bundle */
+    if (vk > 0.01) { const B = ph ? 34 : 40; for (let i = 0; i <= S.h / B + 1; i++) [[pl, dl, rl], [pr, dr, rr]].forEach(([x, d, r], j) => { if (ph && !j) return; const e = clamp(vk * 2.4 - U.hash(i, 12 + j) * 1.2), u = E.u(d); if (e > 0) [-1, 1].forEach((v) => { g.pipe(E.at(x + v * r * 0.8, i * B, d), E.at(x + v * (r + 6 * e), i * B, d), 2.4 * u, 1).put('pin', ...E.at(x + v * (r + 11 * e), i * B, d - 0.2), 15 * u, 19 * u * e, 15 * u, 6, RZ(-v * Math.PI / 2), 0.4); }); }); }
     /* the one who lives in the nest */
     if (!ph && sc < 220) { const h = U.hash(Math.floor(t * 0.6), 4); bird(g, E.at(pr + rr + 38, 92 - sc, dr), [-0.9, 0, 0.5], 14 * E.u(dr), true, 0, (h - 0.5) * 2); }
-    sky.busy = !STILL && (L.some((o) => o.hot || (o.q && (o.q.amp || t - o.q.t < 1.2))) || Math.abs(sway) > 0.5);
+    sky.busy = !STILL && ((vw && vw.going) || L.some((o) => o.hot || (o.q && (o.q.amp || t - o.q.t < 1.2))) || Math.abs(sway) > 0.5);
   };
   return { bounds: { c: [0, 20, -160], r: 160 }, sun: [-0.52, 0.55, 0.66], far: 1500, haze: 1.25, lean: 0.5, live, off: [0, (SKY.hz - 0.5) * S.h] };
 }
 /* what the sky has to say to the rest: that something in it moves, and that a line was touched */
-const sky = { busy: false, pluck: null, lamp: null };
+const sky = { busy: false, pluck: null, lamp: null, /* where the two poles stand, across */ poles: (S) => { const W = Math.min(304, S.w / 2 - 16); return S.phone ? [-40, S.w + 3] : [S.w / 2 - W - 86, S.w / 2 + W + 90]; } };

@@ -17,7 +17,19 @@ const RX = (a) => about([1, 0, 0], a), RY = (a) => about([0, 1, 0], a), RZ = (a)
 
 /* ---------- shapes that are turned or folded, for ink.js (cfg.meshes) ---------- */
 const arcs = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+/* a flat shape from its outline, seen from both sides */
+const cutOut = (P) => {
+  const l = P.slice(), o = [], X = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (l.reduce((s, p, i) => s + p[0] * l[(i + 1) % l.length][1] - l[(i + 1) % l.length][0] * p[1], 0) < 0) l.reverse();
+  for (let n = 0; l.length > 2 && n < 200; n++) { const i = l.findIndex((b, j) => { const a = l[(j + l.length - 1) % l.length], c = l[(j + 1) % l.length]; return X(a, b, c) > 1e-9 && !l.some((p) => p !== a && p !== b && p !== c && X(a, b, p) >= 0 && X(b, c, p) >= 0 && X(c, a, p) >= 0); }); if (i < 0) break; const [a, b, c] = [l[(i + l.length - 1) % l.length], l[i], l[(i + 1) % l.length]].map((p) => [p[0], p[1], 0]); o.push([a, b, c], [a, c, b]); l.splice(i, 1); }
+  return o;
+};
+/* both halves of an outline that is given from the top down the right side; m is the place in the middle where it begins */
+const twice = (l, m) => cutOut([...l, ...l.map(([x, y]) => [-x, y]).reverse(), m]), EARS = [[0.46, -2.3], [0.7, -2.72], [0.64, -3.16], [0.3, -2.84], [0.12, -2.68]];
 const SHAPES = {
+  /* a bat that hangs by its feet from (0 0): asleep in its wings, with the claws of its thumbs beside its head; its body when they are open; one open wing */
+  bats: { tris: twice([[0.07, 0], [0.2, 0.02], [0.2, -0.3], [0.38, -0.55], [0.6, -0.95], [0.78, -1.45], [0.85, -1.95], [1.02, -2.34], [0.8, -2.2], [0.6, -2.12], ...EARS], [0, -0.42]) },
+  batb: { tris: twice([[0.07, 0], [0.19, 0.02], [0.2, -0.4], [0.36, -0.8], [0.46, -1.4], [0.44, -1.9], [0.3, -2.12], ...EARS], [0, -0.42]) },
+  batw: { tris: cutOut([[0.2, -0.36], [0.34, -1.2], [0.32, -1.95], [1, -1.88], [1.68, -2.3], [1.76, -2.66], [1.92, -2.24], [3.6, -1.7], [2.72, -1.22], [2.9, -0.5], [2, -0.74], [1.8, -0.04], [1.1, -0.52]]) },
   /* porcelain on a pin: a cap with a groove for the wire, three skirts, a foot */
   pin: { n: 18, lathe: [[0, 0.5], [0.15, 0.5], [0.22, 0.47], [0.22, 0.41], [0.14, 0.385], [0.14, 0.35], [0.3, 0.32], [0.46, 0.27], [0.5, 0.235], [0.5, 0.2], [0.42, 0.165], [0.2, 0.14], [0.19, 0.09], [0.32, 0.06], [0.46, 0.015], [0.5, -0.02], [0.5, -0.055], [0.42, -0.09], [0.2, -0.115], [0.19, -0.165], [0.32, -0.195], [0.46, -0.24], [0.5, -0.275], [0.5, -0.31], [0.42, -0.345], [0.17, -0.37], [0.15, -0.5], [0, -0.5]] },
   /* one skirt of a long string */

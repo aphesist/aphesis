@@ -12,6 +12,7 @@
               1 a fan that leaves one place (its x y)      2 leads that hang down      3 folds, each under the other (the middle)
               4 all between the same two places, one hanging lower than the other (their heights)
               5 a loom that opens round the picture and closes again (its x y)
+              6 lines in bundles, held on two poles and on every pole after those (where the two stand, across)
             y of what way() gives is how often they have doubled; under 0 there is none here
      BX LV HW  of the pictures: box | k gain erosion scatter | ceiling accent kind(0 light, 1 lines) seed
      FC  how much there is, thinnest wire (px), how far off (units), how loud (px)    FD  wander, sag, a tunnel, unrest
@@ -22,6 +23,7 @@ float n2(float x,float s){float i=floor(x);return mix(h1(vec2(i,s)),h1(vec2(i+1.
 /* which wire (whole numbers are wires), and how fine they have to be here for the space to be filled: a fan takes more of
    them in as it spreads, each spliced on at a place of its own */
 vec2 way(vec4 f,vec2 q){vec2 S=R/D,v=q-f.zw;float s=f.y;bool ph=S.y>S.x;
+ if(f.x>5.5){float L=f.w-f.z,B=ph?34.:40.,t=fract((q.x-f.z)/L)*2.-1.,e=t*t,y=q.y-FD.y*(1.-e),c=floor(y/B+.5)*B;e*=e;e*=e;e*=e;return vec2((c+(y-c)/(1.-.62*e))/s,abs(y-c)/(1.-.62*e)>B*.5?-1.:0.);}
  if(f.x<.5){float m=ph?30.:64.,t=(q.x-S.x*.5)/(S.x*.5-m),B=S.y/(ph?8.:6.),y=q.y-FD.y*(1.-t*t)-f.z*(q.x-S.x*.5),e=t*t*t*t,c=floor(y/B+.5)*B;e*=e;if(e>=1.)return vec2(0.,-1.);y=(y-c)/(1.-.96*e);return vec2((c+y)/s,abs(y)>B*.5?-1.:0.);}
  if(f.x<1.5){v.y-=FD.y*1e-5*v.x*v.x*1440./S.x;float r=length(v)+1.;return vec2((atan(v.y,v.x)/6.2832+.5)*floor(377./s),r<60.?-1.:log2(r/60.));}
  if(f.x<2.5)return vec2((q.x+FD.y*.5*sin(q.y/210.+q.x/260.)+FD.y*.3*sin(q.y/71.+q.x/37.))/s,0.);
@@ -50,7 +52,7 @@ vec4 strung(vec4 f,vec4 p,vec2 q,bool pic,bool nt,out float al){
  float g=max(length(vec2(a,b)),.014),px=1./g;vec2 nn=vec2(a,b)*px,tn=vec2(-nn.y,nn.x);
  float ss=dot(q,tn),wide=tree?px*2./(1.+u):px,dense=smoothstep(2.,4.,wide),i0=floor(F);
  for(int j=0;j<2;j++){
-  float i=i0+float(j),n=i,l=lv;if(f.x>4.5&&abs(i)*f.y>BXA.w*.5+10.)continue;if(f.x>2.3&&f.x<2.5&&(abs(i*f.y-(RG.x+RG.z)*.5)-(RG.z-RG.x)*.5)/46.+1.>h1(vec2(i*1.137,11.))*1.05)continue;if(f.x>2.3&&f.x<2.5)n=i*1.137;if(fan)n=mod(n,round_);if(tree)for(int k=0;k<7;k++){if(l<.5||mod(n,2.)>.5)break;n*=.5;l-=1.;}
+  float i=i0+float(j),n=i,l=lv;if(f.x>4.5&&f.x<5.5&&abs(i)*f.y>BXA.w*.5+10.)continue;if(f.x>2.3&&f.x<2.5&&(abs(i*f.y-(RG.x+RG.z)*.5)-(RG.z-RG.x)*.5)/46.+1.>h1(vec2(i*1.137,11.))*1.05)continue;if(f.x>2.3&&f.x<2.5)n=i*1.137;if(fan)n=mod(n,round_);if(tree)for(int k=0;k<7;k++){if(l<.5||mod(n,2.)>.5)break;n*=.5;l-=1.;}
   float h=h1(vec2(n+l*31.,f.x+1.)),h2=h1(vec2(n+l*17.,f.x+5.)),e=h2>.5?al:1.-al;if(fan)e=al;
   if(step(e,p.x*1.55-h*.5)*step(p.y*1.55-h*.5,e)<.5)continue;
   float off=(n2(ss/150.+h*40.,i)-.5)*FD.x+sin(ss/mix(60.,190.,h2)+h*6.)*sin(CK*(9.+h*23.))*FC.w*(.4+h)/px;if(FD.w>0.)off+=(n2(ss/26.+floor(CK*9.)*3.1,i+4.)-.5)*FD.w;
@@ -90,7 +92,7 @@ vec3 wires(vec3 col,vec2 q,float z,float keep,bool nt){
  if(F2.x>2.3&&F2.x<2.5){if(e.y>0.)return col;}else k*=step(max(e.x,e.y)/90.,h1(floor(q/9.))+.02);
  if(P1.y<.999&&F1.x>=0.){vec4 w=strung(F1,P1,q,false,nt,a1);w.x*=k;col=inked(col,w,q,a1,0.,nt);}
  /* a loom stands in the light of the room behind it, or in front of its dark */
- if(F2.x>4.5&&LVA.x>.002){vec2 o=max(max(BXA.xy-q,q-BXA.xy-BXA.zw),0.)/BXA.zw;float hz=(1.-smoothstep(0.,.42,length(o)+(nl(q*.012)-.5)*.16))*LVA.x*k;col=nt?mix(col,vec3(.012,.05,.062),hz*.74):mix(col,vec3(.975,.955,.935),hz*.86);}
+ if(F2.x>4.5&&LVA.x>.002){vec2 o=max(max(BXA.xy-q,q-BXA.xy-BXA.zw),0.)/BXA.zw;float hz=(1.-smoothstep(0.,.42,length(o)+(nl(q*.012)-.5)*.16))*LVA.x*k;if(F2.x>5.5)hz*=.7;col=nt?mix(col,vec3(.012,.05,.062),hz*.74):mix(col,vec3(.975,.955,.935),hz*.86);}
  if(F2.x>=0.){vec4 w=strung(F2,P2,q,true,nt,a2);w.x*=k;col=inked(col,w,q,a2,max(HWA.y,HWB.y),nt);}
  return col;}
 /* going down a string of insulators: skirt under skirt, coming up out of the dark */
@@ -128,7 +130,9 @@ void main(){
  if(WIN>.5){vec2 h=(sp-HB.xy)/HB.zw;if(any(lessThan(h,vec2(0.)))||any(greaterThan(h,vec2(1.))))discard;float m=texture(HM,h).r,g=h1(vec2(floor(sp.y/D/5.),3.));win=step(g,WK*1.08-.04);if(m<.5||win<.5)discard;}
  float keep=1.;
  if(ZN>0){float rag=(fk(sp/D*vec2(.012,.03))-.5)*54.;for(int i=0;i<14;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 q=abs(sp-z.xy)-z.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);keep=min(keep,mix(1.,smoothstep(-2.,2.,d/D+rag),ZK[i]));}}
- vec2 wob=(vec2(n1(sp/D*.03+T*7.1),n1(sp/D*.03+41.+T*7.1))-.5)*.9*D+(vec2(n1(sp/D*.31+T*3.),n1(sp/D*.31+19.+T*3.))-.5)*.7*D,c=p+wob;
+ /* it was not printed in one go: one patch of it after the other is laid down again, a hair beside where it was. Never the whole sheet at once */
+ vec2 wq=sp/D;float te=mod(floor((TK+floor(h1(floor((wq+(vec2(n1(wq*.013),n1(wq*.013+77.))-.5)*170.)/88.)+5.)*7.))/7.),5.)*.37;
+ vec2 wob=(vec2(n1(wq*.03+te*7.1),n1(wq*.03+41.+te*7.1))-.5)*.9*D+(vec2(n1(wq*.31+te*3.),n1(wq*.31+19.+te*3.))-.5)*.7*D,c=p+wob;
  vec4 g=texelFetch(G0,lim(c),0);float dz=texelFetch(GZ,lim(c),0).r,z=lin(dz);bool sky=dz>.99999,in_=false;vec2 cs=sp/D;
  if(HO.w>.5){float hr=HO.z*(1.+(nl(vec2(atan(cs.y-HO.y,cs.x-HO.x)*7.,floor(CK*9.)))-.5)*.16);in_=length(cs-HO.xy)<hr;if(in_&&z>34.)sky=true;}
  float mat=floor(g.b*255.+.5);vec3 n=oct(g.rg);
@@ -237,8 +241,8 @@ void main(){
       chalk was thick, as wires do. Each has a time of its own, and what is near it bends it */
    vec2 u=fa.xy/fa.zw,h=min(u,1.-u)*fa.zw,sz=fa.zw/mpp,v=u*2.-1.,ct=cs-vec2(u.x-.5,.5-u.y)*sz;float cr=min(fa.z,fa.w)*.1,rd=length(max(cr-h,0.))-cr,vg=dot(v,v);
    float s1=h1(vec2(rs,3.)),s2=h1(vec2(rs*7.,7.)),t9=floor(CK*9.),on=smoothstep(s1*.62,s1*.62+.3,EW.x),un=EW.y*(.35+.65*s2);
-   vec2 b=(cs-ct)*(1.+.045*vg),mg=cs-EP.xy;float zoom=mat==31.?.46:1.,ml=exp(-dot(mg,mg)/9000.)*EP.z;
-   vec2 at=ct+b*zoom+(mat==31.?vec2(ct.x<EB.x+EB.z*.5?EB.x+EB.z*.255:EB.x+EB.z*.83,EB.y+EB.w*.62)-ct+(vec2(s1,s2)-.5)*vec2(110.,150.):(vec2(s1,s2)-.5)*vec2(9.,7.));
+   vec2 b=(cs-ct)*(1.+.045*vg),mg=cs-EP.xy;float zoom=mat==31.?(R.y>R.x?.86:.46):1.,ml=exp(-dot(mg,mg)/9000.)*EP.z;
+   vec2 at=ct+b*zoom+(mat==31.?vec2(ct.x<EB.x+EB.z*.5?EB.x+EB.z*.255:EB.x+EB.z*.83,EB.y+EB.w*.62)-ct+(vec2(s1,s2)-.5)*(R.y>R.x?vec2(16.,12.):vec2(110.,150.)):(vec2(s1,s2)-.5)*vec2(9.,7.));
    at+=mg*ml*.75+vec2(-mg.y,mg.x)*ml*.35;
    /* some roll now and then; the word that was said goes through all of them, from the machine up */
    float ro=step(.9,h1(vec2(floor(CK*.21+s1*7.),s2)));at.y+=ro*fract(CK*.45+s1)*sz.y;
@@ -270,13 +274,14 @@ void main(){
   else if(night&&glowing<.5){
    /* what the tube makes of it: the same tones, in blue, and the light of the middle in the air before them */
    float l=dot(col,vec3(.36,.52,.12));vec3 nc=mix(vec3(.007,.022,.03),vec3(.34,.6,.59),l*l*1.15+l*.06);
-   if(mat==19.||mat==28.)nc*=.42;if(mat==23.)nc*=.5;if(red||(mat==4.&&col.r>.3))nc=mix(nc,vec3(.2,.014,.042)*(.6+l*1.7),.72);
+   if(mat==19.||mat==28.)nc*=.42;if(mat==35.){float a=fract(id*5.3);nc+=vec3(.026,.08,.084)*step(.4,a)*(.3+.7*exp(-pow((cs.x+cs.y*.5-R.x/D*(.25+.6*a))/110.,2.)));}if(mat==23.)nc*=.5;if(red||(mat==4.&&col.r>.3))nc=mix(nc,vec3(.2,.014,.042)*(.6+l*1.7),.72);
    col=mix(nc,blu,clamp(.16*(1.-r*.6)+mist*.8,0.,.9));}
  }
- if(KD>0.&&(z<KD||sky))keep=1.;
- col=mix(night?blu*.9:pap,col,keep);
+ /* what is far is not left out round the words there: it goes pale */
+ if(KD>0.)keep=z<KD?1.:max(keep,night?.34:.28);
+ col=mix(night?blu*(KD>0.?1.:.9):pap,col,keep);
  if(night&&SL.w>.01){vec2 v=cs-SL.xy;float d=length(v)/SL.z,co=v.y/max(length(v),1.),nn1=.86+.14*nl(cs*.013+CK*.05);col+=vec3(.42,.46,.42)*(smoothstep(.5,.9,co)*exp(-d*2.1)*.5*(sky?1.:.55)+exp(-d*10.)*.75)*SL.w*nn1;}
- if(HO.w<.5||in_)col=wires(col,cs,z,keep,night);
+ if(HO.w<.5||in_)col=wires(col,cs,z,KD>0.?1.:keep,night);
  /* dust, by night: it rises */
  if(night&&WIN<.5){vec2 q=sp/D/52.+vec2(sin(CK*.24)*.1,CK*.13);vec2 i=floor(q);float hh=h1(i+2.);if(hh>.6){float d=length((q-i-.2-vec2(h1(i+3.),h1(i+5.))*.6)*52.),s=.5+h1(i+9.)*.9;col=mix(col,hh>.9?vec3(.75,.1,.15):vec3(.76,.9,.87),(1.-smoothstep(s,s+.8,d))*smoothstep(.45,1.,uv.y)*(.3+.7*step(.3,h1(i+floor(CK*5.)))));}}
  O=vec4(col,1.);

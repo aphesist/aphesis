@@ -16,7 +16,7 @@ const Line = (() => {
   }
   /* how a picture is read: a power, how much it is set off from what is round it, over how wide a round. A veil hides less
      when it is read this way, and an old man's face under a lamp is not one white patch */
-  const READ = { ouroboros: [0.9, 1.4, 3.7], hands: [0.8, 1.4, 3.7], scholar: [2, 1.8, 3.4], veil: [0.55, 2.6, 4.9], alchemist: [0.9, 1.4, 3.7], book: [1.05, 1.4, 3.6] }, SEEN = [1, 0.85, 2.7];
+  const READ = { ouroboros: [0.9, 1.4, 3.7], hands: [0.8, 1.4, 3.7], scholar: [2, 1.8, 3.4], veil: [0.55, 2.6, 4.9], alchemist: [0.9, 1.4, 3.7], book: [1.05, 1.4, 3.6], /* by night: the light parts keep their drawing */ 'viewer~': [1.5, 1.7, 3.4] }, SEEN = [1, 0.85, 2.7];
   function want(S) {
     const w = S.w, h = S.h, ph = S.phone, all = [-200, -200, w + 200, h + 200];
     if (S.route === 'descent') { const c = S.chamber || name; return /gathering|chamber|closing/.test(step()) && c ? { key: c, f: chamber(S, c), rg: all, z: 14 } : null; }
@@ -25,7 +25,8 @@ const Line = (() => {
     if (S.route === 'archive') { const o = V.pictures.find((q) => q.kind === 'figure' && q.k > 0.001); if (!o) return null; const f = o.box, c = o.clip || { x: 0, y: 0, w, h }; return { key: 'figure', f: [5, ph ? 3.6 : 4.2, f.x + f.w / 2, f.y + f.h / 2, 0.3, 26, 0.95], rg: [-200, Math.max(c.y, f.y - 40), w + 200, Math.min(c.y + c.h, f.y + f.h + 60)], z: 0 }; }
     /* a sleeve hangs in the leads that go down into the amplifier */
     if (S.route === 'music') { const e = V.find('.m-cover')[0], r = e && e.getBoundingClientRect(); if (!r || r.width < 8) return null; const m = ph ? 12 : 44, y = r.top + S.oy; return { key: 'cover', f: [2.4, ph ? 2.3 : 2.8, 0, 0, 0.35, ph ? 3 : 7, 0.8], rg: [r.left - m, ph ? y - 14 : -40, r.right + m, r.bottom + S.oy + (ph ? 10 : 20)], z: 32 }; }
-    if (S.route === 'forum') return V.pictures.some((q) => q.kind === 'viewer') ? { key: 'viewer', f: [0, ph ? 4.4 : 5.4, 0, 0, 0.3, 18, 0.9], rg: all, z: 0 } : null;
+    /* a picture of the forum: every line there is between the poles, and the poles stand in front of it */
+    if (S.route === 'forum') { const [a, c] = sky.poles(S); return V.pictures.some((q) => q.kind === 'viewer') ? { key: 'viewer', f: [6, ph ? 3.8 : 4.45, a, c, 0.3, ph ? 12 : 22, 0.85], rg: all, z: 52 } : null; }
     return null;
   }
   const kinds = { descent: 'chamber', book: 'leaf', archive: 'figure', music: 'cover', forum: 'viewer' };
@@ -48,10 +49,10 @@ const Line = (() => {
       P('F1', A && !win ? A.f.slice(0, 4) : [-1, 1, 0, 0]); P('P1', A ? [A.in, A.out, 0, 0] : [1, 1, 0, 0]); P('F2', B && !win ? B.f.slice(0, 4) : [-1, 1, 0, 0]); P('P2', B ? [B.in, 0, 0, 0] : [1, 1, 0, 0]);
       ['A', 'B'].forEach((n, i) => {
         const q = two[i]; gl.uniform1i(u['Q' + n], 5 + i); P('BX' + n, q ? [q.box.x, q.box.y, q.box.w, q.box.h] : none); P('LV' + n, q ? [q.k, q.gain, q.erosion, q.scatter] : [0, 1, 0, 0]);
-        if (q) { G.picture(q, 5 + i); const im = q.img; const way0 = S.route === 'descent', iw = im.naturalWidth || im.width; P('HW' + n, [q.ceiling, way0 ? q.accent : 0, DRAWN.has(iw + 'x' + (im.naturalHeight || im.height)) && (way0 || iw === 418) ? 1 : 0, q.key % 97]); } else P('HW' + n, [0.8, 0, 0, 0]);
+        if (q) { G.picture(q, 5 + i); const im = q.img; const way0 = S.route === 'descent', iw = im.naturalWidth || im.width; P('HW' + n, [q.kind === 'viewer' && S.night > 0.42 ? Math.min(q.ceiling, 0.42) : q.ceiling, way0 ? q.accent : 0, DRAWN.has(iw + 'x' + (im.naturalHeight || im.height)) && (way0 || iw === 418) ? 1 : 0, q.key % 97]); } else P('HW' + n, [0.8, 0, 0, 0]);
       });
       const w = B || A, f = w ? w.f : [0, 8, 0, 0, 0, 0, 1], sc = two.length ? Math.max(...two.map((q) => q.scatter)) : 0.5, D0 = Math.hypot(S.w, S.h) * 0.62, o = Line.at(S), h = S.route === 'descent' || hole > 0.001 ? U.MJ(hole) : 0;
-      P('FC', [w && !win ? 1 : 0, f[6], w ? w.z : 0, loud * 5 + (S.gesture || 0) * 0.5]); P('FD', [f[4], f[5], tun, Math.max(0, sc - 0.55) * 1.4]); P('RG', w ? w.rg : none); P('TN', [...((w && READ[w.key]) || SEEN), S.route === 'descent' ? 0 : 1]); gl.uniform1f(u.HC, S.route === 'descent' ? 0.006 : 0.024); strungNow = B && !win ? B.in : 0;
+      P('FC', [w && !win ? 1 : 0, f[6], w ? w.z : 0, loud * 5 + (S.gesture || 0) * 0.5]); P('FD', [f[4], f[5], tun, Math.max(0, sc - 0.55) * 1.4]); P('RG', w ? w.rg : none); P('TN', [...((w && ((S.night > 0.42 && READ[w.key + '~']) || READ[w.key])) || SEEN), S.route === 'descent' ? 0 : 1]); gl.uniform1f(u.HC, S.route === 'descent' ? 0.006 : 0.024); strungNow = B && !win ? B.in : 0;
       P('HO', h > 0.001 && !win ? [o[0], o[1], o[2] * Math.pow(D0 / o[2], h), 1] : [0, 0, 0, 0]);
     },
   };

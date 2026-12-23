@@ -97,8 +97,8 @@ function exchange(b0, H, wide) {
     { const n = Q.now, e = ph ? 5 : 8; sl(n.x0 - e, n.y0 - e, n.x1 + e, n.y1 + e, 0.38, 0.12, 0, 0.44); sl(n.x0 - 2, n.y0 - 2, n.x1 + 2, n.y1 + 2, 0.44, 0.12, 29); }
     /* a needle that shows how loud it is */
     needle += ((on1 ? 0.16 + loud * 0.8 : 0) - needle) * 0.6; if (!ph && Q.ctl) {
-      const x0 = Q.deck.x1 - 142, x1 = Q.deck.x1, y0 = Q.ctl.y0 - 6, y1 = Q.ctl.y1 + 8, cx = (x0 + x1) / 2, cy = y1 + 16, a = lerp(-0.92, 0.92, clamp(needle)), P = (r, v, k) => E.at(cx + Math.sin(v) * r, cy - Math.cos(v) * r, D - k); sl(x0 - 5, y0 - 5, x1 + 5, y1 + 5, 0.4, 0.12, 0, 0.44); sl(x0, y0, x1, y1, 0.46, 0.12, 36);
-      for (let i = 0; i <= 12; i++) { const v = lerp(-0.95, 0.95, i / 12), b1 = i > 8; g.pipe(P(58, v, 0.6), P(i % 4 ? 63 : 68, v, 0.6), (b1 ? 1.5 : 0.9) * u, b1 ? 8 : 29); } g.pipe(P(20, a, 0.7), P(62, a, 0.7), 1.1 * u, 29); sl(x0, y1 - 13, x1, y1, 0.8, 0.1, 29);
+      const x0 = Q.deck.x1 - 142, x1 = Q.deck.x1, y0 = Q.ctl.y0 + 1, y1 = Q.ctl.y1 + 9, cx = (x0 + x1) / 2, cy = y1 + 16, a = lerp(-0.92, 0.92, clamp(needle)), P = (r, v, k) => E.at(cx + Math.sin(v) * r, cy - Math.cos(v) * r, D - k); sl(x0 - 5, y0 - 5, x1 + 5, y1 + 5, 0.4, 0.12, 0, 0.44); sl(x0, y0, x1, y1, 0.46, 0.12, 36);
+      for (let i = 0; i <= 12; i++) { const v = lerp(-0.95, 0.95, i / 12), b1 = i > 8; g.pipe(P(54, v, 0.6), P(i % 4 ? 59 : 64, v, 0.6), (b1 ? 1.5 : 0.9) * u, b1 ? 8 : 29); } g.pipe(P(20, a, 0.7), P(58, a, 0.7), 1.1 * u, 29); sl(x0, y1 - 13, x1, y1, 0.8, 0.1, 29);
     }
     /* fins, to let its heat out */
     if (!ph) { const y0 = A1.y1 - 25, n = Math.floor((A1.x1 - A1.x0 - 60) / 12); for (let i = 0; i < n; i++) sl(A1.x0 + 32 + i * 12, y0, A1.x0 + 36 + i * 12, y0 + 16, 0.36, 0.1, on1 ? 24 : 29); }

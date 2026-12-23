@@ -2,7 +2,7 @@
 const eyeOf = (name) => { const p = POSES(name, S.w > S.h * 0.95, S, { w: S.w, h: S.h }); return { eye: p.eye, look: p.look, fov: p.fov, roll: 0, shift: p.shift }; };
 
 const SETS = {
-  home(b, wide) { return wide ? street(b) : street(b); },
+  home: (b, wide) => street(b, wide),
   descent: (b, wide) => socket(b, wide),
   book: (b, wide) => terminal(b, wide),
   archive: (b, wide) => aisle(b, wide),
@@ -11,22 +11,29 @@ const SETS = {
   music: (b, wide) => station(b, wide),
 };
 
-function street(b) {
-  const E = Eye(b, eyeOf('home'), S.w, S.h), s = S.h / 900, L = (x, y, d) => E.at(x * s, y * s, d), R = (x, y, d) => E.at(S.w - (1440 - x) * s, y * s, d), M = (x, y, d) => E.at(x / 1440 * S.w, y * s, d);
-  const Lp = (l) => l.map(([x, y, d]) => [x * s, y * s, d]), Rp = (l) => l.map(([x, y, d]) => [S.w - (1440 - x) * s, y * s, d]), Mp = (l) => l.map(([x, y, d]) => [x / 1440 * S.w, y * s, d]);
-  const u = (px, d) => px * s * E.u(d), LL = (x, y, q) => E.level(x * s, y * s, q);
+function street(b, wide) {
+  /* all of it was measured on a page of 1440 x 900. L: what keeps to the left side, R: to the right, M: what goes across,
+     O: the cables overhead that come in from the right. On a tall page the same things stand further off, the pole more upright
+     at the very edge, and the street lies lower: the sky in the middle has to stay empty, the φ is there */
+  const E = Eye(b, eyeOf('home'), S.w, S.h), s = S.h / 900, K0 = 450 / Math.tan(0.44), kc = E.k / K0, w1 = S.w, hz = S.h / 2 + E.k * 0.43, t1 = S.h / 844;
+  const P = wide ? { L: (x, y, d) => [x * s, y * s, d], R: (x, y, d) => [w1 - (1440 - x) * s, y * s, d], M: (x, y, d) => [x / 1440 * w1, y * s, d], O: (x, y, d) => [w1 - (1440 - x) * s, y * s, d] } : {
+    L: (x, y, d) => { const Y = (y < 430 ? y * 0.46 + 6 : 204 + (y - 430) * 0.58) * t1; return [(5 - Y / t1 * 0.045 + (x - 140 + (y + 40) * 0.196) * 0.5) * t1, Y, d * kc / 0.58 / t1]; },
+    R: (x, y, d) => [w1 - (1440 - x) * 0.5 * t1, hz - (861 - y) * 0.5 * t1, d * kc / 0.5 / t1], M: (x, y, d) => [x / 1440 * w1, y < 500 ? y * 0.66 * t1 : hz - (861 - y) * 0.6 * t1, d], O: (x, y, d) => [w1 - (1440 - x) * 0.6 * t1, y * 0.74 * t1, d] };
+  const L = (...v) => E.at(...P.L(...v)), R = (...v) => E.at(...P.R(...v)), M = (...v) => E.at(...P.M(...v)), Lp = (l) => l.map((v) => P.L(...v)), Rp = (l) => l.map((v) => P.O(...v)), Mp = (l) => l.map((v) => P.M(...v));
+  /* px: as it was measured. How large that is does not depend on the page */
+  const u = (px, d) => px * d / K0, LL = (x, y, q) => { const v = P.L(x, y, 1); return E.level(v[0], v[1], q); };
 
   /* ---- the big pole, on the left ---- */
   const p0 = L(-52, 940, 36), p1 = L(140, -40, 46), Y = nrm(sub3(p1, p0)), md = mix3(p0, p1, 0.5), Z0 = sub3(E.p.eye, md), Z = nrm(add3(Z0, Y, -dot3(Z0, Y))), X = crs(Y, Z), g = on(b, p0, axes(X, Y, Z)), H = Math.hypot(...sub3(p1, p0));
   /* a place in the pole's own frame, seen at a pixel, z in front of its axis */
   const loc = (x, y, z) => { const o = sub3(E.p.eye, p0), f = sub3(L(x, y, 1), E.p.eye), O = [dot3(o, X), dot3(o, Y), dot3(o, Z)], F = [dot3(f, X), dot3(f, Y), dot3(f, Z)], t = (z - O[2]) / F[2]; return [O[0] + F[0] * t, O[1] + F[1] * t, z]; };
   const yAt = (y) => loc(140 - (y + 40) * 0.196, y, 3)[1], RAD = 3.05;
-  g.cyl(0, H / 2, 0, RAD, H * 1.5, 3, null, 0.31);
-  [100, 230, 350, 607, 772].forEach((y, i) => { const q = yAt(y); g.cyl(0, q, 0, RAD + 0.17, 1.15, 0, RZ(0.02 * (i % 3 - 1))); g.box(RAD + 0.35, q, 0.9, 1, 1.4, 1.1, 0).cyl(RAD + 0.4, q, 1.7, 0.24, 0.9, 1, RX(Math.PI / 2)); [-0.5, 0.35, 0.95].forEach((a) => g.cyl(Math.sin(a) * (RAD + 0.22), q, Math.cos(a) * (RAD + 0.22), 0.16, 0.3, 1, b.turn(RY(a), RX(Math.PI / 2)))); });
+  g.cyl(0, H * (wide ? 0.5 : 0.1), 0, RAD, H * (wide ? 1.5 : 2.3), 3, null, 0.31);
+  [100, 230, 350, 607, 772, ...(wide ? [] : [980, 1200])].forEach((y, i) => { const q = yAt(y); g.cyl(0, q, 0, RAD + 0.17, 1.15, 0, RZ(0.02 * (i % 3 - 1))); g.box(RAD + 0.35, q, 0.9, 1, 1.4, 1.1, 0).cyl(RAD + 0.4, q, 1.7, 0.24, 0.9, 1, RX(Math.PI / 2)); [-0.5, 0.35, 0.95].forEach((a) => g.cyl(Math.sin(a) * (RAD + 0.22), q, Math.cos(a) * (RAD + 0.22), 0.16, 0.3, 1, b.turn(RY(a), RX(Math.PI / 2)))); });
   /* its plate, its steps, the pipes that climb beside it */
   g.on(-0.5, yAt(380), 0, RY(-0.42)).box(0, 0, RAD + 0.12, 2.7, 1.9, 0.16, 0).cyl(-1.1, 0.6, RAD + 0.22, 0.1, 0.12, 1, RX(Math.PI / 2)).cyl(1.1, 0.6, RAD + 0.22, 0.1, 0.12, 1, RX(Math.PI / 2)).box(0.1, -0.1, RAD + 0.22, 1.7, 0.16, 0.06, 1).box(-0.2, -0.45, RAD + 0.22, 1.2, 0.14, 0.06, 1);
   for (let i = 0; i < 9; i++) { const q = 2 + i * 4.6; g.cyl((i % 2 ? 1 : -1) * (RAD + 0.8), q, 0.6, 0.17, 2, 1, RZ(Math.PI / 2)); }
-  [[3.75, -0.9, 0.42], [4.6, -1.2, 0.3], [5.35, -1.5, 0.5]].forEach(([x, z, r]) => g.cyl(x, H * 0.52, z, r, H * 0.86, 1)); for (let i = 0; i < 12; i++) g.box(4.5, H * 0.12 + i * 3.4, -0.6, 2.9, 0.5, 0.5, i % 3 ? 1 : 0);
+  [[3.75, -0.9, 0.42], [4.6, -1.2, 0.3], [5.35, -1.5, 0.5]].forEach(([x, z, r]) => g.cyl(x, H * (wide ? 0.52 : 0.1), z, r, H * (wide ? 0.86 : 1.7), 1)); for (let i = wide ? 0 : -9; i < 12; i++) g.box(4.5, H * 0.12 + i * 3.4, -0.6, 2.9, 0.5, 0.5, i % 3 ? 1 : 0);
 
   /* ---- its crossarms: [from], [to], thickness ---- */
   const arm = (x0, y0, d0, x1, y1, w, h, m) => { const a = L(x0, y0, d0), c = LL(x1, y1, a); bar(b, a, c, w, h, m === undefined ? 1 : m); const e = nrm(sub3(c, a)); bar(b, add3(c, e, -0.9), add3(c, e, 0.12), w * 1.12, h * 1.12, 0); return { a, c, at: (t) => mix3(a, c, t), e, top: (t) => add3(mix3(a, c, t), [0, 1, 0], h / 2) }; };
@@ -46,7 +53,7 @@ function street(b) {
   bx.box(0, 0, 0, bw, bh, 1.7, 0).box(0, bh / 2 + 0.1, 0.12, bw * 1.16, 0.5, 2.2, 0).box(0.1, bh * 0.3, 0.95, 0.42, 0.95, 0.25, 1).box(bw * 0.06, -0.3, 0.88, 0.08, bh * 0.72, 0.06, 1).box(-bw * 0.7, 0, -0.6, 1, bh * 1.2, 0.8, 1).cyl(-bw * 0.2, -bh / 2 - 0.4, 0, 0.32, 0.9, 1).cyl(bw * 0.25, -bh / 2 - 0.4, 0, 0.32, 0.9, 1);
 
   /* ---- cables of the pole: hung through places of the page, thick in pixels ---- */
-  const hang = (l, px, n, m) => { const q = E.path(Lp(l), n || 7), d0 = l[0][2], d1 = l[l.length - 1][2]; cable(b, q, (t) => u(px, lerp(d0, d1, t)) / 2, m === undefined ? 2 : m); return q; };
+  const hang = (l, px, n, m) => { const z = l[l.length - 1]; if (!wide && z[1] > 890) l = [...l, [z[0] - 14, z[1] + 240, z[2]], [z[0] - 34, z[1] + 520, z[2]]]; const q = E.path(Lp(l), n || 7), d0 = l[0][2], d1 = l[l.length - 1][2]; cable(b, q, (t) => u(px, lerp(d0, d1, t)) / 2, m === undefined ? 2 : m); return q; };
   hang([[384, 62, 46], [383, 112, 46], [377, 190, 46.5], [362, 262, 47], [334, 318, 47], [286, 366, 47]], 7);
   hang([[378, 112, 46], [368, 190, 46.5], [350, 256, 47], [318, 312, 47], [280, 344, 47]], 6);
   hang([[327, 106, 47], [338, 134, 47], [372, 156, 46], [410, 148, 46], [424, 118, 46], [432, 96, 46.6]], 4);
@@ -81,7 +88,7 @@ function street(b) {
 
   /* ---- the poles that walk away, on the right ---- */
   const foot = (x, y, d) => { const t = R(x, y, d); return { o: [t[0], 0, t[2]], h: t[1] }; };
-  const near = foot(1313, 267, 94), mid = foot(1145, 490, 150), far = foot(903, 733, 420), yawP = 0.35;
+  const near = wide ? foot(1313, 267, 94) : foot(1378, 470, 94), mid = wide ? foot(1145, 490, 150) : foot(1186, 622, 150), far = foot(903, 733, 420), yawP = 0.35;
   const tA = pole(on(b, near.o, RY(yawP)), near.h, { r: 1.12, arms: [[near.h - 5.6, 21, 4, 0.5], [near.h - 13.5, 14, 2, -1.5]], bands: [near.h - 24, near.h - 40] });
   { const y = near.h - 25, t = on(b, add3(near.o, spin(RY(yawP), [-6.5, y - 7, 1])), RY(yawP)); tank(t, 3.3, 11, 14); pin(t.on(0, 12, 0), 2.4, 1.2); t.box(4, 8, 0, 5, 1, 1, 1).box(4, 3, 0, 5, 1, 1, 1); }
   const tB = pole(on(b, mid.o, RY(yawP)), mid.h, { r: 1.25, arms: [[mid.h - 5, 22, 3, -1]], bands: [mid.h - 20] });
@@ -96,7 +103,7 @@ function street(b) {
   const low = [wire(b, E, add3(near.o, [0, near.h - 30, 0]), add3(mid.o, [0, mid.h - 22, 0]), 12, 2), wire(b, E, add3(near.o, [-3, near.h - 38, 0]), add3(mid.o, [0, mid.h - 30, 0]), 18, 1.6)];
 
   /* ---- the houses ---- */
-  const at = (x, y, q) => E.level(S.w - (1440 - x) * s, y * s, q);
+  const at = (x, y, q) => { const v = P.R(x, y, 1); return E.level(v[0], v[1], q); };
   { /* the near one: we see its long side, under the eaves */
     const c = at(1213, 662, 30), e = at(1440, 540, 30), dir = Math.atan2(e[0] - c[0], e[2] - c[2]);
     const w = 70, d = 46, q = RY(dir - Math.PI / 2), o = add3(add3(c, spin(q, [w / 2, 0, 0])), spin(q, [0, 0, -(d / 2 + 5)])); o[1] = 0;
@@ -114,12 +121,19 @@ function street(b) {
   /* the town behind, small and pale */
   for (let i = 0; i < 110; i++) { const d = b.R(1500, 4200), x = b.R(-60, 1010), q = M(x, 862, d), w = b.R(40, 110), k = b.R(24, 52); const t = on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))); house(t, { w, d: b.R(50, 80), h: k, rise: b.R(14, 26), wall: b.chance(0.4) ? 1 : 9, ribs: 0, over: 7 }); }
   b.box(0, -3, -3400, 12000, 6, 5600, 19);
+  if (!wide) {
+    /* on a tall page one sees where the street begins, and a wall that somebody's garden is behind */
+    b.box(0, -3, -350, 3000, 6, 500, 28, null, 0.3); [[-7.6, 300], [-6.9, 300]].forEach(([x, l]) => b.box(x, 0.06, -240, 0.42, 0.1, l, 0, null, 0.5));
+    const c = E.at(S.w + 6, hz, 96), W0 = c[0] - E.at(S.w * 0.4, hz, 96)[0], w = on(b, [c[0] - W0 / 2, 0, c[2]], RY(-0.05)); w.box(0, 5.6, 0, W0, 11.2, 1.8, 9, null, 0.62).box(0, 11.6, 0, W0 + 1, 0.9, 2.8, 0, null, 0.3); for (let i = 1; i < 5; i++) w.box(0, i * 2.24, 0.92, W0, 0.14, 0.06, 1); for (let i = 0; i < 5; i++) for (let j = 0; j < W0 / 5; j++) w.box(-W0 / 2 + j * 5 + (i % 2 ? 2.5 : 0.2), i * 2.24 + 1.12, 0.92, 0.12, 2.24, 0.06, 1);
+  }
   for (let i = 0; i < 34; i++) { const d = b.R(700, 1300), x = b.R(-30, 900), q = M(x, 862, d), k = b.R(20, 34); house(on(b, [q[0], 0, q[2]], RY(b.R(-0.9, 0.9))), { w: b.R(50, 90), d: b.R(50, 70), h: k, rise: b.R(14, 24), wall: b.chance(0.5) ? 1 : 9, ribs: 0, over: 7 }); }
 
   /* ---- leaves: where on the page, how far, how wide and how small, in pixels ---- */
   [[1412, 700, 40, 52, 520, 14], [1440, 770, 38, 56, 520, 14], [1360, 770, 44, 36, 260, 12], [1398, 846, 36, 62, 620, 14], [1294, 850, 48, 58, 620, 12], [1226, 822, 56, 42, 460, 11], [1180, 800, 60, 28, 220, 10], [1176, 880, 60, 54, 480, 11], [1072, 872, 84, 50, 420, 9], [962, 846, 130, 30, 300, 7], [925, 882, 130, 38, 360, 7], [1000, 888, 120, 42, 320, 8]].forEach(([x, y, d, r, n, z]) => bush(b, R(x, y, d), u(r, d), n, u(z, d), 0.7));
   [[640, 884, 460, 40, 210, 5], [548, 892, 520, 36, 150, 5], [735, 886, 300, 34, 200, 5], [470, 896, 640, 34, 120, 4], [800, 888, 260, 30, 200, 5], [860, 884, 200, 30, 220, 6], [350, 896, 700, 26, 80, 4]].forEach(([x, y, d, r, n, z]) => bush(b, R(x, y, d), u(r, d), n, u(z, d), 0.42, true));
-  [[1430, 890, 42, 120], [1310, 915, 52, 110], [1170, 925, 64, 84], [1050, 925, 90, 70]].forEach(([x, y, d, r]) => { const q = R(x, y, d), k = u(r, d); b.put('ball', ...q, k * 2.2, k * 1.3, k * 1.4, 2); });
+  if (wide) [[1430, 890, 42, 120], [1310, 915, 52, 110], [1170, 925, 64, 84], [1050, 925, 90, 70]].forEach(([x, y, d, r]) => { const q = R(x, y, d), k = u(r, d); b.put('ball', ...q, k * 2.2, k * 1.3, k * 1.4, 2); });
+  /* what hangs over the wall */
+  else [[372, 772, 98, 30, 420], [330, 782, 97, 24, 330], [286, 778, 99, 20, 260], [246, 786, 99, 16, 190], [206, 784, 99, 13, 130]].forEach(([x, y, d, r, n]) => bush(b, E.at(S.w - (390 - x), hz + (y - 763) * t1, d), r * t1 * E.u(d), n, 7 * E.u(d), 0.7));
 
   /* aerials */
   [[1128, 706, 150, 26, 7], [958, 800, 330, 22, 8], [842, 812, 420, 24, 9], [1052, 700, 160, 20, 6]].forEach(([x, y, d, h, k], i) => aerial(b, E, R(x, y, d), h, k, 0.4 + i * 0.7, 1.2));
@@ -193,7 +207,7 @@ function socket(b, wide) {
 const POSES = (name, wide, S, z) => {
   if (name === 'home') return wide ? { eye: [0, 16, 0], look: [0, 59, -100], fov: 0.88 } : { eye: [0, 16, 0], look: [0, 59, -100], fov: 1.06 };
   if (name === 'descent') return { eye: [0, 0, 60], look: [0, 0, 0], fov: 0.8 };
-  if (name === 'book' || name === 'book~') return { eye: [0, 0, 0], look: [0, 0, -100], fov: 0.8, set: 'book', shift: wide ? [(560 / 1440 - 0.5) * 2, (0.5 - 380 / 900) * 2] : [0, 0.5] };
+  if (name === 'book' || name === 'book~') return { eye: [0, 0, 0], look: [0, 0, -100], fov: 0.8, set: 'book', shift: wide ? [(560 / 1440 - 0.5) * 2, (0.5 - 380 / 900) * 2] : [0, (0.5 - upTo(z.h) / z.h) * 2] };
   if (name === 'archive' || name === 'archive~') { const z = -40 * (1 - Math.exp(-(S.route === 'archive' ? S.scroll || 0 : 0) / 3300)); return { eye: [0, 0, z], look: [0, 0, z - 100], fov: 0.8, set: 'archive', shift: [0, (0.5 - 330 / 900) * 2] }; }
   if (name === 'wall' || name === 'wall~') return { eye: [0, 0, 0], look: [0, 0, -100], fov: 0.8, set: 'wall', shift: [0, (0.5 - 430 / 900) * 2] };
   /* reading goes down the poles, at their distance as fast as the page does */
