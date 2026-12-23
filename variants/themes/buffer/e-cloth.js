@@ -25,7 +25,7 @@ const LIGHT = `
 uniform vec3 SUN;
 vec2 light(vec3 n){n=normalize(n);if(n.z<0.)n=-n;float d=dot(n,SUN),rim=1.-abs(n.z);
   float ink=clamp((1.-ss(-.08,.9,d))*.84+pow(rim,2.7)*.95,0.,1.);
-  float lit=clamp(pow(max(d,0.),3.2)*.55+pow(rim,3.4)*.75,0.,1.);return vec2(ink,lit);}
+  float lit=clamp(.05+.80*pow(ss(-.04,1.,d),1.6)+pow(rim,3.4)*.55,0.,1.);return vec2(ink,lit);}
 `;
 const CLOTH_F = HEAD + LIB + LIGHT + OUTS + `
 in vec3 vN;in vec2 vU;in float vZ;uniform vec3 TS;uniform vec2 RIM;uniform float FADE;

@@ -15,14 +15,16 @@ in vec2 vU;in vec3 vP;uniform sampler2D P,MS,BN;uniform vec4 BX,TURN,PK,PL,PX;un
 /* PK presence gain erosion scatter   PL ceiling accent level seed   PX lod, reach of the dark round it, coarseness outward, how much of it is there
    LV where its own black and white lie, and its bend   COME how coarse it is when it begins to come, and how far its planes slide */
 vec3 M(vec2 u){return texture(MS,(u+.6)/2.2).rgb;}
-/* on the sides where a picture is cut off it is not cut but left off: each row of it ends where it will */
-uniform vec4 SD;vec2 ends(vec2 u){int j=int(floor(u.y*BX.w/16.)),s=int(PL.w);return vec2(hj(ivec3(j,3,s)),hj(ivec3(j,5,s)));}
-float rim(vec2 u){vec4 e=vec4(u,1.-u)+(1.-SD)*.4;vec2 w=ends(u);e.xz-=.20*w*w*w;return ss(.0,.05,min(min(e.x,e.y),min(e.z,e.w))-.012+(fbm(u*vec2(6.,7.)+PL.w)-.5)*.15)*step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y)));}
+/* on the sides where a picture is cut off it is not cut but left off: each row of it ends where it will. With o.loose,
+   above and below, stretches of its rows are missing, and others go on past it over the page */
+uniform vec4 SD;uniform float LOOSE;vec2 ends(vec2 u){int j=int(floor(u.y*BX.w/16.)),s=int(PL.w);return vec2(hj(ivec3(j,3,s)),hj(ivec3(j,5,s)));}
+float gaps(vec2 u){int j=int(floor(u.y*BX.w/12.)),s=int(PL.w);return hj(ivec3(int(floor(u.x*BX.z/(70.+150.*hj(ivec3(j,7,s)))+9.*hj(ivec3(j,8,s)))),j,s+31));}
+float rim(vec2 u){vec4 e=vec4(u,1.-u)+(1.-SD)*.4;vec2 w=ends(u);e.xz-=.20*w*w*w;float g=gaps(u);e.yw-=.13*g*g*SD.yw*LOOSE;return ss(.0,.05,min(min(e.x,e.y),min(e.z,e.w))-.012+(fbm(u*vec2(6.,7.)+PL.w)-.5)*.15)*step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y)));}
 /* ink by day and light by night at a place of the picture; z how near the figure is, w how eaten */
 vec4 body(vec2 u){
   float l=PX.x;vec2 m=M(u).xy,px=vec2(1.)/TXS*exp2(l),dm=vec2(M(u+vec2(.02,0.)).x-M(u-vec2(.02,0.)).x,M(u+vec2(0.,.02)).x-M(u-vec2(0.,.02)).x);
   float n=fbm(u*vec2(7.,11.)+PL.w),field=m.x*.62+m.y*.55,far=1.-ss(.06,.60,m.x+m.y*.55+(n-.5)*.46);
-  vec2 en=ends(u);far=clamp(far+SD.x*ss(.10,-.03,u.x)*(en.y*1.5-.55)+SD.z*ss(.90,1.03,u.x)*(en.x*1.5-.55),0.,1.);
+  vec2 en=ends(u);far=clamp(far+SD.x*ss(.10,-.03,u.x)*(en.y*1.5-.55)+SD.z*ss(.90,1.03,u.x)*(en.x*1.5-.55)+LOOSE*(SD.y*ss(.17,-.02,u.y)+SD.w*ss(.83,1.02,u.y))*(gaps(u)*2.-.62),0.,1.);
   /* on the side of the corner the sheet it is on has been cut, and its edge is bare; elsewhere it comes apart */
   float side=ss(-.1,.45,dot(normalize(-dm+1e-5),vec2(-.76,.65)))*CUT;
   float eat=clamp((PK.z-.45)/.55,0.,1.),firm=clamp((.45-PK.z)/.45,0.,1.);
@@ -52,7 +54,7 @@ void main(){
   float busy=M(vU).z;
   float lv=PL.z+2.2-2.5*busy+PX.z*pow(1.-a.z,1.25)+(1.-K)*COME.x+a.w*1.1*step(.3,a.z);
   Z=vec4(a.x,a.y,clamp(lv,0.,6.)/8.,clamp(.02+.75*pow(1.-a.z,1.5)+a.w*.35+(1.-K)*.4,0.,1.));
-  K_OUT;}`.replace('K_OUT', 'K_=vec4(0.,PL.y*.22*a.z*busy,0.,1.)');
+  K_OUT;}`.replace('K_OUT', 'K_=vec4(0.,PL.y*.22*a.z*busy,.92*ss(.15,.7,a.z)*(1.-.8*a.w),1.)');
 
 /* what must be known of a picture before it is drawn: its mass (what is left of it when it is nearly forgotten), over a
    field a little larger than itself; where in it there is much to be seen; and where its own black and white lie */
@@ -83,7 +85,7 @@ function masses(E) {
 /* how much of it is there; with ?hold it has always arrived */
 const there = (p) => (V.hold && p.going > 0 ? 1 : p.k);
 /* a picture as a body. o: level (how coarse at its best), yaw, pitch, depth, z, reach (of the dark round it), outward (how
-   much coarser away from it), pad, there, coarse and slide (how it comes), cut (its edge towards the corner is bare), over (it lies on another) */
+   much coarser away from it), pad, there, coarse and slide (how it comes), cut (its edge towards the corner is bare), over (it lies on another), loose (rows of it are missing above and below) */
 function reliefs(E) {
   const { G, S } = E, gl = G.gl, prog = G.prog(RELIEF_V, RELIEF_F.replace('layout(location=1) out vec4 K;', 'layout(location=1) out vec4 K_;')), mesh = grid(gl, 150, 150), mass = E.mass = masses(E);
   return (p, o) => {
@@ -91,7 +93,7 @@ function reliefs(E) {
     const t2 = mass(p); G.picture(p, 0); gl.uniform1i(q.P, 0); G.bind(q.MS, 1, t2.tex); gl.uniform3f(q.LV, t2.lv[0], t2.lv[1], t2.lv[2]); gl.uniform4f(q.SD, t2.side[0], t2.side[1], t2.side[2], t2.side[3]); G.bind(q.BN, 2, E.bn);
     gl.uniform2f(q.R, S.w, S.h); gl.uniform3fv(q.SUN, E.sun); gl.uniform4f(q.BX, b.x, b.y, b.w, b.h); gl.uniform1f(q.PAD, at(o.pad, 0.45)); gl.uniform4f(q.TURN, o.yaw || 0, o.pitch || 0, at(o.depth, 0.32) * Math.min(b.w, b.h), o.z || 0);
     gl.uniform4f(q.PK, there(p), p.gain, p.erosion, p.scatter); gl.uniform4f(q.PL, at(o.ceiling, p.ceiling), p.accent, o.level || 0, (p.key % 997) * 0.37); gl.uniform4f(q.PX, Math.max(0, Math.log2(tw / (b.w / E.fine)) - 0.25), at(o.reach, 0.9), at(o.outward, 4), at(o.there, 1));
-    gl.uniform1f(q.CUT, o.cut || 0); gl.uniform2f(q.COME, at(o.coarse, 2.2), at(o.slide, 1)); gl.uniform1f(q.TK, E.slip); gl.uniform2f(q.TXS, tw, th);
+    gl.uniform1f(q.CUT, o.cut || 0); gl.uniform1f(q.LOOSE, o.loose || 0); gl.uniform2f(q.COME, at(o.coarse, 2.2), at(o.slide, 1)); gl.uniform1f(q.TK, E.slip); gl.uniform2f(q.TXS, tw, th);
     if (o.over) gl.clear(gl.DEPTH_BUFFER_BIT); if (p.clip) { const c = p.clip, k = E.fine; gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(c.x / k), Math.floor(c.y / k), Math.ceil(c.w / k), Math.ceil(c.h / k)); } mesh.draw(); if (p.clip) gl.disable(gl.SCISSOR_TEST);
   };
 }

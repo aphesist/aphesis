@@ -24,7 +24,7 @@ function gate(E) {
     /* the line to write on: the corners of a frame, and between them a row of bits that is noise like the page. Each
        letter that is written settles eight of them, from the middle outwards */
     marks(m) {
-      if (S.route || desk > 0.5) return; const c = E.cell;
+      if (S.route !== 'gate' || desk > 0.5) return; const c = E.cell;
       V.find('.gate-line').forEach((e) => {
         const r = e.getBoundingClientRect(); if (r.width < 20 || r.height < 10) return; const x0 = Math.round(r.left / c) - 5, x1 = Math.round(r.right / c) + 5, y0 = Math.round((r.top + S.oy) / c), y1 = Math.round((r.bottom + S.oy) / c), on = e.contains(e.getRootNode().activeElement), k = on ? 'blue' : 'black', q = on ? 6 : 4;
         [[x0, 1], [x1, -1]].forEach(([x, s]) => { [[y0, 1], [y1, -1]].forEach(([y, t]) => { m.r(k, s > 0 ? x : x - q, t > 0 ? y : y - 1, q, 1); m.r(k, s > 0 ? x : x - 1, t > 0 ? y : y - q, 1, q); }); });

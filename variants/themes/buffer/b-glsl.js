@@ -21,7 +21,8 @@ const FULL = '#version 300 es\nlayout(location=0) in vec2 p;void main(){gl_Posit
    pictures, and there only for the places where something is to be seen; all else begins at one whole cell and goes up to
    thirty-two. A square is taken whole where what is under it asks, on the whole, for that size or a larger one, so the
    sizes tile without a gap. Of a tone: r how much ink by day, g how much light by night, b the size (in eighths, 0 the half
-   step), a how loose the rows are; of a kind: r how much of it is black, g how much of it is turned over. */
+   step), a how loose the rows are; of a kind: r how much of it is black, g how much of it is turned over, b how much of it is being
+   looked at: to read a memory is to write it again, so by night that much of it does not fade. */
 const BITS = HEAD + LIB + `
 uniform sampler2D ZA,ZB,KA,KB,MARK,BN;
 uniform vec2 C;uniform float MX,CO,T,SLIP,N,AGE,PER,SWEEP,JOLT;
@@ -55,7 +56,7 @@ void main(){
   /* by night the refresh has stopped: a bit is there only for as long as it holds, and no two hold equally long. A row
      of light passes, and all that it passes over is written again */
   float y=mid.y/C.y,age=mod(AGE-y*SWEEP,PER),keep=PER*(.1+1.02*pow(texelFetch(BN,ivec2(b.x*3+17*l,b.y*5+31)&63,0).r,.8));
-  float on=lit*step(age,keep),f=age/PER;
+  if(nr<k.b&&age>.3)age=.3;float on=lit*step(age,keep),f=age/PER;
   vec3 nc=PIT;
   if(on>.5){vec3 u=age<.13?INV:age<.5?vec3(.66,.63,1.):f<.22?vec3(.30,.24,1.):age<keep*.8?UM*vec3(1.35,1.6,1.):UM*vec3(.8,.8,.52);nc=nr>1.-k.g?INV*(age<keep*.8?1.:.6):u;}
   else if(lit>.5&&age<keep*1.06)nc=vec3(.05,.03,.2);

@@ -1,30 +1,31 @@
 /* the music. Before there were rings and discs a memory could be a line filled with quicksilver: what had to be kept was
    sent through it as sound, read at the far end, and sent in again; it lasted for as long as it went round. Here the φ
    is where the sound goes in. Its own metal is drawn out of it into one line, which leaves the page at the upper right,
-   far off and thin, and comes back along the foot of it, nearer and nearer, to the φ again. While nothing is in it it lies
-   flat and heavy, and one slow swell goes through. A track that is played is written into it: the line gathers into
+   far off and thin, and comes back along the foot of it, nearer and nearer, to the φ again. While nothing is in it it
+   lies flat and heavy, and one slow swell goes through. A track that is played is written into it: the line gathers into
    drops, eight to a letter of its name, a large one for a one and a small one for a nought, and as they travel each is
-   as large as the sound was when it passed through it. The metal is a mirror: at its rim the page with its words, in the middle the
-   dark of the room and a window. The lit cell is how far the track has gone. A hand that crosses the line strikes it. */
+   as large as the sound was when it passed through it. The metal is a mirror: at its rim the page with its words, in the
+   middle the dark of the room and a window. The lit cell is how far the track has gone. A hand that crosses the line
+   strikes it. Where a record has no picture a drop has fallen from the line and stands there, and shakes with the sound. */
 const QUICK = HEAD + LIB + OUTS + `
-uniform sampler2D RT,ENV;uniform vec2 R;uniform vec3 WK;uniform float CELL,TT;
-/* RT a row for the line going out, a row for the line coming back: how thick it is in every column, the height it lies
+uniform sampler2D RT,ENV;uniform vec2 R;uniform vec3 WK;uniform float CELL,TT,TK;
+/* RT a row for the line going out, a row for the line coming back, a row for the drop by itself: how thick it is in every column, the height it lies
    at, how thick a drop can be there, and whether one is there, large (1) or small (.4)   ENV the words of the page, a quarter of their size   WK for
    where along the line a column is, and the last column */
 vec4 at(int x,int j){return texelFetch(RT,ivec2(clamp(x,0,int(WK.z)),j),0);}
 const vec3 C=vec3(.269,.399,.877);const float STEP=2.12;
 void main(){
-  vec2 p=gl_FragCoord.xy*CELL;int x=int(gl_FragCoord.x),j=0;vec4 r=at(x,0);if(abs(p.y-r.y)>=r.x){j=1;r=at(x,1);}
+  vec2 p=gl_FragCoord.xy*CELL;int x=int(gl_FragCoord.x),j=0;vec4 r=at(x,0);if(abs(p.y-r.y)>=r.x){j=1;r=at(x,1);if(abs(p.y-r.y)>=r.x){vec4 b=at(x,2);if(abs(p.y-b.y)<b.x){j=2;r=b;}}}
   float d=(p.y-r.y)/max(r.x,.01);
   if(abs(d)>=1.){
     /* its shadow on the page */
-    float q=at(x-int(.2*r.z/CELL),1).x,s=p.y<r.y?0.:.36*ss(1.10,.74,abs(p.y-r.y-.26*r.z)/max(q,1.))*ss(8.,40.,r.z);if(s<.01)discard;
+    float s=0.;for(int i=1;i<3;i++){vec4 o=at(x,i),q=at(x-int(.2*(i==2?TK:o.z)/CELL),i);if(i==2)o=q;if(q.x>0.&&p.y>q.y)s=max(s,.36*ss(1.10,.74,abs(p.y-o.y-.26*o.z)/max(q.x,1.))*ss(8.,40.,o.z));}if(s<.01)discard;
     Z=vec4(s,0.,1.05/8.,.05);K=vec4(0.,0.,0.,1.);return;}
   float rr=r.x,edge=(1.-abs(d))*rr,rim=max(1.4,rr*.020);bool line=edge<rim*max(1.,CELL);
   if(rr<7.){
     /* too thin to show anything: an edge, light, a core, light, an edge */
     float c=d>-.30&&d<.72||line?1.:0.;Z=vec4(c,line?.92:abs(d+.05)<.14?.8:0.,.2/8.,0.);K=vec4(0.,0.,0.,1.);return;}
-  float g=(at(x+2,j).x-at(x-2,j).x)/(4.*CELL),w=(1./r.z-WK.x)*WK.y,big=ss(14.,40.,r.z);
+  float g=(at(x+2,j).x-at(x-2,j).x)/(4.*CELL),w=j==2?p.x/r.z:(1./r.z-WK.x)*WK.y,big=ss(14.,40.,r.z);
   vec3 n=vec3(-g*.95,d,sqrt(max(0.,1.-d*d))+.02);
   /* it is liquid: slow swellings bend whatever is seen in it */
   n.xy+=big*n.z*vec2(.09*sin(w*1.9+d*1.3+TT*.31)+.05*sin(w*4.7-d*2.-TT*.23),.10*sin(w*1.5+1.+d*.8-TT*.27)+.05*sin(w*3.9+d*3.+TT*.19));
@@ -60,6 +61,8 @@ function hearing() {
     end() { try { if (src) src.disconnect(); if (ctx) ctx.close(); } catch (_) { /* gone already */ } ctx = an = src = null; },
   };
 }
+/* the site's picture for a record that has none is drawn by itself, always at this size; what has a cover is larger */
+const bare = (p) => !!p.img && p.img.width === 384 && p.img.height === 384;
 /* the words that are on the page now, each line of them by itself; and a small picture of them for the mirror */
 function wordsOf(E, sel) {
   const { G, S, U } = E, gl = G.gl, cv = U.canvas(8, 8), x = U.ctx(cv), tex = G.tex(8, 8, {}), range = document.createRange(); let at = -1e9, key = '', lines = [];
@@ -80,7 +83,7 @@ function wordsOf(E, sel) {
       const l = read(), pic = V.pictures.filter((p) => p.kind === 'cover'), k = [S.w, S.h, l.map((q) => [q.x | 0, q.y | 0, q.w | 0].join()).join(';'), pic.map((p) => p.id + ':' + p.version + ':' + Math.round(there(p) * 4)).join()].join('|');
       if (k !== key) {
         key = k; const w = cv.width = Math.ceil(S.w / 4), h = cv.height = Math.ceil(S.h / 4); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.setTransform(w / S.w, 0, 0, h / S.h, 0, 0); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-        pic.forEach((p) => { const b = p.box; x.globalAlpha = 0.75 * there(p); try { x.drawImage(p.img, b.x, b.y, b.w, b.h); } catch (_) { /* not there yet */ } }); x.globalAlpha = 1;
+        pic.forEach((p) => { if (bare(p)) return; const b = p.box; x.globalAlpha = 0.75 * there(p); try { x.drawImage(p.img, b.x, b.y, b.w, b.h); } catch (_) { /* not there yet */ } }); x.globalAlpha = 1;
         l.forEach((q) => { if (q.t) { const c = getComputedStyle(q.el); x.font = c.fontSize + ' ' + c.fontFamily; x.fillText(c.textTransform === 'lowercase' ? q.t.toLowerCase() : q.t, q.x, q.y + q.h * 0.80); } else { x.globalAlpha = q.sign ? 0.7 : 0.85; x.fillRect(q.x, q.y + q.h * 0.28, q.w, Math.max(4, q.h * 0.46)); x.globalAlpha = 1; } });
         x.fillRect(S.seal.x + S.seal.s * 0.7, S.seal.y + S.seal.s / 2 - 3, S.w, 6);
         gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
@@ -90,17 +93,18 @@ function wordsOf(E, sel) {
   };
 }
 function music(E) {
-  const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, QUICK), N = 2048, tex = G.tex(N, 2, { nearest: true, internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT }), sent = new Float32Array(8 * N), ear = hearing(), words = wordsOf(E, '.music');
+  const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, QUICK), N = 2048, tex = G.tex(N, 3, { nearest: true, internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT }), sent = new Float32Array(12 * N), ear = hearing(), words = wordsOf(E, '.music');
   const STEP = 2.12, SPEED = 1.75, HIST = 40, hist = new Float32Array(HIST), struck = [];
   let was = 0, loud = 0, head = 0, name = '', bits = [], before = [], T = 0, front = 9, full = 0, swell = 0.55, at = null, side = 0, sideT = 0;
   const player = () => window.AphesisMusic && window.AphesisMusic.player;
   /* where the line lies. Its thickness grows by the same share for every step along the page, as a horn does; along() is
-     how far a place is from the φ, counted in the thickness there, so that drops keep their distance and their speed */
+     how far a place is from the φ, counted in the thickness there, so that drops keep their distance and their speed.
+     It hangs a little between the right side and the left: under the words of the player, above the sentence in the corner */
   function lay() {
     const s = S.seal, nar = S.w < 900, z = U.clamp(S.h / 900, 0.8, 1.7), cx = s.x + s.s / 2, x0 = cx + s.s * 0.285, y = s.y + s.s / 2;
-    const a = nar ? 3.6 : 4.6 * z, b = nar ? 7 : 13 * z, c = nar ? 8 : 15 * z, d = nar ? 60 : 105 * z, kt = Math.log(b / a) / Math.max(1, S.w - x0), kr = Math.log(d / c) / S.w, y0 = S.h - (nar ? 118 : 180 * z), y1 = S.h - (nar ? 62 : 70 * z), f = (y1 - y0) / (d - d * Math.exp(-kr * S.w * 0.9));
+    const a = nar ? 3.6 : 4.6 * z, b = nar ? 7 : 13 * z, c = nar ? 8 : 15 * z, d = nar ? 60 : 105 * z, kt = Math.log(b / a) / Math.max(1, S.w - x0), kr = Math.log(d / c) / S.w, y0 = S.h - (nar ? 118 : 178 * z), xl = S.w * 0.68, f = (S.h - (nar ? 62 : 59 * z) - y0) / (d - d * Math.exp(-kr * xl)), up = nar ? 0 : 31 * z;
     const far = (1 / a - 1 / b) / kt, all = far + 1 + (1 / c - 1 / d) / kr;
-    return { x0, y, a, d, kt, kr, far, all, R0: (x) => a * Math.exp(kt * (x - x0)), R1: (x) => d * Math.exp(-kr * x), y1: (x) => y0 + f * (d - d * Math.exp(-kr * x)), w0: (x) => (1 / a - 1 / (a * Math.exp(kt * (x - x0)))) / kt, w1: (x) => far + 1 + (1 / c - 1 / (d * Math.exp(-kr * x))) / kr };
+    return { x0, y, a, d, kt, kr, far, all, R0: (x) => a * Math.exp(kt * (x - x0)), R1: (x) => d * Math.exp(-kr * x), y1: (x) => y0 + f * (d - d * Math.exp(-kr * x)) - up * U.smooth(xl, S.w, x), w0: (x) => (1 / a - 1 / (a * Math.exp(kt * (x - x0)))) / kt, w1: (x) => far + 1 + (1 / c - 1 / (d * Math.exp(-kr * x))) / kr };
   }
   const heard = (s) => { const v = U.clamp(s, 0, 1.2) * 1.9 * 12, i = Math.floor(v), f = v - i, q = (n) => hist[((head - n) % HIST + HIST) % HIST]; return q(Math.min(i, HIST - 2)) * (1 - f) + q(Math.min(i + 1, HIST - 1)) * f; };
   return {
@@ -109,13 +113,13 @@ function music(E) {
        is cut out of it, by itself */
     quiet(add) {
       if (!at || S.route !== 'music') return; const top = (x) => at.y1(x) - at.R1(x) * 1.02;
-      const block = (l, t, w, b) => { const h = Math.min(b, Math.min(top(l), top(l + w)) - 16) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); }, cover = V.find('.m-cover')[0], cr = cover && cover.getBoundingClientRect();
+      const block = (l, t, w, b) => { const h = Math.min(b, Math.min(top(l), top(l + w)) - 19) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); }, cover = V.find('.m-cover')[0], cr = cover && cover.getBoundingClientRect();
       V.words().forEach((r) => {
         /* the player's picture is made of the place itself: only the words under it and beside it are kept clear */
         if (r.k === 'deck' && cr && cr.width) { const cb = cr.bottom + S.oy; block(r.left, Math.max(r.top, cb + 6), r.width, r.top + r.height); if (cr.right < r.left + r.width * 0.7) block(cr.right + 6, r.top, r.left + r.width - cr.right - 6, Math.min(cb + 6, r.top + r.height)); }
         else block(r.left, r.top, r.width, r.top + r.height);
       });
-      let n = 0; words.read().forEach((q) => { const c = U.clamp(q.x + q.w / 2, 0, S.w), y = at.y1(c), R = at.R1(Math.max(0, q.x)) * 1.05; if (n < 18 && q.y + q.h > Math.min(y, at.y1(q.x)) - R - 14 && q.y < y + R + 14) { n++; add({ left: q.x, top: q.y + (q.sign ? 0 : q.h * 0.12), width: q.w, height: q.h * (q.sign ? 1 : 0.80) }, U.clamp(S.secK * 1.6), 3, 11, 4); } });
+      let n = 0; words.read().forEach((q) => { const c = U.clamp(q.x + q.w / 2, 0, S.w), y = at.y1(c), R = at.R1(Math.max(0, q.x)) * 1.05; if (n < 18 && q.y + q.h * 0.92 > Math.min(y, at.y1(q.x)) - R - 1 && q.y < y + R + 6) { n++; add({ left: q.x, top: q.y + (q.sign ? 0 : q.h * 0.12), width: q.w, height: q.h * (q.sign ? 1 : 0.80) }, U.clamp(S.secK * 1.6), 3, 11, 4); } });
     },
     draw() {
       const dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; const P = player(), l = ear.level(), c = P && P.current, t = c ? [c.shown || c.title || c.name || '', c.artistName || c.artist || ''].join(' ').trim() + ' ' : '';
@@ -138,12 +142,18 @@ function music(E) {
         const x = (i + 0.5) * f; if (i >= i0) { const R = at.R0(x), v = bump(at.w0(x), 0.42 * (x - at.x0) / (S.w - at.x0), R), q = v[0] + 9 * Math.exp(-(x - at.x0) / 9); sent[i * 4] = q < 7 ? (Math.round(q / f - 0.5) + 0.5) * f : q; sent[i * 4 + 1] = (Math.floor(at.y / f) + 0.5) * f; sent[i * 4 + 2] = R; sent[i * 4 + 3] = v[1]; }
         const R = at.R1(x), v = bump(at.w1(x), 0.46 + 0.54 * (1 - x / S.w), R), k = (N + i) * 4; sent[k] = v[0]; sent[k + 1] = at.y1(x); sent[k + 2] = R; sent[k + 3] = v[1];
       }
+      /* the drop by itself: it swells on the line, falls to its place, and goes back when a picture comes */
+      const alone = V.pictures.find((p) => p.kind === 'cover' && bare(p)); let drop = 0;
+      if (alone) {
+        const b = alone.box, k = there(alone), R = drop = Math.min(b.w, b.h) * 0.40 * Math.cbrt(U.smooth(0, 0.45, k)), X = b.x + b.w / 2, y = U.lerp(at.y + R * 0.9, b.y + b.h / 2, U.smooth(0.3, 1, k)), a = 0.018 + (l.on ? 0.15 * loud : 0), s1 = Math.sin(E.t * 7.1), s2 = Math.sin(E.t * 4.7 + 1);
+        for (let i = Math.max(0, Math.floor((X - R) / f)), e = Math.min(W - 1, Math.ceil((X + R) / f)); i <= e; i++) { const q = ((i + 0.5) * f - X) / R; if (q * q >= 1) continue; const c = (2 * N + i) * 4; sent[c] = R * Math.sqrt(1 - q * q) * (1 + a * (s1 * (0.5 - 1.5 * q * q) + 0.7 * s2 * q * (1 - q * q) * 2.6)); sent[c + 1] = y; sent[c + 2] = R; sent[c + 3] = 1; }
+      }
       /* the hand: where it passes from one side of the metal to the other */
       const px = S.ptr.x, py = S.ptr.y, near = Math.abs(py - at.y) < Math.abs(py - at.y1(px)), over = !S.ptr.seen || (near && px < at.x0) ? 0 : (near ? 1 : 3) * (py > (near ? at.y : at.y1(px)) ? 1 : -1);
       if (side && over === -side && E.now - sideT > 160) { struck.push({ w: near ? at.w0(px) : at.w1(px), t: E.now }); if (struck.length > 5) struck.shift(); sideT = E.now; } side = over;
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 2, 0, gl.RGBA, gl.FLOAT, sent);
-      V.pictures.filter((p) => p.kind === 'cover').forEach((p) => E.relief(p, { yaw: 0.09 * Math.sin(Math.floor(E.t * 1.05) * 0.5), pitch: -0.03, depth: 0.24, z: 60, reach: 0.85, outward: 2.4, pad: 0.42 }));
-      const u = (prog.use(), prog.u); gl.disable(gl.DEPTH_TEST); G.bind(u.RT, 0, tex); words.bind(u.ENV, 1); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, f); gl.uniform1f(u.TT, V.hold ? 0 : E.t); gl.uniform3f(u.WK, 1 / at.d, 1 / at.kr, W - 1); G.full(); gl.enable(gl.DEPTH_TEST);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 3, 0, gl.RGBA, gl.FLOAT, sent);
+      V.pictures.filter((p) => p.kind === 'cover' && !bare(p)).forEach((p) => E.relief(p, { yaw: 0.09 * Math.sin(Math.floor(E.t * 1.05) * 0.5), pitch: -0.03, depth: 0.24, z: 60, reach: 0.85, outward: 2.4, pad: 0.42 }));
+      const u = (prog.use(), prog.u); gl.disable(gl.DEPTH_TEST); G.bind(u.RT, 0, tex); words.bind(u.ENV, 1); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, f); gl.uniform1f(u.TT, V.hold ? 0 : E.t); gl.uniform1f(u.TK, drop); gl.uniform3f(u.WK, 1 / at.d, 1 / at.kr, W - 1); G.full(); gl.enable(gl.DEPTH_TEST);
     },
     marks(m) {
       const c = E.cell, P = player(), a = P && P.audio, d = a && isFinite(a.duration) ? a.duration : 0; if (S.route !== 'music' || !d || !P.current || !at) return;
