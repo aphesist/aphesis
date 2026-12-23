@@ -37,6 +37,9 @@
 }
 #aph-controls{color:var(--accent)}
 #aph-passage{color:var(--accent-text);text-shadow:none}
+/* on the negative the corner is a mask as dense as ink; round what is typed there the mask is burnt thinner */
+&.is-dark #aph-passage{color:#0a0402;text-shadow:0 0 2px #e58a4c,0 0 6px #e58a4c,0 0 12px rgba(229,138,76,.8)}
+&:not(.is-dark)[data-sec="book"] #aph-host #bIndex .gl{color:#c0bbff}
 .aph-tip{font-family:var(--font-text);background:var(--dark);color:var(--ink);border:1px solid var(--accent);letter-spacing:0;text-shadow:none}
 
 /* ---------- every screen ---------- */
@@ -184,5 +187,7 @@
 &.v-flat.is-dark[data-sec="archive"] #aph-host{.entry,.post-head{--fr:#d78447}
   .entry[data-stage="albedo"],.post-head:has([data-stage="albedo"]),.entry[data-stage="citrinitas"],.post-head:has([data-stage="citrinitas"]){--fr:#170b07}.entry[data-stage="rubedo"],.post-head:has([data-stage="rubedo"]){--fr:#c27038}}
 &.v-flat[data-sec="experimental"] #aph-host #door{border-radius:50%;background:radial-gradient(circle,var(--ink) 0 30%,transparent 31% 66%,var(--accent) 67% 70%,transparent 71%)}
+/* what is chosen and marked by its colour alone stands on a run of the ring's own dashes: on the negative that colour is the ink's */
+#aph-host :where(.place[aria-selected="true"] .aph-label,.opt[aria-checked="true"]:not(.switch) .aph-gloss,.m-modes button[aria-pressed="true"]:not(.c-loop)){padding-bottom:2px;margin-bottom:-2px;background:repeating-linear-gradient(90deg,var(--accent-text) 0 5px,transparent 5px 7px) 0 100%/100% 2px no-repeat}
 ::selection{background:var(--burn);color:var(--dark)}
 &.v-calm{&.v-moving #aph-ring a{animation:none!important}#aph-ring a .ico .k{animation:none!important}#aph-seal .em{animation:none!important}}
