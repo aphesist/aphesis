@@ -57,7 +57,7 @@ For looking at it: `?eye=open|closed`, `?hold` (every movement is already over),
     core/kit/ink.js                      built geometry, drawn by a hand in a second pass: Ink(box, cfg)
     core/kit/pen.js                      other hands for the site's marks: Pen.ruled, Pen.hatch, Pen.cells
     themes/<id>/                         a world: theme.js, theme.css, icons/, assets/, chip.webp; SOURCES.md says where
-                                         every picture in it comes from
+                                         every picture in it comes from (city and shaft have none: all of it is drawn)
     fonts/  licenses/                    open fonts (SIL OFL), cut to what is set; made by tools/fonts.py
     tools/                               what made the icons and the fonts
 
