@@ -26,7 +26,10 @@
 :root:not([data-variant="fog"]) #aph-ring:not(.aph-blend) a,#v-hands button{will-change:transform}
 /* the φ is carried from its corner (core.js, V.seal), and boils from a film: drawings that are kept, one of them seen */
 :root:not([data-variant="fog"]) #aph-seal{transform-origin:0 0}
-#aph-seal .v-film{position:absolute;left:0;top:0;opacity:0;will-change:opacity}
+/* (the letter in it is a copy by reference: the page's rule for the φ does not reach it, and it takes its colour from here. What a
+   world puts over the φ stands in the φ's own drawing and has to stay over the film) */
+#aph-seal .v-film{position:absolute;left:0;top:0;opacity:0;fill:currentColor;will-change:opacity}
+:root:not([data-variant="fog"]) #aph-seal>svg:not(.v-film){position:relative}
 #aph-seal .v-film.on{opacity:1}
 #aph-seal .v-inked{visibility:hidden}
 :root:not([data-variant="fog"]) #aph-ring a .ico{display:block;width:var(--v-ico,70px);height:var(--v-ico,70px);color:var(--ink);transition:transform .5s var(--easing-settle)}
