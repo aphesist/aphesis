@@ -234,7 +234,7 @@ traced: `{ x, y, down }`, the hand nobody sees; null otherwise. All places are i
   large, `lids()` how far the two are drawn back (0 shut, 1 open), `gaze()`, `line()` the rectangle one writes on, `letters()`,
   `wrong()`, `step()`.
 - `U`: `MJ lerp clamp smooth rng hash noise fbm canvas ctx image mover held svg rgb mix css spline`. `U.held(12)` is true
-  when the next held drawing is due; `U.mover(v, ms)` a value that travels.
+  when the next held drawing is due; `U.mover(v, ms)` a value that travels (on a page that is fresh it is there at once).
 - `A.Sound.level()` `{rms, peak}` of what sounds now; `AphesisMusic.player` when a track is on.
 
 ### what is dressed on every screen

@@ -72,7 +72,7 @@
       return fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('image')))).then((b) => createImageBitmap(b, { premultiplyAlpha: o.pre ? 'premultiply' : 'none', ...(o.flip ? { imageOrientation: 'flipY' } : null) })).catch(() => U.image(src));
     },
     /* a value that travels to its target in minimum-jerk segments: nothing in a world ever jumps */
-    mover(v, ms) { let from = v, to = v, t = 1, cur = v; return { get v() { return cur; }, set(x) { from = to = cur = x; t = 1; }, at(target, dt, m) { if (V.hold) return (from = to = cur = target); if (Math.abs(target - to) > 1e-4) { from = cur; to = target; t = 0; } t = Math.min(1, t + dt * 1000 / (m || ms)); cur = from + (to - from) * MJ(t); return cur; } }; },
+    mover(v, ms) { let from = v, to = v, t = 1, cur = v; return { get v() { return cur; }, set(x) { from = to = cur = x; t = 1; }, at(target, dt, m) { if (V.hold || V.fresh) return (from = to = cur = target); if (Math.abs(target - to) > 1e-4) { from = cur; to = target; t = 0; } t = Math.min(1, t + dt * 1000 / (m || ms)); cur = from + (to - from) * MJ(t); return cur; } }; },
     /* held frames: true when it is time for the next drawing at `fps` */
     held(fps) { let next = 0; return (now) => { if (now < next) return false; next = Math.max(next + 1000 / fps, now - 20); return true; }; },
     svg(vb, body, extra) { return '<svg viewBox="' + vb + '" aria-hidden="true" focusable="false" style="overflow:visible"' + (extra || '') + '>' + body + '</svg>'; },
@@ -599,7 +599,7 @@
       wrong: () => (line() || { dataset: {} }).dataset.tremble === '1',
       there: () => got().there, blink: () => (eye() || { dataset: {} }).dataset.blink || 'drawing', wide: () => (eye() || { dataset: {} }).dataset.gaze || '',
       /* how far its lids are drawn back, the upper and the lower: 0 shut, 1 open. It is shut when one comes to it, and opens */
-      lids() { if (!V.gate.there()) since = 0; else if (!since) since = S.t + 1e-3; return V.hold ? HOW.open : V.gate.step() === 'opening' ? HOW.wide : S.t - since < 0.7 ? HOW.closed : HOW[V.gate.blink()] || HOW.open; },
+      lids() { if (!V.gate.there()) since = 0; else if (!since) since = V.fresh ? -9 : S.t + 1e-3; return V.hold ? HOW.open : V.gate.step() === 'opening' ? HOW.wide : S.t - since < 0.7 ? HOW.closed : HOW[V.gate.blink()] || HOW.open; },
       /* where it looks, -1..1 to the right and down: the site's own glances, and the pointer */
       gaze() { const q = WAY[(eye() || { dataset: {} }).dataset.gaze] || [0, 0], p = V.gate.at(), on = S.ptr.seen && !S.phone; return [q[0], q[1], on ? U.clamp((S.ptr.x - p.cx) / (S.w * 0.5), -1, 1) : 0, on ? U.clamp((S.ptr.y - p.cy) / (S.h * 0.5), -1, 1) : 0]; },
     };

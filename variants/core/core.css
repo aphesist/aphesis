@@ -80,6 +80,8 @@
 #v-hands .nm{display:block;font:400 14px/1 var(--font-text);letter-spacing:.14em;text-transform:lowercase}
 #v-hands .gl{display:block;margin-top:8px;font:400 18px/1 var(--font-gloss,var(--font-display));color:var(--ink-soft)}
 #v-hands button:hover .tx,#v-hands button:focus-visible .tx,#v-hands button[aria-pressed="true"] .tx{opacity:1}
+/* in a low window a name reaches over the next φ: then it is that one that lies underneath */
+#v-hands button:hover,#v-hands button:focus-visible{z-index:1}
 #v-hands button:focus-visible{outline:none}
 #v-hands button:focus-visible .ph{outline:1px solid var(--accent);outline-offset:6px}
 @media (max-width:600px){#v-hands .ph{width:48px;height:60px}#v-hands .ph svg{width:60px;height:60px}#v-hands .tx{display:none}}
