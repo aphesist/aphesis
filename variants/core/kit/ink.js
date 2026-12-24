@@ -240,6 +240,12 @@ float strokes(vec2 u,float mpp,float sp,float w,float sd,float brk){
 float shade(vec3 P,vec3 n){vec4 q=SVP*vec4(P+n*.35,1.);vec3 s=q.xyz/q.w*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;
  float a=0.;vec2 px=1.2/vec2(textureSize(SM,0));for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)*2.-1.,float(i>>1)*2.-1.);a+=textureLod(SM,vec3(s.xy+o*px,s.z-.0012),0.);}return a*.25;}
 ${cfg.opening || 'float opening(vec2 l,float soft){return 1.-smoothstep(1.-soft,1.,length(l));}'}
+#ifdef NIGHTLY
+/* the light that comes down, as rays in the air before what stands at a distance of z; k: how strong it is */
+float rays(vec2 p,float z,float k){vec4 fw=IVP*vec4(p/R*2.-1.,1.,1.),ax=IVP[2]+IVP[3];vec3 dir=normalize(fw.xyz/fw.w-EYE),V=BC-EYE,N=normalize(V-dot(V,SUN)*SUN),X=cross(SUN,N);float dn=dot(dir,N),t=dot(V,N)/(abs(dn)<1e-3?1e-3:dn);
+ if(t<=0.||t>=z/max(.2,dot(dir,normalize(ax.xyz/ax.w-EYE))))return 0.;vec3 Q=EYE+dir*t-BC;float s=dot(Q,X)/BEAM.x,h=dot(Q,SUN)/BEAM.x;vec2 l=s*vec2(dot(X,BA),dot(X,BB));l+=.21*vec2(-dot(X,BB),dot(X,BA));
+ float a=opening(l,.05)*smoothstep(-.7,.25,h)*(1.-smoothstep(3.2,7.,h))*k;return a>0.?max(strokes(vec2(s*BEAM.x,h*BEAM.x),t*PX/max(.2,abs(dn)),4.4*D,.34*a,7.,.3)*.56,a*.09)*a:0.;}
+#endif
 `;
   /* the hand trembles: it does not go over the whole sheet at once, but over one patch of it after the other, each in its turn */
   const TREMBLE = `uniform sampler2D PH,PAGE,NOISE;
@@ -421,10 +427,7 @@ void main(){bool pin=false;
  col=mix(NPAPER,mix(NINK,NACC,RUN*PLAN),nw);ground=(WASH>0.?.3:sky?GREY*.5:0.)*(.22-nw);
  /* the light that comes down: rays in the air where nothing stands before them, and where they fall, the drawing as by day */
  if(BEAM.w>0.){
-  vec4 fw=IVP*vec4(p/R*2.-1.,1.,1.),ax=IVP[2]+IVP[3];vec3 dir=normalize(fw.xyz/fw.w-EYE),V=BC-EYE,N=normalize(V-dot(V,SUN)*SUN),X=cross(SUN,N);float dn=dot(dir,N),t=dot(V,N)/(abs(dn)<1e-3?1e-3:dn),far2=sky?1e6:z/max(.2,dot(dir,normalize(ax.xyz/ax.w-EYE)));
-  if(t>0.&&t<far2){vec3 Q=EYE+dir*t-BC;float s=dot(Q,X)/BEAM.x,h=dot(Q,SUN)/BEAM.x;vec2 l=s*vec2(dot(X,BA),dot(X,BB));l+=.21*vec2(-dot(X,BB),dot(X,BA));
-   float a=opening(l,.05)*smoothstep(-.7,.25,h)*(1.-smoothstep(3.2,7.,h))*BEAM.w*mix(.36,1.,cut)*(1.-.8*RUN);   /* in front of the dark round the words, only fainter */
-   if(a>0.){float ry=strokes(vec2(s*BEAM.x,h*BEAM.x),t*PX/max(.2,abs(dn)),4.4*D,.34*a,7.,.3),k=max(ry*.56,a*.09)*a*(1.-acc);col=mix(col,NLIT,k);ground*=1.-k;}}
+  float k=rays(p,sky?1e6:z,BEAM.w*mix(.36,1.,cut)*(1.-.8*RUN))*(1.-acc);col=mix(col,NLIT,k);ground*=1.-k;   /* in front of the dark round the words, only fainter */
   if(fall>.1&&!blank){float a=fall*min(1.,lit*2.4),g2=fb(sp/D*.06),sk=strokes(abs(n.y)>.6?P.xz:abs(n.x)>abs(n.z)?P.zy:P.xy,z*PX,3.6*D,.3,2.,.2);
    a=smoothstep(.26,.42,a+(g2-.5)*.16-sk*.3*(1.-smoothstep(.55,.95,a)))*cut*BEAM.w*(1.-smoothstep(.35,.95,mist)*.7)*(1.-RUN)*(1.-acc);
    col=mix(col,mix(NLIT*(.92+.16*g2),NPAPER,ink*(1.-white)),a);ground*=1.-a;}}
@@ -642,7 +645,9 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
  float kind=floor((g.a*255.+.5)/32.),acc=kind==1.||kind==2.||kind==4.?1.:0.;
 #ifdef NIGHTLY
  float w=line==0.?0.:line*(sky?1.-mist:mix(1.,.25,smoothstep(.2,1.,mist)))*mix(.35,1.,h1(floor(vec2(p.x,R.y-p.y)/D/60.)+g.b))*.7;
- O=vec4(mix(mix(NPAPER,mix(NINK,NACC,PLAN),w),mix(NACC,NPAPER,line*.5),acc),((WASH>0.?.3:sky?GREY*.5:0.)*(.22-w)*(1.-acc)+.42)*1.8);
+ vec3 col=mix(NPAPER,mix(NINK,NACC,PLAN),w);float ground=(WASH>0.?.3:sky?GREY*.5:0.)*(.22-w);
+ if(BEAM.w>0.){float k=rays(p,sky?1e6:NF.x*exp2(12.*z),.2*BEAM.w);col=mix(col,NLIT,k);ground*=1.-k;}
+ O=vec4(mix(col,mix(NACC,NPAPER,line*.5),acc),(ground*(1.-acc)+.42)*1.8);
 #else
  float ink=line==0.?0.:sky?line*(1.-mist):kind==1.?line:kind==2.||kind==4.?0.:line*(1.-FADE*smoothstep(.12,.95,mist))*.8;
  float shade=1.;
@@ -1058,9 +1063,11 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   function tell(u, gb, r) {
     const c = gb.cam, s = c.s, p = c.p, k = LOOK, L = lampFor(s, gb.b), bm = gb.b === page ? beam : null; where(u, gb.b); colours(u); G.bind(u.G0, 0, gb.g0); G.bind(u.G1, 1, gb.g1); G.bind(u.GZ, 2, gb.gz); G.bind(u.SM, 3, L.t);
     gl.uniformMatrix4fv(u.IVP, false, c.ivp); gl.uniformMatrix4fv(u.SVP, false, L.svp); gl.uniformMatrix4fv(u.NVP, false, r > 0 && trip ? camera(ahead(p), s, gb.b).vp : c.vp); gl.uniform3fv(u.EYE, p.eye); gl.uniform3fv(u.SUN, L.now); gl.uniform1f(u.PX, c.px); gl.uniform1f(u.FL, FLOATS ? 1 : 0); gl.uniform1f(u.WEIGHT, k.weight || 7); gl.uniform1f(u.SCRATCH, k.scratch === undefined ? 1 : k.scratch); gl.uniform1f(u.LEAVE, k.gouache || 0); gl.uniform1f(u.RUN, r); seenIn(u, c);
-    if (cfg.beam) { const a = norm(cross(L.now, [0, 1, 0.001])); gl.uniform3fv(u.BA, a); gl.uniform3fv(u.BB, cross(a, L.now)); gl.uniform3fv(u.BC, bm ? bm.at : [0, 0, 0]); gl.uniform4f(u.BEAM, bm ? bm.r : 1, bm ? bm.a || 0 : 0, bm ? bm.b || 0 : 0, bm ? bm.k : 0); gl.uniform3fv(u.NLIT, k.nightLight || k.nightAccent || k.accent); }
+    if (cfg.beam) falls(u, bm, L.now);
     gl.uniform3fv(u.LAMP, s.follow ? p.lamp || p.eye.map((v, i) => v + s.lamp[i]) : s.lamp); if (cfg.uniforms) { aside(); cfg.uniforms(gl, u, S, p, D, G); }
   }
+  /* the light that comes down by night: through what, where, and from which side */
+  function falls(u, q, sun) { const a = norm(cross(sun, [0, 1, 0.001])); gl.uniform3fv(u.BA, a); gl.uniform3fv(u.BB, cross(a, sun)); gl.uniform3fv(u.BC, q ? q.at : [0, 0, 0]); gl.uniform4f(u.BEAM, q ? q.r : 1, q ? q.a || 0 : 0, q ? q.b || 0 : 0, q ? q.k : 0); gl.uniform3fv(u.NLIT, LOOK.nightLight || LOOK.nightAccent || LOOK.accent); }
   /* the air of a set, the time, and the habits of the hand: what a journey has to know as well */
   function seenIn(u, c) { const k = LOOK, s = c.s; gl.uniform2f(u.NF, c.n, c.f); gl.uniform1f(u.T, tick % 5 * 0.37); gl.uniform1f(u.TK, tick % 5040); gl.uniform1f(u.NIGHT, darkness()); gl.uniform1f(u.FAR, s.far); gl.uniform1f(u.HAZE, s.haze); gl.uniform1f(u.GREY, grey(s)); gl.uniform1f(u.WASH, k.wash || 0); gl.uniform1f(u.PLAN, k.plan || 0); gl.uniform1f(u.TRACE, k.trace === undefined ? 0.2 : k.trace); gl.uniform1f(u.FADE, k.fade === undefined ? 0.6 : k.fade); }
   /* a part of a drawing, by day or by night, or both while the eye turns: the i-th of v.n, or what stands in a rectangle (`only`) */
@@ -1177,6 +1184,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
     survey(key, c, c.s.live && lay(c.s, c.p)); yield; const l = eyes(), sees = mul(camera(ahead(c.p), c.s, page).vp, c.ivp); let n = l.length * 2;
     for (const e of l) for (let i = 0; i < 2; i++) {
       const u = into(eyeOf(sh, e).f, over, P.go(e)); where(u, over); colours(u); seenIn(u, c); gl.uniform1f(u.WEIGHT, LOOK.weight || 7); gl.uniform1f(u.LEAVE, shaded()); gl.uniformMatrix4fv(u.SEES, false, sees); G.bind(u.KEY, 0, key.g0); G.bind(u.SWAY, 1, q.t); G.bind(u.PAGE, 2, main.ground.tex);
+      if (e && cfg.beam) { const m = cfg.beam(S, c.s.name, c.p), d = m && m.from ? side(c.s, m, S.night) : lampFor(c.s, page).now; gl.uniformMatrix4fv(u.IVP, false, c.ivp); gl.uniform3fv(u.EYE, c.p.eye); gl.uniform3fv(u.SUN, d); gl.uniform1f(u.PX, c.px); falls(u, m, d); }
       within([0, i ? h >> 1 : 0, w, i ? h : h >> 1]); G.full(); gl.disable(gl.SCISSOR_TEST); if (--n) yield;
     }
     sh.cam = c; sh.lit = l.reduce((a, e) => a | 1 << e, 0); sh.deep = false; deepen(sh); way.back = way.front; way.front = sh; way.on = true;
