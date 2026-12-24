@@ -102,7 +102,7 @@ function* world(V, box) {
   /* the pointer, as a frame of pixels has always drawn it: by turning over what is under it. On paper it is black, on
      the ink it is lemon. At rest a point between four ticks; over what can be used the ticks open into the corners of a
      frame; at a door the frame leaves the hand and closes round the door itself */
-  const point = U.canvas(8, 8), px = U.ctx(point), fine = matchMedia('(pointer:fine)').matches; point.className = 'bf-point'; let over = 0, open = 0, pose = '', openT = 0, lies = '';
+  const point = U.canvas(8, 8), px = U.ctx(point), fine = matchMedia('(pointer:fine)').matches; point.className = 'bf-point'; point.dataset.live = ''; let over = 0, open = 0, pose = '', openT = 0, lies = '';
   const feel = (e) => { const t = e.target.closest && e.target.closest('a,button,[data-cursor],input,textarea,select,label'); over = !t || t.id === 'aph-seal' ? 0 : /^(INPUT|TEXTAREA)$/.test(t.tagName) ? 2 : 1; };
   function pointer(now) {
     const p = S.ptr, c = E.cell, on = fine && p.seen && p.x + p.y > 2 && root.classList.contains('aph-has-cursor'); if (!on) { if (pose) { pose = ''; point.style.visibility = 'hidden'; } return; }
@@ -168,6 +168,7 @@ function* world(V, box) {
     },
     /* the held picture once more, and that is copied: nothing is drawn for a world that leaves */
     still(x, w) { x.imageSmoothingEnabled = false; memory.lay(); const k = E.fine * w / S.w; x.drawImage(cv, 0, 0, E.fw * k, E.fh * k); },
+    fore(x, w) { if (phi) phi.copy(x, w / S.w, performance.now(), V.calm ? 0 : performance.now() / 1000); },
     destroy() { if (LIVE === E) LIVE = null; scenes.end(); if (stood) { removeEventListener('pointermove', feel); mend(); point.remove(); delete root.dataset.bits; delete document.getElementById('aph-ring').dataset.bits; delete document.getElementById('aph-seal').dataset.bits; } if (phi) phi.end(); G.end(); cv.width = cv.height = 1; },
   };
 }

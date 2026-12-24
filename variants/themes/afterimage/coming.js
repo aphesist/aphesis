@@ -40,10 +40,10 @@ f.light+=mix(vec3(1.),vec3(.80,1.,.62),sat(u*14.))*3.4*exp(-u*30.)*(1.2-far*.5);
         if (gl.isContextLost()) return; Coming.film = { tex: G.tex(w, h, { src: c, mip: true }), k: 0, u: 0, open: false, seen: false, at: [a.S.ptr.x, a.S.ptr.y], go: [0, 0] };
       },
       draw(a) {
-        const gl = G.gl, m = Coming.film, b = a.S.seal, shut = a.S.night > 0.5; if (this.gone) return; let e = 0;
+        const gl = G.gl, m = Coming.film, b = a.S.seal, shut = a.S.night > 0.5; if (m) m.k = a.k; if (this.gone) return; let e = 0;   /* (the film goes on by that k when the flash has long gone) */
         if (m) {
           /* a slow machine is still making the new sheet: the flash waits for it, so that it is seen, and does not go before the new sheet has the old one on it */
-          const f = U.clamp(Math.min(a.k / 0.13, V.hold ? 1 : (a.n + 1) / 10)); m.k = a.k; if (f >= 1) { m.open = true; if (m.seen) { this.gone = true; V.veil.cv.style.display = 'none'; return; } } e = f * f * (3 - 2 * f);
+          const f = U.clamp(Math.min(a.k / 0.13, V.hold ? 1 : (a.n + 1) / 10)); if (f >= 1) { m.open = true; if (m.seen) { this.gone = true; V.veil.cv.style.display = 'none'; return; } } e = f * f * (3 - 2 * f);
         }
         const u = p.use().u; G.bind(u.I, 0, a.old); gl.uniform2f(u.R, a.w, a.h); gl.uniform4f(u.AT, b.x + b.s / 2, b.y + b.s * 0.46, U.lerp(b.s * 0.62, Math.hypot(a.w, a.h) * 1.05, e), m ? U.lerp(0.55, 1, e) : 0);
         /* through a closed lid it is warm. Nothing flashes for whoever asked for stillness */

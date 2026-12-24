@@ -92,7 +92,7 @@ function chrome(E) {
   const n = 320, ROW = 24, size2 = n * n, ns = new Float32Array(2 * size2), tall = G.tex(n, n, { internal: gl.R16F, format: gl.RED, type: gl.FLOAT }), rings = []; cv.className = 'phi'; V.front.appendChild(cv); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   /* the shapes: a row of them for the way, and one more for a φ that is just being written */
   const shapes = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, shapes); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RG16F, n, n, ROW + 1); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, v]) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, a, v));
-  let page = null, pageF = null, pad = -1, had = 0, busy = null, last = [0, 0, 0], where = '', night = -1, at = [0, 0, 8, 8], css = '', drawn = -1e9, moved = true; const lasting = [null, null];
+  let page = null, pageF = null, pad = -1, had = 0, busy = null, last = [0, 0, 0], where = '', night = -1, at = [0, 0, 8, 8], css = '', lies = null, drawn = -1e9, moved = true; const lasting = [null, null];
   /* which places of a net of n by n lie in the shape d */
   const inside = (d) => U.ctx(V.phi.mask(n, d), { willReadFrequently: true }).getImageData(0, 0, n, n).data;
   const pull = (u, list, w) => { const L = list.length; for (let q = 0; q < L; q++) { const i = list[q]; u[i] += w * ((u[i - 1] + u[i + 1] + u[i - n] + u[i + n] + 1) / 4 - u[i]); } }, lift = (u, list) => { for (const i of list) if (u[i] < 0) u[i] = 0; };
@@ -174,7 +174,7 @@ function chrome(E) {
       const e = U.clamp((s.s - C.s) / (K.s - C.s || 1)), M = L ? z : a[2] + 2;
       /* on its way it comes to lie on whole pixels as it nears its place */
       let x = 0, y = 0; if (L) { [x, y] = i ? b : a; at = [0, 0, L.z, M]; } else { const f = (q, j) => q * d + U.lerp(a[j] - [C.x, C.y, C.s][j] * d, b[j] - [K.x, K.y, K.s][j] * d, e), X = f(s.x, 0), Y = f(s.y, 1); x = Math.floor(X); y = Math.floor(Y); at = [X - x, Y - y, f(s.s, 2), M]; }
-      if (cv.width !== M) { cv.width = cv.height = M; cv.style.width = cv.style.height = M / d + 'px'; } const c = 'translate(' + x / d + 'px,' + y / d + 'px)'; if (c !== css) cv.style.transform = css = c;
+      if (cv.width !== M) { cv.width = cv.height = M; cv.style.width = cv.style.height = M / d + 'px'; } const c = 'translate(' + x / d + 'px,' + y / d + 'px)'; if (c !== css) cv.style.transform = css = c; lies = [x / d, y / d, M / d];
       let k = [ROW, ROW, 0]; if (!L) {
         const going = S.u > 0 && S.u < 1, o = going ? V.shell.phi(S.u) : ink, g = far(S.u) * (ROW - 1), g0 = Math.min(ROW - 2, Math.floor(g)); outline(o, M);
         if (had === ROW && (going || (still && known))) k = [g0, g0 + 1, g - g0]; else write(o, now);
@@ -184,6 +184,8 @@ function chrome(E) {
       G.bind(q.F, 2, page.tex); gl.uniform2f(q.RS, S.w, S.h); gl.uniform2f(q.FC, E.fw / E.pw, E.fh / E.ph); gl.uniform3f(q.BX, s.x, s.y, s.s); gl.uniform4f(q.AT, at[0], at[1], at[2], M); gl.uniform1f(q.T, t); gl.uniform1f(q.N, S.night); gl.uniform1f(q.SM, U.lerp(0.45, 1, U.clamp((s.s - 60) / 300))); gl.uniform1f(q.PALE, 0.62 * S.night * U.clamp((200 - s.s) / 90)); gl.uniform1f(q.PXS, big);
       if (rings.length) { const R = new Float32Array(20); rings.forEach((r, j) => { const g = (now - r[2]) / 1000; R.set([r[0], r[1], g, Math.max(0, 1 - g / 1.9)], j * 4); }); gl.uniform4fv(q.RP, R); } gl.uniform1i(q.NR, rings.length); G.full();
     },
+    /* for the picture of this world when it leaves: drawn once more, and copied to where it stands */
+    copy(x, k, now, t) { moved = true; this.draw(now, t, 1); if (lies) x.drawImage(cv, lies[0] * k, lies[1] * k, lies[2] * k, lies[2] * k); },
     end() { seen.disconnect(); if (busy) busy.stop(); G.end(); cv.width = cv.height = 1; },
   };
 }

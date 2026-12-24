@@ -94,12 +94,15 @@ APHV.attach({
   /* once the owner's words have been read, or are given up: what the first section waits for as well */
   texts(f) { if (textsSettled) f(); else textsQueue.push(f); },
   /* another world: what is resting is let go (it is made anew when it is next entered), and the section on screen
-     leaves and comes back as itself, at the same address, drawn by the world that is there now */
-  remount() {
+     leaves and comes back as itself, at the same address, drawn by the world that is there now. `unseen`: the page is
+     covered, and that happens at once */
+  remount(unseen) {
     const let_go = (d) => { giveBack(d); delete DORMANT[d.name]; for (let i = GL.length - 1; i >= 0; i--) if (GL[i].owner === d) GL.splice(i, 1); };
     Object.values(DORMANT).forEach((d) => { if (d !== cur && d !== leaving && d.dormant) let_go(d); });
     const c = cur; if (!c) return;
-    leave(); delete DORMANT[c.name]; setTimeout(() => let_go(c), 1100); requestMount(c.name, 0);
+    if (!unseen) { leave(); delete DORMANT[c.name]; setTimeout(() => let_go(c), 1100); requestMount(c.name, 0); return; }
+    cur = null; c.active = false; c.leftAt = location.hash; c.pieces = []; c.sims.forEach((st) => { st.wasShown = st.want; st.wasRunning = st.running; try { st.s.hide(); } catch (_) { /* gone */ } });
+    rest(c); delete DORMANT[c.name]; let_go(c); requestMount(c.name, 0);
   },
 });
 
@@ -355,7 +358,7 @@ def main():
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
     chips = [dict(id=w['id'], at=at.get(w['id'], ''), name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
     head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'
-    core = '<script>\n' + head + '\n' + lean(read('core', 'core.js') + read('core', 'plate.js') + read('core', 'sound.js')) + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
+    core = '<script>\n' + head + '\n' + lean(read('core', 'core.js') + read('core', 'plate.js') + read('core', 'portrait.js') + read('core', 'sound.js')) + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
     if a.sample:
         import sample
         core = '<script>\n' + sample.script(git) + '</script>\n' + core

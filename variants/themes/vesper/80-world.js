@@ -204,6 +204,7 @@ function* World(V, box) {
       }
     },
     still(x, w, h) { if (face) R.present(face); x.drawImage(R.cv, 0, 0, w, h); },
+    fore(x, w) { metals.copy(x, w / S.w, st.now); },
     destroy() { metals.end(); document.documentElement.classList.remove('v-lit'); R.end(); },
   };
 }

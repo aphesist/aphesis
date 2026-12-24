@@ -4,7 +4,8 @@
 #v-stage,#v-line,#v-curtain,#aph-veil,#v-front{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #v-stage{z-index:var(--z-fog);overflow:hidden}
 #v-line{z-index:var(--z-ray)}
-#v-curtain,#aph-veil{z-index:var(--z-main);display:none}
+/* the picture of the world that leaves hangs before everything on the page: what is new is uncovered with its world */
+#v-curtain,#aph-veil{z-index:calc(var(--z-tip) - 1);display:none}
 #v-front{z-index:var(--z-seal)}
 @supports (-webkit-touch-callout:none){
   html:root #v-stage,html:root #v-line,html:root #v-curtain,html:root #aph-veil,html:root #v-front{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
@@ -82,5 +83,10 @@
 .v-choosing #aph-ring a{opacity:0!important;visibility:hidden!important;pointer-events:none}
 .v-choosing #aph-host{opacity:.12;pointer-events:none;transition:opacity .5s ease}
 .v-moving #aph-ring,.v-moving #v-hands,.v-moving #aph-controls{pointer-events:none}
+/* a world has been chosen: the ring of φs makes room for the doors at once */
+.v-chosen #v-hands button{transition-duration:.24s}
+:root.v-chosen #aph-ring a,.v-chosen #aph-host{transition-duration:.28s!important}
+/* what is on the page steps back before its world goes, where it cannot be on that world's picture (core.js, still) */
+.v-bare :is(#aph-ring,#aph-host,#aph-passage,#aph-controls,#aph-np,#aph-seal,#aph-ray,#v-front){opacity:0!important;transition:opacity .3s ease!important}
 /* what the next world does not show is gone with the last one: it does not fade over its picture */
 :root.v-moving:not([data-variant="fog"]) #aph-ring a .tx{transition:none}
