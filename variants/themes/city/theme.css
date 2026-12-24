@@ -35,6 +35,11 @@
 #aph-controls{color:var(--accent);button{background:var(--bg)}}
 #aph-passage{background:var(--bg);padding:6px 10px;color:var(--ink);text-shadow:none}
 #aph-np{background:var(--bg);text-shadow:none}
+/* what is said to help: the plate of a door, and under it the sign over a way out, that tells in plain words how one gets through */
+#v-say{text-shadow:none;p{width:max-content;max-width:100%;margin:0 auto;box-sizing:border-box}
+  .q{background:#0d0c0e;color:#fffdf4;padding:11px 20px 12px;line-height:1.45;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+  .q i{font-size:24px;color:#4df0a4}
+  .do{margin-top:5px;background:var(--sign);color:#fffdf4;padding:9px 18px 8px;font:900 20px/1.1 "v-title",Impact,sans-serif;letter-spacing:.02em}}
 .aph-tip{font-family:var(--font-text);background:#0d0c0e;color:#fffdf4;padding:8px 12px;text-shadow:none;letter-spacing:.02em;max-width:320px}
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
 &[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
@@ -99,7 +104,7 @@
 &[data-sec="wall"] #aph-host{
   #wallHead{top:16px}
   .title{font-size:clamp(72px,10vw,142px);padding:.02em .1em .06em}
-  .line-text{background:var(--bg);color:var(--ink);text-shadow:none;padding:.34em .7em .4em;line-height:1.36;clip-path:polygon(0 5%,1.4% 0,24% 2.5%,61% 0,98.6% 3%,100% 9%,99.2% 52%,100% 95%,97.5% 100%,70% 97.4%,36% 100%,2% 97.6%,.6% 60%)}
+  .line-text{background:var(--bg);color:var(--ink);text-shadow:none;opacity:max(var(--alpha),.92);filter:none;padding:.34em .7em .4em;line-height:1.36;clip-path:polygon(0 5%,1.4% 0,24% 2.5%,61% 0,98.6% 3%,100% 9%,99.2% 52%,100% 95%,97.5% 100%,70% 97.4%,36% 100%,2% 97.6%,.6% 60%)}
   .line:nth-child(4n+2) .line-text{background:var(--ink);color:var(--bg)}
   .line.mine .line-text{background:var(--sign);color:#fffdf4}
   .line.fwd .line-text{outline:0}

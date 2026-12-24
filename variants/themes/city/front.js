@@ -34,10 +34,10 @@ Floor lay(float X,float i,float h,vec2 vp,vec3 w,vec2 id,float own){
  /* a floor is laid in lengths; each may be missing, or still on its way */
  float L=mix(16.,74.,wh(i,2.)),sx=w.x/L+wh(i,8.)*9.,s=floor(sx),sr=wh(s,i),e1=min(fract(sx),1.-fract(sx))*L;
  vec2 pt=pic(vec2(w.x,w.y+(wh(id.x,id.y+40.)-.5)*h*.7),sr,i);float am=mix(.1,.5,wh(id.x*1.7,id.y+9.));
- pt.y=step(.05+sr*.8,pt.y);
- float t=mix(am,pt.x,pt.y),wob=(n1(vec2(X*.045,i*3.7+T*2.))-.5)*.9+(n1(vec2(X*.21,i*5.3))-.5)*.5;
+ vec2 sg=sign_(w.xy,i);if(sg.x>=0.)pt=vec2(sg.x,smoothstep(.3,.75,go_()));pt.y=step(.05+sr*.8,pt.y);
+ float t=max(mix(am,pt.x,pt.y),sg.y*.34),wob=(n1(vec2(X*.045,i*3.7+T*2.))-.5)*.9+(n1(vec2(X*.21,i*5.3))-.5)*.5;
  float th=h*(.07+.9*t)+wob*(.3+.55*t),wx=w.x/4.6,wc=floor(wx);
- Floor f=Floor(vec4(y-w.y,wob*.35,th,max(pt.y,own)*room(vec2(w.x,y),sr)),vec4(0.,2.,0.,step(1.-RD*pt.y*step(.08,pt.x)*step(pt.x,.42)-.0014*(1.-pt.y),wh(s,i+61.))),vec3(2.4,0.,pt.y));
+ Floor f=Floor(vec4(y-w.y,wob*.35,th,max(pt.y,own)*room(vec2(w.x,y),sr)),vec4(0.,2.,0.,max(sg.y,step(1.-RD*pt.y*step(.08,pt.x)*step(pt.x,.42)-.0014*(1.-pt.y),wh(s,i+61.)))),vec3(2.4,0.,pt.y));
  /* on the front, by day: where two lengths meet, small openings, and what stands under it */
  if(NIGHT<1.)f.b.xyz=vec3(ln(e1,.42)*step(.3,sr)*step(2.6,th)*(1.-.6*pt.y),step(.72,wh(wc,i+90.))*step(.62+.3*pt.y,wh(s,i+31.))*step(h*.6,th)>.5?abs(fract(wx)-.5)*4.6-.8:2.,ln(abs(fract(w.x/3.4)-.5)*3.4,.6)*.55*(1.-.55*pt.y));
  /* by night the same floors are dark and somebody is in: a window is as wide as the picture is light there. A lamp burns by day as well */
@@ -131,7 +131,7 @@ vec2 walk(vec2 q,float y0){
  return vec2(max(c,man),halo);}
 `;
 /* what the floors ask of a picture: how lit a place is, how far the wall leans out there, how near the picture is */
-const STAGE = `precision highp float;uniform vec2 R,PV;uniform vec4 PB[2],PA[2],EL,CZ,REACH;uniform float D,T,NIGHT,FH,LN,WK,RD;uniform sampler2D PT0,PT1,FA,FB,FC,JA,JB,JC,BEHIND,BLOCK,THERE,NEAR;
+const STAGE = `precision highp float;uniform vec2 R,PV;uniform vec4 PB[2],PA[2],EL,CZ,REACH,SG,SH;uniform float D,T,NIGHT,FH,LN,WK,RD;uniform sampler2D PT0,PT1,FA,FB,FC,JA,JB,JC,BEHIND,BLOCK,THERE,NEAR;
 uniform vec3 PAPER,INKC,ACC,NPAPER,NINK,NACC;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -152,6 +152,22 @@ vec2 pic(vec2 w,float r,float i){
 float shown(vec2 w){
  vec2 u=w-PB[0].xy,v=PB[0].xy+PB[0].zw-w;float go=smoothstep(.31,.69,PA[0].x);if(go<.45||min(min(u.x,v.x),min(u.y,v.y)*1.6)<46.)return 0.;
  float a=near(w);if(a<.2)a+=tx(0,w,.4)*.5;return step(.45,go*smoothstep(.03,.2,a));}
+float go_(){return PA[0].x;}
+/* What one has to touch is a sign of this city. SH.x 1, the tablet: a board (SG its corners) on which lines are lit one after another; SH.y how much of
+   it is written, and a mark waits where that goes on. 2, the flask: a lamp (SG.xy its middle, .z its size) whose light lies on
+   the floors round it (SH.y), and runs out over them in a ring at every blow (SH.z how far, SH.w how strong it is by then).
+   .x how deep a floor is there (below nothing: as the picture has it), .y how green */
+vec2 sign_(vec2 w,float i){
+ if(SH.x<.5)return vec2(-1.,0.);
+ if(SH.x<1.5){
+  vec2 a=w-SG.xy,b=SG.zw-w;float e=min(a.x,b.x),n=floor(a.y/FH),N=floor((SG.w-SG.y)/FH);if(e<0.||n<0.||n>=N)return vec2(-1.,0.);
+  if(n<1.||n>N-2.||e<5.)return vec2(1.,0.);if(n<2.||n>N-3.||e<13.)return vec2(0.);
+  float W=SG.z-SG.x-26.,x=a.x-13.,at=SH.y*floor((N-3.)*.5)-floor((n-2.)*.5),c=floor(x/4.6);
+  if(at>=0.&&at<1.&&abs(x-at*W-4.5)<4.5)return vec2(.95,step(fract(T*.75),.6));
+  if(mod(n,2.)>.5)return vec2(0.);
+  return x<at*W?vec2(.42+.5*wh(c,n*3.+1.),1.)*step(.17,wh(c,n+7.)):vec2(0.);}
+ float r=length(w-SG.xy)/SG.z,g=SH.y*exp(1.-r)+SH.w*exp(-pow((r-SH.z)*.8,2.));
+ return r<1.?vec2(1.):vec2(-1.,step(wh(floor(w.x/(6.+15.*wh(i,3.))),i+29.),g));}
 /* does the floor stand there? (A: with the row of its block, and a half if it does) */
 float stands(vec4 a){return fract(a.w)*2.;}
 `;
@@ -217,6 +233,8 @@ vec2 pic(vec2 w,float r,float i){
  vec2 u=at(w*D),z=R*(1.-M)/D,e=min(u,1.-u)*z;
  return vec2(l,go*smoothstep(.02,.16,near(w)+m*.6)*step(r*mix(46.,16.,LG),min(e.x,e.y*1.6)));}
 float shown(vec2 w){return step(.45,pic(w,.5,0.).y);}
+float go_(){return K;}
+vec2 sign_(vec2 w,float i){return vec2(-1.,0.);}
 `;
 const PAGE_MAIN = `
 vec4 plate(vec2 p){vec2 q=p/D,z=R/D;float h=clamp(z.y*(1.-M)/108.,3.1,5.6);
@@ -227,6 +245,8 @@ vec4 plate(vec2 p){vec2 q=p/D,z=R/D;float h=clamp(z.y*(1.-M)/108.,3.1,5.6);
 const Front = (() => {
   let G = null, gl = null, floats = false, P = {}, lean = 0.055, page = null, layer = null, floors = null, near = null, none = null, sets = [], fast = [], slow = [];
   const HALO = [227, 43, 184, 33];   /* the ring over her head, in the pixels of the picture */
+  /* the tablet on its stand, from edge to edge, and the flask, in parts of the picture: as a wide page has it, and as a narrow one */
+  const SIGNS = { tablet: [0.71, 0.527, 0.954, 0.71], alchemist: [0.692, 0.565, 0.032, 0], alchemist_: [0.704, 0.645, 0.044, 0] }, sign = { of: null, kind: 0, blows: 0, at: -1e9, k: 0, how: [0, 0, 0, 0], held: false };
   const { clamp } = U, whole = (q) => q.kind === 'chamber' || q.kind === 'viewer', beat = U.held(9);
   /* the wall alone, for a picture on a page; with somebody crossing in front of it; and with a second picture before it. A card that cannot
      keep numbers finer than a colour lays each floor where it is seen (without LAID), as the pictures in the text do */
@@ -245,6 +265,13 @@ const Front = (() => {
     const n = Math.ceil(H / D / h) + 10, w = Math.ceil(W / 4), y = Math.ceil(H / 4); if (floors && floors.w === W && floors.h >= n && near.h === y) return n; if (floors) [floors, floors.past, floors.there, near].forEach(drop);
     const row = () => target(W, n, { internal: gl.RGBA16F, type: gl.HALF_FLOAT }, {}, {}); floors = row(); floors.past = row(); floors.there = target(w, n, { internal: gl.RGBA16F, type: gl.HALF_FLOAT }); near = target(w, y, { nearest: false, internal: gl.RGBA16F, type: gl.HALF_FLOAT }); return n;
   }
+  /* what has become of the sign by now: each blow is counted off what the section has got to; the unseen hand of the hint only makes it glimmer */
+  function signs(S, q) {
+    const n = q.ch === 'tablet' ? 6 : 7, g = q.going < 0 ? sign.k : (S.gesture || 0), blows = Math.ceil(g * n - 0.03), hand = !!(S.ghost && S.ghost.down); if (sign.of !== q) Object.assign(sign, { of: q, blows: 0, at: -1e9 });
+    if (blows > sign.blows) { sign.at = S.now; sign.full = 1; } else if (hand && !sign.held) { sign.at = S.now; sign.full = 0.5; } sign.blows = blows; sign.held = hand; sign.k = g; const age = clamp((S.now - sign.at) / 1100);
+    sign.how = q.ch === 'tablet' ? [1, g, 0, 0] : [2, 0.3 + 0.5 * g, 1 + 11 * (1 - (1 - age) ** 2), sign.full * (1 - age) || 0]; sign.busy = age < 1 || (g > 0 && g < 1 && Math.abs(g * n - Math.round(g * n)) > 0.004); return sign;
+  }
+  const SIGNED = { tablet: 1, alchemist: 1 };
   function build(S, set, { D, W, H }) {
     const [a, b] = set, room = whole(a), B = a.box, h = clamp(B.h / 122, room ? 4 : 3.6, 6.2), pv = [(S.ptr.sx / S.w - 0.5) * 0.8, (S.ptr.sy / S.h - 0.5) * 0.6], k = cityLook(), note = V.words().find((r) => r.k === 'note');
     const x0 = room ? 0 : Math.max(0, Math.floor((B.x - 110) * D)), x1 = room ? W : Math.min(W, Math.ceil((B.x + B.w + 110) * D)), y0 = room ? 0 : Math.max(0, Math.floor(H - (B.y + B.h + 150) * D)), y1 = room ? H : Math.min(H, Math.ceil(H - (B.y - 150) * D)); if (x1 <= x0 || y1 <= y0) return;
@@ -253,6 +280,7 @@ const Front = (() => {
       gl.uniform2f(u.R, W, H); gl.uniform1f(u.D, D); gl.uniform1f(u.T, Math.floor(S.t * 4.5) / 4.5); gl.uniform1f(u.NIGHT, S.night); gl.uniform1f(u.LN, lean); gl.uniform2f(u.PV, ...pv); gl.uniform1f(u.FH, h); gl.uniform1f(u.WK, (a.key % 97) / 97); gl.uniform1f(u.RD, a.accent * 0.7);
       gl.uniform4f(u.CZ, ...(note ? [note.left + note.width / 2, note.top + note.height / 2, note.width / 2 + 12, note.height / 2 + 8] : [-9e3, -9e3, 1, 1])); gl.uniform4f(u.REACH, B.x - 270, B.y - 230, B.x + B.w + 270, B.y + B.h + 230);
       [a, b].forEach((q, i) => { const f = q ? q.box : { x: 0, y: 0, w: 1, h: 1 }; if (q) G.picture(q, i, { mono: true }); gl.uniform1i(u['PT' + i], q ? i : 0); gl.uniform4f(u['PB[' + i + ']'], f.x, f.y, f.w, f.h); gl.uniform4f(u['PA[' + i + ']'], q ? q.k : 0, q ? q.gain : 0, q ? clamp((q.erosion - 0.5) * 0.9) : 0, q ? q.scatter : 0); });
+      const at = SIGNED[a.ch] && (SIGNS[a.ch + (S.tall ? '_' : '')] || SIGNS[a.ch]); gl.uniform4f(u.SH, ...(at ? sign.how : [0, 0, 0, 0])); if (at) gl.uniform4f(u.SG, B.x + at[0] * B.w, B.y + at[1] * B.h, ...(a.ch === 'tablet' ? [B.x + at[2] * B.w, B.y + at[3] * B.h] : [at[2] * B.w, 0]));
       const s = b && b.ring ? b.box.w / (b.img.naturalWidth || b.img.width) : 0; gl.uniform4f(u.EL, s ? b.box.x + HALO[0] * s : 0, s ? b.box.y + HALO[1] * s : 0, HALO[2] * s || 1, HALO[3] * s || 1);
     };
     gl.enable(gl.SCISSOR_TEST);
@@ -274,9 +302,9 @@ const Front = (() => {
     /* The pictures as they are now, on their sheet: drawn again on every frame on which one comes or goes, or the wall leans another
        way, and nine times a second for what only stirs in it. True if the page has to be shown anew */
     stir(S, size) {
-      const all = V.pictures.filter((q) => q.k > 0.002), rooms = all.filter(whole).slice(0, 2), had = sets.length; sets = all.filter((q) => q.kind === 'leaf').map((q) => [q]); if (rooms.length) sets.push(rooms); if (rooms[1] && S.chamber === 'ouroboros') rooms[1].ring = true; if (!sets.length) { fast = []; return had > 0; }
-      lean += ((S.ptr.down ? 0.085 : 0.055) - lean) * (1 - Math.exp(-S.dt * 2.6)); const due = beat(S.now), note = V.words().find((r) => r.k === 'note');
-      const f = [size.W, size.H, size.D * 1e3, S.night * 50, lean * 600, S.ptr.sx * lean, S.ptr.sy * lean, note ? note.left + note.top : 0], s = [Math.floor(S.t * 4.5)]; for (const q of all) { f.push(q.id * 1e3, q.k * 500, q.box.x, q.box.y, q.box.w, q.box.h); s.push(q.version, q.gain * 50, q.erosion * 50, q.scatter * 50, q.accent * 50); }
+      const all = V.pictures.filter((q) => q.k > 0.002), rooms = all.filter(whole).slice(0, 2), had = sets.length; sets = all.filter((q) => q.kind === 'leaf').map((q) => [q]); if (rooms.length) sets.push(rooms); if (rooms[1] && S.chamber === 'ouroboros') rooms[1].ring = true; for (const q of rooms) if (q.kind === 'chamber' && !q.ch) q.ch = S.chamber; const lit = rooms[0] && SIGNED[rooms[0].ch] ? signs(S, rooms[0]) : null; if (!sets.length) { fast = []; return had > 0; }
+      lean += ((S.ptr.down || (S.ghost && S.ghost.down) ? 0.085 : 0.055) - lean) * (1 - Math.exp(-S.dt * 2.6)); const due = beat(S.now), note = V.words().find((r) => r.k === 'note');
+      const f = [size.W, size.H, size.D * 1e3, S.night * 50, lean * 600, S.ptr.sx * lean, S.ptr.sy * lean, note ? note.left + note.top : 0], s = [Math.floor(S.t * 4.5)]; if (lit) f.push(lit.busy ? S.now : lit.k * 400); for (const q of all) { f.push(q.id * 1e3, q.k * 500, q.box.x, q.box.y, q.box.w, q.box.h); s.push(q.version, q.gain * 50, q.erosion * 50, q.scatter * 50, q.accent * 50); }
       if (!other(f, fast) && !(due && other(s, slow))) return false; fit(size); fast = f; slow = s; gl.bindFramebuffer(gl.FRAMEBUFFER, layer.f); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); for (const q of sets) build(S, q, size); return true;
     },
     /* and how that lies over the drawing */
