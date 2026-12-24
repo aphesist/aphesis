@@ -6,7 +6,7 @@
      V.portrait.take()        a promise of { lay(x, w, h) }, or of null where this browser cannot, or not in time
 
    What the picture cannot have by itself it is told: how far something has been scrolled, what has been typed, where the pointer is, how far an
-   animation has got. A canvas that stands among the words is copied as it is. What lies outside the screen is left out. */
+   animation has got. A canvas that stands among the words is copied as it is, and one that a world has laid on the φ comes over it. What lies outside the screen is left out. */
 (function () {
   'use strict';
   const V = window.APHV, D = document, ROOT = D.documentElement, $ = (id) => D.getElementById(id), XH = 'http://www.w3.org/1999/xhtml', SV = 'http://www.w3.org/2000/svg';
@@ -27,7 +27,7 @@
     css = css.replace(/@media\s*([^{]+)\{/g, (_, q) => '@media ' + (matchMedia(q.trim()).matches ? 'all' : 'not all') + '{').replace(/env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,[^()]*)?\)/g, safe)
       .replace(/:hover/g, '[data-v-h]').replace(/:focus-visible/g, '[data-v-f]').replace(/:focus-within/g, '[data-v-w]').replace(/:focus(?![\w-])/g, '[data-v-f]').replace(/:active(?![\w-])/g, '[data-v-a]').replace(/(^|[\s,;{}>])html(?=[\s,:.{#[>])/g, '$1:root');
     const data = (s) => s.replace(URLS, (m, q, u) => (files.get(u) ? 'url(' + files.get(u) + ')' : m));
-    kept = { key, css: data(fonts) + data(css) + '\n*,*::before,*::after{transition:none!important;animation-play-state:paused!important;animation-delay:-90s!important;caret-color:transparent!important}:root,body{background:none!important}body{margin:0!important}' }; return kept.css;
+    kept = { key, css: data(fonts) + data(css) + '\n*,*::before,*::after{transition:none!important;animation-play-state:paused!important;animation-delay:-90s!important;caret-color:transparent!important;scroll-snap-type:none!important}:root,body{background:none!important}body{margin:0!important}' }; return kept.css;
   }
   /* what they ask for by address, as data: nothing is fetched for a picture */
   const asked = new Map(), get = (u) => { if (!asked.has(u)) asked.set(u, fetch(u).then((r) => (r.ok ? r.blob() : null)).then((b) => b && new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); })).then((d) => { files.set(u, d || ''); }, () => { asked.delete(u); })); return asked.get(u); };
@@ -73,8 +73,8 @@
     return im.decode().then(() => ({
       lay(x, w, h) {
         const k = w / W, oy = V.S.oy; x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-        for (const [e, r, o] of canvases) { if (!e.width || !e.height) continue; x.globalAlpha = o; try { x.drawImage(e, r.left * k, (r.top + oy) * k, r.width * k, r.height * k); } catch (_) { /* it cannot be copied */ } }
-        x.globalAlpha = 1; x.drawImage(im, 0, oy * k, W * k, H * k); x.restore();
+        const put = (on) => { for (const [e, r, o] of canvases) { if (!e.width || !e.height || (e.parentNode === V.sealSvg.parentNode) !== on) continue; x.globalAlpha = o; try { x.drawImage(e, r.left * k, (r.top + oy) * k, r.width * k, r.height * k); } catch (_) { /* it cannot be copied */ } } x.globalAlpha = 1; };
+        put(false); x.drawImage(im, 0, oy * k, W * k, H * k); put(true); x.restore();
       },
     }));
   }

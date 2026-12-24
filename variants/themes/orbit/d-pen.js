@@ -173,7 +173,8 @@ function Lines(box) {
   E.fade = (a) => { if (a !== fade) { fade = a; c.style.opacity = a >= 1 ? '' : a.toFixed(4); } }; Object.defineProperty(E, 'faded', { get: () => fade });
   /* (not before the card has made the pen's programs: the page would wait for them behind everything else that the card has to do) */
   E.made = () => !G || V.hold || G.compiled();
-  E.show = (again) => { till = 0; if (n !== len) { len = n; dirty = true; } n = 0; if ((!dirty && !again) || !E.made()) return; dirty = false; P.lay(list, len, c.width, c.height, E.D, nf, fz); };
+  /* (`again`: the last drawing once more, for the picture that is kept of it; nothing has been put since) */
+  E.show = (again) => { till = 0; if (!again && n !== len) { len = n; dirty = true; } n = 0; if ((!dirty && !again) || !E.made()) return; dirty = false; P.lay(list, len, c.width, c.height, E.D, nf, fz); };
   E.end = () => { if (G) G.end(); c.width = c.height = 1; };
   return E;
 }
