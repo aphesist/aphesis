@@ -39,7 +39,9 @@
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
 &[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
 ::selection{background:#00854a;color:#fffdf4}
-.v-exit{position:absolute;inset:0;mix-blend-mode:multiply;opacity:0;pointer-events:none;background:radial-gradient(circle var(--r,600px) at var(--x,50%) var(--y,50%),#19e58a 0,#22e78f 34%,#8df0c4 66%,#fff 100%)}
+.v-exit{position:absolute;left:0;top:0;width:1000px;height:1000px;transform-origin:0 0;will-change:transform,opacity;mix-blend-mode:multiply;opacity:0;pointer-events:none;background:radial-gradient(circle closest-side,#19e58a 0,#22e78f 34%,#8df0c4 66%,#fff 100%)}
+#aph-seal .v-dim{position:absolute;left:0;top:0;opacity:0;will-change:opacity;pointer-events:none;fill:#000;stroke:#000;stroke-width:15;stroke-linejoin:round}
+&[data-sec] #aph-seal .v-dim{stroke-width:44}
 
 /* ---------- what every screen shares ---------- */
 &[data-sec] #aph-host{

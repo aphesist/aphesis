@@ -23,14 +23,14 @@ function ring(x, e) {
   });
 }
 
-/* the depth: a scale on the edge of the sheet that runs past while one falls */
+/* the depth: a scale on the edge of the sheet that runs past while one falls, by quarters of a pixel: less than that is not seen */
 function gauge(box) {
   const c = document.createElement('canvas'), x = U.ctx(c); c.style.cssText = 'left:auto;right:0;width:74px'; box.appendChild(c); let h = 0, d = 1, was = null;
-  return (y, st) => {
-    const H = st.h; if (H !== h || d !== st.dpr) { h = H; d = st.dpr; c.width = 74 * d; c.height = H * d; was = null; }
-    const tight = st.phone && st.route && st.route !== 'descent', k = Math.round(y * 4) / 4 + (st.night > 0.5 ? 1e6 : 0) + (tight ? 2e6 : 0); if (k === was) return; was = k;
+  return (depth, st) => {
+    const H = st.h, y = Math.round(depth * 28) / 28; if (H !== h || d !== st.dpr) { h = H; d = st.dpr; c.width = 74 * d; c.height = H * d; was = null; }
+    const tight = st.phone && st.route && st.route !== 'descent', k = y + (st.night > 0.5 ? 1e6 : 0) + (tight ? 2e6 : 0); if (k === was) return; was = k;
     const ink = st.night > 0.5 ? '#dedbd1' : '#0d0c0e', blue = PENCIL[st.night > 0.5 ? 1 : 0], px = 7; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, 74, H); x.font = '9px "v-text",monospace'; x.textAlign = 'right';
-    const mid = H / 2, y0 = Math.floor(y - mid / px) - 1, y1 = y + mid / px + 1; x.fillStyle = ink; for (let v = y0; v < y1; v++) { const Y = mid + (v - y) * px * 1; const t = v % 10 === 0, f = v % 5 === 0, a = 0.75 - Math.abs(Y / H - 0.5) * 0.9; x.globalAlpha = Math.max(0, a); const q = (t ? 16 : f ? 10 : 5) * (tight ? 0.5 : 1); x.fillRect(74 - q, Y, q, t ? 1.3 : 0.8); if (v % 20 === 0 && !tight) x.fillText(String(Math.abs(v)).padStart(3, '0'), 54, Y + 3); }
+    const mid = H / 2, y0 = Math.floor(y - mid / px) - 1, y1 = y + mid / px + 1; x.fillStyle = ink; for (let v = y0; v < y1; v++) { const Y = mid + (v - y) * px, t = v % 10 === 0, f = v % 5 === 0, a = 0.75 - Math.abs(Y / H - 0.5) * 0.9; x.globalAlpha = Math.max(0, a); const q = (t ? 16 : f ? 10 : 5) * (tight ? 0.5 : 1); x.fillRect(74 - q, Y, q, t ? 1.3 : 0.8); if (v % 20 === 0 && !tight) x.fillText(String(Math.abs(v)).padStart(3, '0'), 54, Y + 3); }
     x.globalAlpha = 1; x.fillStyle = blue; x.fillRect(74 - (tight ? 12 : 26), mid - 0.8, tight ? 12 : 26, 1.8);
   };
 }
@@ -69,6 +69,7 @@ V.define('shaft', {
   css: CSS, icons: ICONS, nightMs: 1900, sound: SOUND, brush: rule, stipple: shade,
   passages: (own) => [{ o: 'the bottom was moved while we were falling.', l: 'en', t: '—', a: 'scratched on a ledge' }].concat(own),
   seal: {
+    film: 6,
     defs: '<clipPath id="v-c"><use href="#aph-ink"/></clipPath>',
     /* the plan of it: the ovals it was built on, its axis, and the outline tried three times before it was inked */
     under: '<g filter="url(#aph-boil)" class="plan"><ellipse cx="496" cy="452" rx="352" ry="318"/><ellipse cx="499" cy="449" rx="341" ry="326" transform="rotate(-5 499 449)"/><ellipse cx="496" cy="456" rx="214" ry="262"/><path d="M499 62L503 1012M96 ' + (RY + 1) + 'L906 ' + (RY - 3) + 'M214 128L782 792M786 122L210 800"/><use href="#aph-ink" transform="translate(13 9)"/><use href="#aph-ink" transform="rotate(1.3 500 520) translate(-9 -5)"/><use href="#aph-ink" transform="translate(-14 -10) scale(1.024 1.014)"/></g>',
@@ -83,28 +84,14 @@ V.define('shaft', {
   /* pictures: see stair.js. The large ones are in the well, those in the text are drawn on the page */
   takes: ['chamber', 'leaf', 'viewer'], pictureMs: { chamber: [3200, 1700], leaf: [2300, 1400], viewer: [3400, 1300] },
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + STAIR, glsl: PAGE_MAIN },
-  arriveMs: 2800, arriveFps: 16,
-  /* the last world is measured in blue pencil, parted along the lines, and its slabs drop down the well one after another */
-  arrive(x, a) {
-    const r = A.rng(77), W = x.canvas.width, H = x.canvas.height, d = a.dpr, n = Math.round(U.clamp(a.w / 58, 8, 26)), cx = a.box.x + a.box.s / 2, ws = Array.from({ length: n }, () => 0.4 + r()), sum = ws.reduce((p, q) => p + q, 0);
-    let X = 0; const slabs = ws.map((v) => {
-      const x0 = Math.round(X); X += v / sum * W; const w = Math.round(X) - x0, late = Math.abs((x0 + w / 2) / d - cx) / a.w * 0.5 + r() * 0.13, t = U.clamp((a.k - 0.27 - late * 0.72) / 0.33);
-      return { x0, w, t, y: Math.round(t * t * H * 1.12), line: U.clamp((a.k - late * 0.4) / 0.13), lean: (r() - 0.5) * 9 * d, teeth: Array.from({ length: 6 }, () => r() * r() * 34 * d) };
-    });
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'source-over';
-    slabs.forEach((s) => { if (s.t) x.clearRect(s.x0, 0, s.w, H); });
-    slabs.forEach((s) => {
-      if (!s.t || s.y >= H) return; x.drawImage(a.old, s.x0, 0, s.w, H - s.y, s.x0, s.y, s.w, H - s.y); const q = s.w / 6;
-      s.teeth.forEach((h, i) => { const tx = s.x0 + Math.round(q * i), tw = Math.round(q * (i + 1)) - Math.round(q * i); x.clearRect(tx, s.y, tw, h); x.fillStyle = '#0b0b0b'; x.fillRect(tx, s.y + h, tw, 7 * d); });
-      x.fillRect(s.x0 + s.w - 2 * d, s.y + s.teeth[5], 2 * d, H);
-    });
-    x.strokeStyle = PENCIL[a.S.night > 0.5 ? 1 : 0]; x.lineCap = 'round'; x.beginPath();
-    slabs.forEach((s, i) => { const b = slabs[i - 1]; if (!s.line || !i || (s.t > 0.12 && b.t > 0.12)) return; for (let q = 0; q < 2; q++) { x.moveTo(s.x0 + (q ? s.lean : 0), 0); x.lineTo(s.x0 + (q ? -s.lean * 0.4 : 0), H * U.clamp(s.line * (q ? 0.86 : 1.02))); } });
-    x.lineWidth = 1.3 * d; x.stroke(); if (a.k >= 1) x.clearRect(0, 0, W, H);
-  },
-  world(V, box) {
-    const w = Ink(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: (st) => NIGHT.busy || Well.busy(st) || Pool.busy(), bend: BEND, uniforms: Pool.uniforms, beam: NIGHT.beam, opening: GRATE, after: Well.draw, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().filter((q) => q.k !== 'eye').map((q) => ({ ...q, k: q.k === 'line' ? 'text' : q.k, pad: q.k === 'title' ? 14 : q.k === 'line' ? 0 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
-    const f = w.frame, on = U.held(24), g = gauge(box); w.frame = (st, dt, now) => { NIGHT.step(st, dt); Well.step(st, dt); f(st, dt, now); g(-w.depth() + (Well.place(st) ? Well.turns() : 0), st); if (on(now)) V.lines(ring); };
+  veil: Drop,   /* the way in: see drop.js */
+  world: function* (V, box) {
+    const w = yield* Inking(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: () => NIGHT.busy || Well.busy() || Pool.busy(), bend: BEND, bent: ['gate'], uniforms: Pool.uniforms, beam: NIGHT.beam, opening: GRATE, setup: Well.setup, stir: Well.stir, lay: Well.LAY, layUniforms: Well.laid, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().filter((q) => q.k !== 'eye').map((q) => ({ ...q, k: q.k === 'line' ? 'text' : q.k, pad: q.k === 'title' ? 14 : q.k === 'line' ? 0 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
+    const { frame, ready, later } = w, on = U.held(24), g = gauge(box);
+    /* where there is a picture its stair is ready with the rest */
+    w.ready = function* (st) { if (st.route === 'book' || st.route === 'descent' || V.pictures.length) yield* Well.later(w); yield* ready(st); };
+    w.later = function* () { yield* later(); yield* Well.later(w); };
+    w.frame = (st, dt, now) => { NIGHT.step(st, dt); Well.step(st, dt); frame(st, dt, now); g(-w.depth() + (Well.place(st) ? Well.turns() : 0), st); if (on(now)) V.lines(ring); };
     return w;
   },
 });

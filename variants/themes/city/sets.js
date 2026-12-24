@@ -1,6 +1,6 @@
 /* the city, outside and in: every place is built by the same few habits (a mass, panels hung on it, pipes run down it,
    plates laid through it), so it is one structure wherever the camera stands. Metres; y is up; nothing is to scale
-   but the figure. Materials: 0 pale panel, 1 dark mass, 2 pipe, 3 the green line, 4 grid, 5 blank slab, 6 hole, 7 shade, 8 lamp. */
+   but the figure. A place is built in pieces of a few ms (each `yield` lets the page go on). Materials: 0 pale panel, 1 dark mass, 2 pipe, 3 the green line, 4 grid, 5 blank slab, 6 hole, 7 shade, 8 lamp. */
 const SETS = {};
 
 /* a hanging column: a dark core, panels of many sizes on its faces, pipes down its corners, and an end that frays */
@@ -63,18 +63,18 @@ function girder(b, x, z, w, d, y0, y1, step, t, m) {
 }
 
 /* ---------- the home: the city hangs over nothing ---------- */
-SETS.home = (b, wide) => {
+SETS.home = function* (b, wide) {
   const r = b.R, X = wide ? 25 : 8.6;   /* half of what is seen at 30 m */
   /* far, the thousand columns, ending at the height of the eye */
-  for (let i = 0; i < 330; i++) { const z = -r(150, 560), x = r(-1, 1) * -z * (wide ? 0.98 : 0.36), w = r(3, 9.5); column(b, x, z, w, r(70, 230), r(-24, 26) * (0.35 + b.r()), false, { pale: 0.3 }); }
-  thicket(b, 760, wide ? -330 : -130, wide ? 330 : 130, 24, 190, -420, -150, 1.7);
+  for (let i = 0; i < 330; i++) { const z = -r(150, 560), x = r(-1, 1) * -z * (wide ? 0.98 : 0.36), w = r(3, 9.5); column(b, x, z, w, r(70, 230), r(-24, 26) * (0.35 + b.r()), false, { pale: 0.3 }); if (i % 60 === 59) yield; }
+  thicket(b, 760, wide ? -330 : -130, wide ? 330 : 130, 24, 190, -420, -150, 1.7); yield;
   /* the middle ones, each somebody's whole life */
   const mids = wide ? [[-62, -96, 8.5, -26], [-49, -112, 5, -9], [-34, -92, 6.2, -46], [-24, -128, 7, -12], [-11, -118, 5.2, -36], [3, -140, 8, -16], [15, -104, 4.4, -18], [26, -96, 7.2, -48], [38, -122, 5, -8], [47, -98, 4.6, -30], [66, -110, 9, -34], [79, -120, 6, -52], [-80, -120, 8, -30]]
     : [[-30, -104, 7, -30], [-17, -92, 5, -58], [-7, -124, 6, -20], [6, -112, 4.6, -44], [16, -96, 5.4, -66], [30, -110, 7, -26]];
-  mids.forEach(([x, z, w, e]) => { column(b, x, z, w, 120, e + r(-3, 3), true, { pale: 0.5 }); if (b.chance(0.7)) column(b, x + w * r(0.7, 1) * (b.chance(0.5) ? 1 : -1), z - r(1, 6), w * r(0.35, 0.6), 120, e + r(4, 24), true); });
-  thicket(b, 200, wide ? -110 : -44, wide ? 110 : 44, 16, 74, -150, -78, 0.8);
-  for (let i = 0; i < 150; i++) fan(b, r(-1, 1) * (wide ? 105 : 42), r(14, 66), -r(80, 150), r(5, 17), b.I(3, 7), b.chance(0.7));
-  for (let i = 0; i < 90; i++) { const x = r(-1, 1) * (wide ? 100 : 40), z = -r(78, 140), y = r(18, 60), l = r(8, 30), q = r(2, 9) * (b.chance(0.5) ? 1 : -1); b.run([[x, y, z], [x + l * 0.4, y, z], [x + l * 0.4 + Math.abs(q), y + q, z], [x + l, y + q, z], [x + l, y + q - r(8, 30), z]], r(0.12, 0.5), 2); }
+  for (const [x, z, w, e] of mids) { column(b, x, z, w, 120, e + r(-3, 3), true, { pale: 0.5 }); if (b.chance(0.7)) column(b, x + w * r(0.7, 1) * (b.chance(0.5) ? 1 : -1), z - r(1, 6), w * r(0.35, 0.6), 120, e + r(4, 24), true); yield; }
+  thicket(b, 200, wide ? -110 : -44, wide ? 110 : 44, 16, 74, -150, -78, 0.8); yield;
+  for (let i = 0; i < 150; i++) fan(b, r(-1, 1) * (wide ? 105 : 42), r(14, 66), -r(80, 150), r(5, 17), b.I(3, 7), b.chance(0.7)); yield;
+  for (let i = 0; i < 90; i++) { const x = r(-1, 1) * (wide ? 100 : 40), z = -r(78, 140), y = r(18, 60), l = r(8, 30), q = r(2, 9) * (b.chance(0.5) ? 1 : -1); b.run([[x, y, z], [x + l * 0.4, y, z], [x + l * 0.4 + Math.abs(q), y + q, z], [x + l, y + q, z], [x + l, y + q - r(8, 30), z]], r(0.12, 0.5), 2); } yield;
   /* right, close: a tower of white rooms, each placed: [middle, top, width, height, what], in pixels of a 1440 x 900 page */
   const tz = -36, U1 = 24.1, sx = wide ? 1 : 0.46, tower = (px) => ((px - 1226) * sx) / U1 + (wide ? 21 : 7.6), T = [[1248, -8, 78, 96, 0], [1250, 94, 70, 104, 0], [1176, 40, 52, 120, 1], [1306, 20, 40, 150, 1], [1218, 204, 78, 182, 0], [1296, 214, 46, 70, 0], [1300, 296, 52, 96, 7], [1158, 190, 36, 170, 1], [1232, 398, 190, 20, 0], [1186, 426, 104, 40, 0], [1286, 440, 86, 46, 0], [1180, 494, 100, 108, 0], [1280, 500, 80, 90, 1], [1232, 606, 180, 14, 0], [1160, 634, 84, 118, 0], [1262, 642, 74, 92, 7], [1160, 760, 80, 150, 0], [1254, 748, 66, 170, 1], [1310, 640, 40, 190, 1]];
   b.box(tower(1226), 0, tz, 6.4 * sx, 120, 3.4, 1);
@@ -82,7 +82,7 @@ SETS.home = (b, wide) => {
   for (let i = 0; i < 9; i++) b.cyl(tower(1226 + r(-104, 104)), r(-6, 6), tz + r(2.8, 4.2), r(0.05, 0.17) * (wide ? 1 : 0.7), 110, 2);
   for (let i = 0; i < 3; i++) drop(b, tower(r(1130, 1200)), tz + r(4.2, 4.8), 1.8 * sx, 34, -34, r(0.08, 0.17), 2);
   for (let i = 0; i < 12; i++) fan(b, tower(r(1130, 1320)), r(-16, 18), tz + 3, r(1.6, 4.4) * sx, 4, b.chance(0.5));
-  for (let i = 0; i < 12; i++) b.box(tower(1128 - r(0, 50)), r(-14.6, -13.2), tz + r(1, 3), r(2, 5) * sx, r(0.03, 0.09), 0.1, 1);
+  for (let i = 0; i < 12; i++) b.box(tower(1128 - r(0, 50)), r(-14.6, -13.2), tz + r(1, 3), r(2, 5) * sx, r(0.03, 0.09), 0.1, 1); yield;
   /* left, closer: the shaft of a lift whose cabin has lost its cable, and the pillar beside it */
   const lx = wide ? -22.7 : -8.5, lz = -30, lw = wide ? 4.5 : 1.6, pw = wide ? 2.9 : 1;
   for (let i = 0; i < 6; i++) b.cyl(lx + lw * r(-0.45, 0.45), 0, lz - r(2.4, 4), r(0.2, 0.5) * (wide ? 1 : 0.5), 90, b.chance(0.6) ? 2 : 1);
@@ -100,16 +100,16 @@ SETS.home = (b, wide) => {
 };
 
 /* ---------- book: a stair between two blank slabs ---------- */
-SETS.book = (b, wide) => {
+SETS.book = function* (b, wide) {
   const r = b.R, g = 2.15;
-  [-1, 1].forEach((s) => {
+  for (const s of [-1, 1]) {
     b.box(s * (g + 21), -7, -2, 42, 14, 62, 5, undefined, s > 0 ? 0.2 : 0.7);
     for (let i = 0; i < 46; i++) { const z = r(-32, 28), y = r(-13, -0.6); b.box(s * (g - r(0, 0.3)), y, z, r(0.2, 0.9), r(0.5, 3.4), r(0.6, 5), b.chance(0.5) ? 0 : 1); }
     for (let i = 0; i < 8; i++) b.pipe([s * (g - 0.3), -r(1, 12), -33], [s * (g - 0.3), -r(1, 12), 29], r(0.07, 0.24), 2);
     /* what the slabs stand among, seen past their far edges */
     for (let i = 0; i < 90; i++) { const x = s * (g + 42.5 + r(0, 16)), z = r(-60, 40), h = r(10, 60); b.box(x, -r(4, 26) - h / 2, z, r(1, 6), h, r(1, 7), b.chance(0.45) ? 0 : 1); }
-    b.box(s * (g + 42.2), -3, -2, 0.7, 2.2, 62, 0); for (let i = 0; i < 26; i++) b.box(s * (g + 42.8), -r(1, 10), r(-32, 28), r(0.3, 1.4), r(0.6, 3), r(0.6, 5), b.chance(0.5) ? 0 : 1);
-  });
+    b.box(s * (g + 42.2), -3, -2, 0.7, 2.2, 62, 0); for (let i = 0; i < 26; i++) b.box(s * (g + 42.8), -r(1, 10), r(-32, 28), r(0.3, 1.4), r(0.6, 3), r(0.6, 5), b.chance(0.5) ? 0 : 1); yield;
+  }
   for (let i = 0; i < 74; i++) { const z = 30 - i * 0.86; b.box(0, -13.6 + i * 0.185 - 4, z, g * 2 - 0.5, 8, 0.86, i % 9 === 4 ? 0 : 0, undefined, (i * 0.37) % 1); if (i % 9 === 0) b.box(0, -13.6 + i * 0.185, z, g * 2, 0.34, 0.4, 1); }
   b.box(-g + 1.1, -13.2 + 34 * 0.185, 30 - 34 * 0.86, 0.5, 0.22, 7, 3); b.pipe([g - 0.7, -12.2, 30], [g - 0.7, 1.6, -34], 0.07, 1);
   b.box(0, 0.5, -36, 90, 3, 5, 1); thicket(b, 60, -50, 50, -8, 1.4, -48, -36, 0.5);
@@ -118,7 +118,7 @@ SETS.book = (b, wide) => {
 };
 
 /* ---------- descent: straight down ---------- */
-SETS.descent = (b) => {
+SETS.descent = function* (b) {
   const r = b.R, RAD = 19, N = 34;
   for (let l = 0; l < 26; l++) {
     const y = -l * 9.2 - r(0, 1), sub = l > 14 ? 17 : N;
@@ -132,6 +132,7 @@ SETS.descent = (b) => {
       if (l < 9) { put(RAD - 2.5, y + 0.85, w * 1.02, 0.07, 0.07, 1); put(RAD - 2.5, y + 0.4, 0.09, 0.9, 0.09, 1); }
     }
     if (l && l % 3 === 1) { const a = r(0, 6.28), s = r(-0.5, 0.5); b.beam([Math.cos(a) * RAD, y, Math.sin(a) * RAD], [Math.cos(a + Math.PI + s) * RAD, y - r(-3, 3), Math.sin(a + Math.PI + s) * RAD], r(0.5, 1.6), r(0.3, 0.8), b.chance(0.5) ? 0 : 1); }
+    if (l % 4 === 3) yield;
   }
   /* a stair wound round the wall, and the green line down the middle of nothing */
   for (let i = 0; i < 260; i++) { const a = i * 0.075, q = b.yaw(-a + Math.PI / 2), rr = RAD - 3.4; b.box(Math.cos(a) * rr, 2 - i * 0.42, Math.sin(a) * rr, 1.5, 0.16, 2, i % 40 === 7 ? 3 : 0, q, (i * 0.37) % 1); }
@@ -140,12 +141,12 @@ SETS.descent = (b) => {
 };
 
 /* ---------- front: past the door. A wall of it, seen from across the void; the floors are drawn by front.js ---------- */
-SETS.front = (b, wide) => {
+SETS.front = function* (b, wide) {
   const r = b.R, X = wide ? 62 : 22;
-  for (let i = 0; i < 260; i++) { const z = -r(190, 420), x = r(-1, 1) * -z * (wide ? 0.62 : 0.24); column(b, x, z, r(3, 9), 190, r(-70, 30), false, { pale: 0.36 }); }
-  let x = -X; while (x < X) { const w = r(3.4, 9.5), e = -r(6, 40) + (Math.abs(x) < X * 0.5 ? 12 : 0); if (b.chance(0.8)) column(b, x + w / 2, -r(112, 134), w, 70, e, true, { pale: 0.52 }); x += w + (b.chance(0.35) ? r(2, 8) : r(-0.6, 0.6)); }
+  for (let i = 0; i < 260; i++) { const z = -r(190, 420), x = r(-1, 1) * -z * (wide ? 0.62 : 0.24); column(b, x, z, r(3, 9), 190, r(-70, 30), false, { pale: 0.36 }); if (i % 50 === 49) yield; }
+  let x = -X; while (x < X) { const w = r(3.4, 9.5), e = -r(6, 40) + (Math.abs(x) < X * 0.5 ? 12 : 0); if (b.chance(0.8)) column(b, x + w / 2, -r(112, 134), w, 70, e, true, { pale: 0.52 }); x += w + (b.chance(0.35) ? r(2, 8) : r(-0.6, 0.6)); yield; }
   thicket(b, wide ? 150 : 60, -X, X, 6, 44, -150, -118, 0.5);
-  for (let i = 0; i < 40; i++) fan(b, r(-X, X), r(4, 40), -r(108, 126), r(3, 9), b.I(3, 6), b.chance(0.6));
+  for (let i = 0; i < 40; i++) fan(b, r(-X, X), r(4, 40), -r(108, 126), r(3, 9), b.I(3, 6), b.chance(0.6)); yield;
   /* two nearer masses at the sides, that the view passes between */
   [-1, 1].forEach((s) => { for (let i = 0; i < 4; i++) column(b, s * ((wide ? 37 : 12.6) + i * (wide ? 4.4 : 1.6)), -66 - i * 5, wide ? r(3, 5) : r(1.2, 2), 60, -r(4, 34), true, { pale: 0.44 }); });
   b.cyl(wide ? 33.4 : 11.6, 0, -64, 0.13, 120, 3);
@@ -153,23 +154,23 @@ SETS.front = (b, wide) => {
 };
 
 /* ---------- archive: a store with no end, its drawers half open ---------- */
-SETS.archive = (b, wide) => {
+SETS.archive = function* (b, wide) {
   const r = b.R, X = wide ? 15 : 8.4;
-  [-1, 1].forEach((s) => {
+  for (const s of [-1, 1]) {
     for (let l = 0; l < 15; l++) { let z = 8; while (z > -260) { const w = z > -90 ? r(2.4, 6.4) : r(5, 14), y = -14 + l * 2.5, out = Math.pow(b.r(), 3) * 3.4, m = b.chance(0.58) ? 0 : b.chance(0.4) ? 7 : 1;
-      b.box(s * (X + 3 - out), y, z - w / 2, 6, 2.2, w * 0.95, m); if (z > -70) { b.box(s * (X - out - 0.06), y + 0.25, z - w / 2, 0.12, 0.5, Math.min(1.7, w * 0.4), b.chance(0.12) ? 3 : 1); if (out > 0.7) b.box(s * (X + 0.5), y + 1.2, z - w / 2, 0.6, 0.16, w, 1); } z -= w; } }
+      b.box(s * (X + 3 - out), y, z - w / 2, 6, 2.2, w * 0.95, m); if (z > -70) { b.box(s * (X - out - 0.06), y + 0.25, z - w / 2, 0.12, 0.5, Math.min(1.7, w * 0.4), b.chance(0.12) ? 3 : 1); if (out > 0.7) b.box(s * (X + 0.5), y + 1.2, z - w / 2, 0.6, 0.16, w, 1); } z -= w; } if (l % 4 === 3) yield; }
     for (let i = 0; i < 30; i++) b.box(s * (X - 0.2), 4, 6 - i * 8.4, 0.5, 40, 0.5, 1);
     for (let i = 0; i < 5; i++) b.pipe([s * (X - r(0.4, 1)), r(-12, 22), 10], [s * (X - r(0.4, 1)), r(-12, 22), -260], r(0.08, 0.3), 2);
     /* the ladder that runs on rails */
-    b.box(s * (X - 1.1), 3, -17 - s * 9, 0.14, 34, 0.14, 1); b.box(s * (X - 1.1), 3, -18.3 - s * 9, 0.14, 34, 0.14, 1); for (let i = 0; i < 36; i++) b.box(s * (X - 1.1), -13 + i * 0.95, -17.65 - s * 9, 0.1, 0.1, 1.3, 1);
-  });
+    b.box(s * (X - 1.1), 3, -17 - s * 9, 0.14, 34, 0.14, 1); b.box(s * (X - 1.1), 3, -18.3 - s * 9, 0.14, 34, 0.14, 1); for (let i = 0; i < 36; i++) b.box(s * (X - 1.1), -13 + i * 0.95, -17.65 - s * 9, 0.1, 0.1, 1.3, 1); yield;
+  }
   for (let i = 0; i < 26; i++) { const z = 4 - i * 10; b.box(0, 24 + r(-1, 1), z, X * 2, 1.1, 1.3, b.chance(0.5) ? 0 : 1); b.box(0, -15.6, z, X * 2, 0.5, 9.4, i % 2 ? 0 : 7); }
   thicket(b, 70, -X, X, 18, 30, -160, -20, 0.6);
   return { bounds: { c: [0, 2, -40], r: 62 }, far: 150, sun: [-0.35, 0.62, 0.7], lamp: [0, 6, -30], grey: 0.12 };
 };
 
 /* ---------- wall: a tunnel, lit from its far end ---------- */
-SETS.wall = (b) => {
+SETS.wall = function* (b) {
   const r = b.R, RAD = 13, N = 17;
   for (let k = 0; k < 44; k++) {
     const z = 6 - k * 6.4, far = k > 20;
@@ -181,6 +182,7 @@ SETS.wall = (b) => {
     }
     b.box(0, -4.6, z - 3, 17, 0.6, 6.2, k % 3 ? 7 : 0); b.box(-7.4, -3.6, z - 3, 3.6, 1.5, 6.3, 0); b.box(7.4, -3.6, z - 3, 3.6, 1.5, 6.3, 0);
     if (!far) { b.box(-1.7, -4.2, z - 3, 0.2, 0.2, 6.3, 1); b.box(1.7, -4.2, z - 3, 0.2, 0.2, 6.3, 1); b.box(0, -4.3, z - 1.5, 4.6, 0.12, 0.5, 1); b.box(0, -4.3, z - 4.5, 4.6, 0.12, 0.5, 1); }
+    if (k % 10 === 9) yield;
   }
   for (let i = 0; i < 15; i++) { const a = r(0.1, Math.PI - 0.1), rr = RAD - r(0.6, 1.2); b.pipe([Math.cos(a) * rr, Math.sin(a) * rr, 10], [Math.cos(a) * rr, Math.sin(a) * rr, -270], r(0.09, 0.38), i === 4 ? 3 : 2); }
   return { bounds: { c: [0, 3, -34], r: 52 }, far: 170, sun: [-0.3, 0.42, -0.86], lamp: [0, 3, -60], grey: 0.05 };
@@ -188,26 +190,26 @@ SETS.wall = (b) => {
 function lerpA(a, c, k) { return a + (c - a) * k; }
 
 /* ---------- forum: bridges, one behind another ---------- */
-SETS.forum = (b, wide) => {
+SETS.forum = function* (b, wide) {
   const r = b.R, X = wide ? 34 : 13;
-  [-1, 1].forEach((s) => { for (let i = 0; i < 30; i++) { const z = -14 - i * r(7, 11), w = r(5, 13); column(b, s * (X + r(0, 9) + i * (wide ? 1.7 : 0.8)), z, w, 90, -90, i < 9, { pale: 0.56 }); } });
+  for (const s of [-1, 1]) for (let i = 0; i < 30; i++) { const z = -14 - i * r(7, 11), w = r(5, 13); column(b, s * (X + r(0, 9) + i * (wide ? 1.7 : 0.8)), z, w, 90, -90, i < 9, { pale: 0.56 }); if (i % 5 === 4) yield; }
   const deck = (y, z, w, t, m) => {
     const L = X + 14; b.box(0, y, z, L * 2, t, w, m); b.box(0, y + t * 0.5 + 0.06, z + w / 2 - 0.1, L * 2, 0.22, 0.2, 1); b.box(0, y + 1.15, z + w / 2 - 0.1, L * 2, 0.07, 0.07, 1); b.box(0, y - t * 1.5, z, L * 2, t * 0.34, w * 0.5, 1);
     for (let x = -L; x < L; x += 2.7) { b.box(x, y + 0.6, z + w / 2 - 0.1, 0.07, 1.1, 0.07, 1); b.beam([x, y - t * 0.4, z + w * 0.3], [x + 2.7, y - t * 1.5, z + w * 0.3], 0.16, 0.16, 1); b.beam([x + 2.7, y - t * 0.4, z + w * 0.3], [x, y - t * 1.5, z + w * 0.3], 0.16, 0.16, 1); }
     for (let i = 0; i < 6; i++) b.box(r(-L, L), y - t, z + w * r(0.1, 0.5), r(1, 5), r(0.6, 2), r(0.6, 1.8), b.chance(0.6) ? 0 : 1);
   };
-  deck(-8.2, -24, 3.6, 1.1, 0); deck(9.4, -37, 5, 1.5, 0); deck(-21, -46, 6, 1.8, 0); deck(23, -62, 6, 2, 7); deck(-2.6, -78, 6, 1.9, 0); deck(-36, -92, 8, 2.4, 0); deck(39, -110, 8, 2.6, 0); deck(12, -132, 8, 2.6, 0); deck(-18, -160, 9, 3, 0); deck(56, -170, 9, 3, 0);
+  deck(-8.2, -24, 3.6, 1.1, 0); deck(9.4, -37, 5, 1.5, 0); deck(-21, -46, 6, 1.8, 0); deck(23, -62, 6, 2, 7); deck(-2.6, -78, 6, 1.9, 0); deck(-36, -92, 8, 2.4, 0); deck(39, -110, 8, 2.6, 0); deck(12, -132, 8, 2.6, 0); deck(-18, -160, 9, 3, 0); deck(56, -170, 9, 3, 0); yield;
   b.box(0, -7.5, -22.15, (X + 14) * 2, 0.16, 0.1, 3);
-  for (let i = 0; i < 26; i++) { const z = -r(20, 130); b.sag([-X - 4, r(-10, 50), z], [X + 4, r(-10, 50), z - r(-8, 8)], r(2, 16), r(0.05, 0.13), 2, 12); }
+  for (let i = 0; i < 26; i++) { const z = -r(20, 130); b.sag([-X - 4, r(-10, 50), z], [X + 4, r(-10, 50), z - r(-8, 8)], r(2, 16), r(0.05, 0.13), 2, 12); } yield;
   for (let i = 0; i < 60; i++) { const z = -r(190, 420); column(b, r(-1, 1) * -z * (wide ? 0.9 : 0.4), z, r(5, 13), 260, -r(-60, 200), false, { pale: 0.3 }); }
   return { bounds: { c: [0, 0, -60], r: 86 }, far: 210, sun: [-0.5, 0.62, 0.6], lamp: [0, -4, -34], grey: 0.4 };
 };
 
 /* ---------- music: what the city breathes and swallows through ---------- */
-SETS.music = (b, wide) => {
+SETS.music = function* (b, wide) {
   const r = b.R, X = wide ? 27 : 10.5;
   const run = (a, c, rad, m) => { const d = c.map((v, i) => v - a[i]), l = Math.hypot(...d); b.pipe(a, c, rad, m); const n = Math.max(2, Math.floor(l / r(4, 9))); for (let i = 0; i <= n; i++) { const t = i / n, w = 0.28 * rad + 0.12; b.pipe(a.map((v, j) => v + d[j] * (t - w / l)), a.map((v, j) => v + d[j] * (t + w / l)), rad * 1.16, m === 3 ? 3 : i % 3 ? 2 : 1); } };
-  [-1, 1].forEach((s) => { let x = X * 0.8; for (let i = 0; i < 9; i++) { const rad = r(0.7, 2.7); x += rad; run([s * x, -40, -22 - r(0, 7)], [s * x, 40, -22 - r(0, 7)], rad, i === 2 && s > 0 ? 3 : b.chance(0.7) ? 2 : 0); x += rad * r(0.7, 1.05); } });
+  for (const s of [-1, 1]) { let x = X * 0.8; for (let i = 0; i < 9; i++) { const rad = r(0.7, 2.7); x += rad; run([s * x, -40, -22 - r(0, 7)], [s * x, 40, -22 - r(0, 7)], rad, i === 2 && s > 0 ? 3 : b.chance(0.7) ? 2 : 0); x += rad * r(0.7, 1.05); } yield; }
   for (let i = 0; i < 8; i++) { const top = i % 2 === 0, rad = r(0.6, 1.9), y = (top ? 13.6 : -13.4) + (top ? 1 : -1) * Math.floor(i / 2) * 3.2; run([-60, y, -26 - r(0, 5)], [60, y, -26 - r(0, 5)], rad, b.chance(0.8) ? 2 : 0); }
   for (let i = 0; i < 22; i++) { const x = r(-X * 1.4, X * 1.4), y = b.chance(0.5) ? r(9, 24) : r(-24, -10); b.box(x, y, -23 - r(0, 6), r(1.4, 5), r(1.2, 4), r(2, 5), b.chance(0.6) ? 0 : 1); }
   b.box(0, 0, -46, 160, 120, 4, 7); for (let i = 0; i < 240; i++) b.box(r(-60, 60), r(-34, 34), -43.6, r(1, 9), r(0.8, 7), r(0.6, 3), b.chance(0.5) ? 0 : b.chance(0.5) ? 7 : 1);
@@ -215,12 +217,12 @@ SETS.music = (b, wide) => {
 };
 
 /* where the camera stands. `name~` is the place as it is seen through the φ, from the home, while its door is touched. */
-const POSES = (name, wide) => {
+const POSES = (name, wide, st, size, ms) => {
   const P = {
     home: wide ? { eye: [0, 0, 0], look: [0, 1.5, -100], fov: 0.96 } : { eye: [0, 0, 0], look: [0, 0, -100], fov: 1.06 },
     book: wide ? { eye: [0, 50, 15], look: [0, 0, -3.4], fov: 0.82 } : { eye: [2.1, 56, 7], look: [2.1, 0, -1], fov: 0.86, roll: Math.PI / 2 },
     'book~': { eye: [0, 3, 27], look: [0, -4, -14], fov: 1.15, set: 'book' },
-    descent: { eye: [2.2, 8, 1.6], look: [0, -100, 0], fov: wide ? 1.12 : 1.32 }, gate: name === 'gate' ? Shut.pose() : null,
+    descent: { eye: [2.2, 8, 1.6], look: [0, -100, 0], fov: wide ? 1.12 : 1.32 }, gate: name === 'gate' ? Shut.pose(ms) : null,
     front: { eye: [0, 0, 0], look: [0, 0.5, -100], fov: 0.62 },
     'descent~': { eye: [4, 6, 2], look: [0, -100, 0], fov: 0.95, set: 'descent' },
     archive: { eye: [0, 1, 6], look: [0, 1.8, -60], fov: wide ? 0.98 : 1.06 },
