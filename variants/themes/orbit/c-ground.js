@@ -62,13 +62,13 @@ const copy = (n, px, D) => Math.max(0, Math.log2(n / (px * D)));
 /* the corona is engraved: lines run out from the middle, and there are twice as many whenever they have come twice as far apart. How far a place is from the nearest, and how wide the light makes that line, both in pixels of its edge */
 const RAY = 'vec2 ray(vec2 d,float r){float N=220.*exp2(floor(log2(max(r,1.))));return vec2(abs(fract(atan(d.y,d.x)/TAU*N+.5)*2.-1.),1.)/max(N*2./(TAU*r*DK.z*D),.12);}';
 const PLACES = {
-  /* the volcano. A round thing stands behind it like a great moon (body), or takes the whole field (BROAD: a program of its own). PL: the crater x, y, the size and how much it smokes; DR how far the sky has drifted; FT the foot of the sheet inked darker, in a low window, where the marks would stand on bright land (less under the φ) */
+  /* the volcano. A round thing stands behind it like a great moon (body), or takes the whole field (BROAD: a program of its own; by day the words and the marks on it are in ink). PL: the crater x, y, the size and how much it smokes; DR how far the sky has drifted; FT the foot of the sheet inked darker, in a low window, where the marks would stand on bright land (less under the φ) */
   land: { ink: 'land', maps: ['home'], soft: 46, also: 'BROAD', lod: (u, D) => [copy(2200, u.LA[2], D), copy(1240, u.RB[2] / u.RK[2], D)], glsl: `
 #ifdef BROAD
 uniform sampler2D B;uniform vec4 RB,RK;
 vec3 paint(vec2 p){
-  float q=quiet(p),k=dust(p);vec2 w=.5+(p-RB.xy)/RB.z*RK.z*vec2(1.,1./RK.w),e=smoothstep(vec2(0.),vec2(.03),min(w,1.-w));float t=mix(.56,lamp(B,clamp(w,0.,1.),LD.y),e.x*e.y);vec3 a=mix(roundInk(t,RK.y),vec3(.42*(1.1-RK.y),.42*(.1+RK.y),0.),q*.8);
-  a.xz+=corner(p)*.08;a*=mix(1.,1.12,n);a.z=max(a.z,-k*.8);return printed(vec4(a,k*.55));}
+  float q=quiet(p),k=dust(p);vec2 w=.5+(p-RB.xy)/RB.z*RK.z*vec2(1.,1./RK.w),e=smoothstep(vec2(0.),vec2(.03),min(w,1.-w));float t=mix(.56,lamp(B,clamp(w,0.,1.),LD.y),e.x*e.y);vec3 a=mix(roundInk(t,RK.y),mix(.27,.42,n)*vec3(1.1-RK.y,.1+RK.y,0.),q*.86);
+  a.xz+=corner(p)*.08*(1.-q);a*=mix(1.,1.12,n);a.z=max(a.z,-k*.8);return printed(vec4(a,k*.55));}
 #else
 ` + LANDS + `
 uniform sampler2D A;uniform vec4 PL;uniform float DR,FT;
@@ -81,7 +81,7 @@ vec3 paint(vec2 p){
   vec2 u=(p-LA.xy)/LA.zw;float q=quiet(p),l=inland(u);vec2 v=vec2(u.x+DR,min(u.y,edge(u.x+DR)-.002));vec3 a=textureLod(A,lap(l>=1.?u:v),LD.x).rgb;if(l>0.&&l<1.)a=mix(a,textureLod(A,lap(u),LD.x).rgb,l);
   a+=(a-textureLod(A,lap(l>.5?u:v),4.5).rgb)*.30;float c=corner(p),up=1.-clamp(p.y/R.y*1.5,0.,1.);
   if(PL.w>0.){vec2 s=(p-PL.xy)/(PL.z*PL.w);if(s.y<.05&&s.y>-2.2&&s.x>-.6&&s.x<1.7){float m=puff(s);if(m>0.){float t=clamp(.46+(m-puff(s-vec2(.040,.050)))*.75+(m-puff(s-vec2(.018,.022)))*.9,0.,1.),o=smoothstep(0.,.22,m)*(1.-.9*smoothstep(1.12,2.16,-s.y))*(1.-l*step(0.,s.y));a=mix(a,NIGHT?mix(vec3(.50,.1,.10),vec3(.10,.0,.0),t):mix(vec3(.38,.10,.13),vec3(.03,.045,.0),t),o*.88);}}}
-  if(!NIGHT)a.y*=1.-.62*(1.-l)*smoothstep(.58,.30,u.y);a*=NIGHT?vec3(1.18):vec3(.80,1.02,.88);if(q>0.)a=mix(a,textureLod(A,lap(u),5.).rgb*(NIGHT?1.2:.62),q*.86);a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05+FT*(1.-n)*smoothstep(R.y-158.,R.y-62.,p.y)*mix(.3,1.,smoothstep(.09,.24,abs(p.x/R.x-.5)));
+  if(!NIGHT)a.y*=1.-.62*(1.-l)*smoothstep(.58,.30,u.y);a*=NIGHT?vec3(1.18):vec3(.80,1.02,.88);if(q>0.)a=mix(a,textureLod(A,lap(u),5.).rgb*(NIGHT?1.2:mix(.62,1.34,l)),q*.86);a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05+FT*(1.-n)*smoothstep(R.y-158.,R.y-62.,p.y)*mix(.3,1.,smoothstep(.09,.24,abs(p.x/R.x-.5)));
   float k=dust(p);a.z=max(a.z,-k*.8);return printed(vec4(a,k*.55));}
 #endif` },
   /* the round thing in the ring. It is on the glass and does not lean with the land */
@@ -198,7 +198,7 @@ void plate(vec2 p){
     O1=vec4(indigo(.84+.24*exp(-sq((y-.62)/.34)))*(1.12-.34*(b.z+.5*b.x)),s);}
   else{float dk=smoothstep(.32,1.1,a.z+a.y*.35);vec2 g=(p-SO)/vec2(R.x*.42,R.y*.40);float glow=exp(-dot(g,g));
     a*=vec3(.66,.60,.74);a+=vec3(.40*smoothstep(.75,.0,y),.10*glow,-.10*glow)*(1.-dk);a.x*=1.-.5*glow*(1.-dk);a.z+=c*.10+.12*dk+LY.x*.34*boss(p);O1=vec4(b*vec3(.08,.10,.05)+vec3(.015,.03,.0)+vec3(.05,.0,.0)*smoothstep(.6,.0,y),LY.x>.5?0.:q);}
-  O0=keep(LY.x>.5?a+(NIGHT?vec3(.08,0.,.04):vec3(.06,.05,.13))*q:mix(a,NIGHT?a+vec3(.12,0.,.10):a*.5,q*.7));}`, glsl: `
+  O0=keep(LY.x>.5?a+(NIGHT?vec3(.08,0.,.04):vec3(.06,.05,.13))*q:mix(a,a+(NIGHT?vec3(.12,0.,.10):vec3(.04,.06,.22)),q*.7));}`, glsl: `
 uniform vec4 LN;uniform vec2 LO;
 vec3 paint(vec2 p){
   float e=max(distance(p,LN.xy+LO),distance(p,LN.xy-LO))-LN.w,in1=clamp(-e*D+.5,0.,1.),k=dust(p);vec4 w1=texelFetch(P1,HERE,0);vec3 r=vec3(0.);

@@ -12,7 +12,7 @@ layout(location=0) out vec4 O;layout(location=1) out vec4 O1;
 #else
 out vec4 O;
 #endif
-uniform sampler2D M,K0,K1,K2;uniform vec2 PO,NO,MD,TH;uniform ivec2 KO;uniform vec4 KW;uniform float D,T,NM,CU,FD,RT,EX;uniform vec4 KQ,B,W,H,P,X,CL,CM,NF,LV,RG,CD,CN;uniform vec3 AC;
+uniform sampler2D M,K0,K1,K2;uniform vec2 PO,NO,MD,TH;uniform ivec2 KO;uniform vec4 KW;uniform float D,T,NM,CU,FD,RT,EX,KK;uniform vec4 KQ,KT,KS,B,W,H,P,X,CL,CM,NF,LV,RG,CD,CN;uniform vec3 AC;
 #define TAU 6.2831853
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -20,7 +20,7 @@ float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*n1(p);p=mat2(1.6,1.2,
 float night(vec2 p){return NM<.5?0.:NM<1.5?1.:smoothstep(-NF.w,NF.w,NF.z-distance(p,NF.xy));}
 /* W the middle x, y, the distance between the first turns, a seed; CU how that grows on the way out. H where the line begins and how far it has come, where its thin end is lost, how much of the picture's edge is given up.
    P gain, erosion, scatter, ceiling. X how much of the accent, how large the soft shape round a lit figure is, thinnest, turn. LV the darkest and the lightest in the picture, how much its small forms are brought out, how dark round it.
-   FD how much of its thinnest is lost on the way out. KQ where there are words: the line runs on under them, thin. EX how steep the light is when it is the light that is the line. RG, RT a ring that the line lies along instead (middle, two radii, tilt).
+   FD how much of its thinnest is lost on the way out. KQ where there are words: the line runs on under them, thin; KT the same for a stone that is written on (its middle, half its size), and KS, KK for what is said to help, as far as it is out. EX how steep the light is when it is the light that is the line. RG, RT a ring that the line lies along instead (middle, two radii, tilt).
    CM.w below nothing: the line stays outside of that circle. MD how the picture is read by day and at night: 0 its light is the line, 1 its shadow is, 2 it is a drawing already.
    PO where the corner of what is drawn lies; NO the noise goes with the picture, this far; TH the quick waver; KO, KW where what is kept lies */
 float turns(float r){return log(1.+CU*r/W.z)/CU;}
@@ -45,7 +45,7 @@ vec4 ink(vec2 p,float r,float rr,float b,vec3 nn,float t,float m,float ed,float 
   /* worn through where it is eroded: the line goes on, as thin as it can be */
   float er=mix(1.,smoothstep(P.y-.34,P.y-.04,w1),.92);
   float far=1.-smoothstep(.40,1.,r/H.z)*FD,thin=X.z*far,top=min(.96,.12+P.w*1.02);float N=night(p),mode=mix(MD.x,MD.y,step(.5,N)),wd=wide(mode>.5&&mode<1.5?t:tn,m,mode,thin,top);wd=mix(thin,wd,er);
-  float gl=X.x*smoothstep(.45,.9,t)*ed;wd=max(wd,gl*.7);if(KQ.z>0.)wd=mix(wd,min(wd,thin*.8),1.-smoothstep(3.,34.,length(max(abs(p-KQ.xy)-KQ.zw,0.))));
+  float gl=X.x*smoothstep(.45,.9,t)*ed;wd=max(wd,gl*.7);if(KQ.z>0.)wd=mix(wd,min(wd,thin*.8),1.-smoothstep(3.,34.,length(max(abs(p-KQ.xy)-KQ.zw,0.))));if(KK>0.)wd=mix(wd,min(wd,thin*.8),KK*(1.-smoothstep(4.,46.,length(max(abs(p-KS.xy)-KS.zw,0.)))));if(KT.z>0.)wd=mix(wd,min(wd,thin*.8),1.-smoothstep(1.,6.,length(max(abs(p-KT.xy)-KT.zw,0.))));
   float s=clamp((wd*b*.5-abs(r-rr-j))*D+.5,0.,1.)*smoothstep(.0,.035,wd);
   /* where it begins and ends: cut across, and the end is a bead */
   s*=clamp((H.y-rr)*D*TAU+.5,0.,1.)*clamp((rr-H.x)*D*TAU+.5,0.,1.);
@@ -85,19 +85,19 @@ void main(){
 #endif
 }`;
 
-/* where the line begins. The pictures of the descent are always the same: the bridge of the nose, the hub, the flask, the sun
+/* where the line begins. The pictures of the descent are always the same: the bridge of the nose, the stone, the hub, the flask, the sun
    (on a screen that is taller than wide two of them are cut another way). The other pictures of the site are known by their
    light: a grid of eight by eight, and the place. A picture nobody knows begins where the eye goes first */
-const STARTS = { ouroboros: [0.445, 0.53, 0.606, 0.434], scholar: [0.695, 0.335], tablet: [0.543, 0.165], fortune: [0.5, 0.5157], veil: [0.455, 0.37], alchemist: [0.685, 0.575, 0.686, 0.649], sky: [0.9, 0.556] };
+const STARTS = { ouroboros: [0.445, 0.53, 0.606, 0.434], scholar: [0.695, 0.335], tablet: [0.832, 0.6185], fortune: [0.5, 0.5157], veil: [0.455, 0.37], alchemist: [0.685, 0.575, 0.686, 0.649], sky: [0.9, 0.556] };
 /* pavements and woodcuts are drawings already: their light is what is printed. Of everything else it is the shadow */
-const DRAWN = { tablet: 1, fortune: 1, sky: 1 };
+const DRAWN = { fortune: 1, sky: 1 };
 /* [the light, u, v, is it a drawing, what must be seen of it in a round window: left, top, right, bottom, how large] */
 const KNOWN = [
   ['000204d8001828ea410466a75828525678462129444211372641124421212124', .505, .265, 0, [0, .05, 1, 1], 1.12], ['000015540000377540006584a5548386b9316697bb6057746b71034235950010', .392, .47], ['522222234001aba25002ab9382548b839875231265742119636997abbaabacdd', .689, .42, 0, [.05, .05, .95, .95], 1.1],
   ['32111422221113221211211213431112229412122497431112a5382111651321', .355, .54, 0, [.1, .1, .95, 1], 1.1], ['15010000087a000034aa72003b8a777509a9a584176878711bcba680bddddcc7', .42, .175, 0, [0, 0, 1, .9], 1], ['1200001041056100a1067400986333427b9a7564599a9496598998644bbca764', .545, .277, 0, [0, .08, 1, 1], 1.1],
   ['3223000033b2243235c9331324ab632421633532211102101000002010000010', .745, .27, 0, [.05, 0, .95, 1], 1.08], ['231111113331111136765311446798213657a8214479aa5134758b9634558995', .7, .44, 0, [.14, .1, 1, .96], 1.02], ['12365311357678625668878356798754456aa753476874532564454212312321', .496, .51, 0, [0, 0, 1, 1], 1.3],
   ['100000011002100000172122112877bc00398265894a6053798b727677765567', .463, .26, 1, [.02, .17, 1, .95], 1.03], ['00020001002310010077600138886001299b5467149a53681169736754698336', .43, .157, 1, [.06, .05, 1, .97], 1.03], ['4454444446577475235994444565666444456534434564225732245333233343', .499, .497, 1, [.05, .05, .95, .95], 1.12],
-  ['1123311100121126000a311900064119009ec75713add7626b1bb445621dc235', .445, .324], ['00000000000005010500063217357a6313358564074123441620343215214533', .695, .335], ['0000300053126000761483008757750078788775893985878838846611244222', .543, .165, 1, [0, 0, 1, .92], 1.04],
+  ['1123311100121126000a311900064119009ec75713add7626b1bb445621dc235', .445, .324], ['00000000000005010500063217357a6313358564074123441620343215214533', .695, .335], ['0000300053126000761483008757750078788775893985878838846611244222', .543, .165, 0, [0, 0, 1, .92], 1.04],
   ['006cc40002bbca0004786620038a8330059653400aa876815dbb9ab52ccccba3', .455, .37, 0, [0, 0, 1, 1], 1.05], ['3334432123223301121111120121122101313994002279810001966001137541', .686, .709], ['5655655465466434545743345375334455636445465345555735556467555575', .873, .535, 1],
   ['00001443000037752001668485659496b94167a8ab7057746c72132214840000', .379, .455], ['0000000300000004049200487ca828dad8374968b31033067210100572100003', .499, .519], ['00009439000281270404a425b5587b2270136761900257859200668997002868', .5, .5]];
 
@@ -128,7 +128,7 @@ function Wound(E) {
     from(p) { const s = p.kind === 'chamber' && STARTS[S.chamber]; if (s) return innerHeight > innerWidth * 1.1 && s[2] ? [s[2], s[3]] : [s[0], s[1]]; if (p.kind === 'chamber') return [0.5, 0.5]; return reads(p).at || p.focus || [0.5, 0.4]; },
     /* the picture in a round window: all of what matters in it can be seen, in the middle; and where the line begins */
     round(p, x, y, r) { const q = reads(p), iw = p.img.naturalWidth || p.img.width, ih = p.img.naturalHeight || p.img.height, e = q.body || [0, 0, 1, 1], s = 2 * r * (q.fit || 1.08) / Math.hypot((e[2] - e[0]) * iw, (e[3] - e[1]) * ih), box = { x: x - (e[0] + e[2]) / 2 * iw * s, y: y - (e[1] + e[3]) / 2 * ih * s, w: iw * s, h: ih * s }, f = E2.from(p); return { box, c: [box.x + f[0] * box.w, box.y + f[1] * box.h] }; },
-    /* o: { c: middle, b: between the first turns, grow, k how much of it, going, far: where it is lost, day, night: colours [r, g, b, a], paper: how it is read [by day, at night], nf, clip and clip2: circles [x, y, r] that it stays inside of (with a fourth above nothing it fades over so many px before their edge; clip2 with -1: outside of), thin, accent: colour, box, soft, turn, round: how dark round a lit figure, heal: how much of its wear is mended, steep: how steep its light is at night, words: a rectangle to keep clear of, fade: 0 if it stays as strong to its end, along: [x, y, a, b, tilt] a ring it lies along } */
+    /* o: { c: middle, b: between the first turns, grow, k how much of it, going, far: where it is lost, day, night: colours [r, g, b, a], paper: how it is read [by day, at night], nf, clip and clip2: circles [x, y, r] that it stays inside of (with a fourth above nothing it fades over so many px before their edge; clip2 with -1: outside of), thin, accent: colour, box, soft, turn, round: how dark round a lit figure, heal: how much of its wear is mended, steep: how steep its light is at night, words: a rectangle to keep clear of, slab: another { x, y, w, h } (its middle, half its size), told: a third, with k how much of it, fade: 0 if it stays as strong to its end, along: [x, y, a, b, tilt] a ring it lies along } */
     draw(p, o, t) {
       if (!p.img || o.k <= 0) return; const B = o.box || p.box, q = reads(p), D = E.D, far = o.far, w = o.along || NONE, fine = o.fine === undefined ? 0.7 : o.fine, round = o.round === undefined ? 0.5 : o.round, soft = o.soft === undefined ? 0.16 : o.soft, worn = p.erosion * (1 - (o.heal || 0));
       /* it is drawn at an even speed along its length, so the turns come quickly at first and slowly at the end */
@@ -157,7 +157,7 @@ function Wound(E) {
       if (!o.along) inside(o.c[0], o.c[1], to + 17); if (x1 <= x0 || y1 <= y0) return;
       const u = prog(how).use().u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, E.W, E.H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, E.H - y1, x1 - x0, y1 - y0); say(u, 0, E.H);
       if (how === 'KEPT') { G.bind(u.K0, 0, q.kept.tex[0]); G.bind(u.K1, 1, q.kept.tex[1]); if (worn > 0.04) { G.bind(u.K2, 2, q.worn.tex[0]); gl.uniform4f(u.KW, box[0] - 8, box[1] - 8, 0.25 / q.worn.W, 0.25 / q.worn.H); } gl.uniform2i(u.KO, box[0], E.H - box[3]); } else G.picture(p, 0, { mono: true });
-      gl.uniform2f(u.TH, Math.cos(a), Math.sin(a)); gl.uniform4f(u.RG, w[0], w[1], w[2], w[3]); gl.uniform1f(u.RT, w[4] || 0); gl.uniform1f(u.FD, o.fade === undefined ? 1 : o.fade); gl.uniform1f(u.EX, o.steep || 0.85); const kq = o.words; gl.uniform4f(u.KQ, kq ? kq.left + kq.width / 2 : 0, kq ? kq.top + kq.height / 2 : 0, kq ? kq.width / 2 : 0, kq ? kq.height / 2 : 0); gl.uniform4f(u.P, p.gain, worn, p.scatter, p.ceiling);
+      gl.uniform2f(u.TH, Math.cos(a), Math.sin(a)); gl.uniform4f(u.RG, w[0], w[1], w[2], w[3]); gl.uniform1f(u.RT, w[4] || 0); gl.uniform1f(u.FD, o.fade === undefined ? 1 : o.fade); gl.uniform1f(u.EX, o.steep || 0.85); const kq = o.words; gl.uniform4f(u.KQ, kq ? kq.left + kq.width / 2 : 0, kq ? kq.top + kq.height / 2 : 0, kq ? kq.width / 2 : 0, kq ? kq.height / 2 : 0); const kt = o.slab; gl.uniform4f(u.KT, kt ? kt.x : 0, kt ? kt.y : 0, kt ? kt.w : 0, kt ? kt.h : 0); const ks = o.told; gl.uniform1f(u.KK, ks ? ks.k : 0); if (ks) gl.uniform4f(u.KS, ks.x, ks.y, ks.w, ks.h); gl.uniform4f(u.P, p.gain, worn, p.scatter, p.ceiling);
       const c = o.accent || WHITE, md = (v) => (v === 1 && q.drawn ? 2 : v); gl.uniform3f(u.AC, c[0] / 255, c[1] / 255, c[2] / 255); col(u.CD, o.day); col(u.CN, o.night); gl.uniform2f(u.MD, md(o.paper[0]), md(o.paper[1])); gl.uniform1f(u.NM, o.nf[0]); gl.uniform4f(u.NF, o.nf[1], o.nf[2], o.nf[3], o.nf[4]); disc(u.CL, o.clip); disc(u.CM, o.clip2);
       G.full(); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
     },

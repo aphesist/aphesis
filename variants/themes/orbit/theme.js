@@ -61,15 +61,15 @@ function* world(V, box) {
 
   /* ---------- the lines' colours ---------- */
   const foot = () => (S.vh <= 520 && !S.tall ? 0.8 : 0), PLAIN = [LINE.ink, LINE.pale], field = () => ((run.name && ROUND[run.name][1]) || !g.has('home') ? PLAIN : fields.home || (fields.home = landField(S, home, INK.land, foot())));
-  /* the name of a door that is reached for, in ink or in cream as it lies over the sky or over the land */
+  /* the name of a door that is reached for, in ink or in cream as it lies over the sky or over the land, and the rim round those in the ring of φs, which is the other of the two */
   const tint = (a, r) => {
     if (!r) return; const f = field()[S.night > 0.5 ? 1 : 0]; let c = f; if (f.data) { const n = [0, 0]; for (let i = 0; i < 8; i++) { const X = Math.max(0, Math.min(f.w - 1, Math.round((r.left + r.width * (i + 0.5) / 8) / 6))), Y = Math.max(0, Math.min(f.h - 1, Math.round((r.top + r.height * 0.4) / 6))); n[f.data[(Y * f.w + X) * 4] > 128 ? 1 : 0]++; } c = n[1] > n[0] ? (S.night > 0.5 ? LINE.pale : LINE.cream) : (S.night > 0.5 ? LINE.deep : LINE.ink); }
-    const v = rgb(c); if (a.oTint !== v) { a.oTint = v; a.style.setProperty('--at', v); }
+    const v = rgb(c); if (a.oTint !== v) { a.oTint = v; a.style.setProperty('--at', v); a.style.setProperty('--rim', c === LINE.ink ? '#f3e9cf' : c === LINE.cream ? '#40372a' : c === LINE.pale ? '#0c1636' : '#c3cbdc'); }
   };
-  const untint = (a) => { if (a.oTint) { a.oTint = ''; a.style.removeProperty('--at'); } };
+  const untint = (a) => { if (a.oTint) { a.oTint = ''; a.style.removeProperty('--at'); a.style.removeProperty('--rim'); } };
 
   /* ---------- what moves in the rooms ---------- */
-  const mv = (v, ms) => U.mover(v, ms), M = { door: mv(0, 420), here: mv(0, 1500), read: mv(0, 520), tone: mv(0, 160), wrote: mv(0, 240), page: mv(0, 1300) };
+  const mv = (v, ms) => U.mover(v, ms), M = { door: mv(0, 420), here: mv(0, 1500), read: mv(0, 520), tone: mv(0, 160), wrote: mv(0, 240), page: mv(0, 1300), said: mv(0, 900) };
   const IRIS = ['eye2', 'urchin', 'moon', 'snow', 'ammonite', 'splash', 'diatom', 'pine', 'globe', 'owl', 'hurricane', 'glass', 'crater', 'saxifrage'];
   const m = { door: 0, here: 0, light: 0, lit: false, shut: false, gaps: [], fall: 0, falling: false, f0: '', f1: '', f2: '', read: 0, sand: 0, layers: [], view: [0, 1], wheel: 0, figure: null, wrote: 0, tone: 0, spin: 0, turn: 0, leaf: 0, leaves: 6 };
   const FALL = ['eye2', 'pine', 'crater', 'eye4', 'pelagia', 'urchin', 'hurricane', '']; let fallAt = 0, step = '', looked = 0, leafFrom = 0, leafAt = -1e9, lastScroll = 0, holdFwd = null, arcs = '', tick = -1, said = [];
@@ -107,6 +107,9 @@ function* world(V, box) {
       if (m.falling) { const k = (now - fallAt) / 2500, L1 = Math.log(3.6), n = FALL.length - 1, z = U.MJ(U.clamp(k)) * (n * L1 + 3.1), i = Math.min(n, Math.max(0, Math.floor((z - 2.9) / L1) + 1)); if (k >= 1) m.falling = false; else { m.fall = z - i * L1; m.f0 = FALL[i] || ''; m.f1 = FALL[i + 1] || ''; m.f2 = FALL[i + 2] || ''; } }
       /* the light is there when the disc is not; the signs on the sheet turn to ink when it has reached them */
       m.light = m.falling ? 0 : 1 - m.here; const last = S.chamber === 'ending' && V.pictures.find((q) => q.kind === 'chamber'); lit(!S.dark && (m.falling ? !m.f0 && P.R * Math.exp(m.fall) > Math.hypot(S.w, S.h) * 0.42 : m.light > 0.5), !S.dark && !!last && last.gain > 0.6);
+      const hits = S.chamber === 'tablet' ? Math.ceil((S.gesture || 0) * 6 - 0.03) : 0; if (hits > (m.hits || 0)) m.blow = now; m.hits = hits;
+      /* what is said to help lies on a sheet wiped for it */
+      const said = V.hint.said, w = said && document.getElementById('v-say'); if (w && (said !== m.saying || !(now % 700 > 24))) { const r = w.getBoundingClientRect(); if (r.width) m.told = { x: r.left + r.width / 2, y: r.top + S.oy + r.height / 2, w: r.width / 2, h: r.height / 2, k: M.said.v }; } m.saying = said; if (m.told) m.told.k = M.said.at(said ? 1 : 0, dt);
     },
     archive(now, dt) { const d = Math.abs(S.scroll - lastScroll); lastScroll = S.scroll; m.sand = calm ? 0 : Math.max(0, Math.min(1, m.sand + (d > 0.5 ? dt * 6 : -dt * 1.4))); m.read = M.read.at(S.scrollK, dt); },
     /* the sky turns a sixth of a second at a time, as a clock does */
@@ -169,11 +172,13 @@ function* world(V, box) {
   }
 
   /* the land of the home, by day and at night: printed whole once, and then only where something in it moves. h is what it was printed with */
-  const lands = [{}, {}]; let quiet = [], named = null;
+  const lands = [{}, {}]; let quiet = [], named = null, lowWas = ''; const inked = () => broad(run.name) && !bare && !S.dark && S.night <= 0.0005;
   /* the name of a door lies on a quieter land for as long as it is reached for. The door goes on along the ring meanwhile, and the quiet place after it in steps */
   const hush = () => {
-    if (label ? named && Math.abs(label.left - named.left) < 12 && Math.abs(label.top - named.top) < 12 && Math.abs(label.width - named.width) < 4 : !named) return; named = label;
-    quiet = named ? words([named]).map((q) => [q[0] - lean[0] / g.D, q[1] - lean[1] / g.D, q[2], q[3]]) : []; g.words('out', quiet, 46);
+    /* and so do the marks in the lower corners, while a round thing takes the whole field: they are in ink then, and not on the dark land. (The passage grows while it is written: its place does so in steps) */
+    const low = inked() ? V.marks().filter((q) => q.name !== 'player').map((q) => { const l = Math.floor(q.left / 48) * 48; return { left: l, top: q.top, width: q.left + q.width - l, height: q.height }; }) : [], k = low.map((q) => q.left + ' ' + q.top).join();
+    if (k === lowWas && (label ? named && Math.abs(label.left - named.left) < 12 && Math.abs(label.top - named.top) < 12 && Math.abs(label.width - named.width) < 4 : !named)) return; named = label; lowWas = k;
+    quiet = words((named ? [named] : []).concat(low)).map((q) => [q[0] - lean[0] / g.D, q[1] - lean[1] / g.D, q[2], q[3]]); g.words('out', quiet, 46);
   };
   function land(side, now, level, I) {
     const h = lands[side], name = broad(run.name) ? run.name : '', R = rr.R, t = calm ? 0 : Math.floor(now / 1000 * 6) / 6, puff = calm ? 0.8 : +(0.72 + 0.28 * Math.min(1, level * 1.5)).toFixed(1), drift = calm ? 0 : 0.011 * Math.sin(secs(now, 3) * 0.045), X = home[0] + CRATER[0] * home[2], Y = home[1] + CRATER[1] * home[3];
@@ -198,8 +203,8 @@ function* world(V, box) {
   function moved(now) {
     const room = inner && ROOMS[inner], P = plans[inner]; if (told.size > V.pictures.length) for (const id of told.keys()) if (!V.pictures.some((p) => p.id === id)) { told.delete(id); wound.tidy(); } if (!room || !room.pic || !P) return false; let any = false;
     for (const p of V.pictures) {
-      if (p.k <= 0 || !p.img) continue; const b = p.box, s = S.seal, w = inner === 'descent' && V.words()[0]; let l = told.get(p.id), i = 0; if (!l) told.set(p.id, l = new Float64Array(26).fill(NaN)); const say = (v) => { if (l[i] !== v) { l[i] = v; any = true; } i++; };
-      say(p.k); say(p.going); say(b.x); say(b.y); say(b.w); say(b.h); say(p.gain); say(p.erosion); say(p.scatter); say(p.ceiling); say(p.accent); say(p.version); say(p.key); say(wound.lives(p) ? secs(now, 6) : 0); say(S.gesture || 0); say(m.spin); say(m.open || 0); say(m.aspect || 0); say(P.x || 0); say(P.y || 0); say(P.r || 0); say(inner === 'descent' ? s.x + s.s : 0); if (w) { say(w.left); say(w.top); say(w.width); say(w.height); }
+      if (p.k <= 0 || !p.img) continue; const b = p.box, s = S.seal, w = inner === 'descent' && V.words()[0]; let l = told.get(p.id), i = 0; if (!l) told.set(p.id, l = new Float64Array(27).fill(NaN)); const say = (v) => { if (l[i] !== v) { l[i] = v; any = true; } i++; };
+      say(p.k); say(p.going); say(b.x); say(b.y); say(b.w); say(b.h); say(p.gain); say(p.erosion); say(p.scatter); say(p.ceiling); say(p.accent); say(p.version); say(p.key); say(wound.lives(p) ? secs(now, 6) : 0); say(S.gesture || 0); say(m.spin); say(inner === 'descent' && m.told ? m.told.k + m.told.w + m.told.y : 0); say(m.open || 0); say(m.aspect || 0); say(P.x || 0); say(P.y || 0); say(P.r || 0); say(inner === 'descent' ? s.x + s.s : 0); if (w) { say(w.left); say(w.top); say(w.width); say(w.height); }
     }
     return any;
   }
@@ -246,7 +251,7 @@ function* world(V, box) {
     const I = iris.at(go && opened ? 1 : 0, dt, S.route ? (openAt ? 1450 : 1700) : 1500), rad = rr.R * Math.pow(far / rr.R, I); if (I >= 1 && frozen) { frozen = false; g.leave('last0', 'last1'); }
     /* what stands in the corners keeps its colour until the edge of the next place has come to it, on the way in and on the way out */
     const there = rad >= Math.hypot(S.w / 2 - 130, S.vh / 2 - 45);
-    dye('--mark', !name ? '' : S.route ? (I < 1 && !there ? mark : '') : there ? mark : rgb(S.dark ? LINE.pale : bare ? LINE.ink : LINE.cream));
+    const out = inked() ? rgb(LINE.ink) : ''; dye('--mark', !name ? out : S.route ? (I < 1 && !there ? out || mark : '') : there ? mark : out || rgb(S.dark ? LINE.pale : bare ? LINE.ink : LINE.cream));
     /* and the letter, wherever it is on its way, is light over what is dark and dark over what is light */
     const off = (!!name && I < 1) || (S.u > 0.001 && S.u < 0.999), sl = S.seal, sx = sl.x + sl.s / 2, sy = sl.y + sl.s / 2, deep = () => !!(room && room.deep && room.deep(plans[inner], sx, sy, S, m)); if (!name) was = false; else if (!off) was = deep();
     dye('--seal', off && !bare && !S.dark && S.night <= 0.0005 ? rgb((name && Math.hypot(sx - rr.cx, sy - rr.cy) < rad ? deep() : frozen && was) ? LINE.cream : LINE.ink) : '');

@@ -33,6 +33,35 @@ const slim = (S) => S.w < 1240 || S.vh >= S.w;
 /* the strips of land over and under it: the φ has the upper one, the passage with its three lines the lower */
 const over = (S) => S.corner.y + S.corner.s * 1.1 + 11, under = (S) => S.oy + S.vh - 98 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--o-sb')) || 0);
 
+/* what the tablet in the pavement at Siena says (Lactantius, after the Asclepius), in capitals of one stroke, as they are set out on a stone before they are cut: [how wide, the
+   way of the hand], as high as one; M and L go to a place, E round a middle x, y with two radii, from one angle to another. A narrow stone has only its first words */
+const CAPITALS = Object.entries({
+  A: [0.8, 'M0 1L.4 0L.8 1M.14 .66L.66 .66'], B: [0.58, 'M0 0L0 1L.3 1E.3 .745 .28 .255 90 -90L0 .49L.27 .49E.27 .245 .23 .245 90 -90L0 0'], C: [0.84, 'E.48 .5 .48 .5 -48 -312'], D: [0.8, 'M0 0L0 1L.28 1E.28 .5 .52 .5 90 -90L0 0'], E: [0.54, 'M.54 0L0 0L0 1L.56 1M0 .48L.42 .48'], F: [0.5, 'M.52 0L0 0L0 1M0 .48L.4 .48'],
+  H: [0.74, 'M0 0L0 1M.74 0L.74 1M0 .48L.74 .48'], I: [0.02, 'M0 0L0 1'], L: [0.5, 'M0 0L0 1L.5 1'], M: [0.96, 'M0 1L.12 0L.48 .84L.84 0L.96 1'], N: [0.76, 'M0 1L0 0L.76 1L.76 0'], O: [1, 'E.5 .5 .5 .5 0 360'], P: [0.54, 'M0 1L0 0L.26 0E.26 .27 .28 .27 -90 90L0 .54'], Q: [1, 'E.5 .5 .5 .5 0 360M.58 .92L1.02 1.16'],
+  R: [0.62, 'M0 1L0 0L.26 0E.26 .27 .27 .27 -90 90L0 .54M.22 .54L.64 1'], S: [0.56, 'E.29 .25 .25 .25 -22 -270E.27 .75 .29 .25 -90 158'], T: [0.74, 'M0 0L.74 0M.37 0L.37 1'], V: [0.78, 'M0 0L.39 1L.78 0'],
+}).reduce((o, [k, [w, d]]) => { o[k] = [w, [...d.matchAll(/([MLE])([^MLE]+)/g)].map((q) => [q[1], q[2].split(' ').map(Number)])]; return o; }, {});
+const capital = (x, c, X, Y, h) => CAPITALS[c][1].forEach(([k, n], i) => { if (k === 'E') { if (!i) x.moveTo(X + (n[0] + n[2] * Math.cos(n[4] * SKY.G)) * h, Y + (n[1] + n[3] * Math.sin(n[4] * SKY.G)) * h); x.ellipse(X + n[0] * h, Y + n[1] * h, n[2] * h, n[3] * h, 0, n[4] * SKY.G, n[5] * SKY.G, n[5] < n[4]); } else x[k === 'M' ? 'moveTo' : 'lineTo'](X + n[0] * h, Y + n[1] * h); });
+const SAID = [['DEVS OMNIVM CREATOR', 'SECVM DEVM FECIT', 'VISIBILEM ET HVNC', 'FECIT PRIMVM ET SOLVM', 'QVO OBLECTATVS EST ET', 'VALDE AMAVIT PROPRIVM', 'FILIVM QVI APPELLATVR', 'SANCTVM VERBVM'], ['DEVS OMNIVM', 'CREATOR', 'SECVM DEVM', 'FECIT']];
+/* where it lies in the picture, and its letters: [which, x, y], each line as wide as the stone if that does not pull it apart */
+const tablet = (b) => ({ x: b.x + b.w * 0.832, y: b.y + b.h * 0.6185, w: b.w * 0.122, h: b.h * 0.091 });
+function letters(w, h) {
+  const l = SAID[w < 62 ? 1 : 0], pitch = 2 * h / (l.length + 0.4), z = pitch * 0.64, all = [];
+  l.forEach((t, i) => { const c = [...t], wide = c.reduce((n, k) => n + (k === ' ' ? 0.34 : CAPITALS[k][0]) * z, 0), gap = Math.min(z * 0.62, (2 * w * 0.9 - wide) / (c.length - 1)); let X = -(wide + gap * (c.length - 1)) / 2; for (const k of c) { if (k !== ' ') all.push([k, X, -h + pitch * (i + 0.2) + (pitch - z) / 2]); X += (k === ' ' ? 0.34 : CAPITALS[k][0]) * z + gap; } });
+  return { all, z, pitch, n: l.length };
+}
+/* The one thing down there that is written on. The instrument has ruled it and points at it; every blow cuts a sixth of what it says, and goes out from it as a ring. The sign over it counts the blows that are wanted yet */
+function stone(L, S, p, m) {
+  const T = tablet(p.box), g = S.gesture || 0, k = p.going < 0 ? p.k : U.smooth(0.55, 1, p.k), { x: X, y: Y, w, h } = T, n = Math.max(0, 6 - Math.ceil(g * 6 - 0.03)), age = (S.now - (m.blow || -1e9)) / 900, key = Math.round(w * 9);
+  L.put('stone', [k, n, key, S.tall], (L) => {
+    L.pen(1.3, k, (x) => x.rect(-w, -h, 2 * w, 2 * h)); L.pen(0.8, k * 0.8, (x) => x.rect(-w - 4, -h - 4, 2 * w + 8, 2 * h + 8)); const { pitch, z, n: rows } = letters(w, h);
+    L.pen(0.6, k * 0.42, (x) => { for (let i = 0; i < rows; i++) for (const v of [0, z]) { const y = -h + pitch * (i + 0.2) + (pitch - z) / 2 + v; x.moveTo(-w + 3, y); x.lineTo(w - 3, y); } });
+    /* it is aimed at from the free air over it */
+    const up = -h - (S.tall ? 58 : 84); L.pen(0.9, k * 0.85, (x) => { x.moveTo(0, -h - 9); x.lineTo(0, up + 20); [-1, 1].forEach((s) => { x.moveTo(s * 5, -h - 17); x.lineTo(0, -h - 9); }); }); if (n) L.pen(1.5, k, (x) => sign(x, n, 0, up, 26, '')); else L.fill(k, (x) => dot(x, 0, up + 15, 3));
+  }, X, Y);
+  const { all, z } = letters(w, h), front = g * (all.length + 5), cut = Math.min(all.length, Math.floor(front)); if (cut > 0) L.put('cut', [k, front, key], (L) => { const one = (a, b, ink) => L.pen(Math.max(1, Math.min(1.5, z * 0.13)), k, (x) => { x.ink(ink); for (let i = a; i < b; i++) capital(x, all[i][0], all[i][1], all[i][2], z); }); const hot = g < 0.999 ? Math.max(0, cut - 5) : cut; one(0, hot, null); if (hot < cut) one(hot, cut, S.dark ? null : SUN); }, X, Y);
+  if (age < 1) L.put('blow', age, (L) => { const e = 1 - (1 - age) ** 3; [0, 0.3].forEach((late) => { const r = (e - late * (1 - age)) * Math.min(S.w, S.vh) * 0.42; if (r > h) L.pen(1.4, k * (1 - age) ** 1.4 * (1 - late), (x) => x.arc(0, 0, r, 0, TAU)); }); }, X, Y);
+}
+
 const ROOMS = {
   /* ---------- descent: the moment in which the moon stands before the sun, and then the light that comes back ---------- */
   descent: {
@@ -58,13 +87,14 @@ const ROOMS = {
       const st = tall ? 17 : 25, y = S.oy + S.vh - (tall ? 112 : 41), r = tall ? 4.6 : 6.4, day = m.lit && !q.dark, lit = q.dark ? LINE.pale : LINE.cream, rim = day ? LINE.ink : lit; if (q.k < 0.02) return;
       for (let i = 0; i < 9; i++) { const x0 = X + (i - 4) * st; phase(L, x0, y, r, 22 + i * 19.6, lit, day ? LINE.ink : [10, 14, 30], rim, false, q.k, q.k * (day ? 1 : 0.85)); if (i === next) L.fill(q.k, (x) => { x.ink(rim); dot(x, x0, y + r + 6, 1.7); }); }
       });
+      if (S.chamber === 'tablet') { const p = V.pictures.find((p) => p.kind === 'chamber' && !p.over && p.k > 0); if (p) stone(L, S, p, m); }
       return bare && m.here > 0.5 ? { X: P.x + Math.cos(-0.9) * P.R, Y: P.y + Math.sin(-0.9) * P.R, r: 6 } : null;
     },
     pic(p, P, S, m) {
       const over = p.over && S.chamber === 'ouroboros', z = p.box.w / (p.img.naturalWidth || p.img.width || 640);
       if (over) return { c: [p.box.x + 227 * z, p.box.y + 43 * z], b: (S.tall ? 2.1 : 2.9) * Math.min(1, close(S)), far: 230 * z, day: [...LINE.ink, 1], night: [...LINE.pale, 0.95], paper: [2, 0], accent: SUN, k: U.smooth(0.1, 1, p.k), along: [p.box.x + 227 * z, p.box.y + 43 * z, 184 * z, 33 * z, -0.04] };
-      const g = S.gesture || 0, lead = p.over ? V.pictures.find((q) => q.kind === 'chamber' && !q.over) || p : p, f = wound.from(lead), b = lead.box, end = S.chamber === 'ending', dim = S.chamber === 'alchemist' || S.chamber === 'scholar', sb = S.seal, c = end || S.chamber === 'hands' ? [P.x, P.y] : [b.x + f[0] * b.w, b.y + f[1] * b.h];
-      return { c, b: (S.tall ? 2.7 : 3.3) * close(S) * (1 - 0.18 * g) * (end ? 1.5 : 1), grow: (S.tall ? 0.0062 : 0.0054) * (1 - 0.25 * g), far: end ? Math.hypot(S.w, S.h) * 0.62 : Math.min(Math.hypot(S.w, S.h), farthest(c, b) * 1.05), day: [...LINE.ink, 1], night: end ? [5, 8, 20, 0.97] : [...LINE.pale, 0.95], paper: end || DRAWN[S.chamber] ? [2, 0] : [1, 0], thin: 0.075, accent: SUN, soft: end ? 0.01 : 0.17, k: U.smooth(0.1, 1, p.k), turn: g * 0.6, round: dim ? 1 : 0.66, fine: dim ? 1 : 0.7, heal: 0.6 * g, steep: S.chamber === 'alchemist' ? 1.7 : 0.85, words: V.words()[0], clip2: end ? [sb.x + sb.s / 2, sb.y + sb.s / 2, sb.s * 0.6 + 1, -1] : null };
+      const g = S.gesture || 0, slab = S.chamber === 'tablet', lead = p.over ? V.pictures.find((q) => q.kind === 'chamber' && !q.over) || p : p, f = wound.from(lead), b = lead.box, end = S.chamber === 'ending', dim = S.chamber === 'alchemist' || S.chamber === 'scholar', sb = S.seal, c = end || S.chamber === 'hands' ? [P.x, P.y] : [b.x + f[0] * b.w, b.y + f[1] * b.h];
+      return { c, b: (S.tall ? 2.7 : 3.3) * close(S) * (1 - 0.18 * g) * (end ? 1.5 : 1), grow: (S.tall ? 0.0062 : 0.0054) * (slab ? 0.45 : 1 - 0.25 * g), far: end ? Math.hypot(S.w, S.h) * 0.62 : Math.min(Math.hypot(S.w, S.h), farthest(c, b) * 1.05), day: [...LINE.ink, 1], night: end ? [5, 8, 20, 0.97] : [...LINE.pale, 0.95], paper: end || DRAWN[S.chamber] ? [2, 0] : [1, 0], thin: 0.075, accent: SUN, soft: end ? 0.01 : 0.17, k: U.smooth(0.1, 1, p.k), turn: g * 0.6, round: dim ? 1 : slab ? 0.9 : 0.66, fine: dim || slab ? 1 : 0.7, heal: 0.6 * g, steep: S.chamber === 'alchemist' ? 1.7 : slab ? 1.45 : 0.85, words: V.words()[0], slab: slab ? tablet(b) : null, told: m.told && m.told.k > 0 ? m.told : null, clip2: end ? [sb.x + sb.s / 2, sb.y + sb.s / 2, sb.s * 0.6 + 1, -1] : null };
     },
   },
 
