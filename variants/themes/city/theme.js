@@ -33,9 +33,10 @@ function ring(x, e, k) {
 const rule = Pen.ruled({ tol: 0.55, w: 0.92, over: 0.35 }), shade = Pen.hatch({ gap: 1.12, ang: -0.7854, k: 0.9 });
 
 V.define('city', {
-  css: CSS, icons: ICONS, nightMs: 1900, brush: rule, stipple: shade,
+  css: CSS, icons: ICONS, sound: SOUND, nightMs: 1900, brush: rule, stipple: shade,
   passages: (own) => [{ o: 'maybe on earth. maybe in the future.', l: 'en', t: '—', a: 'level unknown' }].concat(own),
   seal: {
+    film: 6,
     defs: '<clipPath id="v-c"><use href="#aph-ink"/></clipPath>',
     under: '<g filter="url(#aph-boil)"><use href="#aph-ink" class="sh" transform="translate(13 15)"/><use href="#aph-ink" class="rim"/></g>',
     over: '<g clip-path="url(#v-c)"><path class="w" d="' + wear.w + '"/><path class="b" d="' + wear.b + '"/><path class="k" d="' + wear.p + '"/><path class="k" d="M100 ' + RY + 'h900v4.5h-900z"/><path class="w" style="opacity:1" d="M100 ' + (RY + 6.5) + 'h900v3h-900z"/></g><path class="reg" d="M88 ' + RY + 'h32M104 ' + (RY - 16) + 'v32M878 ' + RY + 'h32M894 ' + (RY - 16) + 'v32"/>',
@@ -49,38 +50,25 @@ V.define('city', {
   /* pictures: see front.js. The large ones are part of the structure, those in the text are drawn on the page */
   takes: ['chamber', 'leaf', 'viewer'], pictureMs: { chamber: [3600, 1900], leaf: [2400, 1500], viewer: [3200, 1300] },
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + FLOORS, glsl: PAGE_MAIN },
-  arriveMs: 2700, arriveFps: 14,
-  /* a beam goes through: one straight line of light from edge to edge, then a round hole bored outward from the φ, and what
-     stood there is driven off in blocks */
-  arrive(x, a) {
-    const r = A.rng(19), d = a.dpr, W = x.canvas.width, H = x.canvas.height, cx = (a.box.x + a.box.s / 2) * d, cy = (a.box.y + a.box.s * 0.5) * d, far = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)), u = Math.max(W, H) / 24, R = far * 1.5 * Math.pow(Math.max(0, a.k - 0.1) / 0.9, 1.55), off = [];
-    for (let y = 0; y < H;) {
-      const h = Math.round(u * (0.3 + r() * 1.15));
-      for (let X = -Math.round(r() * u); X < W;) { const w = Math.round(u * (0.45 + r() * 2.3)), mx = X + w / 2 - cx, my = y + h / 2 - cy, q = Math.hypot(mx, my) || 1, t = (R - q * (0.93 + r() * 0.16)) / (far * 0.36), v = r(); if (t > 0) off.push({ X, y, w, h, t, v, ax: mx / q, ay: my / q }); X += w; }
-      y += h;
-    }
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'source-over';
-    off.forEach((b) => x.clearRect(b.X, b.y, b.w, b.h));
-    off.sort((p, q) => q.t - p.t).forEach((b) => {
-      if (b.t >= 1) return; const s = 1 - b.t * b.t, go = b.t * u * (1.1 + 3.2 * b.v), w = Math.round(b.w * s), h = Math.round(b.h * s), X = Math.round(b.X + b.ax * go + (b.w - w) / 2), y = Math.round(b.y + b.ay * go + (b.h - h) / 2), z = Math.round(Math.min(1, b.t * 4) * 9 * d * s);
-      if (w < 2 || h < 2) return; x.fillStyle = '#0a0a0a'; x.fillRect(X + z, y + z, w, h); x.fillRect(X - d, y - d, w + 2 * d, h + 2 * d); x.drawImage(a.old, b.X, b.y, b.w, b.h, X, y, w, h);
-    });
-    if (a.k < 0.2) { const t = Math.max(3 * d, Math.round((a.k < 0.12 ? 5 : 13) * d)), l = W * U.clamp(a.k / 0.05); x.fillStyle = '#0a0a0a'; x.fillRect(0, Math.round(cy - t), l, 2 * t); x.fillStyle = '#fff'; x.fillRect(0, Math.round(cy - t * 0.55), l, Math.round(t * 1.1)); }
-    if (a.k >= 1) x.clearRect(0, 0, W, H);
-  },
-  world(V, box) {
-    const w = Ink(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, moveMs: 2300, place: Front.place, busy: () => Shut.busy() || V.pictures.some((q) => q.k > 0.01 && q.k < 0.99), after: Front.draw, paper: () => V.words().filter((w) => w.k !== 'form' && w.k !== 'eye' && w.k !== 'line').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
+  veil: Bore,   /* the way in: see bore.js */
+  world: function* (V, box) {
+    const w = yield* Inking(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, moveMs: 2300, place: Front.place, busy: Shut.busy, pins: true, setup: Front.setup, stir: Front.stir, lay: Front.LAY, layUniforms: Front.laid, paper: () => V.words().filter((w) => w.k !== 'form' && w.k !== 'eye' && w.k !== 'line').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
+    const { frame, ready, later, destroy } = w, on = U.held(24), tick = U.held(12), r = A.rng(5), wide = 1000; let bad = 0, lit = -1, at = '';
+    /* where there is a picture its wall is ready with the rest */
+    w.ready = function* (st) { if (st.route === 'book' || st.route === 'descent' || V.pictures.length) yield* Front.later(w); yield* ready(st); };
+    w.later = function* () { yield* later(); yield* Front.later(w); };
     /* by night the sign lights what is near it, and its tube is not a good one: it fails for a drawing or two, and it
-       shivers with whatever is sounding */
-    const lamp = document.createElement('i'); lamp.className = 'v-exit'; box.appendChild(lamp);
-    const f = w.frame, on = U.held(24), tick = U.held(12), r = A.rng(5); let bad = 0, was = '';
+       shivers with whatever is sounding. The light lies on the page round it, and the sign itself has a dark one of its own shape
+       over it: nothing is painted again for either */
+    const lamp = document.createElement('i'), dim = V.sealSvg.cloneNode(false); lamp.className = 'v-exit'; box.appendChild(lamp); dim.setAttribute('class', 'v-dim'); dim.innerHTML = '<use href="#aph-ink" transform="translate(13 15)"/><use href="#aph-ink"/>'; V.sealSvg.after(dim);
     w.frame = (st, dt, now) => {
-      f(st, dt, now); if (on(now)) V.lines(ring);
-      if (!tick(now)) return; const seal = document.getElementById('aph-seal'), q = seal.getBoundingClientRect(), loud = A.Sound ? A.Sound.level().rms : 0; if (bad > 0) bad--; else if (r() < 0.006) bad = 2 + Math.floor(r() * 7);
-      const k = st.night < 0.02 ? 0 : st.night * (V.calm ? 1 : bad ? (r() < 0.55 ? 0.25 : 0.9) : 1 - Math.min(0.5, loud * 2.4) * r()), key = [k.toFixed(2), Math.round(q.left), Math.round(q.top), Math.round(q.width)].join(); if (key === was) return; was = key;
-      lamp.style.cssText = 'opacity:' + k.toFixed(2) + ';--x:' + (q.left + q.width / 2).toFixed(0) + 'px;--y:' + (q.top + q.height * 0.48).toFixed(0) + 'px;--r:' + (q.width * 1.18).toFixed(0) + 'px'; seal.style.filter = st.night > 0.5 && k < 0.98 ? 'brightness(' + (0.42 + 0.58 * k).toFixed(2) + ')' : '';
+      frame(st, dt, now); if (on(now)) V.lines(ring);
+      const q = st.seal, is = [q.x, q.y, q.s].join(); if (is !== at) { at = is; const k = q.s * 1.18 / (wide / 2); lamp.style.transform = 'translate(' + (q.x + q.s / 2 - k * wide / 2).toFixed(1) + 'px,' + (q.y + q.s * 0.48 - k * wide / 2).toFixed(1) + 'px) scale(' + k.toFixed(4) + ')'; }
+      if (!tick(now)) return; const loud = A.Sound ? A.Sound.level().rms : 0; if (bad > 0) bad--; else if (r() < 0.006) bad = 2 + Math.floor(r() * 7);
+      const k = +(st.night < 0.02 ? 0 : st.night * (V.calm ? 1 : bad ? (r() < 0.55 ? 0.25 : 0.9) : 1 - Math.min(0.5, loud * 2.4) * r())).toFixed(2); if (k === lit) return; lit = k;
+      lamp.style.opacity = k; dim.style.opacity = st.night > 0.5 && k < 0.98 ? (0.58 * (1 - k)).toFixed(3) : 0;
     };
-    const end = w.destroy; w.destroy = () => { document.getElementById('aph-seal').style.filter = ''; lamp.remove(); if (end) end(); };
+    w.destroy = () => { dim.remove(); lamp.remove(); destroy(); };
     return w;
   },
 });

@@ -70,7 +70,6 @@
 .aph-gloss,.gloss-title,.m-gloss{color:var(--ink-soft)}
 ::selection{background:var(--live);color:#fbf7f3}
 
-@keyframes v-sent{to{background-position:130px 0}}
 @keyframes v-on{0%{opacity:0}16%{opacity:1}30%{opacity:.2}48%{opacity:.9}62%{opacity:.5}}
 
 /* ---------- what every screen shares ---------- */
@@ -133,7 +132,7 @@
     &::before{right:calc(100% - 4px)}&::after{left:calc(100% - 4px);top:-20px;height:120px;transform:scaleX(-1)}
     &:nth-child(3n+2){&::before{top:-10px;height:116px}&::after{top:-96px;height:210px}}
     &:nth-child(3n){&::before{top:-104px;height:240px}&::after{top:-58px;height:176px}}
-    &:has(a:hover),&:has(a:focus-visible){z-index:1;&::before,&::after{background:repeating-linear-gradient(90deg,var(--live2) 0 26px,var(--live) 26px 130px);animation:v-sent .42s steps(5) infinite}}}
+    &:has(a:hover),&:has(a:focus-visible){z-index:1;&::before,&::after{background:repeating-linear-gradient(90deg,var(--live2) 0 26px,var(--live) 26px 130px);background-position:var(--sent,0) 0}}}
   .entry + .entry{margin-top:34px}
   .entry-link{position:relative;grid-template-columns:32px 1fr auto;column-gap:14px;background:var(--case);border:2px solid var(--rim2);padding:14px 16px 40px 14px;outline:0;box-shadow:inset 2px 2px 0 var(--lit),inset -2px -2px 0 var(--low),0 0 0 2px var(--k),6px 8px 0 1px var(--drop);
     /* the slot it is in, the lamp, the button that lets it go */
@@ -209,6 +208,8 @@
 }
 
 /* ---------- forum: every thread is a line strung between two poles. the words stand on it, what is known of it hangs under it ---------- */
+/* (in a thread the line under the name is not there, and what follows it keeps out from under the cable the same way) */
+&.is-thread[data-sec="forum"] #aph-host .tools{margin-top:18px}
 &[data-sec="forum"] #aph-host{
   #scroller{text-shadow:none}
   .gloss{color:var(--ink-soft);margin:0;padding:0}

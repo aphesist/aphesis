@@ -16,7 +16,7 @@ vec3 cloth(vec2 q){
 void main(){vec2 e=vec2(.0011,.0035);vec3 p=cloth(at),a=cloth(at+vec2(e.x,0.))-cloth(at-vec2(e.x,0.)),b=cloth(at+vec2(0.,e.y))-cloth(at-vec2(0.,e.y));vN=cross(a,b);vU=at;vD=mix(-1.28,1.34,at.y);gl_Position=seen(p);}`;
 const WAIST_F = HEAD + LIB + LIGHT + OUTS + `
 in vec3 vN;in vec2 vU;in float vD;uniform float FADE,DEEP;
-void main(){vec2 l=light(vN);float n=fbm(vec2(vU.x*24.,vD*7.)),dn=ss(.10,1.22,vD+.22*(n-.5));
+void main(){vec2 l=light(vN,HOUR);float n=fbm(vec2(vU.x*24.,vD*7.)),dn=ss(.10,1.22,vD+.22*(n-.5));
   float c=FADE*(1.-.72*ss(.42,1.2,vD+.75*(n-.5)))*(1.-.5*ss(.85,1.2,-vD+.6*(n-.5)));if(c<.004)discard;
   Z=vec4(l.x*c,l.y*c,(1.2+4.3*dn+DEEP)/8.,clamp(.03+.8*dn,0.,1.));K=vec4(.015,0.,0.,1.);}`;
 /* the ninth: this pixel does not open. It goes on growing after one has gone in, and the edges close in on it in larger and
@@ -46,7 +46,7 @@ void main(){
   float d=vI.x,r=RD.y,far=ss(1.04,.84,vI.z),lv=(.85+2.5*far)/8.;ivec2 blk=ivec2(floor(d/(r*.42)),0);if(KEEP<1.&&hi(blk+ivec2(0,int(vI.y*3.)))>KEEP)discard;
   if(d<r*2.65&&abs(vI.w)<.97)discard;
   if(WHAT==1){Z=vec4(0.,0.,lv,0.);K=vec4(0.);return;}
-  vec2 l=light(vN);float nz=abs(normalize(vN).z),rim=step(nz,.24),up=1.-ss(.16,.86,l.x);
+  vec2 l=light(vN,3);float nz=abs(normalize(vN).z),rim=step(nz,.24),up=1.-ss(.16,.86,l.x);
   /* the skin: eight scales from the back to the belly, one for each bit, and each as open as the light on it is strong; a
      one stands wide. On the head they are half as large, and there they say nothing */
   bool hd=d<r*3.9;float fx=hd?d/(r*.24):d/(r*.46),y=vI.y*(hd?13.:8.),i=floor(fx),j=floor(y);vec2 f=vec2(fract(fx),fract(y))-.5;if(hd&&mod(j,2.)>.5){f.x=fract(fx+.5)-.5;}float q=abs(f.x)+abs(f.y);
@@ -69,10 +69,10 @@ const BEHIND = [
 ].map((h) => h.match(/.{4}/g).map((v) => parseInt(v, 16)));
 
 function descent(E) {
-  const { G, S, U } = E, gl = G.gl, waist = G.prog(WAIST_V, WAIST_F), closing = G.prog(FULL, CLOSING), snake = G.prog(SERPENT_V, SERPENT_F), mesh = grid(gl, 260, 120), rope = grid(gl, 420, 30), root = document.documentElement;
-  let step = '', since = 0, near = 0, split = 0, fall = 0, bulge = -9, glow = 0, was = 0, last = 0, shut = 0, turn = { x: 0.5, y: 0.5 };
-  const box = () => { const d = V.find('#door')[0], r = d && d.getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 + S.oy, w: r.width } : { x: S.w / 2, y: S.h / 2, w: S.phone ? 150 : 232 }; };
-  const reached = () => { const d = V.find('#door')[0]; return !!d && !d.inert && (d.matches(':focus-visible') || (d.matches(':hover') && matchMedia('(hover:hover)').matches)); };
+  const { G, S, U } = E, gl = G.gl, waist = G.prog(WAIST_V, WAIST_F), closing = G.prog(FULL, CLOSING), snake = G.prog(SERPENT_V, SERPENT_F), mesh = grid(gl, 260, 120), rope = grid(gl, 420, 30), root = document.documentElement; waist.va = mesh.va; snake.va = rope.va;
+  const due = asks(S), hovers = matchMedia('(hover:hover)').matches, none = () => ({ x: S.w / 2, y: S.h / 2, w: S.phone ? 150 : 232 });
+  let near = 0, split = 0, fall = 0, ran = 0, glow = 0, was = 0, last = 0, shut = 0, turn = { x: 0.5, y: 0.5 }, door = null, reached = false, drew = -1;
+  const box = () => door || none(), wanted = () => (/opening|gathering|chamber|closing|away/.test(root.dataset.step || 'door') ? 1 : 0);
   /* the pixel: n cells to a side, each of z cells of the grid. A block is drawn whole until the hand is near enough */
   function pixel(m, b, zoom) {
     const c = E.cell, unit = Math.max(1, Math.round(b.w / c / 16)) * zoom, X = b.x / c - unit * 8, Y = b.y / c - unit * 8, bits = BEHIND[last] || null, px = (S.ptr.x / c - X) / unit, py = ((S.ptr.y) / c - Y) / unit, key = root.dataset.step === 'door' || root.dataset.step === 'returning';
@@ -101,33 +101,40 @@ function descent(E) {
     eye = k > 0.05 ? { e: at(h + r * 1.95 / A, r * (0.62 + 0.36 * open), r * 0.9), m: at(h + r * 0.9 / A, 0, 0), r, k: p.going < 0 ? k : 1, bite } : null;
   }
   return {
-    get inside() { return near; },
+    progs: [waist, closing, snake],
+    read(now) {
+      if (!due(now)) return; if (/door|returning/.test(root.dataset.step || 'door')) { last = U.clamp(+(root.dataset.next || 0), 0, 8); shut = 0; }
+      const d = V.find('#door')[0], r = d && d.getBoundingClientRect(); door = r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 + S.oy, w: r.width } : null;
+      reached = !!d && !d.inert && (d.matches(':focus-visible') || (hovers && d.matches(':hover')));
+    },
+    live() { const w = wanted(); return near !== w || split !== (reached || w ? 1 : 0) || (S.gesture || 0) !== drew; }, key: (s) => [E.common(s), S.chamber, last, door && [door.x, door.y, door.w]].join(),
+    /* the point that falls is seen on every frame; and that the pixel is lit by it */
+    runs: () => near < 0.05 && (fall < 28 || glow > 0),
     /* the pixel keeps its edge: the cloth ends a little before it */
     quiet(add) { if (near > 0.6) return; const b = box(), z = 1 + 2.4 * near, h = Math.max(1, Math.round(b.w / E.cell / 16)) * 8 * E.cell * z; add({ left: b.x - h, top: b.y - h, width: 2 * h, height: 2 * h }, 1 - U.smooth(0.3, 0.6, near), 9, 11, 0); },
     draw() {
-      const st = root.dataset.step || 'door', dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; if (st !== step) { step = st; since = E.now; }
-      if (/door|returning/.test(st)) { last = U.clamp(+(root.dataset.next || 0), 0, 8); shut = 0; }
-      const want = /opening|gathering|chamber|closing|away/.test(st) ? 1 : 0; near = V.hold ? want : U.clamp(near + Math.sign(want - near) * dt / (want ? 2.1 : 1.5)); const k = U.MJ(near);
-      const ask = reached() || want ? 1 : 0; split = V.hold ? ask : U.clamp(split + Math.sign(ask - split) * dt * (ask ? 1.5 : 2.4));
-      const b = box(), kx = Math.min(1.6, Math.max(S.w / 1440, S.h / 1500)), q = (waist.use(), waist.u);
+      const want = wanted(), dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; drew = S.gesture || 0; near = V.hold ? want : U.clamp(near + Math.sign(want - near) * dt / (want ? 2.1 : 1.5)); const k = U.MJ(near);
+      const ask = reached || want ? 1 : 0; split = V.hold ? ask : U.clamp(split + Math.sign(ask - split) * dt * (ask ? 1.5 : 2.4));
+      const b = box(), kx = Math.min(1.6, Math.max(S.w / 1440, S.h / 1500)), q = (waist.use(), waist.u), bulge = fall >= 26 && fall < 46 ? -0.05 + (fall - 26) / 20 * 1.5 : -9;
       if (k < 0.995) {
-        gl.uniform2f(q.R, S.w, S.h); gl.uniform3fv(q.SUN, E.sun); gl.uniform1f(q.TT, E.t); gl.uniform4f(q.CX, b.x, b.y, b.w * 0.30, kx * (S.phone ? 0.62 : 1)); gl.uniform4f(q.ZM, 1 + 5.5 * k * k, bulge, 0.9 * k, 0);
+        gl.uniform2f(q.R, S.w, S.h); gl.uniform3fv(q.SUN, E.sun); gl.uniform1i(q.HOUR, E.hour); gl.uniform1f(q.TT, E.t); gl.uniform4f(q.CX, b.x, b.y, b.w * 0.30, kx * (S.phone ? 0.62 : 1)); gl.uniform4f(q.ZM, 1 + 5.5 * k * k, bulge, 0.9 * k, 0);
         gl.uniform1f(q.FADE, 1 - U.smooth(0.45, 0.95, near)); gl.uniform1f(q.DEEP, last * 0.16 + 2.6 * k); mesh.draw();
       }
-      eye = null; const tw = Math.floor(E.t * 1.05) / 1.05, P = V.pictures.filter((p) => p.kind === 'chamber'); turn.x = 0.085 * Math.sin(tw * 0.5) + (S.ptr.sx / S.w - 0.5) * 0.10; turn.y = -0.03 + 0.045 * Math.sin(tw * 0.36 + 1);
+      eye = null; const tw = Math.floor(E.t * 1.05) / 1.05, P = V.pictures.filter((p) => p.kind === 'chamber'); turn.x = 0.085 * Math.sin(tw * 0.5) + (E.lean[0] / S.w - 0.5) * 0.10; turn.y = -0.03 + 0.045 * Math.sin(tw * 0.36 + 1);
       P.forEach((p, i) => {
         if (S.chamber === 'ending' || (p.img && p.img.width === 320 && p.img.height === 200)) { if (p.going >= 0) shut = there(p) * (0.14 + 0.86 * Math.pow(U.clamp((p.gain - 0.25) / 1.05), 0.85)); return; }
         if (p.over && S.chamber === 'ouroboros') { serpent(p); return; }
         E.relief(p, { yaw: turn.x, pitch: turn.y, depth: p.over ? 0.12 : 0.2, z: 0, reach: 0.95, outward: 2.4 + last * 0.28, pad: 0.5, coarse: 4.6, slide: 0, over: p.over ? 1 : 0 });
       });
-      if (last === 8 && want) { const u = (closing.use(), closing.u); gl.disable(gl.DEPTH_TEST); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, E.fine); gl.uniform1f(u.TT, E.t); gl.uniform1f(u.G, shut); gl.uniform3f(u.BX, b.x, b.y, Math.max(1, Math.round(b.w / E.cell / 16)) * 8 * E.cell * large(b)); G.full(); gl.enable(gl.DEPTH_TEST); }
-      /* a point falls, for ever. The ring closes on it, and it goes on inside the cloth */
-      if (!E.frozen && k < 0.02) { fall = (fall + 1) % 50; if (fall === 27) glow = 1; } glow = Math.max(0, glow - dt / 1.3); bulge = fall >= 26 && fall < 46 ? -0.05 + (fall - 26) / 20 * 1.5 : -9;
+      if (last === 8 && want) { const u = (closing.use(), closing.u); gl.disable(gl.DEPTH_TEST); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, E.px); gl.uniform1f(u.TT, E.t); gl.uniform1f(u.G, shut); gl.uniform3f(u.BX, b.x, b.y, Math.max(1, Math.round(b.w / E.cell / 16)) * 8 * E.cell * large(b)); G.full(); gl.enable(gl.DEPTH_TEST); }
     },
     marks(m) {
+      const c = E.cell;
+      /* a point falls, for ever. The ring closes on it, and it goes on inside the cloth */
+      const go = Math.min(2.4, Math.max(0, E.run - ran)); ran = E.run; if (!E.frozen && U.MJ(near) < 0.02) { const f = fall; fall = (fall + go) % 50; if (f < 27 && fall >= 27) glow = 1; } glow = Math.max(0, glow - go / 15.6);
       /* the serpent's eye, and now and then its tongue: one bit, sent out and taken back */
-      if (eye && eye.k > 0.4) { const c = E.cell, s = Math.max(3, Math.round(eye.r * 0.30 * eye.e[2] / c)); m.r('black', eye.e[0] / c - s / 2 - 1, eye.e[1] / c - s / 2 - 1, s + 2, s + 2); m.r('lit', eye.e[0] / c - s / 2, eye.e[1] / c - s / 2, s, s); const f = E.step % 34; if (f < 5 && !eye.bite && !S.phone) { const x = eye.m[0] / c, y = eye.m[1] / c, n = [3, 7, 9, 7, 3][f], q = n > 5 ? 3 : 0; m.r('blue', x, y, n, 1); if (q) { m.r('blue', x + n, y - 1, q, 1); m.r('blue', x + n, y + 1, q, 1); } } }
-      const b = box(), c = E.cell, k = U.MJ(near), show = near < 0.98 || !V.hold; if (S.route === 'descent' && (last === 8 || (show && near < 1))) {
+      if (eye && eye.k > 0.4) { const s = Math.max(3, Math.round(eye.r * 0.30 * eye.e[2] / c)); m.r('black', eye.e[0] / c - s / 2 - 1, eye.e[1] / c - s / 2 - 1, s + 2, s + 2); m.r('lit', eye.e[0] / c - s / 2, eye.e[1] / c - s / 2, s, s); const f = E.step % 34; if (f < 5 && !eye.bite && !S.phone) { const x = eye.m[0] / c, y = eye.m[1] / c, n = [3, 7, 9, 7, 3][f], q = n > 5 ? 3 : 0; m.r('blue', x, y, n, 1); if (q) { m.r('blue', x + n, y - 1, q, 1); m.r('blue', x + n, y + 1, q, 1); } } }
+      const b = box(), show = near < 0.98 || !V.hold; if (S.route === 'descent' && (last === 8 || (show && near < 1))) {
         const p = pixel(m, b, large(b)), X = Math.round(b.x / c), Y = Math.round(b.y / c), top = Y - p.unit * 8;
         if (near < 0.05 && !E.frozen && fall < 27) { const f = fall / 26, y = f * f * (top + 2), s = [2, 2, 3, 4, 5, 7][Math.min(5, Math.floor(f * 6))]; for (let q = 1; q < 4; q++) { const g = Math.max(0, f - q * 0.045); if (g > 0) m.r('blue', X - Math.ceil(s / 2 - q / 2), g * g * (top + 2), Math.max(1, s - q), Math.max(1, s - q)); } m.lit(X, y, s); }
         if (split < 0.05 && near < 0.05) { const s = Math.round(p.unit); if (glow > 0.12) { m.r('lit', X - (s >> 1) - (glow > 0.8 ? s : 0), Y - (s >> 1) - (glow > 0.8 ? s : 0), s * (glow > 0.8 ? 3 : 1), s * (glow > 0.8 ? 3 : 1)); } else m.r('lit', X - (s >> 1), Y - (s >> 1), s, s); }

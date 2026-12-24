@@ -1,23 +1,37 @@
 /* variants: what every world shares. The places are the shell's own (shell.css); this only adds the layers a world
    paints on, says that the doors are wordless until one is reached for, and holds the ring of φs. Nothing here applies
    to the site's own theme (data-variant="fog"), except the hand. */
-#v-stage,#v-line,#v-curtain,#v-front{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#v-stage,#v-line,#v-curtain,#aph-veil,#v-front{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #v-stage{z-index:var(--z-fog);overflow:hidden}
 #v-line{z-index:var(--z-ray)}
-#v-curtain{z-index:var(--z-main);display:none}
+#v-curtain,#aph-veil{z-index:var(--z-main);display:none}
 #v-front{z-index:var(--z-seal)}
 @supports (-webkit-touch-callout:none){
-  html:root #v-stage,html:root #v-line,html:root #v-curtain,html:root #v-front{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
+  html:root #v-stage,html:root #v-line,html:root #v-curtain,html:root #aph-veil,html:root #v-front{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
 }
 :root[data-variant="fog"] #v-stage,:root[data-variant="fog"] #v-line,:root[data-variant="fog"] #v-front{display:none}
 :root:not([data-variant="fog"]) #aph-fog,:root:not([data-variant="fog"]) #aph-ray{visibility:hidden}
 .v-world{position:absolute;inset:0;overflow:hidden}
+.v-world.v-come{animation:v-come 1.2s ease both}
+@keyframes v-come{0%{opacity:0}}
 .v-world canvas,#v-front canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 
 /* the doors: the icon alone, on the shell's ellipse; the name and its gloss come when one is reached for, on the side
    away from the φ (on a phone, on the side away from the edge, as the shell has it) */
 :root:not([data-variant="fog"]) #aph-ring a{padding:0;gap:0;filter:none;letter-spacing:0;display:block;transition:opacity .5s ease,visibility 0s linear .5s}
 :root:not([data-variant="fog"]) #aph-ring.visible a{transition-delay:0s}
+/* the caret blinks by itself (core.js) */
+:root:not([data-variant="fog"]) #aph-caret.blink{animation:none}
+/* a door that turns with the ring is carried as it is, not inked again on each frame */
+:root:not([data-variant="fog"]) #aph-ring:not(.aph-blend) a,#v-hands button{will-change:transform}
+/* the φ is carried from its corner (core.js, V.seal), and boils from a film: drawings that are kept, one of them seen */
+:root:not([data-variant="fog"]) #aph-seal{transform-origin:0 0}
+/* (the letter in it is a copy by reference: the page's rule for the φ does not reach it, and it takes its colour from here. What a
+   world puts over the φ stands in the φ's own drawing and has to stay over the film) */
+#aph-seal .v-film{position:absolute;left:0;top:0;opacity:0;fill:currentColor;will-change:opacity}
+:root:not([data-variant="fog"]) #aph-seal>svg:not(.v-film){position:relative}
+#aph-seal .v-film.on{opacity:1;transition:color var(--duration-theme) ease}
+#aph-seal .v-inked{visibility:hidden}
 :root:not([data-variant="fog"]) #aph-ring a .ico{display:block;width:var(--v-ico,70px);height:var(--v-ico,70px);color:var(--ink);transition:transform .5s var(--easing-settle)}
 :root:not([data-variant="fog"]) #aph-ring.phone a .ico{width:var(--v-ico-s,46px);height:var(--v-ico-s,46px)}
 :root:not([data-variant="fog"]) #aph-ring a .ico>svg,:root:not([data-variant="fog"]) #aph-ring a .ico>canvas{width:100%;height:100%;display:block;overflow:visible}
@@ -68,3 +82,5 @@
 .v-choosing #aph-ring a{opacity:0!important;visibility:hidden!important;pointer-events:none}
 .v-choosing #aph-host{opacity:.12;pointer-events:none;transition:opacity .5s ease}
 .v-moving #aph-ring,.v-moving #v-hands,.v-moving #aph-controls{pointer-events:none}
+/* what the next world does not show is gone with the last one: it does not fade over its picture */
+:root.v-moving:not([data-variant="fog"]) #aph-ring a .tx{transition:none}

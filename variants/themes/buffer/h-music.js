@@ -8,21 +8,21 @@
    middle the dark of the room and a window. The lit cell is how far the track has gone. A hand that crosses the line
    strikes it. Where a record has no picture a drop has fallen from the line and stands there, and shakes with the sound. */
 const QUICK = HEAD + LIB + OUTS + `
-uniform sampler2D RT,ENV;uniform vec2 R;uniform float LAST,CELL,TT,TK,CALM;
+uniform sampler2D RT,ENV;uniform vec2 R;uniform float LAST,CELL,LOW,TT,TK,CALM;
 /* RT a row for the line going out, a row for the line coming back, a row for the drop by itself: how thick it is in every
    column, the height it lies at, how thick a drop can be there, and whether one is there, large (1) or small (.4); then a row
    for how far along the line a column is   ENV the words of the page, a quarter of their size   TK how thick the drop is
-   CALM nothing is in it: by night it then holds more of its light, and longer */
+   CALM nothing is in it: by night it then holds more of its light, and longer   CELL how wide a column is, LOW how many of them one of these texels takes */
 vec4 at(int x,int j){return texelFetch(RT,ivec2(clamp(x,0,int(LAST)),j),0);}
 const vec3 C=vec3(.269,.399,.877);const float STEP=2.12;
 void main(){
-  vec2 p=gl_FragCoord.xy*CELL;int x=int(gl_FragCoord.x),j=0;vec4 r=at(x,0);if(abs(p.y-r.y)>=r.x){j=1;r=at(x,1);if(abs(p.y-r.y)>=r.x){vec4 b=at(x,2);if(abs(p.y-b.y)<b.x){j=2;r=b;}}}
+  vec2 g_=gl_FragCoord.xy*LOW,p=g_*CELL;int x=int(g_.x),j=0;vec4 r=at(x,0);if(abs(p.y-r.y)>=r.x){j=1;r=at(x,1);if(abs(p.y-r.y)>=r.x){vec4 b=at(x,2);if(abs(p.y-b.y)<b.x){j=2;r=b;}}}
   float d=(p.y-r.y)/max(r.x,.01);
   if(abs(d)>=1.){
     /* its shadow on the page */
     float s=0.;for(int i=1;i<3;i++){vec4 o=at(x,i),q=at(x-int(.2*(i==2?TK:o.z)/CELL),i);if(i==2)o=q;if(q.x>0.&&p.y>q.y)s=max(s,.36*ss(1.10,.74,abs(p.y-o.y-.26*o.z)/max(q.x,1.))*ss(8.,40.,o.z));}if(s<.01)discard;
     Z=vec4(s,0.,1.05/8.,.05);K=vec4(0.,0.,0.,1.);return;}
-  float rr=r.x,edge=(1.-abs(d))*rr,rim=max(1.4,rr*.020);bool line=edge<rim*max(1.,CELL);
+  float rr=r.x,edge=(1.-abs(d))*rr,rim=max(1.4,rr*.020);bool line=edge<rim*max(1.,CELL*LOW);
   if(rr<7.){
     /* too thin to show anything: an edge, light, a core, light, an edge */
     float c=d>-.30&&d<.72||line?1.:0.;Z=vec4(c,line?.92:abs(d+.05)<.14?.8:0.,.2/8.,0.);K=vec4(0.,0.,.6*CALM,1.);return;}
@@ -66,9 +66,11 @@ function hearing() {
 const bare = (p) => !!p.img && p.img.width === 384 && p.img.height === 384;
 /* the words that are on the page now, each line of them by itself; and a small picture of them for the mirror */
 function wordsOf(E, sel) {
-  const { G, S, U } = E, gl = G.gl, cv = U.canvas(8, 8), x = U.ctx(cv), tex = G.tex(8, 8, {}), range = document.createRange(); let at = -1e9, key = '', lines = [];
-  function read() {
-    if (E.now - at < 260 && at <= E.now) return lines; at = E.now; const root = V.find(sel)[0]; lines = []; if (!root) return lines;
+  const { G, S, U } = E, gl = G.gl, cv = U.canvas(8, 8), x = U.ctx(cv), tex = G.tex(8, 8, {}), range = document.createRange(); let at = -1e9, key = '', of = '', lines = [], other = true, n = 0, root = null;
+  /* whether they may have moved: what is written, how it is dressed and how far a column is scrolled */
+  const see = () => { other = true; }, seen = new MutationObserver(see);
+  function read(now) {
+    if (now - at < 260 || !(other || S.secK < 1 || now - at > 1500)) return; at = now; other = false; const e = V.find(sel)[0]; if (e !== root) { end(); root = e; if (root) { seen.observe(root, { subtree: true, childList: true, characterData: true, attributes: true }); root.addEventListener('scroll', see, { capture: true, passive: true }); } } lines = []; n++; if (!root) return;
     const panes = [...root.querySelectorAll('.m-pane,.m-queue ol')].filter((e) => getComputedStyle(e).overflowY !== 'visible').map((e) => ({ e, r: e.getBoundingClientRect() })), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let t; (t = walk.nextNode()) && lines.length < 260;) {
       if (!t.data.trim()) continue; const el = t.parentElement; if (!el || el.closest('.sr,[hidden]')) continue; range.selectNodeContents(t);
@@ -76,12 +78,12 @@ function wordsOf(E, sel) {
     }
     root.querySelectorAll('input[type=search]').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) lines.push({ x: r.left, y: r.top + S.oy, w: Math.min(r.width, 14 + 9 * (e.value || e.placeholder || '').length), h: r.height, t: '', el: e }); });
     root.querySelectorAll('button svg,.row svg').forEach((e) => { const r = e.getBoundingClientRect(), pane = panes.find((p) => p.e.contains(e)); if (r.width > 8 && r.top < S.h && r.bottom > 0 && (!pane || (r.top + r.height / 2 > pane.r.top && r.top + r.height / 2 < pane.r.bottom))) lines.push({ x: r.left, y: r.top + S.oy, w: r.width, h: r.height, t: '', el: e, sign: true }); });
-    return lines;
   }
+  const end = () => { seen.disconnect(); if (root) root.removeEventListener('scroll', see, { capture: true }); };
   return {
-    read,
+    read, end, get lines() { return lines; }, get n() { return n; },
     bind(u, unit) {
-      const l = read(), pic = V.pictures.filter((p) => p.kind === 'cover'), k = [S.w, S.h, l.map((q) => [q.x | 0, q.y | 0, q.w | 0].join()).join(';'), pic.map((p) => p.id + ':' + p.version + ':' + Math.round(there(p) * 4)).join()].join('|');
+      const l = lines, pic = V.pictures.filter((p) => p.kind === 'cover'), now = [S.w, S.h, pic.map((p) => p.id + ':' + p.version + ':' + Math.round(there(p) * 4)).join()].join('|'), k = of === n + now ? key : now + l.map((q) => [q.x | 0, q.y | 0, q.w | 0].join()).join(';'); of = n + now;
       if (k !== key) {
         key = k; const w = cv.width = Math.ceil(S.w / 4), h = cv.height = Math.ceil(S.h / 4); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.setTransform(w / S.w, 0, 0, h / S.h, 0, 0); x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
         pic.forEach((p) => { if (bare(p)) return; const b = p.box; x.globalAlpha = 0.75 * there(p); try { x.drawImage(p.img, b.x, b.y, b.w, b.h); } catch (_) { /* not there yet */ } }); x.globalAlpha = 1;
@@ -96,76 +98,90 @@ function wordsOf(E, sel) {
 function music(E) {
   const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, QUICK), N = 2048, tex = G.tex(N, 4, { nearest: true, internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT }), sent = new Float32Array(16 * N), ear = hearing(), words = wordsOf(E, '.music');
   const STEP = 2.12, SPEED = 1.75, HIST = 40, hist = new Float32Array(HIST), struck = [];
-  let was = 0, loud = 0, head = 0, name = '', bits = [], before = [], T = 0, front = 9, full = 0, swell = 0.55, at = null, side = 0, sideT = 0, room = -1;
-  const [R0, W0, R1, Y1, W1] = Array.from({ length: 5 }, () => new Float32Array(N)), player = () => window.AphesisMusic && window.AphesisMusic.player;
+  let was = 0, tick = -1, loud = 0, on = false, head = 0, late = 0, even = 0, name = '', bits = [], before = [], T = 0, front = 9, full = 0, swell = 0.55, at = null, side = 0, sideT = 0, room = -1, want = 1, low = 0, cover = null, done = '';
+  const [R0, W0, R1, Y1, W1] = Array.from({ length: 5 }, () => new Float32Array(N)), player = () => window.AphesisMusic && window.AphesisMusic.player, covers = () => V.pictures.filter((p) => p.kind === 'cover');
   /* where the line lies. Its thickness grows by the same share for every step along the page, as a horn does; W is how far
      a place is from the φ, counted in the thickness there, so that drops keep their distance and their speed. It hangs a
      little between the right side and the left: under the words of the player, above the sentence in the corner. The
      longer the list is, the less of the foot is free, and the thinner it lies there, until all its weight is at the left */
   function lay(dt) {
-    const s = S.seal, nar = S.w < 900, z = U.clamp(S.h / 900, 0.8, 1.7), f = E.fine, W = Math.min(N, E.fw), x0 = s.x + s.s * 0.785, y = s.y + s.s / 2, i0 = Math.max(0, Math.floor(x0 / f));
-    const a = nar ? 3.6 : 4.6 * z, b = nar ? 7 : 13 * z, c = nar ? 8 : 15 * z, d = nar ? Math.min(56, S.h * 0.067) : 105 * z, kt = Math.log(b / a) / Math.max(1, S.w - x0), kr = Math.log(d / c) / S.w, y0 = S.h - 178 * z, xl = S.w * 0.68, sink = (119 * z) / (d - d * Math.exp(-kr * xl)), up = 31 * z;
-    let low = 0, w = 0; if (!nar) words.read().forEach((q) => { if (q.list) low = Math.max(low, q.y + q.h); }); const want = nar ? 1 : U.smooth(14 * z, 200 * z, S.h - 64 * z - low); room = room < 0 || V.hold ? want : room + (want - room) * (1 - Math.exp(-dt * 2.4));
+    const s = S.seal, nar = S.w < 900, z = U.clamp(S.h / 900, 0.8, 1.7), f = E.fine, W = Math.min(N, E.fw), x0 = s.x + s.s * 0.785, y = s.y + s.s / 2, i0 = Math.max(0, Math.floor(x0 / f)); want = nar ? 1 : U.smooth(14 * z, 200 * z, S.h - 64 * z - low);
+    room = room < 0 || V.hold || Math.abs(want - room) < 1e-4 ? want : room + (want - room) * (1 - Math.exp(-dt * 2.4)); if (at && at.of === [x0, y, room, E.size].join()) return at;
+    const a = nar ? 3.6 : 4.6 * z, b = nar ? 7 : 13 * z, c = nar ? 8 : 15 * z, d = nar ? Math.min(56, S.h * 0.067) : 105 * z, kt = Math.log(b / a) / Math.max(1, S.w - x0), kr = Math.log(d / c) / S.w, y0 = S.h - 178 * z, xl = S.w * 0.68, sink = (119 * z) / (d - d * Math.exp(-kr * xl)), up = 31 * z; let w = 0;
     for (let i = i0; i < W; i++) { const R = R0[i] = a * Math.exp(kt * ((i + 0.5) * f - x0)); W0[i] = w; w += f / R; } w += 1;
     for (let i = W - 1; i >= 0; i--) {
       const x = (i + 0.5) * f, R = d * Math.exp(-kr * x), q = x / (108 * z), g = Math.exp(-q * q), e = U.smooth(xl, S.w, x), r = nar ? R : U.lerp(7.5 * z + 78 * z * g, R, room);
       R1[i] = r; Y1[i] = nar ? S.h - 76 - R : U.lerp(S.h - 58 * z - 92 * z * g - 12 * z * e, y0 + sink * (d - R) - up * e, room); W1[i] = w; w += f / r;
     }
-    const of = (t) => (x) => t[U.clamp(Math.floor(x / f), 0, W - 1)]; return { x0, y, i0, W, all: w, nar, lie: nar ? 2 * d + 80 : 0, R1: of(R1), y1: of(Y1), w0: of(W0), w1: of(W1) };
+    const of = (t) => (x) => t[U.clamp(Math.floor(x / f), 0, W - 1)]; return { of: [x0, y, room, E.size].join(), x0, y, i0, W, all: w, nar, lie: nar ? 2 * d + 80 : 0, R1: of(R1), y1: of(Y1), w0: of(W0), w1: of(W1) };
   }
-  const heard = (s) => { const v = U.clamp(s, 0, 1.2) * 1.9 * 12, i = Math.floor(v), f = v - i, q = (n) => hist[((head - n) % HIST + HIST) % HIST]; return q(Math.min(i, HIST - 2)) * (1 - f) + q(Math.min(i + 1, HIST - 1)) * f; };
+  /* how loud it was when what is now at s went in: a value is kept with every held drawing, and between two of them all have gone on by a part of a place */
+  const past = (n) => hist[((head - n) % HIST + HIST) % HIST], heard = (s) => { const v = Math.max(0, U.clamp(s, 0, 1.2) * 1.9 * 12 - late), i = Math.floor(v), f = v - i; return past(Math.min(i, HIST - 2)) * (1 - f) + past(Math.min(i + 1, HIST - 1)) * f; };
+  /* how thick it is at w, where it can be R thick, into place k: a neck, and in it the nearest drop on either side; then the swell that goes through it, and what a hand has struck */
+  function bump(w, s, R, k, sw, sa) {
+    const g = (T - w) / STEP, own = s < front || !before.length ? bits : before, n = own.length / 8 * 9, b = full * (own === bits ? 1 - U.smooth(front - 0.30, front, s) : 1), i = Math.round(g), neck = U.lerp(0.76, 0.25, b); let h3 = 0, one = 0;
+    if (b > 0.02 && n) for (let j = 0; j < 2; j++) {
+      const q = j ? (g > i ? i + 1 : i - 1) : i, c = ((q % n) + n) % n; if (c % 9 === 8) continue; const big = own[Math.floor(c / 9) * 8 + c % 9], a = (big ? 0.50 + 0.47 * heard(s) : 0.33 + 0.08 * heard(s)) * Math.sqrt(b), e = Math.abs(g - q) * STEP / a;
+      if (e < 1) { const h = a * Math.sqrt(1 - e * e); h3 += h * h * h; one = Math.max(one, big ? 1 : 0.4); } if (e < 1.95) { const h = 0.33 * a * Math.exp(-Math.pow(e / 1.1, 5)); h3 += h * h * h; }
+    }
+    let r = Math.cbrt(neck * neck * neck + h3); if (sa > 0.001 && Math.abs(w - sw) < 11) r += sa * Math.exp(-Math.pow((w - sw) / 1.8, 2));
+    for (const q of struck) { const a = (E.now - q.t) / 1000, d = Math.abs(w - q.w) - a * 4.4; if (Math.abs(d) < 2) r += 0.30 * Math.exp(-a * 1.5) * Math.exp(-d * d * 2.2); }
+    sent[k] = Math.min(r, 1.12) * R; sent[k + 3] = one;
+  }
   return {
     touch: true, words: 0, close: 13,
+    progs: [prog],
+    read(now) {
+      const n = words.n; words.read(now); if (n === words.n) return; low = 0; if (S.w >= 900) words.lines.forEach((q) => { if (q.list) low = Math.max(low, q.y + q.h); });
+      const c = V.find('.m-cover')[0], r = c && c.getBoundingClientRect(); cover = r && r.width ? { right: r.right, bottom: r.bottom + S.oy } : null;
+    },
+    /* it goes on while something is played, or on its way in or out, and as long as a blow is felt in it */
+    live() { const P = player(), a = P && P.audio; return !!(a && !a.paused && a.currentTime > 0) || struck.length > 0 || (P && P.current ? full < 1 || front < 9 : full > 0) || Math.abs(want - room) >= 1e-4; },
+    key: (s) => [E.common(s), words.n, S.seal.x, S.seal.y].join(),
     /* the columns of words keep the page clean round them as far down as the metal; a line of words that lies over the metal
        is cut out of it, by itself */
     quiet(add) {
       if (!at || S.route !== 'music') return; const top = (x) => at.y1(x) - at.R1(x) * 1.02;
-      const block = (l, t, w, b) => { if (at.nar) { t = Math.max(t, 84); b = Math.min(b, S.h - at.lie - 14); } const h = Math.min(b, Math.min(top(l), top(l + w)) - 19) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); }, cover = V.find('.m-cover')[0], cr = cover && cover.getBoundingClientRect();
+      const block = (l, t, w, b) => { if (at.nar) { t = Math.max(t, 84); b = Math.min(b, S.h - at.lie - 14); } const h = Math.min(b, Math.min(top(l), top(l + w)) - 19) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); };
       V.words().forEach((r) => {
         /* the player's picture is made of the place itself: only the words under it and beside it are kept clear */
-        if (r.k === 'deck' && cr && cr.width) { const cb = cr.bottom + S.oy; block(r.left, Math.max(r.top, cb + 6), r.width, r.top + r.height); if (cr.right < r.left + r.width * 0.7) block(cr.right + 6, r.top, r.left + r.width - cr.right - 6, Math.min(cb + 6, r.top + r.height)); }
+        if (r.k === 'deck' && cover) { const cb = cover.bottom, cr = cover.right; block(r.left, Math.max(r.top, cb + 6), r.width, r.top + r.height); if (cr < r.left + r.width * 0.7) block(cr + 6, r.top, r.left + r.width - cr - 6, Math.min(cb + 6, r.top + r.height)); }
         else block(r.left, r.top, r.width, r.top + r.height);
       });
-      let n = 0; words.read().forEach((q) => { if (at.nar && q.y > S.h - at.lie - 12) return; const c = U.clamp(q.x + q.w / 2, 0, S.w), y = at.y1(c), R = at.R1(Math.max(0, q.x)) * 1.05; if (n < 18 && q.y + q.h * 0.92 > Math.min(y, at.y1(q.x)) - R - 1 && q.y < y + R + 6) { n++; add({ left: q.x, top: q.y + (q.sign ? 0 : q.h * 0.12), width: q.w, height: q.h * (q.sign ? 1 : 0.80) }, U.clamp(S.secK * 1.6), 3, 11, 4); } });
+      let n = 0; words.lines.forEach((q) => { if (at.nar && q.y > S.h - at.lie - 12) return; const c = U.clamp(q.x + q.w / 2, 0, S.w), y = at.y1(c), R = at.R1(Math.max(0, q.x)) * 1.05; if (n < 18 && q.y + q.h * 0.92 > Math.min(y, at.y1(q.x)) - R - 1 && q.y < y + R + 6) { n++; add({ left: q.x, top: q.y + (q.sign ? 0 : q.h * 0.12), width: q.w, height: q.h * (q.sign ? 1 : 0.80) }, U.clamp(S.secK * 1.6), 3, 11, 4); } });
     },
     draw() {
-      const dt = Math.min(0.2, (E.now - was) / 1000 || 0); was = E.now; const P = player(), l = ear.level(), c = P && P.current, t = c ? [c.shown || c.title || c.name || '', c.artistName || c.artist || ''].join(' ').trim() + ' ' : '';
+      const dt = Math.min(0.2, (E.now - was) / 1000 || 0), held = E.frozen || E.step !== tick, P = player(), c = P && P.current, t = c ? [c.shown || c.title || c.name || '', c.artistName || c.artist || ''].join(' ').trim() + ' ' : ''; was = E.now; tick = E.step; late = E.run - E.step;
       at = lay(dt); if (t !== name) { if (t) { before = full > 0.3 ? bits : []; bits = bitsOf(t); front = V.hold ? 9 : 0; } name = t; }
       /* what is in it stays in it while the player rests, and does not move; without a track it runs together again */
-      const want = t ? 1 : 0; full = V.hold ? want : U.clamp(full + Math.sign(want - full) * dt / (want ? 0.5 : 1.6)); front = Math.min(9, front + dt / 1.5);
-      loud += (U.clamp(l.on ? (l.heard ? 0.20 + l.rms * 3.4 : 0.72 + 0.2 * Math.sin(E.t * 5.1) * Math.sin(E.t * 1.7)) : t ? 0.36 : l.rms * 6) - loud) * 0.55; head = (head + 1) % HIST; hist[head] = V.hold ? 0.8 : loud;
-      if (!E.frozen && !V.hold && l.on) T += SPEED * dt; if (!E.frozen && !V.hold) swell = (swell + dt / 17) % 1; if (V.hold) T = 0.35;
+      const to = t ? 1 : 0; full = V.hold ? to : U.clamp(full + Math.sign(to - full) * dt / (to ? 0.5 : 1.6)); front = Math.min(9, front + dt / 1.5);
+      if (held) { const l = ear.level(), v = U.clamp((on = l.on) ? (l.heard ? 0.20 + l.rms * 3.4 : 0.72 + 0.2 * Math.sin(E.t * 5.1) * Math.sin(E.t * 1.7)) : t ? 0.36 : l.rms * 6); loud = Math.abs(v - loud) < 1e-6 ? v : loud + (v - loud) * 0.55; const h = V.hold ? 0.8 : loud; even = Math.fround(h) === hist[head] ? even + 1 : 0; head = (head + 1) % HIST; hist[head] = h; }
+      if (!E.frozen && !V.hold && on) T += SPEED * dt; if (!E.frozen && !V.hold) swell = (swell + dt / 17) % 1; if (V.hold) T = 0.35;
       while (struck.length && E.now - struck[0].t > 2600) struck.shift();
-      const f = E.fine, W = at.W, sw = at.all - 1.5 - 13 * (1 - swell) * 1.15, sa = 0.27 * U.smooth(0, 0.22, swell) * (1 - full);
-      const bump = (w, s, R) => {
-        /* the nearest place on either side of here, and what stands in it */
-        const g = (T - w) / STEP, own = s < front || !before.length ? bits : before, n = own.length / 8 * 9, b = full * (own === bits ? 1 - U.smooth(front - 0.30, front, s) : 1), i = Math.round(g), o = g > i ? i + 1 : i - 1; let h3 = 0, on = 0; const neck = U.lerp(0.76, 0.25, b);
-        if (b > 0.02 && n) for (const q of [i, o]) { const k = ((q % n) + n) % n; if (k % 9 === 8) continue; const one = own[Math.floor(k / 9) * 8 + k % 9], a = (one ? 0.50 + 0.47 * heard(s) : 0.33 + 0.08 * heard(s)) * Math.sqrt(b), e = Math.abs(g - q) * STEP / a, h = e < 1 ? a * Math.sqrt(1 - e * e) : 0, sk = 0.33 * a * Math.exp(-Math.pow(e / 1.1, 5)); h3 += h * h * h + sk * sk * sk; if (e < 1) on = Math.max(on, one ? 1 : 0.4); }
-        let r = Math.cbrt(neck * neck * neck + h3); if (sa > 0.001) r += sa * Math.exp(-Math.pow((w - sw) / 1.8, 2));
-        for (const q of struck) { const a = (E.now - q.t) / 1000, d = Math.abs(w - q.w) - a * 4.4; if (Math.abs(d) < 2) r += 0.30 * Math.exp(-a * 1.5) * Math.exp(-d * d * 2.2); }
-        return [Math.min(r, 1.12) * R, on];
-      };
-      sent.fill(0); for (let i = 0; i < W; i++) {
-        const x = (i + 0.5) * f; if (i >= at.i0) { const R = R0[i], v = bump(W0[i], 0.42 * (x - at.x0) / (S.w - at.x0), R), q = v[0] + 9 * Math.exp(-(x - at.x0) / 9); sent[i * 4] = q < 7 ? (Math.round(q / f - 0.5) + 0.5) * f : q; sent[i * 4 + 1] = (Math.floor(at.y / f) + 0.5) * f; sent[i * 4 + 2] = R; sent[i * 4 + 3] = v[1]; }
-        const R = R1[i], v = bump(W1[i], 0.46 + 0.54 * (1 - x / S.w), R), k = (N + i) * 4; sent[k] = v[0]; sent[(3 * N + i) * 4] = W1[i]; sent[k + 1] = Y1[i]; sent[k + 2] = R; sent[k + 3] = v[1];
-      }
+      const f = E.fine, W = at.W, sw = at.all - 1.5 - 13 * (1 - swell) * 1.15, sa = 0.27 * U.smooth(0, 0.22, swell) * (1 - full), alone = V.pictures.find((p) => p.kind === 'cover' && bare(p)); let drop = 0;
       /* the drop by itself: it swells on the line, falls to its place, and goes back when a picture comes */
-      const alone = V.pictures.find((p) => p.kind === 'cover' && bare(p)); let drop = 0;
-      if (alone) {
-        const b = alone.box, k = there(alone), R = drop = Math.min(b.w, b.h) * 0.40 * Math.cbrt(U.smooth(0, 0.45, k)), X = b.x + b.w / 2, y = U.lerp(at.y + R * 0.9, b.y + b.h / 2, U.smooth(0.3, 1, k)), a = 0.018 + (l.on ? 0.15 * loud : 0), s1 = Math.sin(E.t * 7.1), s2 = Math.sin(E.t * 4.7 + 1);
+      const put = () => {
+        const b = alone.box, k = there(alone), R = drop = Math.min(b.w, b.h) * 0.40 * Math.cbrt(U.smooth(0, 0.45, k)), X = b.x + b.w / 2, y = U.lerp(at.y + R * 0.9, b.y + b.h / 2, U.smooth(0.3, 1, k)), a = 0.018 + (on ? 0.15 * loud : 0), s1 = Math.sin(E.t * 7.1), s2 = Math.sin(E.t * 4.7 + 1);
         for (let i = Math.max(0, Math.floor((X - R) / f)), e = Math.min(W - 1, Math.ceil((X + R) / f)); i <= e; i++) { const q = ((i + 0.5) * f - X) / R; if (q * q >= 1) continue; const c = (2 * N + i) * 4; sent[c] = R * Math.sqrt(1 - q * q) * (1 + a * (s1 * (0.5 - 1.5 * q * q) + 0.7 * s2 * q * (1 - q * q) * 2.6)); sent[c + 1] = y; sent[c + 2] = R; sent[c + 3] = 1; }
+      };
+      sent.fill(0, 8 * N, 12 * N); if (alone) put(); const same = [at.of, name, T, full, front, sa > 0.001 ? sw : '', full > 0.02 && even < HIST ? [head, late] : '', struck.length ? E.now : ''].join();
+      if (same !== done) {
+        done = same; sent.fill(0, 0, 8 * N); for (let i = 0; i < W; i++) {
+          const x = (i + 0.5) * f, k = (N + i) * 4; if (i >= at.i0) { const R = R0[i], c = i * 4; bump(W0[i], 0.42 * (x - at.x0) / (S.w - at.x0), R, c, sw, sa); const q = sent[c] + (x - at.x0 < 400 ? 9 * Math.exp(-(x - at.x0) / 9) : 0); sent[c] = q < 7 ? (Math.round(q / f - 0.5) + 0.5) * f : q; sent[c + 1] = (Math.floor(at.y / f) + 0.5) * f; sent[c + 2] = R; }
+          bump(W1[i], 0.46 + 0.54 * (1 - x / S.w), R1[i], k, sw, sa); sent[(3 * N + i) * 4] = W1[i]; sent[k + 1] = Y1[i]; sent[k + 2] = R1[i];
+        }
       }
       /* the hand: where it passes from one side of the metal to the other */
       const px = S.ptr.x, py = S.ptr.y, near = Math.abs(py - at.y) < Math.abs(py - at.y1(px)), over = !S.ptr.seen || (near && px < at.x0) ? 0 : (near ? 1 : 3) * (py > (near ? at.y : at.y1(px)) ? 1 : -1);
       if (side && over === -side && E.now - sideT > 160) { struck.push({ w: near ? at.w0(px) : at.w1(px), t: E.now }); if (struck.length > 5) struck.shift(); sideT = E.now; } side = over;
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 4, 0, gl.RGBA, gl.FLOAT, sent);
-      V.pictures.filter((p) => p.kind === 'cover' && !bare(p)).forEach((p) => E.relief(p, { yaw: 0.09 * Math.sin(Math.floor(E.t * 1.05) * 0.5), pitch: -0.03, depth: 0.24, z: 60, reach: 0.85, outward: 2.4, pad: 0.42 }));
-      const u = (prog.use(), prog.u); gl.disable(gl.DEPTH_TEST); G.bind(u.RT, 0, tex); words.bind(u.ENV, 1); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, f); gl.uniform1f(u.TT, V.hold ? 0 : E.t); gl.uniform1f(u.TK, drop); gl.uniform1f(u.CALM, 1 - full); gl.uniform1f(u.LAST, W - 1); G.full(); gl.enable(gl.DEPTH_TEST);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, N); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, 4, gl.RGBA, gl.FLOAT, sent); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      covers().forEach((p) => { if (!bare(p)) E.relief(p, { yaw: 0.09 * Math.sin(Math.floor(E.t * 1.05) * 0.5), pitch: -0.03, depth: 0.24, z: 60, reach: 0.85, outward: 2.4, pad: 0.42 }); });
+      const u = (prog.use(), prog.u); gl.disable(gl.DEPTH_TEST); G.bind(u.RT, 0, tex); words.bind(u.ENV, 1); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, f); gl.uniform1f(u.LOW, 1 << E.low); gl.uniform1f(u.TT, V.hold ? 0 : E.t); gl.uniform1f(u.TK, drop); gl.uniform1f(u.CALM, 1 - full); gl.uniform1f(u.LAST, W - 1); G.full(); gl.enable(gl.DEPTH_TEST);
     },
     marks(m) {
       const c = E.cell, P = player(), a = P && P.audio, d = a && isFinite(a.duration) ? a.duration : 0; if (S.route !== 'music' || !d || !P.current || !at) return;
       m.lit((at.x0 + 10 + (S.w - at.x0 - 22) * U.clamp(a.currentTime / d)) / c, at.y / c, S.phone ? 5 : 7);
     },
-    end() { ear.end(); },
+    end() { ear.end(); words.end(); },
   };
 }

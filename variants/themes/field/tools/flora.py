@@ -1,5 +1,5 @@
 """assets/flora.webp: the plants that stand in the places of the meadow, on one plate, and ../a-flora.js, which says where
-   on it each one is. python3 flora.py [look.png]"""
+   on it each one is and how wide it is on its way up. python3 flora.py [look.png]"""
 import sys, os, json, numpy as np
 from hand import Sheet, brush, save
 from plants import *
@@ -20,6 +20,16 @@ def paint(it):
     name, w, h, fn, (px, py, k), br = it; S = Sheet(w, h, 2); fn(Hand(S, w * px, h * py, k, 5)); pm = np.pad(S.image(), ((8, 8), (8, 8), (0, 0))); return brush(pm.astype(np.float32), br, 22, 8)[8:-8, 8:-8]
 
 
+
+def wide(a):
+    """from where to where there is any paint, in hundredths of the width, at twelve heights from the foot to the top: a strip through these
+    holds all of the plant, and a little more, since on a small picture of it what is painted runs out by a pixel or two"""
+    h, w = a.shape; m = int(.035 * h) + 1; band = []
+    for j in range(11):
+        c = np.where((a[max(0, int((10 - j) / 11 * h) - m):int(np.ceil((11 - j) / 11 * h)) + m] > .004).any(0))[0]; band.append((int(c[0] / w * 100), int(np.ceil((c[-1] + 1) / w * 100))) if len(c) else (50, 50))
+    return [v for i in range(12) for v in (min(b[0] for b in band[max(0, i - 1):i + 1]), max(b[1] for b in band[max(0, i - 1):i + 1]))]
+
+
 if __name__ == '__main__':
     x = y = row = 0; at = {}; pics = {}; free = []                         # shelves; the low things go beside the tall ones
     tall = [it for it in ITEMS if it[2] > 600]; low = sorted([it for it in ITEMS if it[2] <= 600], key=lambda t: -t[2]); X = 0
@@ -32,5 +42,5 @@ if __name__ == '__main__':
     H = max(v[1] + v[3] for v in at.values()) + 4; H = (H + 3) // 4 * 4; plate = np.zeros((H, W, 4), np.float32)
     for it in ITEMS: a = paint(it); X0, Y0, w, h = at[it[0]]; plate[Y0:Y0 + h, X0:X0 + w] = a; print(it[0], flush=True)
     save(plate, os.path.join(HERE, '..', 'assets', 'flora.webp'), 80, 86); print(W, H)
-    open(os.path.join(HERE, '..', 'a-flora.js'), 'w').write('/* written by tools/flora.py: where on assets/flora.webp each plant is, in parts of the plate; r: how wide it is to its height */\nconst FLORA = ' + json.dumps({k: {'uv': [round(v[0] / W, 5), round(v[1] / H, 5), round((v[0] + v[2]) / W, 5), round((v[1] + v[3]) / H, 5)], 'r': round(v[2] / v[3], 4)} for k, v in at.items()}).replace('"', '') + ';\n')
+    open(os.path.join(HERE, '..', 'a-flora.js'), 'w').write('/* written by tools/flora.py: where on assets/flora.webp each plant is, in parts of the plate; r: how wide it is to its height; wide: from where to where there is any of it, at\n   twelve heights from its foot to its top, in hundredths of its width */\nconst FLORA = ' + json.dumps({k: {'uv': [round(v[0] / W, 5), round(v[1] / H, 5), round((v[0] + v[2]) / W, 5), round((v[1] + v[3]) / H, 5)], 'r': round(v[2] / v[3], 4), 'wide': wide(plate[v[1]:v[1] + v[3], v[0]:v[0] + v[2], 3])} for k, v in at.items()}).replace('"', '') + ';\n')
     if len(sys.argv) > 1: g = np.array([.62, .70, .52]) ; look = plate[..., :3] + (1 - plate[..., 3:]) * g; save(np.dstack([look, np.ones(look.shape[:2])]).astype(np.float32), sys.argv[1], 92)

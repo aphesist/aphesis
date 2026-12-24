@@ -16,9 +16,9 @@
 &.is-dark #aph-seal{.o-scan{opacity:.22}.o-lines-in{opacity:.5}}
 &[data-sec] #aph-seal .o-in{opacity:0}
 /* while the moon stands on it */
-&[data-p="shade"]{--seal:#fcf6e4}
-&.v-moving #aph-ring a .ico{opacity:var(--come,0);transition:none}
-&.v-moving :is(#aph-controls,#aph-passage,#v-hands){opacity:var(--o-lit,0);transition:none}
+&[data-p="shade"] #aph-seal{--seal:#fcf6e4}
+&.v-moving:not(.v-flat) #aph-ring a .ico{opacity:var(--come,0);transition:none}
+&.v-moving:not(.v-flat) :is(#aph-controls,#aph-passage,#v-hands){opacity:var(--o-lit,0);transition:none}
 
 /* the doors */
 #aph-ring a{
@@ -39,7 +39,7 @@
 /* small pictures: the line, laid over where the cells were */
 .o-has{position:relative;color:var(--ink)!important;opacity:1!important}
 .o-has>svg{visibility:hidden}
-.o-coin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:currentColor;-webkit-mask:center/100% 100% no-repeat;mask:center/100% 100% no-repeat;animation:o-come .5s steps(1,end);pointer-events:none}
+.o-coin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:currentColor;-webkit-mask:center/100% 100% no-repeat;mask:center/100% 100% no-repeat;animation:o-come .5s linear;pointer-events:none}
 
 /* ---------- what every screen shares ---------- */
 &[data-sec] #aph-host{
@@ -108,7 +108,7 @@
 &[data-sec="wall"] #aph-host{
   #wallHead .title{font-size:clamp(76px,9.4vw,136px)}
   .line-text{font-size:calc(var(--size)*1.36);line-height:1.22;letter-spacing:0;filter:none;opacity:calc(.72 + var(--alpha)*.34);color:var(--ink);text-align:left}
-  .line{padding-left:34px;filter:none!important;&::before{content:"";position:absolute;left:4px;top:calc(.55em + 1px);width:calc(var(--size)*.86);height:calc(var(--size)*.86);background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.1 8.4L20.5 3.5 15.6 9.9 24 12l-8.4 2.1 4.9 6.4-6.4-4.9L12 24l-2.1-8.4-6.4 4.9 4.9-6.4L0 12l8.4-2.1L3.5 3.5l6.4 4.9z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.1 8.4L20.5 3.5 15.6 9.9 24 12l-8.4 2.1 4.9 6.4-6.4-4.9L12 24l-2.1-8.4-6.4 4.9 4.9-6.4L0 12l8.4-2.1L3.5 3.5l6.4 4.9z'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .5s steps(6,end)}
+  .line{padding-left:34px;filter:none!important;&::before{content:"";position:absolute;left:4px;top:calc(.55em + 1px);width:calc(var(--size)*.86);height:calc(var(--size)*.86);background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.1 8.4L20.5 3.5 15.6 9.9 24 12l-8.4 2.1 4.9 6.4-6.4-4.9L12 24l-2.1-8.4-6.4 4.9 4.9-6.4L0 12l8.4-2.1L3.5 3.5l6.4 4.9z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0l2.1 8.4L20.5 3.5 15.6 9.9 24 12l-8.4 2.1 4.9 6.4-6.4-4.9L12 24l-2.1-8.4-6.4 4.9 4.9-6.4L0 12l8.4-2.1L3.5 3.5l6.4 4.9z'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .5s cubic-bezier(.4,0,.2,1)}
     &.fwd::before{transform:rotate(90deg) scale(1.5)}
     &.mine .line-text{font-style:italic}
     &.fwd .line-text{transform:none}}
@@ -127,9 +127,9 @@
   .act{font-size:21px;font-style:italic;text-decoration-thickness:1px;text-underline-offset:5px}
   .threads li{position:relative}
   .row{transition:none;.thumb{color:var(--ink)}.meta{color:var(--ink);font-size:16px}.txt{padding-right:74px}.first{font-size:21px;line-height:1.28;color:var(--ink)}
-    &::before,&::after{content:"";position:absolute;right:var(--near,34px);top:50%;width:30px;height:30px;margin-top:-15px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M8.9 2.5H15.1M5.5 4.4H18.5M3.8 6.3H20.2M2.8 8.2H21.2M2.2 10.1H21.8M2.0 12.0H22.0M2.2 13.9H21.8M2.8 15.8H21.2M3.8 17.7H20.2M5.5 19.6H18.5M8.9 21.5H15.1'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M8.9 2.5H15.1M5.5 4.4H18.5M3.8 6.3H20.2M2.8 8.2H21.2M2.2 10.1H21.8M2.0 12.0H22.0M2.2 13.9H21.8M2.8 15.8H21.2M3.8 17.7H20.2M5.5 19.6H18.5M8.9 21.5H15.1'/%3E%3C/svg%3E") center/contain no-repeat;transition:right .55s steps(7,end)}
-    &::after{right:4px;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M2.5 8.9V15.1M4.4 5.5V18.5M6.3 3.8V20.2M8.2 2.8V21.2M10.1 2.2V21.8M12.0 2.0V22.0M13.9 2.2V21.8M15.8 2.8V21.2M17.7 3.8V20.2M19.6 5.5V18.5M21.5 8.9V15.1'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M2.5 8.9V15.1M4.4 5.5V18.5M6.3 3.8V20.2M8.2 2.8V21.2M10.1 2.2V21.8M12.0 2.0V22.0M13.9 2.2V21.8M15.8 2.8V21.2M17.7 3.8V20.2M19.6 5.5V18.5M21.5 8.9V15.1'/%3E%3C/svg%3E")}
-    &:hover,&:focus-visible{.first{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}&::before{right:4px;-webkit-mask-image:radial-gradient(circle,#000 0 11.6px,transparent 12.2px);mask-image:radial-gradient(circle,#000 0 11.6px,transparent 12.2px);z-index:1}&::after{background:var(--sun);-webkit-mask-image:radial-gradient(circle,#000 0 14.4px,transparent 15px);mask-image:radial-gradient(circle,#000 0 14.4px,transparent 15px)}}}
+    &::before,&::after{content:"";position:absolute;right:4px;top:50%;transform:translateX(calc(4px - var(--near,34px)));width:30px;height:30px;margin-top:-15px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M8.9 2.5H15.1M5.5 4.4H18.5M3.8 6.3H20.2M2.8 8.2H21.2M2.2 10.1H21.8M2.0 12.0H22.0M2.2 13.9H21.8M2.8 15.8H21.2M3.8 17.7H20.2M5.5 19.6H18.5M8.9 21.5H15.1'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M8.9 2.5H15.1M5.5 4.4H18.5M3.8 6.3H20.2M2.8 8.2H21.2M2.2 10.1H21.8M2.0 12.0H22.0M2.2 13.9H21.8M2.8 15.8H21.2M3.8 17.7H20.2M5.5 19.6H18.5M8.9 21.5H15.1'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+    &::after{transform:none;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M2.5 8.9V15.1M4.4 5.5V18.5M6.3 3.8V20.2M8.2 2.8V21.2M10.1 2.2V21.8M12.0 2.0V22.0M13.9 2.2V21.8M15.8 2.8V21.2M17.7 3.8V20.2M19.6 5.5V18.5M21.5 8.9V15.1'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000'%3E%3Ccircle cx='12' cy='12' r='10.4' stroke-width='1.3'/%3E%3Cpath stroke-width='.78' d='M2.5 8.9V15.1M4.4 5.5V18.5M6.3 3.8V20.2M8.2 2.8V21.2M10.1 2.2V21.8M12.0 2.0V22.0M13.9 2.2V21.8M15.8 2.8V21.2M17.7 3.8V20.2M19.6 5.5V18.5M21.5 8.9V15.1'/%3E%3C/svg%3E")}
+    &:hover,&:focus-visible{.first{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}&::before{transform:none;-webkit-mask-image:radial-gradient(circle,#000 0 11.6px,transparent 12.2px);mask-image:radial-gradient(circle,#000 0 11.6px,transparent 12.2px);z-index:1}&::after{background:var(--sun);-webkit-mask-image:radial-gradient(circle,#000 0 14.4px,transparent 15px);mask-image:radial-gradient(circle,#000 0 14.4px,transparent 15px)}}}
   .posts{position:relative}
   .o-arcs{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;fill:var(--ink);pointer-events:none}
   .tools button,.tools #note,.pm,.pm button,.pm .op,.hint,.count,.status,.crumbs,.body .q,.pic figcaption,.pic figcaption *{color:var(--ink);opacity:1}
@@ -190,9 +190,9 @@
 &.v-calm{&[data-sec="wall"] #aph-host .line::before,&[data-sec="forum"] #aph-host .row::before,&[data-sec="forum"] #aph-host .row::after{transition:none}}
 
 /* while the shadow of the earth goes over the page the letter keeps the colour it had until the edge has come to it */
-&:not(.is-dark)[data-phi="night"]{--seal:#f2edda;--o-in:#0a1024}
-&.is-dark[data-phi="day"]{--seal:#111314;--o-in:#f8f1dc}
-&.is-dark[data-phi="day"]:is([data-sec="archive"],[data-sec="forum"],[data-sec="experimental"]){--seal:#fcf6e4}
+&:not(.is-dark)[data-phi="night"] #aph-seal{--seal:#f2edda;--o-in:#0a1024}
+&.is-dark[data-phi="day"] #aph-seal{--seal:#111314;--o-in:#f8f1dc}
+&.is-dark[data-phi="day"]:is([data-sec="archive"],[data-sec="forum"],[data-sec="experimental"]) #aph-seal{--seal:#fcf6e4}
 
 /* without webgl the sheet is bare paper by day, and everything on it is ink; only the descent stays dark until the light comes back */
 &.v-flat:not(.is-dark){--mark:#111314;--seal:#111314}

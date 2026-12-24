@@ -6,5 +6,6 @@
   { "id": "orbit", "name": "orbit", "gl": "orbis" },
   { "id": "vesper", "name": "vesper", "gl": "vesper" },
   { "id": "buffer", "name": "buffer", "gl": "memoria" },
-  { "id": "afterimage", "name": "afterimage", "gl": "vestigium" }
+  { "id": "afterimage", "name": "afterimage", "gl": "vestigium" },
+  { "id": "shade", "name": "shade", "gl": "umbra" }
 ]

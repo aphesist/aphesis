@@ -1,0 +1,178 @@
+/* shade. Two inks and a paper: black with some violet in it, and an ultramarine that is nowhere by itself (it is what lies between the black and the paper, where light goes round something). By night
+   the paper is gone; the same ultramarine is what light there is, and one small lamp is the colour of old linen.
+   Two hands of type: a Bodoni that has been under the cloth too long (whatever was as thin as a hair is gone), and an old scientific face for what is read at length */
+@font-face{font-family:"v-title";src:url(asset:../../fonts/shade-title.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"v-text";src:url(asset:../../fonts/shade-text.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"v-text";src:url(asset:../../fonts/shade-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@keyframes sh-in{from{opacity:0}to{opacity:1}}
+@keyframes sh-out{from{opacity:1}to{opacity:0}}
+&{
+  --bg:#d9d8de;--ink:#0d0b1c;--ink-soft:#3f3b57;--line:#0d0b1c;--fog:#2a259c;--accent:#2a259c;--accent-text:#2a259c;--seal:#0d0b1c;--rubedo:#2a259c;--rubedo-text:#2a259c;--paper:#d9d8de;--on:#d9d8de;--tint:#2a259c1f;
+  --font-text:"v-text","Aphesis Script",Georgia,serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:52px;--v-gap:26px;--v-dim:1;
+  --type-body-size:18px;--type-body-line:28px;--type-lede-size:21px;--type-lede-line:31px;--type-label-size:15px;--type-label-tracking:.01em;--type-meta-size:15px;--type-meta-line:20px;--type-meta-tracking:.01em;--type-heading-size:46px;--type-heading-line:48px;--type-title-line:.9;--type-gloss-size:21px;color-scheme:light}
+&.is-dark{--bg:#050509;--ink:#dddbe4;--ink-soft:#a19fbb;--line:#8f8bd8;--fog:#4a45c9;--accent:#9c98f0;--accent-text:#a7a3f2;--seal:#e6e2c4;--rubedo:#e6e2c4;--rubedo-text:#e6e2c4;--on:#050509;--tint:#4a45c94d;color-scheme:dark}
+
+/* what parts one thing from the next is a hem, as every long rule of the site is (d-marks.js) */
+&{--sh-hem:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='226' height='6'%3E%3Cpath d='M2 3.2Q8 2.3 15 2.9M21 2.7Q29 2.6 36 3.4M42 3Q48 2.4 54 3.4M60 3.4Q69 2.5 76 2.8M82 2.8Q88 2.5 95 3.2M101 3.4Q110 2.6 118 3M124 2.9Q130 2.1 136 2.6M142 2.8Q150 2.6 158 3.4M164 3.1Q171 2.3 178 3M184 3.4Q193 2.5 200 2.7M206 2.9Q213 2.4 220 3.3' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E")}
+&[data-sec] #aph-host :is(.threads li,.post:not(.view),#index button){border:0;position:relative;&::before{content:"";position:absolute;left:0;right:0;top:-3px;height:6px;background:var(--line);opacity:.8;pointer-events:none;-webkit-mask:var(--sh-hem) 0 0/226px 6px repeat-x;mask:var(--sh-hem) 0 0/226px 6px repeat-x}&:nth-child(2n)::before{-webkit-mask-position:-88px 0;mask-position:-88px 0}&:nth-child(3n)::before{-webkit-mask-position:-151px 0;mask-position:-151px 0}}
+/* the small pictures of cells, printed again (j-small.js) */
+&[data-sec] #aph-host{:is(.thumb,.r-thumb,.h-thumb,.pic .open){position:relative}.sh-had>svg{opacity:0}:is(.h-thumb,.r-thumb):has(.sh-small){opacity:1}.sh-small{position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none;transition:opacity 1.2s;&.n{opacity:0}}}
+&[data-sec].is-dark #aph-host .sh-small{&.n{opacity:1}&.d{opacity:0}}
+
+/* while the world draws, it draws the φ and the doors: what the site has of them is only there to be reached for */
+&:not(.v-moving) #aph-seal svg{transition:opacity .5s}
+&:is([data-shade],.v-moving:not(.v-flat)):not([data-sec]) #aph-seal svg{opacity:0}
+&[data-shade] #aph-ring a .ico>svg{opacity:0}
+#aph-ring a{
+  .ico svg{width:100%;height:100%;color:var(--ink)}
+  .tx{text-align:center}
+  .nm{display:block;font:400 42px/40px "v-title",serif;font-variation-settings:normal;letter-spacing:.012em;color:var(--paper);text-transform:lowercase}
+  .gl{display:block;font-size:21px;line-height:1.1;color:var(--paper);opacity:.86;margin-top:5px}
+}
+&.v-flat #aph-ring a :is(.nm,.gl){color:var(--ink)}
+&.is-dark #aph-ring a{.nm{color:#e6e2c4}.gl{color:#a7a3f2}}
+/* the names in the ring of worlds are shadows as those of the rooms are (e-names.js) */
+#v-hands{.nm{font:400 clamp(38px,3.6vw,58px)/1 "v-title",serif;letter-spacing:.012em;color:var(--ink)}.gl{font-size:25px;color:var(--accent-text);margin-top:1px}}
+&[data-shade]:not(.v-flat) #v-hands .tx{opacity:0!important}
+/* at home the foot of the cloth lies in the dark, and what stands there is the colour of the paper */
+#aph-passage{right:34px;color:var(--ink);font:400 16px/22px "v-text","Aphesis Script",serif;letter-spacing:.005em;text-shadow:none;transition:color .7s}
+#aph-passage .pre{display:none}
+#aph-controls{color:var(--ink);gap:14px;transition:color .7s;
+  svg{width:30px;height:30px;color:inherit}
+  button:focus-visible{outline:1px solid currentColor;outline-offset:3px}
+}
+&:is(:not([data-sec]),[data-dusk]):not(.v-flat) :is(#aph-passage,#aph-controls){color:#d9d8de}
+&.is-dark:is(:not([data-sec]),[data-dusk]) :is(#aph-passage,#aph-controls){color:#e6e2c4}
+#aph-iris{fill:var(--sh-hole,var(--bg))!important}
+&:is(:not([data-sec]),[data-dusk]):not(.v-flat):not(.is-dark){--sh-hole:#0d0b1c}
+#aph-ear.aph-ear{color:inherit;.w,.slash,.loose{fill:currentColor}.loose{display:none}.v-cut{fill:var(--sh-hole,var(--bg))}}
+/* the pointer is a pinhole: the negative of whatever is under it */
+.aph-cursor.aph-cursor{display:none}
+/* who scrolls is a hand at the edge of the sheet (theme.js, held) */
+&[data-shade] .aph-scroll{visibility:hidden}
+.sh-point{position:fixed;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;mix-blend-mode:difference;pointer-events:none;z-index:var(--z-cursor);will-change:transform;
+  &::after{content:"";position:absolute;inset:-9px;border:1.5px solid #fff;border-radius:50%;opacity:0;transform:scale(.4);transition:opacity .2s,transform .35s}
+  &.on::after{opacity:1;transform:none}}
+.aph-tip{font:400 15px/20px "v-text",serif;letter-spacing:.005em;background:var(--ink);color:var(--on);border:0;padding:5px 11px 7px;text-shadow:none;filter:none}
+.aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+::selection{background:var(--ink);color:var(--on)}
+#aph-np{text-shadow:none;font:400 15px/20px "v-text",serif;letter-spacing:.005em;color:var(--ink-soft);.np-play{color:var(--ink)}.np-bar{color:var(--line)}}
+
+/* ---------- what every screen shares ---------- */
+&[data-sec] #aph-host{
+  &{font-size:18px;line-height:28px;letter-spacing:0;font-weight:400}
+  *{text-shadow:none}
+  :focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+  input:not([type=range]):not([type=checkbox]):focus-visible,textarea:focus-visible,:is(h1,h2,.title):focus-visible{outline:none}
+  .title,h1,.m-title{font:400 132px/112px "v-title",serif;font-variation-settings:normal;letter-spacing:-.004em;padding:0 0 .08em;margin:0 0 0 -4px;color:var(--ink)}
+  .post-title{font:400 78px/76px "v-title",serif;font-variation-settings:normal;letter-spacing:0;padding:0 0 .06em;margin:0;color:var(--ink)}
+  .heading{font:400 58px/58px "v-title",serif;font-variation-settings:normal;letter-spacing:.002em;padding:0;margin:0 0 14px;color:var(--ink)}
+  .prose h2{font:400 46px/48px "v-title",serif;font-variation-settings:normal;letter-spacing:.006em;padding:0;margin:56px 0 16px}
+  .prose h3{font:400 32px/36px "v-title",serif;font-variation-settings:normal;letter-spacing:.012em;padding:0;margin:40px 0 10px}
+  .gloss-title,.m-gloss,h1 .gloss{font-size:21px;line-height:26px;letter-spacing:.02em;padding:0;margin:0 0 6px;color:var(--accent-text)}
+  .lede,.m-lede{font:italic 400 21px/31px "v-text","Aphesis Script",serif;letter-spacing:0;color:var(--ink)}
+  .aph-meta,.aph-label,.m-stats,.m-cols,.act{font:400 15px/20px "v-text","Aphesis Script",serif;letter-spacing:.005em}
+  .aph-meta{color:var(--ink-soft)}
+  .prose em,.note em{font-family:"v-text",serif;font-style:italic;color:inherit}
+  code,pre{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:13.5px;line-height:22px;letter-spacing:0}
+  textarea,input{font-family:"v-text","Aphesis Script",serif;text-shadow:none}
+  .prose a,.note a{color:var(--accent-text);text-decoration-thickness:1px;text-underline-offset:4px;&:hover{color:var(--ink)}}
+}
+/* the name of a room is a shadow on the cloth (e-names.js): the site's own letters are there to be read aloud and to be selected */
+&[data-shade]:not(.v-flat) #aph-host{h1:not(.post-title),h1:not(.post-title) .w,.m-title{color:transparent!important}h1 .gloss{color:var(--accent-text)!important}}
+/* the gate: its line is a mouth that has been sewn up (h-seam.js), and what is asked last is written into it, light on dark */
+&[data-shade][data-sec="gate"] #aph-host{.gate-line .baseline,#one :is(.marks,.caret,.mirror){opacity:0}#two :is(.mirror,.caret){color:var(--paper)}#two .caret{background:currentColor}}
+&[data-shade].is-dark[data-sec="gate"] #aph-host #two :is(.mirror,.caret){color:#e6e2c4}
+/* the way down is a hole in the floor, and not the site's door */
+&[data-shade][data-sec="experimental"] #aph-host{#doorway{opacity:0}#door{border-radius:50%;&:focus-visible{outline:1px dashed var(--paper);outline-offset:-26px}}}
+/* nothing is blurred: a word is there or it is not yet */
+&[data-sec] #aph-host{
+  .enter,.m-e.m-on,.in{animation:sh-in .9s ease both;filter:none!important;transform:none;translate:none;transition:none}
+  .m-e{filter:none;translate:none;transition:none}
+  .leaving{animation:sh-out .35s ease both;filter:none!important;transition:none}
+  .turning #head,[style*="blur("]{filter:none!important}
+}
+
+&[data-sec="book"] #aph-host{
+  #spine{visibility:hidden}
+  #eMeta{margin:0 0 26px;color:var(--ink-soft);max-width:52ch}
+  .note p{margin:0 0 16px;max-width:560px}
+  #eQuote{margin:30px 0 0;p{font:italic 400 24px/34px "v-text","Aphesis Script",serif;color:var(--ink);&::before{content:none}}}
+  #entry,#index{max-width:552px}
+  #index{ol{gap:0}
+    button{padding:11px 0 12px;&:hover .t,&:focus-visible .t{color:var(--accent-text)}}
+    .no{color:var(--accent-text)}.t{font:400 34px/36px "v-title",serif;letter-spacing:.01em}.by{line-height:20px}
+    [aria-current] .t{color:var(--accent-text)}
+  }
+  #bIndex .name{font:400 17px/22px "v-text",serif;color:var(--ink)}#bIndex .gl{font-size:19px;color:var(--accent-text)}
+}
+&[data-sec="archive"] #aph-host{
+  .lede{margin:20px 0 0}
+  .stage-icon{color:var(--ink)}
+  .entry-link{transition:none;&:hover .entry-name,&:focus-visible .entry-name{color:var(--accent-text)}}
+  .entry-name{font:400 40px/42px "v-title",serif;letter-spacing:.006em;color:var(--ink)}
+  .uline{display:none}
+  .entry-summary{margin-top:5px;color:var(--ink)}
+  .entry-stage{color:var(--accent-text)}
+  .back{color:var(--ink);&:hover,&:focus-visible{color:var(--accent-text)}}
+  .prose{font-size:19px;line-height:31px;
+    blockquote{margin:34px 0;padding:0 0 0 0;p{font:italic 400 24px/35px "v-text","Aphesis Script",serif;color:var(--ink)}.cite{font-style:normal;font-size:15px;line-height:20px;color:var(--ink-soft)}}
+    pre{border-left:1px solid var(--line);padding:4px 0 4px 20px}
+    p code,li code{background:var(--tint);padding:1px 5px}
+  }
+  .notes{font-size:16px;line-height:24px;color:var(--ink-soft)}
+}
+/* those who stand along the wall have its upper half to themselves, and the lines lie on what hangs down from them */
+&[data-sec="wall"] #aph-host{
+  #wallHead{height:calc(49vh - var(--space-4))}
+  .line-text{font-family:"v-text","Aphesis Script",serif;letter-spacing:0;line-height:1.36;color:var(--ink);filter:none;opacity:calc(.6 + var(--alpha)*.4)}
+  .line,.line-owner{filter:none!important}
+  .line-owner{color:var(--ink-soft)}
+  .line.fwd .line-text{opacity:1;color:var(--accent-text)}
+  #line,.mirror,.caret{font:400 22px/30px "v-text","Aphesis Script",serif;letter-spacing:0}
+  #send{font:400 17px/22px "v-text",serif;color:var(--ink)}
+}
+&[data-sec="forum"] #aph-host{
+  .act{color:var(--accent-text);&:hover,&:focus-visible{color:var(--ink)}}
+  .row .first{font-size:20px;line-height:29px;letter-spacing:0;color:var(--ink)}.row:hover .first,.row:focus-visible .first{color:var(--accent-text)}
+  .body{font-size:18px;line-height:28px;.q{color:var(--accent-text)}}
+  a.ref{color:var(--accent-text)}
+  #vbar{background:var(--bg)}
+}
+&[data-shade][data-sec="gate"] #aph-host .gate-eye svg{opacity:0}
+&[data-sec="gate"] #aph-host{.gate-line{.mirror,.caret{font:400 22px/30px "v-text","Aphesis Script",serif;letter-spacing:0}}}
+&[data-sec="music"] #aph-host{
+  .n-title{font:400 36px/38px "v-title",serif;letter-spacing:.006em;color:var(--ink)}
+  .n-by{font-size:17px}
+  .row{font-size:17px;&:hover,&.on{background:var(--tint)}}
+}
+@media (max-width:640px),(max-aspect-ratio:1/1){
+  &[data-sec] #aph-host{.title,h1,.m-title{font-size:96px;line-height:.9;margin-left:-3px}.post-title{font-size:52px;line-height:52px}.heading{font-size:44px;line-height:46px}}
+}
+/* a page that is higher than wide: what is under the sheet has its upper half to itself, the name of the room stands at its foot, as large as the page allows, and the words hang below it (LEAD in f-rooms.js). The gloss
+   stands beside the φ, and goes when the page is scrolled; then what comes up fades before it reaches the φ */
+@media (max-aspect-ratio:1/1){
+  &{--sh-name:clamp(80px,33vw,190px);--sh-pad:max(100px,calc(var(--sh-top,45vh) - .92*var(--sh-name)));--sh-band:linear-gradient(to bottom,rgb(0 0 0/var(--sh-m,1)) 0,rgb(0 0 0/var(--sh-m,1)) 84px,#000 124px,#000 calc(100% - 108px),transparent calc(100% - 62px))}
+  &[data-slid]{--sh-m:0}
+  &[data-sec] #aph-host :is(.title,h1:not(.post-title),.m-title){font-size:var(--sh-name);line-height:.86;letter-spacing:-.012em;margin-left:-.03em;width:max-content}
+  &[data-sec="archive"]{--sh-name:clamp(70px,26.5vw,170px)}
+  &[data-sec="book"]{--sh-name:clamp(80px,34vw,190px)}
+  &[data-sec="wall"]{--sh-name:clamp(90px,40vw,210px)}
+  &:is([data-sec="archive"],[data-sec="forum"]) #aph-host #scroller,&[data-sec="music"] #aph-host .music,&[data-sec="book"] #aph-host #leaf{-webkit-mask-image:var(--sh-band);mask-image:var(--sh-band);transition:--sh-m .35s}
+  &:is([data-sec="archive"],[data-sec="forum"],[data-sec="music"]) #aph-host :is(.gloss-title,h1 .gloss,.m-gloss){position:absolute;top:calc(26px + env(safe-area-inset-top,0px));left:86px;margin:0;opacity:var(--sh-m,1);transition:--sh-m .2s}
+  &[data-sec="archive"] #aph-host .view:not(:has(.post-title)) .col{padding-top:var(--sh-pad)}
+  &[data-sec="forum"] #aph-host{#scroller{top:0;bottom:0}#forum{padding-top:112px;padding-bottom:calc(var(--space-7) + var(--space-6))}}
+  /* (also while the threads are still on their way: `is-thread` is what the site calls a page that is not the board) */
+  &[data-sec="forum"]:not(.is-thread) #aph-host #forum:not(:has(.crumbs)){padding-top:var(--sh-pad)}
+  &[data-sec="music"] #aph-host .music{padding-top:var(--sh-pad)}
+  &[data-sec="wall"] #aph-host{#wallHead{height:auto;left:20px;top:calc(var(--sh-top,45vh) - .92*var(--sh-name));transform:none;animation:none;text-align:left}.gloss-title{position:absolute;top:calc(26px - var(--sh-top,45vh) + .92*var(--sh-name));left:66px;margin:0}}
+  /* the leaf has the whole page and takes the sheet, its name and what is said about the picture with it when it is scrolled; the way to the contents stands at the top, across from the φ */
+  &[data-sec="book"] #aph-host{
+    #head{left:20px;top:calc(var(--sh-top,45vh) - .92*var(--sh-name))}.gloss-title{position:absolute;top:calc(26px - var(--sh-top,45vh) + .92*var(--sh-name));left:66px;margin:0;opacity:var(--sh-m,1);transition:--sh-m .2s}
+    #plate{top:0;height:calc(var(--sh-top,45vh) + 78px);padding:calc(var(--sh-top,45vh)*.26) 20vw;opacity:var(--sh-m,1);transition:--sh-m .3s}#caption{left:20px;right:20px;bottom:0;max-width:none;text-align:left}
+    #leaf{top:0;bottom:0;padding:calc(var(--sh-top,45vh) + 104px) 20px calc(var(--space-7) + var(--space-6))}
+    #foot{left:auto;right:calc(16px + env(safe-area-inset-right,0px));top:calc(24px + env(safe-area-inset-top,0px));bottom:auto;transform:none;gap:12px}#bIndex{padding-top:0}#folio{padding:0;line-height:23px}
+    .edge{top:calc(var(--sh-top,45vh)*.32);height:calc(var(--sh-top,45vh)*.42);z-index:calc(var(--z-main) + 1);opacity:var(--sh-m,1);transition:--sh-m .3s}
+  }
+  &[data-slid][data-sec="book"] #aph-host .edge{pointer-events:none}
+}

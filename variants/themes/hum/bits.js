@@ -3,9 +3,9 @@ const SEED = 1998, { lerp, clamp } = U;
 /* between a phone and a desktop every page of the site changes over at a width of its own: the book when it is taller than it is
    wide, the music under 900. What is laid under their parts has to change over with them */
 const UP = (S) => S.phone || S.w <= S.h, SLIM = (S) => S.w < 900;
-const add3 = (a, b, k) => a.map((v, i) => v + b[i] * (k === undefined ? 1 : k)), sub3 = (a, b) => a.map((v, i) => v - b[i]), nrm = (v) => { const m = Math.hypot(...v) || 1; return v.map((x) => x / m); };
+const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = (v) => { const m = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / m, v[1] / m, v[2] / m]; };
 const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const spin = (q, v) => { const [x, y, z, s] = q, c = [y * v[2] - z * v[1] + s * v[0], z * v[0] - x * v[2] + s * v[1], x * v[1] - y * v[0] + s * v[2]]; return [v[0] + 2 * (y * c[2] - z * c[1]), v[1] + 2 * (z * c[0] - x * c[2]), v[2] + 2 * (x * c[1] - y * c[0])]; };
 /* a turn from three axes, or about one */
 function axes(X, Y, Z) {
@@ -59,6 +59,10 @@ const SHAPES = {
 };
 
 /* ---------- building ---------- */
+/* a place is built in slices of a few milliseconds, beside whatever the page does meanwhile: a pause after each of these */
+function* each(l, f) { for (let i = 0; i < l.length; i++) { f(l[i], i); yield; } }
+/* the same for what is only counted; k of them between two pauses */
+function* times(n, k, f) { for (let i = 0; i < n; i++) { f(i); if (i % k === k - 1) yield; } }
 /* a builder standing somewhere else, turned and scaled */
 function on(b, o, q, k) {
   k = k || 1; q = q || [0, 0, 0, 1]; const P = (x, y, z) => add3(o, spin(q, [x * k, y * k, z * k])), T = (l) => (l ? b.turn(q, l) : q);
@@ -84,15 +88,18 @@ function cable(b, pts, r, m, sd) { const f = typeof r === 'function' ? r : () =>
 function splice(b, pts, t, r, l, m) { const n = pts.length - 1, i = Math.min(n - 1, Math.floor(t * n)), p = mix3(pts[i], pts[i + 1], t * n - i), e = nrm(sub3(pts[i + 1], pts[i])); b.pipe(add3(p, e, -l / 2), add3(p, e, l / 2), r, m || 2); [-0.5, 0.5].forEach((k) => b.pipe(add3(p, e, l * k - l * 0.09), add3(p, e, l * k + l * 0.09), r * 1.22, m || 2)); }
 
 /* the page as the camera sees it: places by pixel. ref is the sheet the numbers were measured on */
-function Eye(b, p, w, h) {
-  const F = nrm(sub3(p.look, p.eye)), R = nrm(crs(F, [0, 1, 0])), Up = crs(R, F), t = Math.tan(p.fov / 2), k = h / 2 / t;
+function Eye(p, w, h) {
+  const e = p.eye, F = nrm(sub3(p.look, e)), R = nrm(crs(F, [0, 1, 0])), Up = crs(R, F), t = Math.tan(p.fov / 2), k = h / 2 / t;
+  /* the same three as the card has them (see lookAt in ink.js): some thousand places are asked for in a second */
+  const [r, v, f] = [R, Up, F].map((l) => l.map(Math.fround));
   /* a lens may be slid over the sheet (shift, see ink.js) */
   const ox = p.shift ? p.shift[0] * w / 2 : 0, oy = p.shift ? -p.shift[1] * h / 2 : 0;
   const E = {
     p, w, h, F, R, Up, k,
-    at: (x, y, d) => b.at(p, x - ox, y - oy, d, [w, h]),
-    level: (x, y, q) => b.level(p, x - ox, y - oy, Array.isArray(q) ? q[1] : q, [w, h]),
-    see: (q) => { const v = sub3(q, p.eye), d = dot3(v, F); return [w / 2 + ox + dot3(v, R) / d * k, h / 2 + oy - dot3(v, Up) / d * k, d]; },
+    at(x, y, d) { const X = (x - ox - w / 2) / (h / 2) * t * d, Y = -(y - oy - h / 2) / (h / 2) * t * d; return [e[0] + r[0] * X + v[0] * Y + f[0] * d, e[1] + r[1] * X + v[1] * Y + f[1] * d, e[2] + r[2] * X + v[2] * Y + f[2] * d]; },
+    /* the same way, as far as a height (or as high as another place) */
+    level(x, y, q) { const a = E.at(x, y, 1), m = ((q.length ? q[1] : q) - e[1]) / (a[1] - e[1]); return mix3(e, a, m); },
+    see(q) { const c = sub3(q, e), d = dot3(c, F); return [w / 2 + ox + dot3(c, R) / d * k, h / 2 + oy - dot3(c, Up) / d * k, d]; },
     /* how many units a pixel is, at a depth */
     u: (d) => d / k,
     /* a curve through three places of the page [x, y, depth], as points */
@@ -103,13 +110,21 @@ function Eye(b, p, w, h) {
   return E;
 }
 
+/* What carries something of the page is laid by the page and not in the place, and goes with the camera, which is never quite still. It
+   stays as it was laid for as long as that is off by less than one could see, at any of the depths ds; `n` says which laying it is */
+function Fixed(...ds) {
+  let E = null, n = 0; const off = (q, x, y, d) => { const a = q.see(E.at(x * q.w, y * q.h, d)); return Math.hypot(a[0] - x * q.w, a[1] - y * q.h) > 0.2; };
+  return (p) => { const q = Eye(p, S.w, S.h); if (!E || E.w !== q.w || E.h !== q.h || ds.some((d) => off(q, 0, 0, d) || off(q, 1, 0.4, d) || off(q, 0.4, 1, d))) { E = q; E.n = ++n; } return E; };
+}
+
 /* ---------- things of the street ---------- */
 /* porcelain on a crossarm; foot at the origin */
 const pin = (g, h, w, m) => { g.cyl(0, 0.05 * h, 0, w * 0.13, h * 0.3, 1); g.put('pin', 0, h * 0.57, 0, w, h * 0.9, w, m === undefined ? 6 : m); };
-/* a finned tank: middle of its bottom at the origin */
+/* a finned tank: middle of its bottom at the origin. The edge of every other fin is a hair higher than the fin: of two faces in one plane now the one
+   would be seen and now the other */
 function tank(g, r, h, fins) {
   g.cyl(0, h * 0.5, 0, r * 0.8, h, 1).cyl(0, h * 0.04, 0, r * 0.86, h * 0.05, 1).put('lid', 0, h * 1.045, 0, r * 2.12, h * 0.15, r * 2.12, 0);
-  for (let i = 0; i < fins; i++) { const a = i / fins * Math.PI * 2, q = RY(-a); g.box(Math.cos(a) * r * 0.86, h * 0.52, Math.sin(a) * r * 0.86, r * 0.3, h * 0.86, r * 0.075, 0, q); if (i % 2) g.box(Math.cos(a) * r * 1.0, h * 0.52, Math.sin(a) * r * 1.0, r * 0.05, h * 0.86, r * 0.16, 0, q); }
+  for (let i = 0; i < fins; i++) { const a = i / fins * Math.PI * 2, q = RY(-a); g.box(Math.cos(a) * r * 0.86, h * 0.52, Math.sin(a) * r * 0.86, r * 0.3, h * 0.86, r * 0.075, 0, q); if (i % 2) g.box(Math.cos(a) * r * 1.0, h * 0.52, Math.sin(a) * r * 1.0, r * 0.05, h * 0.861, r * 0.16, 0, q); }
 }
 /* a house: walls w along the ridge, d across, h to the eaves, rise of the roof; middle of its floor at the origin. far: without what is too small to be seen (its share of the dice is thrown all the same, so that what comes after stays where it was) */
 function house(g, o) {

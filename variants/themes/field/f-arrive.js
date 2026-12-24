@@ -2,66 +2,166 @@
    whatever had an edge there; at the φ's foot and all along the bottom single blades come up in front of the old picture,
    short ones first and then taller than the screen; each one that stands has torn it, and through the tear one sees the
    real meadow; the wind goes through once and opens the tears. What was left between them goes off as seeds, each with a
-   sliver of the old world hanging under it, toward the light. By night a firefly goes ahead. */
-const PHI = new Image(); PHI.src = asset('phi.webp');
-let grown = null;
-function overgrow(x, a) {
-  const W = x.canvas.width, H = x.canvas.height, d = a.dpr, k = a.k, { smooth, mix, clamp, hash, vn } = M; if (k >= 1) { x.clearRect(0, 0, W, H); grown = null; return; }
-  const n = S.night, tone = (p, q, f = 1) => p.map((v, i) => Math.round(mix(v, q[i], n) * f)), mix3 = (p, q, t) => p.map((v, i) => Math.round(mix(v, q[i], t))), css = (c, o = 1) => 'rgba(' + c.join() + ',' + o + ')', deep = tone([20, 50, 20], [5, 20, 25]), mid = tone([58, 110, 38], [15, 48, 52]), light = tone([126, 172, 68], [58, 108, 110]), rim = tone([226, 238, 168], [186, 220, 212]);
-  const home = S.u < 0.5, q = home ? a.box : S.seal, small = home ? 1 : clamp(q.s / 150, 0.3, 1), fx = (q.x + q.s * 0.5) * d, fy = (q.y + q.s * 0.87) * d, u = Math.min(W, H) / 900, far = Math.hypot(Math.max(fx, W - fx), Math.max(fy, H - fy));
-  if (!grown || grown.old !== a.old) {
-    const R = M.rng(41), N = Math.max(62, Math.round(W / d / 11)), blades = [], moss = [], scraps = [];
-    /* the brush: a strip of long strokes in one tone and its neighbours, laid along every blade */
-    const brush = (c, e, f) => { const t = U.canvas(64, 256), g = U.ctx(t); g.fillStyle = css(c); g.fillRect(0, 0, 64, 256); for (let i = 0; i < 120; i++) { const X = R() * 64, Y = R() * 256, l = 50 + 130 * R(), w = 1 + 4.5 * R(), z = R(); g.fillStyle = css(z < 0.55 ? e : f, 0.18 + 0.42 * R()); for (const ox of [-64, 0, 64]) for (const oy of [-256, 0, 256]) { g.beginPath(); g.moveTo(X + ox, Y + oy); g.quadraticCurveTo(X + ox + w, Y + oy + l / 2, X + ox + (R() - 0.5), Y + oy + l); g.quadraticCurveTo(X + ox - w, Y + oy + l / 2, X + ox, Y + oy); g.fill(); } } return x.createPattern(t, 'repeat'); };
-    const paint = [brush(deep, mid, tone([12, 34, 16], [3, 12, 18])), brush(mid, light, deep), brush(light, rim, mid), brush(mix3(light, rim, 0.55), rim, light)];
-    for (let i = 0; i < 30; i++) { const s = (R() - 0.5) * 2; blades.push({ x: fx + s * q.s * 0.25 * d, y: fy + (Math.abs(R()) * 34 + 8) * d * small, h: (120 + 220 * R()) * (1.1 - 0.4 * Math.abs(s)) * u * small, w: (2.2 + 2.4 * R()) * u * small, wide: (1.2 + 2.6 * R()) * u * small, lean: s * 0.40 + (R() - 0.5) * 0.24, b: 0.004 + 0.07 * Math.abs(s) + 0.05 * R(), r: R(), t: i % 3, slit: 1 }); }
-    for (let i = 0; i < N; i++) { const o = (i + R() * 0.6) / N, X = ((i * 0.61803) % 1) * 1.12 * W - 0.06 * W, h = H * (0.13 + 1.34 * Math.pow(o, 1.15)) * (0.84 + 0.32 * R()); blades.push({ x: X, y: H + 14 * d, h, w: (5 + 15 * o + 6 * R()) * u, wide: W / 14 * (0.62 + 0.75 * o) + 20 * u, lean: (R() - 0.5) * 0.44 * (1.15 - 0.5 * o), b: 0.03 + 0.56 * o + 0.12 * Math.abs(X - fx) / W + 0.05 * R(), r: R(), t: (R() * 3) | 0, slit: 0 }); }
-    /* where the old picture has edges, moss */
-    const w = W >= H ? 190 : 100, h = Math.round(w * H / W), c = U.canvas(w, h), m = U.ctx(c, { willReadFrequently: true }); m.drawImage(a.old, 0, 0, w, h); let p = null; try { p = m.getImageData(0, 0, w, h).data; } catch (_) { /* a picture that may not be read has no moss */ }
-    if (p) { const l = (i, j) => { const o = (j * w + i) * 4; return p[o] * 0.3 + p[o + 1] * 0.59 + p[o + 2] * 0.11; }, all = []; for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const e = Math.abs(l(i + 1, j) - l(i - 1, j)) + Math.abs(l(i, j + 1) - l(i, j - 1)); if (e > 34) all.push([i, j, e * (0.4 + 0.6 * R())]); } all.sort((s, t) => t[2] - s[2]);
-      /* how light the old picture is where a blade will stand: before a light one it is a blade in the sun, before a dark one it is dark itself */
-      const lin = (v) => Math.pow(v / 255, 2.2); for (const b of blades) { let s = 0, c = 0; for (let v = 0.15; v < 1; v += 0.12) { const i = Math.round((b.x + Math.sin(b.lean) * b.h * v) / W * w), j = Math.round((b.y - b.h * v) / H * h); if (i >= 0 && j >= 0 && i < w && j < h) { s += lin(l(i, j)); c++; } } b.sun = c ? smooth(0.22, 0.46, s / c) : 0; }
-      for (const [i, j] of all.slice(0, 900)) { const X = (i + R()) / w * W, Y = (j + R()) / h * H; moss.push({ x: X, y: Y, b: 0.02 + 0.46 * Math.hypot(X - fx, Y - fy) / far + 0.05 * R(), s: (3.5 + 9 * R() * R()) * u, r: R() }); } }
-    for (let i = 0; i < 130; i++) { const o = Math.pow(R(), 0.8); const X = R() * W; scraps.push({ x: X, y: H * (1 - o), s: (9 + 15 * R()) * u, b: 0.08 + 0.62 * o + 0.10 * Math.abs(X - fx) / W + 0.06 * R(), ph: R() * 6.28, r: R(), turn: (R() - 0.5) * 2.4 }); }
-    const f = 1 / Math.max(1, d * 0.75); grown = { old: a.old, blades, moss, scraps, paint, k: 0, f, torn: U.canvas(Math.max(1, Math.round(W * f)), Math.max(1, Math.round(H * f))) };
-  }
-  const G = grown, ease = (t) => t * t * (3 - 2 * t), gust = (X) => { const f = (k - 0.30) / 0.42, v = X / W - mix(-0.25, 1.25, f); return Math.exp(-v * v * 9) * smooth(0.28, 0.36, k) * smooth(0.76, 0.66, k); };
-  /* one blade, or the tear it has made: from its foot to its tip, w wide at each side, f of its length; ragged as torn paper
-     is. The ones before the φ (slit) stay as narrow as grass, so that it is always seen between them */
-  const bend = (b) => b.lean + gust(b.x + b.lean * b.h * 0.5) * 0.42 + Math.sin(k * 26 + b.r * 9) * 0.018;
-  const shape = (b, w, f, rag, side, c = x) => {
-    const t = bend(b), L = b.h * f, cx = b.x + Math.sin(t) * L * 0.28, cy = b.y - L * 0.6, tx = b.x + Math.sin(t) * L, ty = b.y - Math.cos(t) * L, n1 = 16, at = (v, s) => { const i = 1 - v, X = i * i * b.x + 2 * i * v * cx + v * v * tx, Y = i * i * b.y + 2 * i * v * cy + v * v * ty, p = b.slit ? Math.pow(Math.sin(Math.PI * (0.03 + 0.97 * v)), 0.85) : (0.62 + 0.95 * v * (1 - v)) * Math.pow(1 - v, 0.55) * 1.1, g = rag ? (vn(v * L * 0.03 / u + b.r * 40, s * 7 + b.r * 9) - 0.5) * rag + (vn(v * L * 0.11 / u + b.r * 70, s * 5) - 0.5) * rag * 0.45 : 0; return [X + s * (w * p + g * (p > 0.02 ? 1 : 0)), Y]; };
-    if (side === undefined) { let v = at(0, -1); c.moveTo(v[0], v[1]); for (let i = 1; i <= n1; i++) { v = at(i / n1, -1); c.lineTo(v[0], v[1]); } for (let i = n1 - 1; i >= 0; i--) { v = at(i / n1, 1); c.lineTo(v[0], v[1]); } }
-    else { c.moveTo(b.x, b.y); let v; for (let i = 1; i <= n1; i++) { v = at(i / n1, 0); c.lineTo(v[0], v[1]); } for (let i = n1 - 1; i >= 0; i--) { v = at(i / n1, side); c.lineTo(v[0], v[1]); } }
-    c.closePath();
-  };
-  const lay = (b, w, f, i) => { const p = G.paint[i], t = bend(b); p.setTransform(new DOMMatrix().translateSelf(b.x, b.y).rotateSelf(t * 57.3).scaleSelf(Math.max(0.35 * u, w / 18), -Math.max(0.6 * u, b.h * f / 300))); return p; };
-  const shade = (b, f) => { const g = x.createLinearGradient(0, b.y, 0, b.y - b.h * f); g.addColorStop(0, css(deep, b.sun > 0.5 ? 0.30 : 0.75)); g.addColorStop(0.45, css(deep, 0)); g.addColorStop(0.7, css(rim, 0)); g.addColorStop(1, css(rim, 0.55)); return g; };
-  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(a.old, 0, 0); x.globalCompositeOperation = 'source-over'; x.lineCap = 'round'; x.imageSmoothingEnabled = true;
-  /* the φ keeps its place through everything: a dark shape at first, then it is overgrown */
-  if (home) { const s = a.box.s / 1090 * d; x.save(); x.setTransform(s, 0, 0, s, a.box.x * d, a.box.y * d); x.translate(45, 90); const P = new Path2D(V.phi.path()); x.fillStyle = css(deep); x.fill(P); if (PHI.complete && PHI.naturalWidth) { x.clip(P); const g = smooth(0, 0.16, k); x.globalAlpha = 1; x.beginPath(); for (let i = 0; i < 150; i++) { const X = hash(i, 1) * 1100 - 50, Y = 1000 - hash(i, 2) * 1090, r = 170 * smooth(0.55 * (1000 - Y) / 1090, 0.55 * (1000 - Y) / 1090 + 0.45, g); if (r > 1) { x.moveTo(X + r, Y); x.arc(X, Y, r, 0, 7); } } x.clip(); if (n > 0.5) x.filter = 'saturate(.45) brightness(.8) hue-rotate(38deg)'; x.drawImage(PHI, -45, -90, 1090, 1090); x.filter = 'none'; } x.restore(); }
-  /* the moss */
-  [[deep, 3.2], [mid, 2.4], [light, 1.5]].forEach(([c, lw], o) => { x.strokeStyle = css(c); x.lineWidth = lw * u; x.beginPath(); for (const m of G.moss) { const g = smooth(m.b + o * 0.02, m.b + 0.11 + o * 0.03, k); if (g <= 0) continue; const nb = o === 2 ? 3 : 5; for (let i = 0; i < nb; i++) { const t = -1.57 + (i - (nb - 1) / 2) * 0.46 + (m.r - 0.5) * 1.3, l = m.s * g * (0.6 + 0.7 * ((i * 0.37 + m.r) % 1)); x.moveTo(m.x + (i - nb / 2) * 1.5 * u, m.y); x.lineTo(m.x + (i - nb / 2) * 1.5 * u + Math.cos(t) * l, m.y + Math.sin(t) * l); } } x.stroke(); });
-  /* the tears: what stands has opened the picture, and it opens further; along each side of a tear the blade is still there */
-  const open = [], rise = []; for (const b of G.blades) { const g = (k - b.b) / 0.115; if (g <= 0) continue; if (g < 1) rise.push([b, ease(g)]); else { const t = clamp((k - b.b - 0.115) / 0.20, 0, 1); open.push([b, b.w + b.wide * Math.pow(t, 1.7), (2 + 9 * t) * u * (b.slit ? 0.14 : 1)]); } }
-  const lip = (b) => (4 + 7 * b.r) * u * (b.slit ? 0.36 : 1); for (const [i, e] of [[0, 1], [2, 0.5]]) for (const [b, w, g] of open) { x.beginPath(); shape(b, w + lip(b) * e, 1 + 0.02 * e, g); x.fillStyle = lay(b, 14 * u, 1, i); x.fill(); }
-  /* what is torn stays torn, however the blade that tore it sways afterwards: a place that has become light does not turn dark again */
-  { const c = U.ctx(G.torn); c.setTransform(1, 0, 0, 1, 0, 0); if (k < G.k) c.clearRect(0, 0, G.torn.width, G.torn.height); G.k = k; c.setTransform(G.f, 0, 0, G.f, 0, 0); c.fillStyle = '#000'; for (const [b, w, g] of open) { c.beginPath(); shape(b, w, 1, g, undefined, c); c.fill(); } }
-  x.globalCompositeOperation = 'destination-out'; x.drawImage(G.torn, 0, 0, W, H); x.fillStyle = '#000';
-  if (k > 0.90) { x.globalAlpha = smooth(0.90, 0.97, k); x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
-  x.globalCompositeOperation = 'source-over';
-  /* the blades on their way up: a side in the light and one out of it. Before what is still the old picture they are of paint;
-     where the meadow is already there they have its light, and one sees through them */
-  const air = x.createLinearGradient(0, 0, 0, H); air.addColorStop(0, css(rim, 0.34)); air.addColorStop(0.40, css(rim, 0.34)); air.addColorStop(0.56, css(light, 0.40)); air.addColorStop(1, css(light, 0.40));
-  x.globalCompositeOperation = 'destination-over'; x.fillStyle = air; for (const [b, f] of rise) { x.beginPath(); shape(b, b.w, f, 0); x.fill(); } x.globalCompositeOperation = 'source-atop';
-  for (const [b, f] of rise) { const s = b.r > 0.5 ? 1 : -1; x.beginPath(); shape(b, b.w, f, 0); x.fillStyle = lay(b, b.w, f, (b.t ? 1 : 0) + (b.sun > 0.5 ? 1 : 0)); x.fill(); x.beginPath(); shape(b, b.w, f, 0, s); x.fillStyle = lay(b, b.w, f, (b.t ? 2 : 1) + (b.sun > 0.5 ? 1 : 0)); x.fill(); x.beginPath(); shape(b, b.w, f, 0); x.fillStyle = shade(b, f); x.fill(); } x.globalCompositeOperation = 'source-over';
-  /* the seeds, each with its sliver of what was there, going to where the light is */
-  const lx = W * 0.24, ly = H * (n > 0.5 ? 0.30 : 0.50); for (const s of G.scraps) {
-    const t = (k - s.b) / 0.27; if (t <= 0 || t >= 1) continue; const e = t * t * (0.55 + 0.45 * t), X = mix(s.x, lx, e) + Math.sin(t * 7 + s.ph) * 34 * u * t + 120 * u * t * (1 - t), Y = mix(s.y, ly, e) - Math.sin(t * Math.PI) * 130 * u * (0.4 + s.r), z = (1 - 0.8 * e) * smooth(0, 0.06, t), rot = Math.sin(t * 5 + s.ph) * 0.6, r = s.s * z; if (r < 1.5) continue;
-    x.save(); x.translate(X, Y); x.rotate(rot); const top = -r * 2.5, rays = () => { x.beginPath(); x.moveTo(0, -r * 0.6); x.lineTo(0, top); for (let i = 0; i < 13; i++) { const A1 = -1.57 + (i - 6) * 0.225, l = r * (1.45 - 0.035 * Math.abs(i - 6)) * (0.92 + 0.16 * hash(i, s.r * 99 | 0)), X1 = Math.cos(A1) * l, Y1 = top + Math.sin(A1) * l; x.moveTo(0, top); x.quadraticCurveTo(X1 * 0.55, top + (Y1 - top) * 0.72, X1, Y1); } x.stroke(); };
-    x.strokeStyle = css(deep, 0.42); x.lineWidth = Math.max(1.5, 2.6 * u * z); rays(); x.strokeStyle = n > 0.5 ? 'rgba(214,232,228,.95)' : 'rgba(253,253,246,1)'; x.lineWidth = Math.max(0.7, 1.05 * u * z); rays();
-    x.beginPath(); x.moveTo(0, -r * 0.95); x.quadraticCurveTo(r * 0.52, r * 0.1, 0, r * 1.5); x.quadraticCurveTo(-r * 0.52, r * 0.1, 0, -r * 0.95); x.closePath(); x.lineWidth = Math.max(1, 1.8 * u * z); x.strokeStyle = css(deep, 0.8); x.stroke(); x.clip(); x.rotate(s.turn * (1 - t)); x.drawImage(a.old, clamp(s.x - s.s * 1.6, 0, W - s.s * 3.2), clamp(s.y - s.s * 1.6, 0, H - s.s * 3.2), s.s * 3.2, s.s * 3.2, -r * 1.6, -r * 1.6, r * 3.2, r * 3.2); x.restore();
-  }
+   sliver of the old world hanging under it, toward the light. By night a firefly goes ahead.
+   Where everything stands is said once, when it begins; what it does then the card works out from how far it is (P.w). */
+const GROWN = (() => {
+  const V3 = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform vec4 P;   // the page in the screen's pixels, how large everything is, and how far it is
+vec4 at(vec2 p){ return vec4(p.x / P.x * 2. - 1., 1. - p.y / P.y * 2., 0., 1.); }
+`, F3 = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform vec4 P; out vec4 o;
+float edge(float d){ return d / max(length(vec2(dFdx(d), dFdy(d))), 1e-4); }   // how far it is to where d is nothing, in pixels
+`;
+  const PAGE = V.VS, OLD = F3 + `in vec2 uv; uniform sampler2D uOld; void main(){ o = textureLod(uOld, vec2(uv.x, 1. - uv.y), 0.); }`;
+  const CUT = F3 + `in vec2 uv; uniform sampler2D uTorn; uniform float uGone; void main(){ o = vec4(1. - (1. - textureLod(uTorn, uv, 0.).r) * (1. - uGone)); }`;
+  /* the φ: a dark shape at first, then it is overgrown (uWhen: when it has come to each place) */
+  const VS_PHI = V3 + `uniform vec3 uBox; out vec2 q; void main(){ q = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = at(uBox.xy + q * uBox.z); }`;
+  const FS_PHI = F3 + `in vec2 q; uniform sampler2D uMask, uPhi, uWhen; uniform vec3 uDeep; uniform vec2 uG; uniform mat3 uDim;
+void main(){ float w = texture(uWhen, q).r; vec3 c = texture(uPhi, q).rgb; c = mix(c, clamp(uDim * c, 0., 1.), uG.y); o = vec4(mix(uDeep, c, clamp((uG.x - w) / max(fwidth(w), 1e-4) + .5, 0., 1.)), 1.) * texture(uMask, q).a; }`;
+  /* strokes with round ends: q along it and across, uC its colour */
+  const FS_STROKE = F3 + `in vec2 q; flat in vec2 vL; uniform vec4 uC; void main(){ float a = clamp(vL.y + .5 - length(vec2(q.x - clamp(q.x, 0., vL.x), q.y)), 0., 1.) * uC.a; o = vec4(uC.rgb * a, a); }`;
+  /* the moss: uL which tone it is, how many strokes each tuft has of it, and how wide they are */
+  const VS_MOSS = V3 + `layout(location=0) in vec4 aM; layout(location=1) in float aR; uniform vec3 uL; out vec2 q; flat out vec2 vL;
+void main(){
+  float i = float(gl_InstanceID % int(uL.y)), g = smoothstep(aM.z + uL.x * .02, aM.z + .11 + uL.x * .03, P.w), t = -1.57 + (i - (uL.y - 1.) * .5) * .46 + (aR - .5) * 1.3, l = aM.w * g * (.6 + .7 * fract(i * .37 + aR)), w = uL.z * P.z * .5;
+  vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1), d = vec2(cos(t), sin(t)); vL = vec2(l, w); q = vec2(mix(-w - 1., l + w + 1., c.x), (c.y * 2. - 1.) * (w + 1.));
+  gl_Position = g <= 0. ? vec4(2., 2., 2., 1.) : at(aM.xy + vec2((i - uL.y * .5) * 1.5 * P.z, 0.) + d * q.x + vec2(-d.y, d.x) * q.y);
+}`;
+  /* one blade, or the tear it has made: from its foot to its tip, w wide at each side, f of its length; ragged as torn paper is (uRag: a
+     row for each blade, its two sides by turns). The ones before the φ (slit) stay as narrow as grass, so that it is always seen between
+     them. RISE: those on their way up, else those that stand. vE: how far it is to its two edges, and from its middle to the side in the light */
+  const VS_BLADE = V3 + `layout(location=0) in vec4 aB; layout(location=1) in vec4 aC; layout(location=2) in vec4 aD; uniform sampler2D uRag; uniform vec2 uLip; uniform vec3 uTone[12];
+out vec3 vE; out vec2 vT; out float vY; flat out vec3 a0, a1, a2, b0, b1, b2; flat out vec3 vS;
+void main(){
+  float k = P.w, u = P.z, g = (k - aC.z) / .115, slit = aD.y, w, rag, f; vS = vec3(0.);
+#ifdef RISE
+  bool there = g > 0. && g < 1.; f = g * g * (3. - 2. * g); w = aB.w; rag = 0.;
+#else
+  bool there = g >= 1.; float t1 = clamp((k - aC.z - .115) / .20, 0., 1.); w = aB.w + aC.x * pow(t1, 1.7) + (4. + 7. * aC.w) * u * mix(1., .36, slit) * uLip.x; rag = (2. + 9. * t1) * u * mix(1., .14, slit); f = 1. + .02 * uLip.x;
+#endif
+  if (!there) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  float gx = (aB.x + aC.y * aB.z * .5) / P.x - mix(-.25, 1.25, (k - .30) / .42), gust = exp(-gx * gx * 9.) * smoothstep(.28, .36, k) * (1. - smoothstep(.66, .76, k)), t = aC.y + gust * .42 + sin(k * 26. + aC.w * 9.) * .018, L = aB.z * f, c = cos(t), s = sin(t);
+  int j = gl_VertexID >> 1; float v = float(j) / 16., i = 1. - v, side = float(gl_VertexID & 1) * 2. - 1., p = slit > .5 ? pow(max(sin(3.14159 * (.03 + .97 * v)), 0.), .85) : (.62 + .95 * v * i) * pow(i, .55) * 1.1;
+  vec2 m = i * i * aB.xy + 2. * i * v * (aB.xy + vec2(s * L * .28, -L * .6)) + v * v * (aB.xy + vec2(s, -c) * L), r = max(vec2(w * p) + (p > .02 ? rag * vec2(texelFetch(uRag, ivec2(j * 2, int(aD.w)), 0).r, texelFetch(uRag, ivec2(j * 2 + 1, int(aD.w)), 0).r) : vec2(0.)), 0.);
+  float e = side < 0. ? -r.x - 1.5 : r.y + 1.5; vec2 q = vec2(m.x + e, m.y); vE = vec3(e + r.x, r.y - e, aC.w > .5 ? e : -e); vY = (aB.y - q.y) / L;
+  /* the brush lies along the blade */
+  vec2 d = q - aB.xy, z = max(vec2(.35, .6) * u, vec2((uLip.y >= 0. ? 14. * u : w) / 18., (uLip.y >= 0. ? aB.z : L) / 300.)); vT = vec2(c * d.x + s * d.y, s * d.x - c * d.y) / z;
+  int sun = aD.z > .5 ? 1 : 0, o1 = uLip.y >= 0. ? int(uLip.y) : (aD.x > .5 ? 1 : 0) + sun, o2 = (aD.x > .5 ? 2 : 1) + sun; vS = vec3(o1, o2, sun > 0 ? .30 : .75);
+  a0 = uTone[o1 * 3]; a1 = uTone[o1 * 3 + 1]; a2 = uTone[o1 * 3 + 2]; b0 = uTone[o2 * 3]; b1 = uTone[o2 * 3 + 1]; b2 = uTone[o2 * 3 + 2]; gl_Position = at(q);
+}`;
+  const BLADE = F3 + `in vec3 vE; in vec2 vT; in float vY; flat in vec3 a0, a1, a2, b0, b1, b2; flat in vec3 vS; uniform sampler2D uBrush; uniform vec3 uDeep, uRim, uLight;
+float on(){ return clamp(min(edge(vE.x), edge(vE.y)) + .5, 0., 1.); }
+/* four brushes side by side, each in shares of its three tones */
+vec3 brush(float i, vec3 p, vec3 q, vec3 r, vec2 dx, vec2 dy){ vec3 w = textureGrad(uBrush, vec2((clamp(fract(vT.x / 64.) * 64., .5, 63.5) + i * 64.) / 256., vT.y / 256.), dx, dy).rgb; return w.r * p + w.g * q + w.b * r; }
+`;
+  const FS_TORN = BLADE + `void main(){ o = vec4(on()); }`, FS_LIP = BLADE + `void main(){ o = vec4(brush(vS.x, a0, a1, a2, dFdx(vT) / 256., dFdy(vT) / 256.), 1.) * on(); }`;
+  /* where the meadow is already there a blade has its light, and one sees through it */
+  const FS_AIR = BLADE + `void main(){ float t = clamp((1. - gl_FragCoord.y / P.y - .4) / .16, 0., 1.); o = vec4(mix(uRim, uLight, t), 1.) * mix(.34, .40, t) * on(); }`;
+  /* before what is still the old picture it is of paint: a side in the light and one out of it, dark at its foot and light at its tip */
+  const FS_PAINT = BLADE + `void main(){
+  vec2 dx = dFdx(vT) / 256., dy = dFdy(vT) / 256.; vec3 c = mix(brush(vS.x, a0, a1, a2, dx, dy), brush(vS.y, b0, b1, b2, dx, dy), clamp(edge(vE.z) + .5, 0., 1.));
+  c = mix(mix(c, uDeep, vS.z * clamp(1. - vY / .45, 0., 1.)), uRim, .55 * clamp((vY - .7) / .3, 0., 1.)); o = vec4(c, 1.) * on();
+}`;
+  /* the seeds, on their way to where the light is (uTo). way: where one is, how it is turned, how large; false: not now */
+  const WAY = `layout(location=0) in vec4 aS; layout(location=1) in vec4 aT; uniform vec2 uTo; vec2 X; float R, Z, T, turn;
+bool way(){
+  float u = P.z, t = T = (P.w - aS.w) / .27; if (t <= 0. || t >= 1.) return false; float e = t * t * (.55 + .45 * t); Z = (1. - .8 * e) * smoothstep(0., .06, t); R = aS.z * Z; turn = sin(t * 5. + aT.x) * .6;
+  X = mix(aS.xy, uTo, e) + vec2(sin(t * 7. + aT.x) * 34. * u * t + 120. * u * t * (1. - t), -sin(t * 3.14159) * 130. * u * (.4 + aT.y)); return R >= 1.5;
+}
+vec2 turned(vec2 p, float a){ return vec2(cos(a) * p.x - sin(a) * p.y, sin(a) * p.x + cos(a) * p.y); }
+`;
+  /* their hairs: the stalk and thirteen rays, each bent (uL: how wide, and at least how wide) */
+  const VS_HAIR = V3 + WAY + `uniform sampler2D uRag; uniform vec2 uL; out vec2 q; flat out vec2 vL;
+void main(){
+  if (!way()) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  int n = gl_InstanceID % 14, j = gl_VertexID >> 1; float w = max(uL.y, uL.x * P.z * Z) * .5, v = float(j) / 6., y = -R * 2.5, i = float(n - 7), a = -1.57 + i * .225, l = R * (1.45 - .035 * abs(i)) * (.92 + .16 * texelFetch(uRag, ivec2(max(n - 1, 0), int(aT.w)), 0).r); vec2 e = vec2(cos(a), sin(a)) * l, p, d;
+  if (n == 0) { p = vec2(0., mix(-R * .6, y, v)); d = vec2(0., -1.); } else { vec2 b = vec2(e.x * .55, e.y * .72); p = vec2(0., y) + 2. * v * (1. - v) * b + v * v * e; d = normalize((1. - v) * b + v * (e - b)); }
+  q = vec2(0., (float(gl_VertexID & 1) * 2. - 1.) * (w + 1.)); vL = vec2(0., w); gl_Position = at(X + turned(p + vec2(-d.y, d.x) * q.y, turn));
+}`;
+  const VS_SLIVER = V3 + WAY + `out vec2 q, vP; flat out vec2 vR; void main(){
+  if (!way()) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  q = vec2(mix(-.42, .42, float(gl_VertexID & 1)), mix(-1.2, 1.75, float(gl_VertexID >> 1))) * (R + 2.); vR = vec2(R, max(1., 1.8 * P.z * Z)); float s = aS.z * 3.2;
+  vP = (clamp(aS.xy - s * .5, vec2(0.), P.xy - s) + (turned(q, -aT.z * (1. - T)) / (R * 3.2) + .5) * s) / P.xy; gl_Position = at(X + turned(q, turn));
+}`;
+  const FS_SLIVER = F3 + `in vec2 q, vP; flat in vec2 vR; uniform sampler2D uOld; uniform vec3 uDeep;
+void main(){ vec2 p = q / vR.x; float v = clamp((sqrt(max(4.41 + 1.4 * (p.y + .95), 0.)) - 2.1) / .7, 0., 1.), d = min(edge((1.04 * v * (1. - v) - abs(p.x)) * vR.x), min(p.y + .95, 1.5 - p.y) * vR.x), in1 = clamp(d + .5, 0., 1.), rim = clamp(vR.y * .5 + d + .5, 0., 1.) * .8; o = vec4(uDeep, 1.) * rim * (1. - in1) + textureLod(uOld, vP, 0.) * in1; }`;
   /* the one that goes ahead */
-  if (n > 0.3 && k < 0.9) { const t = k / 0.9, X = mix(fx, lx, smooth(0.5, 1, t)) + Math.sin(t * 9.5) * W * 0.36 * Math.sin(Math.PI * Math.min(1, t * 1.05)), Y = mix(fy, ly, Math.pow(t, 0.8)) + Math.cos(t * 7) * 46 * u, r = 74 * u, g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, 'rgba(246,255,214,1)'); g.addColorStop(0.07, 'rgba(206,255,140,.95)'); g.addColorStop(0.2, 'rgba(150,240,90,.32)'); g.addColorStop(1, 'rgba(120,220,80,0)'); x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.fillRect(X - r, Y - r, r * 2, r * 2); x.globalCompositeOperation = 'source-over'; }
+  const VS_LAMP = V3 + `uniform vec3 uAt; out vec2 q; void main(){ q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; gl_Position = at(uAt.xy + q * uAt.z); }`;
+  const FS_LAMP = F3 + `in vec2 q; void main(){ float r = length(q); vec4 a = vec4(246., 255., 214., 255.) / 255., b = vec4(206., 255., 140., 242.) / 255., c = vec4(150., 240., 90., 81.6) / 255., d = vec4(120., 220., 80., 0.) / 255., s = r < .07 ? mix(a, b, r / .07) : r < .2 ? mix(b, c, (r - .07) / .13) : mix(c, d, min((r - .2) / .8, 1.)); o = vec4(s.rgb * s.a, s.a); }`;
+  const RISE = (src) => src.replace('es\n', 'es\n#define RISE\n');
+  return { old: [PAGE, OLD], cut: [PAGE, CUT], phi: [VS_PHI, FS_PHI], moss: [VS_MOSS, FS_STROKE], torn: [VS_BLADE, FS_TORN], lip: [VS_BLADE, FS_LIP], air: [RISE(VS_BLADE), FS_AIR], paint: [RISE(VS_BLADE), FS_PAINT], hair: [VS_HAIR, FS_STROKE], sliver: [VS_SLIVER, FS_SLIVER], lamp: [VS_LAMP, FS_LAMP] };
+})();
+
+function* Overgrown(G) {
+  const gl = G.gl, { smooth, mix, clamp, hash, vn } = M, kit = {}; for (const n in GROWN) kit[n] = G.prog(...GROWN[n]); yield;
+  const FL = gl.FLOAT, AB = gl.ARRAY_BUFFER, buffer = () => gl.createBuffer(), array = (b, list) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(AB, b); for (const [i, n, stride, at, each] of list) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, FL, false, stride * 4, at * 4); gl.vertexAttribDivisor(i, each); } gl.bindVertexArray(null); return v; };
+  const B = { moss: buffer(), blade: buffer(), scrap: buffer() }, none = gl.createVertexArray(), VA = { moss: array(B.moss, [[0, 4, 5, 0, 1], [1, 1, 5, 4, 1]]), blade: array(B.blade, [[0, 4, 12, 0, 1], [1, 4, 12, 4, 1], [2, 4, 12, 8, 1]]), hair: array(B.scrap, [[0, 4, 8, 0, 14], [1, 4, 8, 4, 14]]), scrap: array(B.scrap, [[0, 4, 8, 0, 1], [1, 4, 8, 4, 1]]) };
+  const texture = (w, h, o) => { gl.activeTexture(gl.TEXTURE0); return G.tex(w, h, o); };
+  /* the brush: four strips of long strokes in one tone and its neighbours (red, green, blue: how much of each), laid along every blade */
+  const R0 = M.rng(41), strip = U.canvas(256, 256), g = U.ctx(strip, { willReadFrequently: true });
+  for (let n = 0; n < 4; n++) {
+    g.save(); g.beginPath(); g.rect(n * 64, 0, 64, 256); g.clip(); g.translate(n * 64, 0); g.fillStyle = '#f00'; g.fillRect(0, 0, 64, 256);
+    for (let i = 0; i < 120; i++) {
+      const X = R0() * 64, Y = R0() * 256, l = 50 + 130 * R0(), w = 1 + 4.5 * R0(), z = R0(); g.fillStyle = (z < 0.55 ? 'rgba(0,255,0,' : 'rgba(0,0,255,') + (0.18 + 0.42 * R0()) + ')';
+      for (const ox of [-64, 0, 64]) for (const oy of [-256, 0, 256]) { const e = R0() - 0.5, x = X + ox, y = Y + oy; if (x > 70 || x < -6 || y > 256 || y + l < 0) continue; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w, y + l / 2, x + e, y + l); g.quadraticCurveTo(x - w, y + l / 2, x, y); g.fill(); } if (i % 12 === 11) yield;
+    } g.restore();
+  }
+  const T = { brush: texture(0, 0, { src: strip, mip: true, repeat: true }) }; yield;
+  /* when the green comes to each place of the φ: it spreads in rounds, from its foot up */
+  { const n = 96, a = new Float32Array(n * n).fill(2), C = Array.from({ length: 150 }, (_, i) => { const Y = 1000 - hash(i, 2) * 1090; return [hash(i, 1) * 1100 - 50, Y, 0.55 * (1000 - Y) / 1090]; });
+    for (let j = 0; j < n; j++) { const y = (j + 0.5) / n * 1090 - 90; for (const [X, Y, t] of C) { const e = y - Y; if (Math.abs(e) >= 170) continue; for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * 1090 - 45 - X, d = x * x + e * e; if (d < 28900) { const v = t + 0.45 * (0.5 - Math.sin(Math.asin(1 - 2 * Math.sqrt(d) / 170) / 3)), o = j * n + i; if (v < a[o]) a[o] = v; } } } if (j % 8 === 7) yield; }
+    T.when = texture(n, n, { internal: gl.R16F, format: gl.RED, type: FL, data: a }); }
+  { const im = yield U.bitmap(asset('phi.webp')); T.phi = texture(0, 0, { src: im, mip: true }); } yield;
+  let run = null; const DIM = [0.45, 0.8, 38];
+  /* saturate, brightness and hue-rotate, as a css filter would do them, in one matrix */
+  const dim = (([s, b, h]) => { const q = h / 57.29578, c = Math.cos(q), e = Math.sin(q), L = [0.213, 0.715, 0.072], sat = [0, 1, 2].map((i) => L.map((v, j) => v * (1 - s) + (i === j ? s : 0))), hue = [[0.213 + c * 0.787 - e * 0.213, 0.715 - c * 0.715 - e * 0.715, 0.072 - c * 0.072 + e * 0.928], [0.213 - c * 0.213 + e * 0.143, 0.715 + c * 0.285 + e * 0.140, 0.072 - c * 0.072 - e * 0.283], [0.213 - c * 0.213 - e * 0.787, 0.715 - c * 0.715 + e * 0.715, 0.072 + c * 0.928 + e * 0.072]], m = new Float32Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m[j * 3 + i] = b * (hue[i][0] * sat[0][j] + hue[i][1] * sat[1][j] + hue[i][2] * sat[2][j]); return m; })(DIM);
+
+  function* start(a) {
+    const { W, H, dpr: d, S } = a, n = S.night, R = M.rng(41); for (let i = 0; i < 7200; i++) R();   /* the brush has had the first of these dice */
+    const tone = (p, q) => p.map((v, i) => Math.round(mix(v, q[i], n))), mix3 = (p, q, t) => p.map((v, i) => Math.round(mix(v, q[i], t))), deep = tone([20, 50, 20], [5, 20, 25]), mid = tone([58, 110, 38], [15, 48, 52]), light = tone([126, 172, 68], [58, 108, 110]), rim = tone([226, 238, 168], [186, 220, 212]), one = (c) => c.map((v) => v / 255);
+    const home = S.u < 0.5, q = home ? a.box : S.seal, small = home ? 1 : clamp(q.s / 150, 0.3, 1), fx = (q.x + q.s * 0.5) * d, fy = (q.y + q.s * 0.87) * d, u = Math.min(W, H) / 900, far = Math.hypot(Math.max(fx, W - fx), Math.max(fy, H - fy));
+    /* the old picture, small, as numbers: they are fetched without waiting for the card */
+    const w = W >= H ? 190 : 100, h = Math.round(w * H / W), little = texture(w, h), f = G.fbo(little), px = new Uint8Array(w * h * 4), pack = gl.createBuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); G.bind(kit.old.use().u.uOld, 0, a.old); G.full();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack); gl.bufferData(gl.PIXEL_PACK_BUFFER, px.length, gl.STREAM_READ); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const N = Math.max(62, Math.round(W / d / 11)), blades = [], scraps = [];
+    for (let i = 0; i < 30; i++) { const s = (R() - 0.5) * 2; blades.push({ x: fx + s * q.s * 0.25 * d, y: fy + (Math.abs(R()) * 34 + 8) * d * small, h: (120 + 220 * R()) * (1.1 - 0.4 * Math.abs(s)) * u * small, w: (2.2 + 2.4 * R()) * u * small, wide: (1.2 + 2.6 * R()) * u * small, lean: s * 0.40 + (R() - 0.5) * 0.24, b: 0.004 + 0.07 * Math.abs(s) + 0.05 * R(), r: R(), t: i % 3, slit: 1 }); }
+    for (let i = 0; i < N; i++) { const o = (i + R() * 0.6) / N, X = ((i * 0.61803) % 1) * 1.12 * W - 0.06 * W, h1 = H * (0.13 + 1.34 * Math.pow(o, 1.15)) * (0.84 + 0.32 * R()); blades.push({ x: X, y: H + 14 * d, h: h1, w: (5 + 15 * o + 6 * R()) * u, wide: W / 14 * (0.62 + 0.75 * o) + 20 * u, lean: (R() - 0.5) * 0.44 * (1.15 - 0.5 * o), b: 0.03 + 0.56 * o + 0.12 * Math.abs(X - fx) / W + 0.05 * R(), r: R(), t: (R() * 3) | 0, slit: 0 }); }
+    const rag = new Float32Array(34 * (blades.length + 130)); for (let i = 0; i < blades.length; i++) { const b = blades[i]; for (let j = 0; j < 34; j++) { const v = (j >> 1) / 16 * b.h / u, s = j & 1 ? 1 : -1; rag[i * 34 + j] = vn(v * 0.03 + b.r * 40, s * 7 + b.r * 9) - 0.5 + (vn(v * 0.11 + b.r * 70, s * 5) - 0.5) * 0.45; } if (i % 40 === 39) yield; }
+    yield () => gl.isContextLost() || gl.getSyncParameter(done, gl.SYNC_STATUS) === gl.SIGNALED; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(pack); gl.deleteSync(done); gl.deleteFramebuffer(f); gl.deleteTexture(little); yield;
+    /* where it has edges, moss: the nine hundred strongest */
+    const l = new Float32Array(w * h), e = new Float32Array(w * h), many = new Uint32Array(1200), all = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = ((h - 1 - j) * w + i) * 4; l[j * w + i] = px[o] * 0.3 + px[o + 1] * 0.59 + px[o + 2] * 0.11; }
+    for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const o = j * w + i, v = Math.abs(l[o + 1] - l[o - 1]) + Math.abs(l[o + w] - l[o - w]); if (v > 34) many[(e[o] = v * (0.4 + 0.6 * R())) | 0]++; } yield;
+    let least = many.length - 1; for (let s = 0; least > 0 && (s += many[least]) < 900;) least--; for (let o = 0; o < e.length; o++) if (e[o] > 0 && e[o] >= least) all.push(o); all.sort((s, t) => e[t] - e[s]); if (all.length > 900) all.length = 900;
+    /* how light the old picture is where a blade will stand: before a light one it is a blade in the sun, before a dark one it is dark itself */
+    const lin = (v) => Math.pow(v / 255, 2.2), stand = new Float32Array(blades.length * 12); blades.forEach((b, n1) => { let s = 0, c = 0; for (let v = 0.15; v < 1; v += 0.12) { const i = Math.round((b.x + Math.sin(b.lean) * b.h * v) / W * w), j = Math.round((b.y - b.h * v) / H * h); if (i >= 0 && j >= 0 && i < w && j < h) { s += lin(l[j * w + i]); c++; } } stand.set([b.x, b.y, b.h, b.w, b.wide, b.lean, b.b, b.r, b.t, b.slit, c ? smooth(0.22, 0.46, s / c) : 0, n1], n1 * 12); });
+    const moss = new Float32Array(all.length * 5); all.forEach((o, n1) => { const X = (o % w + R()) / w * W, Y = (Math.floor(o / w) + R()) / h * H; moss.set([X, Y, 0.02 + 0.46 * Math.hypot(X - fx, Y - fy) / far + 0.05 * R(), (3.5 + 9 * R() * R()) * u, R()], n1 * 5); }); yield;
+    for (let i = 0; i < 130; i++) { const o = Math.pow(R(), 0.8), X = R() * W, s = [X, H * (1 - o), (9 + 15 * R()) * u, 0.08 + 0.62 * o + 0.10 * Math.abs(X - fx) / W + 0.06 * R(), R() * 6.28, R(), (R() - 0.5) * 2.4, blades.length + i]; scraps.push(...s); for (let j = 0; j < 13; j++) rag[(blades.length + i) * 34 + j] = hash(j, s[5] * 99 | 0); }
+    for (const [b, v] of [[B.blade, stand], [B.moss, moss], [B.scrap, new Float32Array(scraps)]]) { gl.bindBuffer(AB, b); gl.bufferData(AB, v, gl.STATIC_DRAW); }
+    /* what is torn stays torn, however the blade that tore it sways afterwards: it is gathered in a picture of its own */
+    const less = 1 / Math.max(1, d * 0.75), tw = Math.max(1, Math.round(W * less)), th = Math.max(1, Math.round(H * less)), torn = texture(tw, th, { internal: gl.R8, format: gl.RED }), hole = G.fbo(torn); gl.bindFramebuffer(gl.FRAMEBUFFER, hole); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null); yield;
+    const paint = [deep, mid, tone([12, 34, 16], [3, 12, 18]), mid, light, deep, light, rim, mid, mix3(light, rim, 0.55), rim, light];
+    run = { u, n, fx, fy, home, box: [a.box.x * d, a.box.y * d, a.box.s * d], blades: blades.length, moss: all.length, deep: one(deep), mid: one(mid), light: one(light), rim: one(rim), tones: new Float32Array(paint.flatMap(one)), to: [W * 0.24, H * (n > 0.5 ? 0.30 : 0.50)], tw, th, torn, hole, rag: texture(34, blades.length + 130, { internal: gl.R32F, format: gl.RED, type: FL, nearest: true, data: rag }), mask: home ? texture(0, 0, { src: V.phi.mask(Math.min(1400, Math.round(a.box.s * d))) }) : null };
+  }
+
+  function draw(a) {
+    const r = run; if (!r) return; const { W, H, k } = a, { u, n } = r, on = (q) => { q.use(); gl.uniform4f(q.u.P, W, H, u, k); return q.u; }, over = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA), strips = (v, corners, many) => { gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, corners, many); }, quad = () => { gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    const blades = (name, lip, paint) => { const s = on(kit[name]); G.bind(s.uRag, 0, r.rag); gl.uniform2f(s.uLip, lip, paint); if (name === 'lip' || name === 'paint') { G.bind(s.uBrush, 1, T.brush); gl.uniform3fv(s.uTone, r.tones); } if (name === 'air' || name === 'paint') { gl.uniform3fv(s.uRim, r.rim); if (name === 'air') gl.uniform3fv(s.uLight, r.light); else gl.uniform3fv(s.uDeep, r.deep); } strips(VA.blade, 34, r.blades); };
+    { const s = on(kit.old); G.bind(s.uOld, 0, a.old); G.full(); } gl.enable(gl.BLEND); over();
+    if (r.home) { const s = on(kit.phi); G.bind(s.uMask, 0, r.mask); G.bind(s.uPhi, 1, T.phi); G.bind(s.uWhen, 2, T.when); gl.uniform3fv(s.uBox, r.box); gl.uniform3fv(s.uDeep, r.deep); gl.uniform2f(s.uG, smooth(0, 0.16, k), n > 0.5 ? 1 : 0); gl.uniformMatrix3fv(s.uDim, false, dim); quad(); }
+    if (r.moss) { const s = on(kit.moss); gl.bindVertexArray(VA.moss); [[r.deep, 5, 3.2], [r.mid, 5, 2.4], [r.light, 3, 1.5]].forEach(([c, nb, w], i) => { gl.uniform3f(s.uL, i, nb, w); gl.uniform4f(s.uC, c[0], c[1], c[2], 1); gl.vertexAttribDivisor(0, nb); gl.vertexAttribDivisor(1, nb); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, r.moss * nb); }); }
+    /* the tears: what stands has opened the picture, and it opens further; along each side of a tear the blade is still there */
+    blades('lip', 1, 0); blades('lip', 0.5, 2);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, r.hole); gl.viewport(0, 0, r.tw, r.th); blades('torn', 0, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+    gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); { const s = on(kit.cut); G.bind(s.uTorn, 0, r.torn); gl.uniform1f(s.uGone, smooth(0.90, 0.97, k)); G.full(); }
+    /* the blades on their way up: their light behind what is there, their paint upon it */
+    gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE); blades('air', 0, -1); gl.blendFuncSeparate(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); blades('paint', 0, -1); over();
+    /* the seeds, each with its sliver of what was there */
+    { const s = on(kit.hair); G.bind(s.uRag, 0, r.rag); gl.uniform2fv(s.uTo, r.to); gl.uniform2f(s.uL, 2.6, 1.5); gl.uniform4f(s.uC, ...r.deep, 0.42); strips(VA.hair, 14, 130 * 14); gl.uniform2f(s.uL, 1.05, 0.7); gl.uniform4fv(s.uC, n > 0.5 ? [0.839, 0.910, 0.894, 0.95] : [0.992, 0.992, 0.965, 1]); strips(VA.hair, 14, 130 * 14); }
+    { const s = on(kit.sliver); G.bind(s.uOld, 0, a.old); gl.uniform2fv(s.uTo, r.to); gl.uniform3fv(s.uDeep, r.deep); strips(VA.scrap, 4, 130); }
+    if (n > 0.3 && k < 0.9) { const t = k / 0.9, s = on(kit.lamp); gl.blendFunc(gl.ONE, gl.ONE); gl.uniform3f(s.uAt, mix(r.fx, r.to[0], smooth(0.5, 1, t)) + Math.sin(t * 9.5) * W * 0.36 * Math.sin(Math.PI * Math.min(1, t * 1.05)), mix(r.fy, r.to[1], Math.pow(t, 0.8)) + Math.cos(t * 7) * 46 * u, 74 * u); quad(); }
+    gl.disable(gl.BLEND); gl.bindVertexArray(null);
+  }
+  function end() { if (!run) return; for (const t of [run.torn, run.rag, run.mask]) if (t) gl.deleteTexture(t); gl.deleteFramebuffer(run.hole); run = null; }
+  return { start, draw, end };
 }

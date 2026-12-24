@@ -64,9 +64,23 @@ HOOKS = [
     # a world's own classes on <html> are nobody's section's
     ("const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark'];",
      "const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark', 'v-on', 'v-wait', 'v-moving', 'v-turning', 'v-choosing'];"),
-    # one frame for the page: the world is drawn after the doors are placed
+    # one frame for the page: the world is drawn after the doors are placed (and the next frame is asked for first, so that a world that fails cannot stop the page)
     ("  placeInscription();\n  requestAnimationFrame(loop);\n}",
-     "  placeInscription();\n  APHV.frame(now, dt);\n  requestAnimationFrame(loop);\n}"),
+     "  placeInscription();\n  requestAnimationFrame(loop);\n  APHV.frame(now, dt);\n}"),
+    # in a world the doors are placed as often as there is a way for them to go, however fast the screen is
+    ("  const at = spin + ' ' + vw", "  const at = APHV.spun(spin) + ' ' + vw"),
+    # the fog's calm zones are measured only for the fog; a world measures what it needs at the same moment, before anything is written
+    ("  fog.zones(zones(dt));\n", "  if (APHV.T) APHV.read(now); else fog.zones(zones(dt));\n"),
+    # in a world the φ is carried between the middle and the corner, not inked again on each frame, and may keep its tremble as a film
+    ("function placeSeal(c) { sealBox = c; const e", "function placeSeal(c) { sealBox = c; if (APHV.seal(c)) return; const e"),
+    ("function paint(st) { $('aph-ink').setAttribute('d', caminho(geometria(st))); }", "function paint(st) { APHV.ink(() => $('aph-ink').setAttribute('d', caminho(geometria(st)))); }"),
+    ("setInterval(() => { if (!document.hidden) $('aph-turb')", "setInterval(() => { if (!document.hidden && APHV.boils()) $('aph-turb')"),
+    # a world may say its colours on the body, when they move with its own clock (said on the root they would have every element of the page looked at again): whoever draws with one of
+    # them asks the body, which has the root's where no world says otherwise
+    ("color = getComputedStyle(root).getPropertyValue('--accent').trim() || '#ab0d19';", "color = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#ab0d19';"),
+    ("g.fillStyle = getComputedStyle(D.documentElement).getPropertyValue('--seal').trim() || '#ab0d19';", "g.fillStyle = getComputedStyle(D.body).getPropertyValue('--seal').trim() || '#ab0d19';"),
+    # a section first opened on a world that is still being made waits for it: its pictures are that world's to make
+    ("  const n = pendingMount; pendingMount = null;\n", "  if (APHV.late(tryMount)) return;\n  const n = pendingMount; pendingMount = null;\n"),
     # the shell hands itself over before it opens
     ("/* ---------- opening ---------- */\n",
      """/* ---------- the variants (variants/core/core.js) ---------- */
@@ -74,6 +88,7 @@ APHV.attach({
   links, ring, host, centerBox, cornerBox, newPassage,
   get route() { return route === null ? '' : ROUTE[route] || route; }, get u() { return u; }, get sealBox() { return sealBox; },
   get spin() { return spin; }, set spin(v) { spin = v; }, get mounted() { return cur && cur.name; },
+  get gl() { return GL.some((g) => !g.c.isContextLost()); },
   phi: (k) => caminho(geometria(estadoT(k))),
   measure() { measured = false; },
   /* once the owner's words have been read, or are given up: what the first section waits for as well */
@@ -90,6 +105,39 @@ APHV.attach({
 
 /* ---------- opening ---------- */
 """),
+]
+
+
+# Places where the shell or a section stops the page for longer than a frame, and need not: the same is made, only not all at once, or not twice. They hold for the site's own theme as
+# well. Nothing depends on them: where the site has changed and one is not found any more, the build says so and leaves the page as it is. (what, [(old, new), ...]): all of it or none.
+FASTER = [
+    ('the eye at the gate: its 165 irises are drawn when each is first shown, not all of them on the way in', [(
+        "for (var v = 0; v < EYE_VARIANTS; v++) irises[b][g].push(eyeIris(b, g, v, u, gk)); });",
+        "for (var v = 0; v < EYE_VARIANTS; v++) (function (v) { var made; Object.defineProperty(irises[b][g], v, { enumerable: true, get: function () { return made || (made = eyeIris(b, g, v, u, gk)); } }); })(v); });")]),
+    ('the forum: whether there is WebGL is known, and needs no canvas to try it on', [(
+        "const HAS_GL = (() => { try { return !!document.createElement('canvas').getContext('webgl'); } catch (_) { return false; } })();",
+        "const HAS_GL = APHV.drawn;")]),
+    ("the forum's small pictures: the nine neighbours of a point are added up without looking each time whether they are there", [(
+        "  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {\n    let s = 0, k = 0;\n",
+        "  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {\n    const q = y * w + xx; if (y > 0 && y < h - 1 && xx > 0 && xx < w - 1) { b[q] = (g[q - w - 1] + g[q - w] + g[q - w + 1] + g[q - 1] + g[q] + g[q + 1] + g[q + w - 1] + g[q + w] + g[q + w + 1]) / 9; continue; }\n    let s = 0, k = 0;\n")]),
+    ('the forum: in a world its small pictures are made a little in each frame, and not each in one go', [
+        ("function prepare(img) {\n  const iw = img.naturalWidth", "function* prepare(img) {\n  const iw = img.naturalWidth"),
+        ("  const b = new Float32Array(n);\n  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {\n", "  const b = new Float32Array(n); yield;\n  for (let y = 0; y < h; ++y % 64 || (yield)) for (let xx = 0; xx < w; xx++) {\n"),
+        ("  for (let i = 0; i < n; i++) {\n    let t = Math.max(0, Math.min(1, ((g[i] + 0.6 * (g[i] - b[i])) - lo) / (hi - lo)));\n", "  yield; for (let i = 0; i < n; ++i % 32768 || (yield)) {\n    let t = Math.max(0, Math.min(1, ((g[i] + 0.6 * (g[i] - b[i])) - lo) / (hi - lo)));\n"),
+        ("function stillSimulacrum(img, box, o = {}) {\n", "function* slowly(img, box, o = {}) {\n"),
+        ("  x.drawImage(o.prepare ? prepare(img) : img, pad, pad, W - 2 * pad, H - 2 * pad);\n", "  x.drawImage(o.prepare ? yield* prepare(img) : img, pad, pad, W - 2 * pad, H - 2 * pad); yield;\n"),
+        ("  for (let j = 0; j < H; j++) {\n    let run = -1;\n", "  for (let j = 0; j < H; j++) {\n    let run = -1; yield;\n"),
+        ("return { image, stillSimulacrum };\n", "const stillSimulacrum = (...a) => { const g = slowly(...a); let r; do r = g.next(); while (!r.done); return r.value; };\n"
+         "/* the place of one that is not made yet, as large as it will be: what stands under it need not give way when it comes */\n"
+         "const place = (w, h, box, o) => { const c = A.cellPx(o.cell || 2, o.up1x), k = Math.min(box[0] / w, box[1] / h), W = Math.max(8, Math.round(w * k / c)) * c, H = Math.max(8, Math.round(h * k / c)) * c; return '<i style=\"display:block;max-width:100%;width:' + W.toFixed(2) + 'px;aspect-ratio:' + W.toFixed(2) + '/' + H.toFixed(2) + '\"></i>'; };\n"
+         "return { image, slowly, place, stillSimulacrum };\n"),
+        ('const { image, stillSimulacrum } = M["thumb.js"];\nconst { createComposer, T } = M["composer.js"];\n', 'const { image, slowly, place } = M["thumb.js"];\nconst { createComposer, T } = M["composer.js"];\n'),
+        ("  image(pic.density).then((im) => {\n    el.innerHTML = stillSimulacrum(im, box, Object.assign(stillOptions(), { seed })).svg;\n",
+         "  keep(el, pic.w, pic.h, box);\n"
+         "  image(pic.density).then((im) => { keep(el, im.naturalWidth, im.naturalHeight, box); return APHV.slowly(slowly(im, box, Object.assign(stillOptions(), { seed }))); }).then((made) => {\n    el.innerHTML = made.svg;\n"),
+        ("/* a still simulacrum into el, once its map has loaded; nothing shows before it is drawn */\n",
+         "function keep(el, w, h, box) { if (APHV.T && w && h) el.innerHTML = place(w, h, box, stillOptions()); }\n/* a still simulacrum into el, once its map has loaded; nothing shows before it is drawn */\n"),
+        ("else if (near) { pics.set(li, [t, seed]); near.observe(li); }", "else if (near) { keep(li.querySelector('.thumb'), t.image.w, t.image.h, [88, 88]); pics.set(li, [t, seed]); near.observe(li); }")]),
 ]
 
 
@@ -194,6 +242,37 @@ def nest(css, root):
     return re.sub(r'\s*\n\s*', '\n', flat(rules, [root]))
 
 
+GAP = re.compile(r'(?:\s+|//[^\n]*|/\*.*?\*/)+', re.S)
+WORD = re.compile(r"""'[^'\\\n]*(?:\\.[^'\\\n]*)*'|"[^"\\\n]*(?:\\.[^"\\\n]*)*"|\+\+|--|[\w$]+|.""", re.S)
+TEXT = re.compile(r'[^`\\$]*(?:(?:\\.|\$(?!\{))[^`\\$]*)*', re.S)   # in backquotes: to their end, or to the next ${
+PATTERN = re.compile(r'/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*')
+WAITS = set('return typeof case in of delete void throw new else do yield await'.split())   # a / after one of these begins a pattern
+
+
+def lean(js):
+    """a script as it is served: without its comments and its indents, a tenth to a sixth less to send. What stands in quotes and
+    backquotes is not touched, and every end of a line stays one, so that it is the same program."""
+    out, i, last, deep = [], 0, '', []   # last: the word or sign before; deep: for every ${ } we are in, how many braces are open there
+    while i < len(js):
+        c, m = js[i], GAP.match(js, i)
+        if m:
+            out.append('\n' if '\n' in m.group(0) else ' '); i = m.end(); continue
+        if c == '`' or (c == '}' and deep and not deep[-1]):
+            if c == '}':
+                deep.pop()
+            j, last = TEXT.match(js, i + 1).end() + 1, '`'
+            if js.startswith('${', j - 1):
+                deep.append(0); j, last = j + 1, '('
+        elif c == '/' and (last in WAITS or not re.match(r"""[\w$)\]`'"]|\+\+|--""", last)) and (m := PATTERN.match(js, i)):
+            j, last = m.end(), ')'
+        else:
+            last = WORD.match(js, i).group(0); j = i + len(last)
+            if deep and c in '{}':
+                deep[-1] += 1 if c == '{' else -1
+        out.append(js[i:j]); i = j
+    return ''.join(out)
+
+
 BESIDE = 24 * 1024   # a file larger than this is not written into the script (fonts are: a page must not be set twice)
 
 
@@ -227,7 +306,7 @@ def world(w):
     out = (f'/* aphes.ist variants: {w} */\n(function () {{\n"use strict";\n'
            'const V = window.APHV, A = V.A, U = V.u, S = V.S, BASE = String(window.APH_VBASE || "v/").replace(/[/]$/, "");\n'
            f'const CSS = {text(css)}.split("@@/").join(BASE + "/");\nconst ICONS = {text(icons)};\nconst ASSETS = {json.dumps(assets)};\n'
-           'for (const k in ASSETS) ASSETS[k] = ASSETS[k].replace(/^@@/, BASE);\n' + pre + js + '\n})();\n')
+           'for (const k in ASSETS) ASSETS[k] = ASSETS[k].replace(/^@@/, BASE);\n' + lean(pre + js) + '\n})();\n')
     r = subprocess.run(['node', '--check', '--input-type=commonjs', '-'], input=out, capture_output=True, text=True)
     if r.returncode:
         sys.exit(f'{w}: does not parse:\n' + r.stderr.strip()[:1500])
@@ -257,6 +336,7 @@ def main():
             os.makedirs(os.path.join(a.out, 'v', w['id']), exist_ok=True)
             shutil.copyfile(path, os.path.join(a.out, 'v', w['id'], name))
         print(f'  v/{w["id"]}.js {len(js.encode()) // 1024} KB' + (f' and {len(beside)} files, {sum(os.path.getsize(p) for p in beside.values()) // 1024} KB' if beside else ''))
+    open(os.path.join(a.out, 'v', 'perf.js'), 'w', encoding='utf-8').write(lean(read('core', 'perf.js')))   # asked for with ?perf only
     if a.worlds_only:
         return
     if a.sample and '--content-api' not in extra:
@@ -266,10 +346,16 @@ def main():
     page, commit = (open(a.page, encoding='utf-8').read(), '') if a.page else site_page(extra)
     for i, (old, new) in enumerate(HOOKS):
         page = one(page, old, new, f'hook {i + 1}')
+    for what, pairs in FASTER:
+        if all(page.count(old) == 1 for old, _ in pairs):
+            for old, new in pairs:
+                page = page.replace(old, new)
+        else:
+            print(f'variants: not found in the site\'s page, which is left as it is there ({what})', file=sys.stderr)
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
     chips = [dict(id=w['id'], at=at.get(w['id'], ''), name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
     head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'
-    core = '<script>\n' + head + '\n' + read('core', 'core.js') + read('core', 'plate.js') + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
+    core = '<script>\n' + head + '\n' + lean(read('core', 'core.js') + read('core', 'plate.js') + read('core', 'sound.js')) + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
     if a.sample:
         import sample
         core = '<script>\n' + sample.script(git) + '</script>\n' + core

@@ -2,76 +2,113 @@
    and its corona stands round it for as long as things pass over its unlit side; then it goes on, and what it uncovers inside
    the instrument's circle is the next world. The last one has meanwhile been divided into circles round the φ, like the paper
    discs of a volvelle: they are cut along the way of the moon, turn against one another, and are gone. */
-const PASS = { a: 0.62, on: 0.15, off: 0.35, out: 0.70 };
-let sides = null, last = null;
-/* what passes over the dark side: round things, as the light that the earth throws back would show them */
-const darkSide = () => sides || (sides = Promise.all(['moon', 'eye2', 'snow', 'ammonite', 'splash', 'urchin', 'globe'].map((n) => U.image(ROUND[n][0]).then((im) => {
-  const s = 460, c = U.canvas(s, s), x = U.ctx(c), k = s / (2 * CUT[0].r * im.width); x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, s, s); x.drawImage(im, s / 2 - im.width * k / 2, s / 2 - im.height * k / 2, im.width * k, im.height * k); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#39466b'; x.fillRect(0, 0, s, s);
-  /* a body, not a hole: it is a little lighter towards its edge */
-  const g = x.createRadialGradient(s / 2, s / 2, s * 0.2, s / 2, s / 2, s / 2); g.addColorStop(0, '#6f7480'); g.addColorStop(0.8, '#a9aebb'); g.addColorStop(1, '#ffffff'); x.fillStyle = g; x.fillRect(0, 0, s, s); return c;
-}).catch(() => null)).concat(U.image(GROUND.corona).catch(() => null))).then((l) => ({ crown: l.pop(), list: l.filter(Boolean) })));
+const PASS = { a: 0.62, on: 0.15, off: 0.35, out: 0.70 }, PASSING = ['moon', 'eye2', 'snow', 'ammonite', 'splash', 'urchin', 'globe'];
 const shadeOn = (on) => { const e = document.documentElement; if (on) e.dataset.p = 'shade'; else delete e.dataset.p; };
-/* the doors come out while it is dark, as the planets do, one with every drawing and in the order in which a line drawn through
+/* the doors come out while it is dark, as the planets do, one after another and in the order in which a line drawn through
    seven points meets them (the order of the days). The marks in the corners wait for the light. k null: all is over */
-const comeOut = (S, k) => {
-  const e = document.documentElement; if (k === null) e.style.removeProperty('--o-lit'); else e.style.setProperty('--o-lit', k < 0.37 ? 0 : k < 0.40 ? 0.5 : 1);
-  S.doors.forEach((o, i) => { if (k === null) { o.a.style.removeProperty('--come'); return; } const t = (k - 0.168 - (i * 5 % 7) * 0.0245) / 0.026; o.a.style.setProperty('--come', t < 0 ? 0 : t < 1 ? 0.5 : 1); });
+const shining = [], comeOut = (S, k) => {
+  const say = (i, e, name, v) => { if (!e || shining[i] === v) return; shining[i] = v; if (v < 0) e.style.removeProperty(name); else e.style.setProperty(name, v); }, over = k === null;
+  ['aph-controls', 'aph-passage', 'v-hands'].forEach((id, i) => say(i, document.getElementById(id), '--o-lit', over ? -1 : +U.clamp((k - 0.37) / 0.03).toFixed(2)));
+  S.doors.forEach((o, i) => say(i + 3, o.a, '--come', over ? -1 : +U.clamp((k - 0.168 - (i * 5 % 7) * 0.0245) / 0.026).toFixed(2)));
 };
 
-function eclipse(x, a) {
-  const { k, S, dpr: d, w, h } = a, W = x.canvas.width, H = x.canvas.height, home = S.u < 0.5, q = ring(S), cb = S.seal, C = home ? [q.cx, q.cy, q.R] : [cb.x + cb.s / 2, cb.y + cb.s / 2, Math.max(cb.s * 0.6, Math.min(w, h) * 0.12)], [cx, cy, R] = C;
-  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
-  if (k >= 1) { x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); shadeOn(false); comeOut(S, null); last = null; return; }
-  if (!last || last.old !== a.old || last.x !== cx) {
-    /* how light the last world was, and its circles: none as wide as the next */
-    const s = U.canvas(24, 15), y = U.ctx(s, { willReadFrequently: true }); y.drawImage(a.old, 0, 0, 24, 15); const p = y.getImageData(0, 0, 24, 15).data; let l = 0; for (let i = 0; i < p.length; i += 4) l += (p[i] * 0.3 + p[i + 1] * 0.56 + p[i + 2] * 0.14) / 255 / 360;
-    const far = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 6, r = A.rng(23), n = Math.round(U.clamp((far - R) / 58, 7, 12)), ws = Array.from({ length: n }, (_, i) => 0.5 + r() + i * 0.05), sum = ws.reduce((u, v) => u + v, 0); let at = R; const rings = ws.map((v, i) => { const r0 = at; at += v / sum * (far - R); return { r0, r1: i === n - 1 ? far : at, dir: i % 2 ? -1 : 1, turn: 0.55 + r() * 0.75, kind: Math.floor(r() * 4), ticks: Math.round(TAU * at / (6 + r() * 5) / 12) * 12 }; });
-    last = { old: a.old, x: cx, light: l, far, rings, crown: null, list: [] }; const L0 = last; darkSide().then((o) => { L0.crown = o.crown; L0.list = o.list; });
-  }
-  const Q = last, long = Q.far + R * 1.1, u = [Math.cos(PASS.a), Math.sin(PASS.a)], P = PASS;
-  /* the way of the moon: quick, slower and slower, almost still, and away */
-  const go = k < P.on ? -long * Math.pow(1 - k / P.on, 1.9) : k < P.off ? (k - P.on) / (P.off - P.on) * 0.02 * R : 0.02 * R + long * Math.pow(U.clamp((k - P.off) / (P.out - P.off)), 1.75), M = [cx + u[0] * go, cy + u[1] * go], dim = 0.66 * U.smooth(0.03, P.on, k) * (1 - U.smooth(P.off + 0.02, P.off + 0.17, k)), pale = Q.light * (1 - dim) < 0.40, ink = pale ? '#f2edda' : '#111314', open = k >= P.on;
-  comeOut(S, k); shadeOn(home && Math.hypot(M[0] - cx, M[1] - cy) < R * 0.75);
-  const arc = (r, b0, b1, back) => x.arc(cx * d, cy * d, Math.max(0, r * d), b0, b1, back), sector = (r0, r1, b0, b1) => { x.beginPath(); arc(r1, b0, b1); arc(r0, b1, b0, true); x.closePath(); };
-  const turned = (g) => { x.translate(cx * d, cy * d); x.rotate(g); x.translate(-cx * d, -cy * d); };
-  const state = Q.rings.map((r) => { const from = P.off + (P.out - P.off) * Math.pow(U.clamp((r.r0 - R * 0.55) / long), 1 / 1.75), t = U.clamp((k - from) / Math.min(0.40, 0.985 - from)), e = t * t * (3 - 2 * t); return { r, t, turn: r.dir * r.turn * e, b0: P.a + TAU * Math.pow(e, 1.25) * (r.dir > 0 ? 0.62 : 0.38), b1: P.a + TAU - TAU * Math.pow(e, 1.25) * (r.dir > 0 ? 0.38 : 0.62) }; });
-  const whole = state.filter((s) => s.t <= 0), moving = state.filter((s) => s.t > 0 && s.t < 1).reverse();
-  /* what still lies there as it lay */
-  if (!open) { x.globalCompositeOperation = 'copy'; x.drawImage(a.old, 0, 0); } else { x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); if (whole.length) { x.save(); x.beginPath(); x.rect(0, 0, W, H); arc(whole[0].r.r0, 0, TAU, true); x.clip('evenodd'); x.drawImage(a.old, 0, 0); x.restore(); } }
-  x.globalCompositeOperation = 'source-over';
-  /* the discs that turn: the smaller lie on the larger, and each throws a thin shadow */
-  moving.forEach((s) => { const b0 = s.b0 + s.turn, b1 = s.b1 + s.turn; if (b1 <= b0) return; const { r0, r1 } = s.r; [0, 1].forEach((i) => { x.save(); if (!i) x.translate(2.5 * d, 4 * d); sector(r0, r1, b0, b1); x.clip(); turned(s.turn); if (i) x.drawImage(a.old, 0, 0); else { x.fillStyle = 'rgba(8,10,18,.30)'; x.fillRect(0, 0, W, H); } x.restore(); }); });
-  if (dim > 0.004) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(7,11,28,' + dim.toFixed(3) + ')'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; }
+/* all of it is worked out for every point of the page at once. RING says of each disc: where it begins and ends, how far it has turned and
+   whether it still lies (0), turns (1) or is gone (2); the middle of what is left of it and half of that as angles, and the same for what is
+   engraved on it; its ticks, their kind, its signs and where the first of those is kept. WHICH says which disc is how far from the middle */
+const LINED = `/* light lines where the last world is dark, and dark ones where it is light */
+uniform sampler2D OLD;uniform float DIM;flat out vec3 ink;void inked(){ink=dot(textureLod(OLD,vec2(.5),20.).rgb,vec3(.3,.56,.14))*(1.-DIM)<.40?vec3(.949,.929,.855):vec3(.067,.075,.078);}`;
+const RULED = `#define TAU 6.2831853
+float cov(float d){return clamp(d*Z.z+.5,0.,1.);}
+float pen(float d,float w){return clamp(max(1.,w*Z.z)*.5-abs(d)*Z.z+.5,0.,1.);}
+vec2 turned(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x+s*v.y,c*v.y-s*v.x);}
+float page(vec2 q){vec2 s=min(q,Z.xy/Z.z-q);return step(0.,min(s.x,s.y));}`;
+const VEILED = [`#version 300 es
+layout(location=0) in vec2 p;${LINED}
+void main(){inked();gl_Position=vec4(p,0.,1.);}`, `#version 300 es
+precision highp float;precision highp int;
+flat in vec3 ink;out vec4 O;uniform highp sampler2D RING;uniform sampler2D OLD,WHICH,SIGNS,BODY,CROWN;
+/* C the φ's circle (middle, radius) and how far the last disc reaches; Z the page in pixels, and pixels to one of its own; M the moon's middle, is it there (2: with a picture on it), the first light; W the way of the moon as it is ruled in: from, to, before the φ and behind it;
+   E how much of the circle on the φ is drawn, are its ticks there, how much of the corona is, does the last world still lie inside of the circle; LO which copy of a picture is read, and rows of signs */
+uniform vec4 C,M,W,E;uniform vec3 Z;uniform vec2 LO;uniform float DIM;
+${RULED}
+const vec2 U=vec2(.813878,.581035);
+float wrap(float a){return mod(a+TAU*.5,TAU)-TAU*.5;}
+int disc(float r){int i=int(texelFetch(WHICH,ivec2(min(r/C.w,.9995)*1024.,0),0).r*255.+.5);vec4 a=texelFetch(RING,ivec2(i,0),0);return r<a.x?max(i-1,0):r>=a.y?i+1:i;}
+vec4 over(vec4 c,vec3 k,float a){return vec4(k*a,a)+c*(1.-a);}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,Z.y-gl_FragCoord.y)/Z.z,v=p-C.xy;float r=length(v),g=atan(v.y,v.x);vec4 c=vec4(0.);bool out1=r>=C.z;int i=out1?disc(r):-1;vec4 a=vec4(0.),b=a,k=a;if(out1){a=texelFetch(RING,ivec2(i,0),0);b=texelFetch(RING,ivec2(i,1),0);k=texelFetch(RING,ivec2(i,2),0);}
+  /* what still lies there as it lay, and the discs that turn */
+  bool turns=out1&&a.w==1.;vec2 q=turns?C.xy+turned(v,a.z):p;float in1=page(q),f=out1?(turns?cov((b.y-abs(wrap(g-a.z-b.x)))*r)*cov(r-a.x)*in1:a.w<.5?1.:0.):E.w;if(f>0.)c=vec4(textureLod(OLD,q*Z.z/Z.xy,0.).rgb,1.)*f;
+  /* the smaller lie on the larger, and each throws a thin shadow */
+  vec2 s=v-vec2(2.5,4.);float rs=length(s);if(rs>=C.z){int j=disc(rs);vec4 d=texelFetch(RING,ivec2(j,0),0),e=texelFetch(RING,ivec2(j,1),0);if(d.w==1.){float h=.30*cov((e.y-abs(wrap(atan(s.y,s.x)-d.z-e.x)))*rs)*page(C.xy+turned(s,d.z));vec4 z=vec4(.031,.039,.071,1.)*h;c=j<i?z+c*(1.-h):c+z*(1.-c.a);}}
+  c.rgb=mix(c.rgb,vec3(.027,.043,.110)*c.a,DIM);
   /* its corona, for a moment: it lies on the last world and never on the next */
-  const cr = U.smooth(P.on - 0.03, P.on + 0.02, k) * (1 - U.smooth(P.off, P.off + 0.07, k)); if (cr > 0.01 && Q.crown) { const z = R / 118 * d, im = Q.crown; x.save(); x.beginPath(); x.rect(0, 0, W, H); arc(R, 0, TAU, true); x.clip('evenodd'); x.globalCompositeOperation = 'screen'; x.globalAlpha = cr * 0.92; x.drawImage(im, cx * d - im.width * z / 2, cy * d - im.height * z / 2, im.width * z, im.height * z); x.restore(); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
-  /* what is engraved on them: it is drawn outwards while it is dark, and turns with the discs */
-  const eng = U.clamp((k - 0.05) / (P.off - 0.03)) * (Q.rings.length + 1.5); x.strokeStyle = x.fillStyle = ink; x.lineCap = 'butt';
-  state.forEach((s, i) => {
-    const e = U.clamp(eng - i * 0.9); if (e <= 0 || s.t >= 1) return; const { r0, r1, ticks: n, kind } = s.r, on = s.t > 0, b0 = on ? s.b0 + s.turn : P.a, b1 = on ? s.b1 + s.turn : P.a + TAU * e; if (b1 <= b0) return;
-    /* nothing is engraved where the sheet ends */
-    x.save(); if (on) { x.beginPath(); x.save(); turned(s.turn); x.rect(0, 0, W, H); x.restore(); x.clip(); }
-    x.lineWidth = Math.max(1, 1.05 * d); x.beginPath(); arc(r1 - 0.5, b0, b1); if (on) { x.moveTo((cx + Math.cos(b1) * r1) * d, (cy + Math.sin(b1) * r1) * d); x.lineTo((cx + Math.cos(b1) * r0) * d, (cy + Math.sin(b1) * r0) * d); arc(r0 + 0.5, b1, b0, true); x.lineTo((cx + Math.cos(b0) * r1) * d, (cy + Math.sin(b0) * r1) * d); } x.stroke();
-    x.lineWidth = Math.max(1, 0.8 * d); x.globalAlpha = 0.85; x.beginPath(); const at = r1 - 4, step = TAU / n, m0 = Math.ceil((b0 - s.turn) / step), m1 = Math.floor((b1 - s.turn) / step);
-    for (let j = m0; j <= m1; j++) { const g = j * step + s.turn, l = j % 12 === 0 ? 11 : j % 6 === 0 ? 7 : 3.6; if (kind === 2 && j % 3) continue; const c = Math.cos(g), z = Math.sin(g); x.moveTo((cx + c * at) * d, (cy + z * at) * d); x.lineTo((cx + c * (at - l)) * d, (cy + z * (at - l)) * d); }
-    if (kind !== 2) arc(at, b0, b1); x.stroke();
-    if (r1 - r0 > 34 && kind !== 1) { x.save(); x.scale(d, d); x.lineWidth = 1.05; x.beginPath(); const N = 12 * Math.max(1, Math.round(r1 / 330)), sg = TAU / N; for (let j = Math.ceil((b0 - s.turn + 0.03) / sg); j <= (b1 - s.turn - 0.03) / sg; j++) { const g = j * sg + s.turn, v = r1 - 26; sign(x, ((j % N) + N) % N * (360 / N) + (i + 1) * 1000, cx + Math.cos(g) * v, cy + Math.sin(g) * v, 13, '', g - UP); } x.stroke(); x.restore(); }
-    x.restore();
-  });
-  /* the way of the moon, ruled in before it comes */
-  if (k < P.off + 0.04) { const e = U.clamp(k / 0.06); x.globalAlpha = 0.8; x.lineWidth = Math.max(1, 0.9 * d); x.beginPath(); [[-1, R * 1.06 + (long - R) * (1 - e), long], [1, R * 1.06, R * 1.06 + (long - R) * U.clamp(k / 0.12)]].forEach(([s, m, n]) => { x.moveTo((cx + s * u[0] * m) * d, (cy + s * u[1] * m) * d); x.lineTo((cx + s * u[0] * n) * d, (cy + s * u[1] * n) * d); }); x.stroke(); x.globalAlpha = 1; }
-  /* the circle on the φ */
-  { const e = U.clamp(k / 0.10), n = 240; x.lineWidth = 1.5 * d; x.beginPath(); arc(R + 1, UP, UP + TAU * e); x.stroke(); x.lineWidth = Math.max(1, 0.9 * d); x.beginPath(); arc(R * 1.05 + 1, UP, UP + TAU * e); for (let i = 0; i < n * e; i++) { const g = UP + i / n * TAU, l = i % 20 ? i % 4 ? 0.018 : 0.034 : 0.075; x.moveTo((cx + Math.cos(g) * R) * d, (cy + Math.sin(g) * R) * d); x.lineTo((cx + Math.cos(g) * R * (1 + l)) * d, (cy + Math.sin(g) * R * (1 + l)) * d); } if (k < P.off + 0.12) x.stroke(); }
-  /* the moon itself, and what passes over it: a new thing every second drawing */
-  if (k < P.out) {
-    const p = Q.list, turnAt = open ? Math.floor((k - P.on) / (P.off - P.on) * 5) : 0, im = p.length ? p[open && k < P.off ? 1 + turnAt % (p.length - 1) : 0] : null; x.save(); x.beginPath(); x.arc(M[0] * d, M[1] * d, (R + 0.5) * d, 0, TAU); x.fillStyle = '#121830'; x.fill(); x.clip(); if (im) x.drawImage(im, (M[0] - R) * d, (M[1] - R) * d, 2 * R * d, 2 * R * d); x.restore();
-    x.beginPath(); x.arc(M[0] * d, M[1] * d, R * d, 0, TAU); x.strokeStyle = '#0a0d18'; x.lineWidth = 1.4 * d; x.stroke();
-  }
+  if(E.z>.01){vec2 w=v*118./C.z/vec2(1080.,800.)+.5;float h=E.z*.92*cov(r-C.z)*step(0.,min(min(w.x,w.y),min(1.-w.x,1.-w.y)));if(h>0.){vec4 z=vec4(vec3(textureLod(CROWN,w,LO.x).r),1.)*h;c=z+c-z*c;}}
+  /* what is engraved on the discs: it is drawn outwards while it is dark, and turns with them. Nothing is engraved where the sheet ends */
+  if(b.w>0.){
+    float y=g-a.z,e=(b.w-abs(wrap(y-b.z)))*r,on=cov(e),l=pen(r-a.y+.5,1.05)*on,o=0.,at=a.y-4.,st=TAU/k.x,j=floor(y/st+.5),j2=mod(j,12.),z=j2<.5?11.:abs(j2-6.)<.5?7.:3.6;if(turns)l=max(l,max(pen(r-a.x-.5,1.05)*on,pen(e,1.05)));
+    if(k.y!=2.||mod(j,3.)<.5)o=pen((y-j*st)*r,.8)*cov(r-at+z)*cov(at-r)*step(abs(wrap(j*st-b.z)),b.w);if(k.y!=2.)o=max(o,pen(r-at,.8)*on);
+    if(k.z>0.){float sg=TAU/k.z,m=floor(y/sg+.5);if(abs(wrap(m*sg-b.z))<b.w-.03){float h=m*sg+a.z;vec2 u=vec2(cos(h),sin(h)),t=vec2(dot(v,vec2(-u.y,u.x)),a.y-26.-dot(v,u));if(max(abs(t.x),abs(t.y))<10.5){float id=k.w+mod(m,k.z);t=(vec2(mod(id,64.),floor(id/64.))+.5+t/22.)/vec2(64.,LO.y);o=max(o,textureLod(SIGNS,vec2(t.x,1.-t.y),0.).r);}}}
+    c=over(c,ink,(1.-(1.-l)*(1.-.85*o))*(turns?in1:1.));}
+  /* the way of the moon, ruled in before it comes; and the circle on the φ */
+  {float x=dot(v,U),l=x<0.?min(-x-W.x,W.y+x):min(x-W.z,W.w-x);if(W.y>0.)c=over(c,ink,.8*pen(dot(v,vec2(-U.y,U.x)),.9)*cov(l));}
+  {float t=mod(g+TAU*.25,TAU),on=step(t,TAU*E.x),o=pen(r-C.z-1.,1.5)*on;if(E.y>.5){float j=floor(t/TAU*240.+.5),l=mod(j,20.)<.5?.075:mod(j,4.)<.5?.034:.018;o=max(o,pen(r-C.z*1.05-1.,.9)*on);if(j<240.*E.x)o=max(o,pen((t-j*TAU/240.)*r,.9)*cov(r-C.z)*cov(C.z*(1.+l)-r));}c=over(c,ink,o);}
+  /* the moon itself, and what passes over it, as the light that the earth throws back would show it. A body, not a hole: it is a little lighter towards its edge */
+  if(M.z>0.){vec2 m=(p-M.xy)/C.z;float l=length(m)*C.z;vec3 k=vec3(.071,.094,.188);if(M.z>1.5){float e=clamp((l/C.z*.5-.2)/.3,0.,1.);k=textureLod(BODY,.5+m*.484375,LO.x).r*vec3(.224,.275,.420)*(e<.8?mix(vec3(.435,.455,.502),vec3(.663,.682,.733),e/.8):mix(vec3(.663,.682,.733),vec3(1.),(e-.8)/.2));}
+    c=over(c,k,cov(C.z+.5-l));c=over(c,vec3(.039,.051,.094),pen(l-C.z,1.4));}
   /* the first of the light: one point on its edge */
-  const f = U.smooth(P.off - 0.03, P.off + 0.015, k) * (1 - U.smooth(P.off + 0.05, P.off + 0.13, k)); if (f > 0.01) {
-    const X = (M[0] - u[0] * R) * d, Y = (M[1] - u[1] * R) * d, s = R * d, g = x.createRadialGradient(X, Y, 0, X, Y, s * 0.55); g.addColorStop(0, 'rgba(255,250,228,' + f + ')'); g.addColorStop(0.10, 'rgba(255,236,176,' + 0.9 * f + ')'); g.addColorStop(0.34, 'rgba(240,178,62,' + 0.34 * f + ')'); g.addColorStop(1, 'rgba(240,178,62,0)'); x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.fillRect(X - s, Y - s, 2 * s, 2 * s);
-    x.fillStyle = 'rgba(255,246,214,' + 0.85 * f + ')'; x.beginPath(); [[P.a, 0.95], [P.a + Math.PI / 2, 0.62]].forEach(([b, l]) => { const c = Math.cos(b), z = Math.sin(b), v = 0.012; x.moveTo(X + c * l * s, Y + z * l * s); x.lineTo(X - z * v * s, Y + c * v * s); x.lineTo(X - c * l * s, Y - z * l * s); x.lineTo(X + z * v * s, Y - c * v * s); x.closePath(); }); x.fill(); x.globalCompositeOperation = 'source-over';
-  }
-}
+  if(M.w>.01){vec2 d=(p-M.xy)/C.z+U;float t=length(d)/.55;vec4 k=t<.10?mix(vec4(1.,.980,.894,1.),vec4(1.,.925,.690,.9),t*10.):t<.34?mix(vec4(1.,.925,.690,.9),vec4(.941,.698,.243,.34),(t-.10)/.24):vec4(.941,.698,.243,.34*max(0.,(1.-t)/.66));k.a*=M.w;c+=vec4(k.rgb*k.a,k.a);
+    vec2 e=abs(vec2(dot(d,U),dot(d,vec2(-U.y,U.x))));float l=max(cov((1.-e.x/.95-e.y/.012)*.012*C.z),cov((1.-e.y/.62-e.x/.012)*.012*C.z))*.85*M.w;c+=vec4(1.,.965,.839,1.)*l;}
+  O=min(c,1.);}`];
+/* the rim of a disc and its ticks are one stroke: from the last tick a straight line leads to where the rim begins, through whatever lies between, and only under the moon. One narrow
+   strip for each, from RING's last line: both ends, seen from the middle */
+const CHORDS = [`#version 300 es
+${LINED}
+uniform highp sampler2D RING;uniform vec4 C;uniform vec3 Z;out vec2 v;flat out vec4 q;flat out vec2 a;
+void main(){inked();q=texelFetch(RING,ivec2(gl_InstanceID,3),0);a=texelFetch(RING,ivec2(gl_InstanceID,0),0).zw;vec2 d=q.zw-q.xy,n=normalize(d+vec2(1e-6,0.))*2.;v=((gl_VertexID&1)==0?q.xy-n:q.zw+n)+vec2(-n.y,n.x)*((gl_VertexID&2)==0?-1.:1.);if(q==vec4(0.))v=vec2(-1e5);vec2 p=(C.xy+v)*Z.z/Z.xy*2.-1.;gl_Position=vec4(p.x,-p.y,0.,1.);}`, `#version 300 es
+precision highp float;flat in vec3 ink;in vec2 v;flat in vec4 q;flat in vec2 a;out vec4 O;uniform vec4 C,M;uniform vec3 Z;
+${RULED}
+void main(){vec2 d=q.zw-q.xy,w=v-q.xy;float l=max(length(d),1e-3),x=dot(w,d)/l,o=.85*pen((w.y*d.x-w.x*d.y)/l,.8)*cov(min(x,l-x))*(a.y==1.?page(C.xy+turned(v,a.x)):1.);if(M.z>0.)o*=1.-cov(C.z+.7-length(C.xy+v-M.xy));O=vec4(ink*o,o);}`];
 /* where nothing should move, the last world only pales */
-function dissolve(x, a) { comeOut(a.S, a.k >= 1 ? null : a.k); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.globalAlpha = 1 - U.smooth(0, 1, a.k); x.drawImage(a.old, 0, 0); x.globalAlpha = 1; if (a.k >= 1) x.clearRect(0, 0, x.canvas.width, x.canvas.height); }
-const arrive = (x, a) => (V.calm ? dissolve : eclipse)(x, a);
+const PALING = `#version 300 es
+precision highp float;out vec4 O;uniform sampler2D OLD;uniform vec3 Z;uniform float K;void main(){O=vec4(texelFetch(OLD,ivec2(gl_FragCoord.x,Z.y-gl_FragCoord.y),0).rgb,1.)*(1.-K);}`;
+
+function* Coming(G) {
+  const gl = G.gl, still = V.calm, prog = still ? G.prog(V.VS, PALING) : G.prog(...VEILED), chords = still ? null : G.prog(...CHORDS), none = gl.createVertexArray(), GREY = { internal: gl.R8, format: gl.RED, mip: true }, NEAR = { nearest: true, internal: gl.RGBA32F, type: gl.FLOAT };
+  if (still) return { draw(a) { const u = prog.use().u; comeOut(a.S, a.k); G.bind(u.OLD, 0, a.old); gl.uniform3f(u.Z, a.W, a.H, a.dpr); gl.uniform1f(u.K, U.smooth(0, 1, a.k)); G.full(); }, end(a) { comeOut(a.S, null); } };
+  const grey = function* (url) { try { const im = yield U.bitmap(url); const t = G.tex(0, 0, Object.assign({ src: im }, GREY)); if (im.close) im.close(); yield 0; return t; } catch (_) { return null; } };
+  const pen = Pen(G), bodies = [], crown = yield* grey(GROUND.corona), data = new Float32Array(12 * 4 * 4), table = G.tex(12, 4, Object.assign({ data }, NEAR)), which = G.tex(1024, 1, { internal: gl.R8, format: gl.RED, nearest: true }); for (const n of PASSING) { const t = yield* grey(ROUND[n][0]); if (t) bodies.push(t); }
+  let Q = null; const P = PASS, u0 = Math.cos(P.a), u1 = Math.sin(P.a);
+  return {
+    /* the circles that the last world is divided into, none as wide as the next, and what is written on them */
+    *start(a) {
+      const { S, w, h } = a, home = S.u < 0.5, q = ring(S), cb = S.seal, cx = home ? q.cx : cb.x + cb.s / 2, cy = home ? q.cy : cb.y + cb.s / 2, R = home ? q.R : Math.max(cb.s * 0.6, Math.min(w, h) * 0.12);
+      gl.bindTexture(gl.TEXTURE_2D, a.old); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); yield;
+      const far = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 6, r = A.rng(23), n = Math.round(U.clamp((far - R) / 58, 7, 12)), ws = Array.from({ length: n }, (_, i) => 0.5 + r() + i * 0.05), sum = ws.reduce((x, v) => x + v, 0); let at = R, signs = 0;
+      const rings = ws.map((v, i) => { const r0 = at; at += v / sum * (far - R); const o = { r0, r1: i === n - 1 ? far : at, dir: i % 2 ? -1 : 1, turn: 0.55 + r() * 0.75, kind: Math.floor(r() * 4), ticks: Math.round(TAU * at / (6 + r() * 5) / 12) * 12, signs: 0, first: signs }; if (o.r1 - r0 > 34 && o.kind !== 1) signs += o.signs = 12 * Math.max(1, Math.round(o.r1 / 330)); return o; });
+      const list = []; for (const [i, o] of rings.entries()) { if (!o.signs) continue; const l = { runs: [], count: 0, x: 0, y: 0, z: 1, g: 0 }; pen.take(l, (L) => L.pen(1.05, 1, (x) => { for (let j = 0; j < o.signs; j++) { const m = o.first + j; sign(x, j * (360 / o.signs) + (i + 1) * 1000, (m % 64 + 0.5) * 22, (Math.floor(m / 64) + 0.5) * 22, 13, '', 0); } })); list.push(l); yield; }
+      const rows = Math.max(1, Math.ceil(signs / 64)), k = Math.min(1.5 * a.dpr, 2.9), W = Math.round(64 * 22 * k), H = Math.round(rows * 22 * k), tex = G.tex(W, H, { internal: gl.R8, format: gl.RED }), f = G.fbo(tex); pen.dye(0, WHITE); pen.lay(list, list.length, W, H, k, NONE, ONES, f); list.forEach(pen.drop); gl.deleteFramebuffer(f);
+      const map = new Uint8Array(1024); for (let i = 0, j = 0; i < 1024; i++) { while (j < n - 1 && (i + 0.5) / 1024 * far >= rings[j].r1) j++; map[i] = j; } gl.bindTexture(gl.TEXTURE_2D, which); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1024, 1, gl.RED, gl.UNSIGNED_BYTE, map);
+      if (Q) gl.deleteTexture(Q.tex); Q = { home, cx, cy, R, far, rings, tex, rows };
+    },
+    draw(a) {
+      const { k, S } = a, { cx, cy, R, far, rings } = Q, long = far + R * 1.1, u = prog.use().u, open = k >= P.on;
+      /* the way of the moon: quick, slower and slower, almost still, and away */
+      const go = k < P.on ? -long * Math.pow(1 - k / P.on, 1.9) : k < P.off ? (k - P.on) / (P.off - P.on) * 0.02 * R : 0.02 * R + long * Math.pow(U.clamp((k - P.off) / (P.out - P.off)), 1.75), dim = 0.66 * U.smooth(0.03, P.on, k) * (1 - U.smooth(P.off + 0.02, P.off + 0.17, k)), engraved = U.clamp((k - 0.05) / (P.off - 0.03)) * (rings.length + 1.5);
+      comeOut(S, k); shadeOn(Q.home && Math.abs(go) < R * 0.75);
+      rings.forEach((r, i) => {
+        const from = P.off + (P.out - P.off) * Math.pow(U.clamp((r.r0 - R * 0.55) / long), 1 / 1.75), t = U.clamp((k - from) / Math.min(0.40, 0.985 - from)), e = t * t * (3 - 2 * t), cut = TAU * Math.pow(e, 1.25), b0 = P.a + cut * (r.dir > 0 ? 0.62 : 0.38), b1 = P.a + TAU - cut * (r.dir > 0 ? 0.38 : 0.62), on = t > 0, lines = t >= 1 ? 0 : U.clamp(engraved - i * 0.9), z = on ? (b1 - b0) / 2 : Math.PI * lines;
+        const say = (row, x, y, v, w) => { const q = (row * 12 + i) * 4; data[q] = x; data[q + 1] = y; data[q + 2] = v; data[q + 3] = w; }; say(0, r.r0, r.r1, r.dir * r.turn * e, t >= 1 ? 2 : on ? 1 : 0); say(1, (b0 + b1) / 2, (b1 - b0) / 2, on ? (b0 + b1) / 2 : P.a + z, lines > 0 ? z : -1); say(2, r.ticks, r.kind, r.signs, r.first);
+        /* (the last tick that is there, and how long it is) */
+        const T = r.dir * r.turn * e, step = TAU / r.ticks, c0 = on ? b0 + T : P.a, j = Math.floor((on ? b1 : P.a + TAU * lines) / step), at = r.r1 - 4, g = j * step + T, v = at - (j % 12 === 0 ? 11 : j % 6 === 0 ? 7 : 3.6); if (lines > 0 && r.kind !== 2 && j * step + T >= c0) say(3, Math.cos(g) * v, Math.sin(g) * v, Math.cos(c0) * at, Math.sin(c0) * at); else say(3, 0, 0, 0, 0);
+      });
+      /* a new thing passes over it five times while it stands still */
+      const n = bodies.length, body = n ? bodies[open && k < P.off && n > 1 ? 1 + Math.floor((k - P.on) / (P.off - P.on) * 5) % (n - 1) : 0] : null, ruled = U.clamp(k / 0.06), way = k < P.off + 0.04;
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, table); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 12, 4, gl.RGBA, gl.FLOAT, data); [['OLD', a.old], ['RING', table], ['WHICH', which], ['SIGNS', Q.tex], ['BODY', body], ['CROWN', crown]].forEach(([name, t], i) => { if (t) G.bind(u[name], i, t); });
+      const common = (u, light) => { gl.uniform4f(u.C, cx, cy, R, far); gl.uniform3f(u.Z, a.W, a.H, a.dpr); gl.uniform1f(u.DIM, dim); gl.uniform4f(u.M, cx + u0 * go, cy + u1 * go, k < P.out ? (body ? 2 : 1) : 0, light); }; common(u, U.smooth(P.off - 0.03, P.off + 0.015, k) * (1 - U.smooth(P.off + 0.05, P.off + 0.13, k)));
+      gl.uniform4f(u.W, R * 1.06 + (long - R) * (1 - ruled), way ? long : 0, R * 1.06, R * 1.06 + (long - R) * U.clamp(k / 0.12)); gl.uniform4f(u.E, U.clamp(k / 0.10), k < P.off + 0.12 ? 1 : 0, crown ? U.smooth(P.on - 0.03, P.on + 0.02, k) * (1 - U.smooth(P.off, P.off + 0.07, k)) : 0, open ? 0 : 1); gl.uniform2f(u.LO, Math.max(0, Math.log2(310 / (R * a.dpr))), Q.rows); G.full();
+      const c = chords.use().u; common(c, 0); gl.uniform1i(c.OLD, 0); gl.uniform1i(c.RING, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(none); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, rings.length); gl.bindVertexArray(null); gl.disable(gl.BLEND);
+    },
+    end(a) { shadeOn(false); comeOut(a.S, null); if (Q) gl.deleteTexture(Q.tex); Q = null; },
+  };
+}

@@ -6,14 +6,14 @@
    right one fills the ring. The pupil is where nothing is stored. There is another figure in the noise: its rows run one
    way, and within that figure they run the other. Held still it cannot be found; moving it stands there. */
 const NOISE = HEAD + LIB + OUTS + `
-uniform float CELL,STEP,ROWH,DESK;uniform vec2 R;uniform vec4 EYE,IR,RING,FL;uniform vec3 ROW[72];
+uniform float CELL,LOW,STEP,ROWH,DESK;uniform vec2 R;uniform vec4 EYE,IR,RING,FL;uniform vec3 ROW[72];
 /* EYE the middle of the eye, half its breadth, how high it is at most   ROW for every row of blocks how far it leaves the eye open (the upper lid: 0 shut,
    1 open; the lower), and whether it knows of an eye   IR where the ring stands from the middle, its outer edge, the pupil's   RING how far it has turned,
    how many sectors are written, the first of them, how many bits are missing   FL how far it is flushed (-1 not at all), whether the cell to be written is
-   lit, where the head that reads stands   DESK the page is given over */
+   lit, where the head that reads stands   DESK the page is given over   LOW how many half steps one of these texels is wide */
 float box(vec2 p,vec2 s){vec2 d=abs(p)-s;return max(d.x,d.y);}
 void main(){
-  vec2 p=gl_FragCoord.xy*CELL,e=p-EYE.xy;float W=EYE.z,k=W/390.,B=4.*CELL;ivec2 f=ivec2(gl_FragCoord.xy);
+  vec2 g=gl_FragCoord.xy*LOW,p=g*CELL,e=p-EYE.xy;float W=EYE.z,k=W/390.,B=4.*CELL;ivec2 f=ivec2(g);
   int row=int(floor(p.y/ROWH));vec3 L=ROW[clamp(row-int(floor(EYE.y/ROWH))+40,0,71)];vec2 b=(floor(p/B)+.5)*B-EYE.xy;
   /* the lids are cut by whole blocks, and now and then one of their rows has slipped. The inner corner is on the left; the upper lid is highest near it,
      the lower one hangs lowest towards the outer corner, and that corner stands a little higher */
@@ -72,40 +72,48 @@ void main(){
   /* in all of this page the eye is what does not slip */
   Z=vec4(clamp(ink,0.,1.),clamp(lit,0.,1.),.25/8.,0.);K=vec4(K_.rgb,.5);}`;
 function gate(E) {
-  const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, NOISE), N = 72, rows = new Float32Array(3 * N), mod = (v) => ((v % 32) + 32) % 32;
-  let step = 0, desk = 0, was = 0, age = 0, high = 1, look = [0, 0], pupil = 1, turn = 5.5, first = 0, shown = 0, bare = 0, flush = -1, wrong = 0;
+  const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, NOISE), N = 72, rows = new Float32Array(3 * N), mod = (v) => ((v % 32) + 32) % 32, due = asks(S);
+  let step = 0, desk = 0, was = 0, tick = -1, age = 0, high = 1, look = [0, 0], pupil = 1, turn = 5.5, first = 0, shown = 0, bare = 0, flush = -1, wrong = 0, moving = false, lines = [];
   return {
+    progs: [prog],
+    live: () => moving, key: (s) => [E.common(s), V.gate.step(), V.gate.letters(), V.gate.there(), V.gate.wide()].join(),
+    /* the lines to write on: where they are, whether one of them is being written on, and how many letters stand on it */
+    read(now) {
+      if (due(now)) lines = V.find('.gate-line').map((e) => { const r = e.getBoundingClientRect(), a = e.querySelector('.marks'), b = e.querySelector('.mirror'); return { left: r.left, top: r.top + S.oy, width: r.width, height: r.height, on: e.contains(e.getRootNode().activeElement), n: a ? a.childElementCount : b ? b.textContent.length : 0 }; });
+    },
     /* before the eye the page keeps itself clear; once the desk is there, its words are as anywhere else */
     get words() { return desk > 0.5 ? 44 : 0; },
-    quiet(add) { if (desk < 0.5) V.find('.gate-line').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width) add({ left: r.left - 10, top: r.top + S.oy, width: r.width + 20, height: r.height }, 1, 6, 22, 5); }); },
+    quiet(add) { if (desk < 0.5) lines.forEach((r) => { if (r.width) add({ left: r.left - 10, top: r.top, width: r.width + 20, height: r.height }, 1, 6, 22, 5); }); },
     draw() {
-      const now = V.hold || E.frozen, dt = Math.min(0.3, (E.now - was) / 1000 || 0), at = V.gate.at(), W = at.a, st = V.gate.step(), here = V.gate.there() && (st === 'one' || st === 'opening'); was = E.now; age = here ? age + dt : 0;
-      if (!E.frozen && E.step % 2 === 0) step++; desk = now ? +(st === 'desk') : U.clamp(desk + ((st === 'desk' ? 1 : 0) - desk) * 0.12);
+      const now = V.hold || E.frozen, dt = Math.min(0.3, (E.now - was) / 1000 || 0), held = E.frozen || E.step !== tick, at = V.gate.at(), W = at.a, st = V.gate.step(), here = V.gate.there() && (st === 'one' || st === 'opening'); was = E.now; tick = E.step; age = here ? age + dt : 0; moving = false;
+      /* v goes towards q, with every held drawing a share of the way; e is so near that it has come */
+      const go = (v, q, a, e) => { if (now || Math.abs(q - v) < e) return q; moving = true; return v + (q - v) * part(a, dt); };
+      if (!E.frozen && held && E.step % 2 === 0) step++; desk = go(desk, st === 'desk' ? 1 : 0, 0.12, 1e-3);
       /* the lids. A blink runs through the rows at once; when the eye comes for the first time, and when it goes, they take their time */
       const to = !here ? [0, 0.7] : E.frozen ? [1, 1] : V.gate.lids(), lid = to[0] < 0.01 ? [0, 0.7] : to, p = now ? 1 : !here ? 0.24 : age < 2.6 ? 0.17 : 0.74;
-      for (let i = 0; i < N; i++) if (pick(i + 100, E.step) < p) { rows[3 * i] = lid[0]; rows[3 * i + 1] = lid[1]; rows[3 * i + 2] = here ? 1 : 0; } high += (Math.max(1, lid[0]) - high) * (now ? 1 : 0.5);
+      if (held) for (let i = 0; i < N; i++) if (pick(i + 100, E.step) < p) { rows[3 * i] = lid[0]; rows[3 * i + 1] = lid[1]; rows[3 * i + 2] = here ? 1 : 0; } high = go(high, Math.max(1, lid[0]), 0.5, 1e-3);
       /* where it looks, and how wide its pupil is */
       const g = E.frozen ? [0, 0, 0, 0] : V.gate.gaze(), q = [U.clamp(g[0] * 0.19 + g[2] * 0.22, -0.32, 0.32) * W, U.clamp(g[1] * 0.08 + g[3] * 0.10, -0.12, 0.13) * W], how = V.gate.wide(), wide = how === 'narrow' ? 0.64 : how === 'dilated' || st === 'opening' ? 1.5 : 1;
-      look = look.map((v, i) => v + (q[i] - v) * (now ? 1 : 0.6)); pupil += (wide - pupil) * (now ? 1 : 0.45);
+      look = look.map((v, i) => go(v, q[i], 0.6, 0.25)); pupil = go(pupil, wide, 0.45, 2e-3);
       /* the word: a sector for a letter; the ring stands still at the next one while it is being written */
       const line = V.find('#one')[0], n = st === 'opening' ? 32 : st === 'one' ? Math.min(30, V.gate.letters()) : 0, on = !!line && line.contains(line.getRootNode().activeElement);
       if (V.gate.wrong() && !wrong && shown) wrong = 1;
-      if (wrong) { wrong++; if (wrong > 4 && lid[0] > 0.3) flush = now ? 40 : Math.max(0, flush) + 2.9; if (flush > 34) { wrong = 0; flush = -1; shown = 0; bare = 1; } }
-      else if (shown !== n) { if (!shown) first = Math.floor(turn); shown = now ? n : n > shown ? Math.min(n, shown + (n > 30 ? 4 : 1)) : shown - 1; }
-      bare = now ? 0 : Math.max(0, bare - 0.06); if (shown && !wrong) turn += (first + shown + 0.5 - turn) * (now ? 1 : 0.5); else if (!now) turn += dt * 0.5;
+      if (wrong) { if (held) wrong++; if (wrong > 4 && lid[0] > 0.3) { flush = now ? 40 : Math.max(0, flush) + 34.8 * dt; moving = true; } if (flush > 34) { wrong = 0; flush = -1; shown = 0; bare = 1; } }
+      else if (held && shown !== n) { if (!shown) first = Math.floor(turn); shown = now ? n : n > shown ? Math.min(n, shown + (n > 30 ? 4 : 1)) : shown - 1; }
+      if (bare > 0) { bare = now ? 0 : Math.max(0, bare - 0.72 * dt); moving = moving || bare > 0; } if (shown && !wrong) turn = go(turn, first + shown + 0.5, 0.5, 2e-3); else if (!now) turn += dt * 0.5;
       const u = (prog.use(), prog.u), rh = 4 * E.fine * Math.max(1, Math.ceil(W * 0.0175 / (4 * E.fine))), beat = Math.floor(E.step / 6);
-      gl.disable(gl.DEPTH_TEST); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, E.fine); gl.uniform1f(u.STEP, step); gl.uniform1f(u.ROWH, rh); gl.uniform1f(u.DESK, desk); gl.uniform4f(u.EYE, at.cx, at.cy, W, W * 0.46 * high); gl.uniform3fv(u.ROW, rows);
+      gl.disable(gl.DEPTH_TEST); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, E.fine); gl.uniform1f(u.LOW, 1 << E.low); gl.uniform1f(u.STEP, step); gl.uniform1f(u.ROWH, rh); gl.uniform1f(u.DESK, desk); gl.uniform4f(u.EYE, at.cx, at.cy, W, W * 0.46 * high); gl.uniform3fv(u.ROW, rows);
       gl.uniform4f(u.IR, Math.round(look[0]), Math.round(look[1]), W * 0.385, W * 0.138 * pupil); gl.uniform4f(u.RING, mod(turn), shown, mod(shown ? first : Math.floor(turn)), bare); gl.uniform4f(u.FL, flush, on && !wrong && (E.frozen || beat % 2 === 0) ? 1 : 0, E.frozen ? 13 : mod(13 - beat), 0); G.full(); gl.enable(gl.DEPTH_TEST);
     },
-    /* the line to write on: the corners of a frame, and between them a row of bits that is noise like the page. Each
+    /* a line to write on: the corners of a frame, and between them a row of bits that is noise like the page. Each
        letter that is written settles eight of them, from the middle outwards */
     marks(m) {
       if (S.route !== 'gate' || desk > 0.5) return; const c = E.cell;
-      V.find('.gate-line').forEach((e) => {
-        const r = e.getBoundingClientRect(); if (r.width < 20 || r.height < 10) return; const x0 = Math.round(r.left / c) - 5, x1 = Math.round(r.right / c) + 5, y0 = Math.round((r.top + S.oy) / c), y1 = Math.round((r.bottom + S.oy) / c), on = e.contains(e.getRootNode().activeElement), k = on ? 'blue' : 'black', q = on ? 6 : 4;
+      lines.forEach((r) => {
+        if (r.width < 20 || r.height < 10) return; const x0 = Math.round(r.left / c) - 5, x1 = Math.round((r.left + r.width) / c) + 5, y0 = Math.round(r.top / c), y1 = Math.round((r.top + r.height) / c), k = r.on ? 'blue' : 'black', q = r.on ? 6 : 4;
         [[x0, 1], [x1, -1]].forEach(([x, s]) => { [[y0, 1], [y1, -1]].forEach(([y, t]) => { m.r(k, s > 0 ? x : x - q, t > 0 ? y : y - 1, q, 1); m.r(k, s > 0 ? x : x - 1, t > 0 ? y : y - q, 1, q); }); });
-        const grains = e.querySelector('.marks'), mirror = e.querySelector('.mirror'), n = grains ? grains.childElementCount : mirror ? mirror.textContent.length : 0, mid = Math.floor((x1 - x0 - 12) / 4), y = y1 - 4;
-        for (let i = -mid; i <= mid; i++) { const x = Math.round((x0 + x1) / 2) + i * 2, set = Math.abs(i + 0.5) < n * 4, up = !E.frozen && pick(i, Math.floor(E.step / 5) + 40) > 0.5 ? 1 : 0; if (set) m.r('blue', x, y - 1, 2, 2); else m.r(on ? 'blue' : 'black', x, y - up, 1, 1); }
+        const mid = Math.floor((x1 - x0 - 12) / 4), y = y1 - 4;
+        for (let i = -mid; i <= mid; i++) { const x = Math.round((x0 + x1) / 2) + i * 2, set = Math.abs(i + 0.5) < r.n * 4, up = !E.frozen && pick(i, Math.floor(E.step / 5) + 40) > 0.5 ? 1 : 0; if (set) m.r('blue', x, y - 1, 2, 2); else m.r(k, x, y - up, 1, 1); }
       });
     },
   };

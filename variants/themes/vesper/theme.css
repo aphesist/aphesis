@@ -23,6 +23,7 @@
 #v-front canvas{width:auto;height:auto;transform-origin:0 0}
 #aph-ring a .ico{overflow:visible}
 #aph-ring a .ico>canvas.v-jewel{position:absolute;left:-20%;top:-20%;width:140%;height:140%}
+&.v-lit #aph-ring a .ico>canvas.v-jewel{display:none}   /* they hang on a canvas of their own: 30-metals.js */
 
 /* the pointer is the light itself: an ember, and a small halo over what can be taken */
 .aph-cursor{mix-blend-mode:screen;background:radial-gradient(circle,#fff3cf 0 5%,rgba(255,206,120,.85) 9%,rgba(255,170,70,.30) 26%,rgba(255,140,40,.10) 48%,transparent 70%)}
