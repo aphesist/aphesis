@@ -161,7 +161,9 @@
   &:is([data-sec="archive"],[data-sec="forum"]) #aph-host #scroller,&[data-sec="music"] #aph-host .music,&[data-sec="book"] #aph-host #leaf{-webkit-mask-image:var(--sh-band);mask-image:var(--sh-band);transition:--sh-m .35s}
   &:is([data-sec="archive"],[data-sec="forum"],[data-sec="music"]) #aph-host :is(.gloss-title,h1 .gloss,.m-gloss){position:absolute;top:calc(26px + env(safe-area-inset-top,0px));left:86px;margin:0;opacity:var(--sh-m,1);transition:--sh-m .2s}
   &[data-sec="archive"] #aph-host .view:not(:has(.post-title)) .col{padding-top:var(--sh-pad)}
-  &[data-sec="forum"] #aph-host{#scroller{top:0;bottom:0}#forum{padding-top:112px;padding-bottom:calc(var(--space-7) + var(--space-6));&:has(.threads){padding-top:var(--sh-pad)}}}
+  &[data-sec="forum"] #aph-host{#scroller{top:0;bottom:0}#forum{padding-top:112px;padding-bottom:calc(var(--space-7) + var(--space-6))}}
+  /* (also while the threads are still on their way: `is-thread` is what the site calls a page that is not the board) */
+  &[data-sec="forum"]:not(.is-thread) #aph-host #forum:not(:has(.crumbs)){padding-top:var(--sh-pad)}
   &[data-sec="music"] #aph-host .music{padding-top:var(--sh-pad)}
   &[data-sec="wall"] #aph-host{#wallHead{height:auto;left:20px;top:calc(var(--sh-top,45vh) - .92*var(--sh-name));transform:none;animation:none;text-align:left}.gloss-title{position:absolute;top:calc(26px - var(--sh-top,45vh) + .92*var(--sh-name));left:66px;margin:0}}
   /* the leaf has the whole page and takes the sheet, its name and what is said about the picture with it when it is scrolled; the way to the contents stands at the top, across from the φ */

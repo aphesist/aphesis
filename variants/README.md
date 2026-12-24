@@ -49,7 +49,8 @@ In `FASTER` stand four more places, of another kind: work that the site does all
 away here (the gate's eye makes a drawing when it is first asked for, not all 165 as the page opens; the forum's small pictures
 are made a little in each frame, and not each in one go). The page looks the same with them and without them, the default theme
 too, to the letter. One that is not found is named on the way and left out, whole, so that a change of the site never stops the
-build for its sake.
+build for its sake. In a world the place of such a small picture is kept from the start, at the size the service names (`w`, `h`),
+so that the lines under it do not give way when it comes; the default theme makes them at once, as before, and needs no place.
 
 The page that is published is made the other way round: `python3 site/build.py` writes the page and calls this script with
 `--page FILE`, which joins the worlds to it where it is and writes `v/` beside it.
@@ -162,6 +163,10 @@ it is there.
   `S.scroll` and the pictures' boxes, never the page. What else it has to know of the page it asks in its own `read`, a few times a second.
 - On the page only `transform` and `opacity` move. Whatever else would be painted again on each frame (a filter, a shadow, a mask, a
   variable on the root) stands still, or is a picture on a layer of its own.
+- The site brings its words in with a `transform`, an `opacity` and a `filter` of its own on each of them (the archive, the forum and the
+  book do), and takes them away at the end. A `transform` in a world's stylesheet is therefore not there on the way in, and the word
+  snaps when the way is over: letters are pressed together or drawn out with `scale`, moved with `translate`, turned with `rotate`.
+- Nothing jumps: what is measured, shown or fetched later takes the place that was kept for it.
 - A 2D canvas is sent to the graphics card as a whole each time it is touched: none is touched on every frame.
 - In a shader's loops and branches textures are read with `texelFetch` or `textureLod`; each variant is a program of its own.
 

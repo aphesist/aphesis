@@ -26,11 +26,12 @@
 
 &[data-sec] #aph-host{
   &{font-size:13.5px;line-height:1.85;letter-spacing:-.01em}
-  /* set large and pressed narrow, so that a title is as tall as what it stands in and still takes its own room */
-  .title,h1,.m-title,.post-title{font-family:"v-title",Impact,sans-serif;font-weight:700;font-variation-settings:normal;letter-spacing:-.004em;line-height:.96;padding:0;color:var(--ink);text-shadow:none;width:176%;max-width:none;transform:scaleX(.568);transform-origin:0 0}
+  /* set large and pressed narrow, so that a title is as tall as what it stands in and still takes its own room. With `scale`: the site brings its words in
+     with a `transform` of their own, and one that stood here would only come into force when they have arrived */
+  .title,h1,.m-title,.post-title{font-family:"v-title",Impact,sans-serif;font-weight:700;font-variation-settings:normal;letter-spacing:-.004em;line-height:.96;padding:0;color:var(--ink);text-shadow:none;width:176%;max-width:none;scale:.568 1;transform-origin:0 0}
   .title,h1,.m-title{font-size:clamp(112px,14.2vw,206px);margin:0 0 .1em -.02em}
   .post-title{font-size:clamp(70px,7.6vw,108px);margin-bottom:.22em}
-  .heading,.prose h2,.prose h3{font-family:"v-title",Impact,sans-serif;font-weight:700;font-variation-settings:normal;letter-spacing:.004em;line-height:1.06;width:143%;max-width:none;transform:scaleX(.7);transform-origin:0 0}
+  .heading,.prose h2,.prose h3{font-family:"v-title",Impact,sans-serif;font-weight:700;font-variation-settings:normal;letter-spacing:.004em;line-height:1.06;width:143%;max-width:none;scale:.7 1;transform-origin:0 0}
   .heading{font-size:clamp(46px,5vw,72px);margin-bottom:12px}
   .lede{font-size:15px;line-height:1.7;color:var(--ink)}
   .aph-meta,.aph-label,.m-stats,.m-cols{letter-spacing:-.01em}
@@ -53,7 +54,7 @@
   .stages{gap:6px 26px;li::after{display:none}}
   .entries{border-left:1.4px solid var(--ink);margin-left:-23px;padding-left:22px}
   .entry{position:relative;&::before{content:"";position:absolute;left:-23px;top:33px;width:14px;height:1.4px;background:var(--ink);transition:all .3s steps(4,end)}&:hover::before,&:focus-within::before{width:20px;height:3px;background:var(--accent)}}
-  .entry-name{font:700 25px/1.05 "v-title",Impact,sans-serif;letter-spacing:0;display:inline-block;transform:scaleY(1.32);transform-origin:0 100%}
+  .entry-name{font:700 25px/1.05 "v-title",Impact,sans-serif;letter-spacing:0;display:inline-block;scale:1 1.32;transform-origin:0 100%}
   .entry-title{display:block;padding-top:7px}
   .entry-summary{color:var(--ink)}
   .uline{display:none}
@@ -90,7 +91,7 @@
   .m-views button[aria-pressed="true"]{text-decoration-thickness:3px}
   .m-cols{border-bottom:1.4px solid var(--ink);margin-bottom:4px}
   .row{font-size:13.5px;.r-g{color:var(--ink)}&:hover .r-n,&.active .r-n{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px}&.on{.r-n,.r-g{color:var(--accent-text)}}}
-  .n-title{font:700 38px/1.32 "v-title",Impact,sans-serif;width:143%;transform:scaleX(.7);transform-origin:0 0}
+  .n-title{font:700 38px/1.32 "v-title",Impact,sans-serif;width:143%;scale:.7 1;transform-origin:0 0}
   .s-fill{color:var(--accent);opacity:1}
 }
 @media (max-width:640px),(max-aspect-ratio:1/1){

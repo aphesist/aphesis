@@ -100,6 +100,8 @@
   .turning #head,[style*="blur("]{filter:none!important}
   &[data-wait] [data-aph-keep]{animation:bf-in .5s steps(1,end) both;opacity:1!important;translate:none!important;transition:none!important}
   /* what a script fades by hand goes through the same six steps: the tenth its opacity stands at says which */
+  /* (and it does not slide: a script that has done with the opacity is still busy with the way) */
+  .view [style*="translateY("]{transform:none!important}
   :is(.view *,.ghost)[style*="opacity: 0."]{--m:var(--d1);opacity:1!important;transform:none!important;-webkit-mask-image:var(--m);mask-image:var(--m)}
   :is(.view *,.ghost):is([style*="opacity: 0.2"],[style*="opacity: 0.3"]){--m:var(--d2)}
   :is(.view *,.ghost)[style*="opacity: 0.4"]{--m:var(--d3)}

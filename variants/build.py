@@ -127,9 +127,17 @@ FASTER = [
         ("function stillSimulacrum(img, box, o = {}) {\n", "function* slowly(img, box, o = {}) {\n"),
         ("  x.drawImage(o.prepare ? prepare(img) : img, pad, pad, W - 2 * pad, H - 2 * pad);\n", "  x.drawImage(o.prepare ? yield* prepare(img) : img, pad, pad, W - 2 * pad, H - 2 * pad); yield;\n"),
         ("  for (let j = 0; j < H; j++) {\n    let run = -1;\n", "  for (let j = 0; j < H; j++) {\n    let run = -1; yield;\n"),
-        ("return { image, stillSimulacrum };\n", "const stillSimulacrum = (...a) => { const g = slowly(...a); let r; do r = g.next(); while (!r.done); return r.value; };\nreturn { image, slowly, stillSimulacrum };\n"),
-        ('const { image, stillSimulacrum } = M["thumb.js"];\nconst { createComposer, T } = M["composer.js"];\n', 'const { image, slowly } = M["thumb.js"];\nconst { createComposer, T } = M["composer.js"];\n'),
-        ("  image(pic.density).then((im) => {\n    el.innerHTML = stillSimulacrum(im, box, Object.assign(stillOptions(), { seed })).svg;\n", "  image(pic.density).then((im) => APHV.slowly(slowly(im, box, Object.assign(stillOptions(), { seed })))).then((made) => {\n    el.innerHTML = made.svg;\n")]),
+        ("return { image, stillSimulacrum };\n", "const stillSimulacrum = (...a) => { const g = slowly(...a); let r; do r = g.next(); while (!r.done); return r.value; };\n"
+         "/* the place of one that is not made yet, as large as it will be: what stands under it need not give way when it comes */\n"
+         "const place = (w, h, box, o) => { const c = A.cellPx(o.cell || 2, o.up1x), k = Math.min(box[0] / w, box[1] / h), W = Math.max(8, Math.round(w * k / c)) * c, H = Math.max(8, Math.round(h * k / c)) * c; return '<i style=\"display:block;max-width:100%;width:' + W.toFixed(2) + 'px;aspect-ratio:' + W.toFixed(2) + '/' + H.toFixed(2) + '\"></i>'; };\n"
+         "return { image, slowly, place, stillSimulacrum };\n"),
+        ('const { image, stillSimulacrum } = M["thumb.js"];\nconst { createComposer, T } = M["composer.js"];\n', 'const { image, slowly, place } = M["thumb.js"];\nconst { createComposer, T } = M["composer.js"];\n'),
+        ("  image(pic.density).then((im) => {\n    el.innerHTML = stillSimulacrum(im, box, Object.assign(stillOptions(), { seed })).svg;\n",
+         "  keep(el, pic.w, pic.h, box);\n"
+         "  image(pic.density).then((im) => { keep(el, im.naturalWidth, im.naturalHeight, box); return APHV.slowly(slowly(im, box, Object.assign(stillOptions(), { seed }))); }).then((made) => {\n    el.innerHTML = made.svg;\n"),
+        ("/* a still simulacrum into el, once its map has loaded; nothing shows before it is drawn */\n",
+         "function keep(el, w, h, box) { if (APHV.T && w && h) el.innerHTML = place(w, h, box, stillOptions()); }\n/* a still simulacrum into el, once its map has loaded; nothing shows before it is drawn */\n"),
+        ("else if (near) { pics.set(li, [t, seed]); near.observe(li); }", "else if (near) { keep(li.querySelector('.thumb'), t.image.w, t.image.h, [88, 88]); pics.set(li, [t, seed]); near.observe(li); }")]),
 ]
 
 
