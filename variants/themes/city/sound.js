@@ -122,7 +122,7 @@ const SOUND = (K) => {
     r:.5 c5:1.25 d5:.25 b4:1 r:.5 bb4:1.25 c5:.25 ab4:1 r:.5 g4:1.25 ab4:.25 f4:1 r:.5 ab4:1 g4:.5 g4:1 r:.5 f4:1.25 g4:.25 eb4:1 r:.5 d4:1.25 eb4:.25 c4:1 r:.5 c4:1.25 d4:.25 b3:1.5 b3:.5 c4:.5 r:1.5`);
   const eleventh = K.score({ top: 'c5:1 g5:2 eb5:1 f5:2 g5:1 ab5:2 f5:1 g5:2 d5:1 eb5:2 b4:1 c5:2 f4:1 g4:3 c4:2', run: `c4:.25 eb4 d4 c4 | b3 c4 b3 a3 g3 f3 eb3 d3 c3 bb4 ab4 g4 | ab4 bb4 ab4 g4 f4 eb4 d4 c4 b3 d4 c4 b3 | c4 d4 c4 bb3 ab3 g3 f3 eb3 d3 eb3 d3 c3 |
     b2 c3 b2 a2 g2 a2 b2 c3 b2 d3 c3 b2 | c3 d3 eb3 f3 g3 a3 b3 c4 d4 f4 eb4 d4 | eb4 g4 c5 bb4 ab4 g4 f4 eb4 d4 eb4 d4 c4 | b3 c4 d4 eb4 d4 c4 b3 a3 g3 ab3 g3 f3 | eb3 f3 g3 ab3 g3 f3 eb3 d3` });
-  const keys = { beats: 72, notes: airs.notes.concat(eleventh.notes.map((n) => ({ ...n, at: n.at + 48 }))) };
+  const later = (l, d, o) => l.notes.map((n) => ({ ...n, at: n.at + d, ...o })), keys = { beats: 72, notes: [...airs.notes, ...later(ground, 0, { voice: 'foot' }), ...later(ground, 24, { voice: 'foot' }), ...later(eleventh, 48)].sort((a, b) => a.at - b.at) };
 
   /* ================================================== how it is played ================================================== */
 
@@ -174,6 +174,7 @@ const SOUND = (K) => {
       plant: plant(14.4),
       plate: [[7, 2.6, 0.014, 3, 20], [11, 1.9, 0.022, 2, 26], [5, 4.1, 0.008, 4, 14], [24, 0.9, 0.03, 2, 40], [9, 6, 0.03, 5, 30]].map(([a, b, h, soft, reach]) => steel(6, { a, b, h, soft, reach })),
       joint: some(3, (i) => steel(1.6, { a: 5 + i, b: 2.8, h: 0.05, soft: 2.4, eta: 0.045, reach: 3, from: 60, top: 2600, hum: 1.2, n: 130, rate: 16000 })),
+      rank: [131, 262, 524].map((f, i) => pipe(5 - i / 2, { f, rate: 12000, p: life(5 - i / 2, 0.42 - 0.1 * i, 0.9), loss: 0.97, noise: 0.05, flow: 0.012, wob: 0.4, bright: 8, stretch: 0.4, near: 0.2, air: 120, dull: 500 / (1 + i) })),
       gap: some(4, (i) => pipe(9, { f: 600, rate: 16000, p: life(9, 2.6 + 0.5 * i, 5), jet: [0.2, 0.16, 0.2, 0.13][i], gain: 5, bias: 0.4, bright: 3, stretch: 0, near: 1, air: 240, dull: 200, wob: 1.6, noise: 0.3, cents: 60 })),
       panel: some(4, (i) => panel({ f: 170 + 30 * i, slide: 0.1 + 0.03 * i, rub: 0.3 })),
       close: some(2, () => wall(2.3, 210)),
@@ -264,9 +265,14 @@ const SOUND = (K) => {
           s.env(g.gain, t, [0, 0.01, 1.9, 0.2, 4.2, 0.13, 4.7, 0.015, 5.6, 0.02, 7.2, 0.12, 9.6, 0.09, 10.4, 0.01]); s.env(b.frequency, t, [0, 260, 2, 520, 4.6, 380, 5.4, 210, 7.5, 330, 10.3, 190]);
           hit(s, 'groan', t + 4.3, 0.04, 1.7, 1400, -0.5, 0.4); hit(s, 'panel', t + 4.75, 0.08, 0.5, 900, -0.45, 0.5);
         }, { even: 0.03, first: 1 });
-        /* a key goes down, and lets go: three of them for every note of the first two variations, that go in chords, and one for each of the sixteenths of the eleventh, with the ground over it in the great pallets */
+        /* The pipes are elsewhere in the building. What comes in here is what the hall has kept of them, through a wall that lets more through at some times than at others */
+        const far = s.gain(1), wall = s.low(700); join(far, wall); s.send(wall, 'hall', 1); s.sway(wall.frequency, 260, 0.05); s.night((k, secs) => s.to(far.gain, k ? 0.8 : 1, secs * 2)); yield;
+        /* a key goes down, and lets go: three of them for every note of the first two variations, that go in chords, with the ground in the pedals; and one for each of the sixteenths of the eleventh, with the ground
+           over it in the great pallets */
         s.read(keys, { beat: 1.55, loose: 0.02, drop: 0.05, first: 6, rest: 14, play(m, t, secs) {
-          const run = m.voice === 'run', top = m.voice === 'top', p = clamp((m.n - 72) / 14, -0.8, 0.8), k = Math.pow(2, (m.n - 74) / 36);
+          const run = m.voice === 'run', top = m.voice === 'top', foot = m.voice === 'foot', p = clamp((m.n - 72) / 14, -0.8, 0.8), k = Math.pow(2, (m.n - 74) / 36);
+          s.shot('rank', { at: t + 0.12, f: hz(m.n), dur: Math.max(0.6, secs), att: 0.03, rel: 0.25, gain: (run ? 0.044 : top ? 0.056 : foot ? 0.037 : 0.036) * s.rnd(0.85, 1.1), to: far });
+          if (foot) { hit(s, 'panel', t, 0.07 * s.rnd(0.6, 1), 0.5, 700, p, 0.5, { from: 0.09 }); return; }
           for (let i = run || top ? 2 : 0; i < 3; i++) hit(s, 'crumb', t + 0.017 * i + 0.01 * s.r(), (run ? 0.13 : 0.1) * s.rnd(0.4, 1), 0.45 * k, 2800, p + 0.1 * i, 0.4);
           if (!run) for (let i = top ? 2 : 0; i < 3; i++) hit(s, 'panel', t + (top ? 0 : secs) + 0.02 * i, 0.14 * s.rnd(0.4, 1), (top ? 0.9 : 1.7) * k, 1800, p - 0.1 * i, 0.4, { from: 0.09 });
         } });

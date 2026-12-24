@@ -8,9 +8,10 @@ The ground of the Passacaglia in C minor, BWV 582, by Johann Sebastian Bach (168
 lower than he wrote them and one note for as long as a building takes to breathe: half a minute for most of them, more
 than a minute for the last two, eight minutes for the whole. Over it, now and then, the soprano of variations 1 and 2,
 three notes at a time, each over the bar of the ground it belongs to: the air in the gaps. In the machine room (the
-music) the keys of variations 1, 2 and 11 are played, and only the wood and the leather of them are heard. The ten
-chambers of the descent are the ground once more, a note for each: the first of every bar, and with them the c it begins
-with and the f before its end (c g f a flat g e flat c f g c).
+music) the keys of variations 1, 2 and 11 are played, with the ground in the pedals under the first two and on top of the
+last: the wood and the leather of them are close by, and the pipes are elsewhere in the building, so that only what the
+hall has kept of them comes through the wall. The ten chambers of the descent are the ground once more, a note for each:
+the first of every bar, and with them the c it begins with and the f before its end (c g f a flat g e flat c f g c).
 
 The music is out of copyright. The notes were read from the typesetting of the Mutopia Project, no. 741 (Urs Metzger, after
 the edition of C. F. Peters, no. 8656; public domain, <https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=741>) and

@@ -290,7 +290,7 @@ them an old piece is hidden, too slow, too far away or too worn to be known at o
 | world | what sounds | the piece in it |
 |---|---|---|
 | hum | the mains: the iron on the pole, a tube light, machines asleep, all the lines at once; what is left when the current goes is the wind in the wires | the Largo of Dvořák's ninth, from the loudspeakers of a town, at five in the afternoon |
-| city | the building is an organ and nobody plays it: ducts as wide as streets, a wheel that turns a hundred times a minute, steel heard twice, through itself and through the air | the ground of Bach's passacaglia (BWV 582), two octaves down, a note every half minute |
+| city | the building is an organ and nobody plays it: ducts as wide as streets, a wheel that turns a hundred times a minute, steel heard twice, through itself and through the air | the ground of Bach's passacaglia (BWV 582), two octaves down, a note every half minute; among the keys of the machine room its variations, from pipes that are somewhere else |
 | shaft | a drop, and the well says how large it is; every time in it is a length of the picture divided by 343 | De profundis, one voice, and the well after it |
 | field | wind in fronts, blades that answer it, insects at the pace they are known to have, a harp nobody plays | Satie's first Gymnopédie, from a house beyond the meadow |
 | orbit | a brass regulator, a long wire at night, planets that are rubbed like glass and gut | the songs Kepler wrote down for the planets in 1619 |
