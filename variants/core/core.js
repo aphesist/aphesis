@@ -107,9 +107,8 @@
       if (v === 0 || (v === null && !(j.o.now && V.rush)) || performance.now() >= until) return;
     }
   }
-  /* what a section would do on its way in and may as well do once it is there: its turn comes then, one in a frame */
-  let line = Promise.resolve();
-  V.settled = (x) => { if (!V.T) return x; const p = line.then(() => V.work((function* () { yield () => !V.moving && !(S.secK > 0 && S.secK < 1); return x; })()).done); line = p.catch(() => {}); return p; };
+  /* what a section works out, given as a generator: in a world a little of it in each frame, also on the way in; elsewhere at once. A promise of what it gives, or that itself */
+  V.slowly = (gen) => { if (V.T) return V.work(gen, { now: true }).done; let r; do r = gen.next(); while (!r.done); return r.value; };
   let stirred = 0;   /* when something on the page last moved */
   function slices(now) {
     if (V.moving || V.turning || (S.secK > 0 && S.secK < 1) || V.pictures.some((q) => q.going) || (V.chooser && V.chooser.on)) stirred = now;

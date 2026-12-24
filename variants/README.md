@@ -47,8 +47,9 @@ that has only the variants, the `site` branch's own, from a `git archive` of it)
 
 In `FASTER` stand four more places, of another kind: work that the site does all at once, or twice, and that is spread out or left
 away here (the gate's eye makes a drawing when it is first asked for, not all 165 as the page opens; the forum's small pictures
-come one a frame, when the screen has come in). The page looks the same with them and without them, the default theme too, to the
-letter. One that is not found is named on the way and left out, so that a change of the site never stops the build for its sake.
+are made a little in each frame, and not each in one go). The page looks the same with them and without them, the default theme
+too, to the letter. One that is not found is named on the way and left out, whole, so that a change of the site never stops the
+build for its sake.
 
 The page that is published is made the other way round: `python3 site/build.py` writes the page and calls this script with
 `--page FILE`, which joins the worlds to it where it is and writes `v/` beside it.
@@ -184,7 +185,8 @@ stage's own pixels.
   faded in and out for you; call it from `frame`. It is there only while something is drawn on it. `V.ellipse()`.
 - `V.work(generator, { calm, now })`: long work in slices, as above; `calm` waits until nothing on the page moves. `V.beat.ms` is how
   long the screen's own frame is.
-- `V.settled(x)`: a promise of `x` for work that can wait until the screen has come in; one of those is let go a frame. `V.drawn`: whether
+- `V.slowly(generator)`: what a section works out by itself, with a `yield` wherever it may be interrupted: in a world a little of it in
+  each frame, on the way in as well; in the site's own theme at once. It gives a promise of the result, or the result. `V.drawn`: whether
   this browser draws with WebGL at all, answered from the contexts that are there, without making one for the question.
 - The window hears `aph:world`, with `detail.id`, each time another world stands.
 - `U.bitmap(src, { flip, pre })`: a picture for a texture, decoded beside the page's thread. An `<img>` is decoded again, on the page's own
