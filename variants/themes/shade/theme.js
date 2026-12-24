@@ -1,0 +1,211 @@
+/* uses: pen */
+/* shade: a sheet in a house that has been shut. See a-sheet.js */
+const TAKEN = ['leaf', 'chamber', 'figure', 'viewer', 'cover'];
+/* a mask can fade in only when the browser knows that this is a number (theme.css) */
+try { window.CSS.registerProperty({ name: '--sh-m', syntax: '<number>', inherits: true, initialValue: '1' }); } catch (e) { /* it is not needed */ }
+
+/* the time a sheet takes to be pulled off one thing, and to come down over the next */
+const UP = 640, DOWN = 1080;
+/* and the way down through the hole in the floor, into the dark and out of it again on the other side; and the way back */
+const SINK = [1500, 1500], RISE = [620, 1900];
+
+function* World(V, box) {
+  const S = V.S, E = House(V, box); if (!E) return { frame() {}, resize() {}, destroy() {} };
+  const G = E.G, gl = E.gl, rng = U.rng(27), ids = S.doors.map((d) => d.id), root = document.documentElement;
+  E.ask(['s300', 's310', 's000', 's010', 's001', 's011', 'd3', 'd0', 'f0', 'f1', 'p100', 'p000', 'p010', 'p110', 'p001', 'p011']); yield;
+  /* the files: what is wanted first is asked for first, and all of it while the programs are made */
+  E.want('home'); E.want('behind'); const here = roomOf(S); if (HERE.sheets[ROOMS[here].sheet]) E.want(ROOMS[here].sheet);
+  const sil = G.tex(0, 0, { src: shadows(ids), internal: gl.R8, format: gl.RED, mip: true }); yield; E.own('taut', taut(gl)); yield;
+  yield* E.sheet('home'); yield* E.behind('behind'); if (HERE.sheets[ROOMS[here].sheet]) yield* E.sheet(ROOMS[here].sheet);
+  E.size(); root.style.setProperty('--sh-top', '0px'); yield G.compiled; E.grain(); yield 0; root.setAttribute('data-shade', '');
+
+  /* ---------- what moves ---------- */
+  const M = U.mover, up = M(S.route ? 0 : 1, 1500), ringed = M(0, 800), foc = ids.map(() => M(0, 480)), tip = M(0, 520), foot = M(S.route ? 0 : 1, 900), seen = M(0, 500);
+  LEAD.y = 0; let at = here, fl = null, settle = null, draught = null, next = 14 + rng() * 12, walk = null, walkAt = 50 + rng() * 60, hand = null, hands = [], moved = -9, last = { x: 0, z: 0 }, spot = { x: S.w / 2, y: S.h * 0.4 }, lampAt = null, was = {}, T = 0, first = true, stage = 0, tick = 0, round = -2.2;
+  const lit = { x: S.w * 0.36, y: S.h * 0.42 }, places = ids.map(() => null), turn = ids.map((_, i) => Math.sin(i * 2.7) * 0.09);
+  const sheetOf = (r) => E.sheets.get(ROOMS[r].sheet) || null;
+
+  const names = Names(V, G), seam = Seam(V), small = Small(V, E); let pics = [];
+
+  /* the pointer: a pinhole, and a ring round it over whatever can be acted on */
+  const dot = document.createElement('i'); dot.className = 'sh-point'; dot.setAttribute('aria-hidden', 'true'); if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.appendChild(dot); let dotAt = '', over = null;
+  const point = (e) => { const t = e.target.closest && e.target.closest('a,button,[data-cursor]'); if (t !== over) { over = t; dot.classList.toggle('on', !!t); } }; addEventListener('pointermove', point, { passive: true });
+
+  /* one look at the house as it is now: what the renderer is told (c-house.js) */
+  function look(dt) {
+    const r = ROOMS[at]; if (at === 'gate' && !VEILED.lens) VEILED.see(S); let eye = r.eye(S); if (fl && fl.hole && r.hole) eye = sunk(eye, [r.hole[0], r.hole[1], -0.02], fl.s); const sh = sheetOf(at) || E.sheets.get('home'), q = (r.stages || []).map((n) => E.sheets.get(n)), many = q.length > 1 && q.every(Boolean), st = many ? U.clamp(stage, 0, q.length - 1) : 0, si = many ? Math.min(q.length - 2, Math.floor(st)) : 0, w = fl ? fl.w : 0, through = fl && fl.hole, night = S.night > 0.002, v = { a: many ? q[si] : sh, b: many ? q[si + 1] : null, mix: st - si, eye, win: sh.h.win, look: r.look, floor: !r.floor ? null : many ? q[Math.min(q.length - 1, Math.ceil(st))] : sh.floor ? sh : null, floorOn: 1 - (fl ? U.smooth(0, 0.7, w) : 0), edge: TALL(S) ? r.edge : undefined, back: r.back === undefined ? 1 : r.back, hole: r.hole, dim: through ? fl.k : 1, rel: E.rel };
+    if (fl && !through) {
+      /* in the air it is before the eye, whatever it hung over: so the house can be changed behind it, and the light with it */
+      const D = 2.4, h = D * Math.tan(Math.atan(1 / eye.k)), a = eye, k = 1.18; v.fly = [fl.x, fl.y, T, fl.side]; v.air = new Float32Array([...a.r.map((c) => c * h * a.asp * k), 0, ...a.u.map((c) => c * h * k), 0, ...a.f.map((c) => c * h), 0, ...vec.add(a.eye, a.f, D), 1]);
+      v.win = vec.mix(v.win, vec.add(vec.add(vec.add(a.eye, a.r, -4), a.u, 3), a.f, -1.4), Math.min(1, w * 1.6));
+    }
+    if (r.stage && (at === 'book' || at === 'bookp') && LEAFED.t < 2.6) { const u = LEAFED.t / 2.6; v.gust = [0.34 * Math.sin(Math.PI * Math.sqrt(u)), u * 1.75 - 0.25, 3.2, T]; }
+    if (settle) v.gust = [0.05 * settle.k, 0.5, 9, T * 9]; else if (draught) v.gust = [draught.k * 0.052, draught.t / draught.d * 1.75 - 0.25, 2.2, T];
+    /* what stands behind it */
+    const l = [];
+    if (at === 'home') {
+      const c = S.center, [x, z] = onCloth(S, c.x + c.s / 2, c.y + c.s / 2), k = up.v * (1 - (fl ? Math.min(1, w * 3.4) : 0)); if (k > 0.002) l.push({ x, z, s: c.s / HANG.px, k, cell: E.rel.cells.phi, front: r.front });
+      if (walk) l.push({ x: walk.x, z: 1.45, s: 3.1, k: walk.k, cell: E.rel.cells.somebody, flat: 0.45, front: 0.02 });
+      if (hand && hand.k > 0.002) l.push({ x: hand.x, z: hand.z, s: 1.75, k: hand.k, cell: E.rel.cells.hand, turn: hand.turn, flat: 0.8, front: -0.02 }); else if (tip.v > 0.002) l.push({ x: last.x, z: last.z, s: 1.15, k: tip.v, cell: E.rel.cells.finger, flat: 0.5, front: 0 });
+    }
+    if (r.hands) for (const q of hands) if (q.k > 0.002 && l.length < 3) l.push({ x: q.x, z: q.z, s: q.s, k: q.k * (1 - Math.min(1, w * 3)), cell: E.rel.cells.hand, turn: q.turn, flat: 0.8, front: -0.06 });
+    if (r.plays && player.up > 0.004) { const p = player, q = r.plays; v.swell = [0.30 * p.k, q[0], q[1], q[2]]; if (!v.gust && p.t < 1.1) v.gust = [0.15 * p.g * (1 - p.t / 1.1), p.t / 1.1 * 1.75 - 0.25, 5, T]; }
+    if (r.plays && player.hand && player.hand.k > 0.002) { const h = player.hand; l.push({ x: h.x, z: h.z, s: TALL(S) ? 0.9 : 1.15, k: h.k, cell: E.rel.cells.hand, turn: h.turn, flat: 0.8, front: -0.25 }); }
+    if (l.length) v.reliefs = l; if (at !== 'home' && !l.length) v.forms = pics.filter((q) => q.up > 0.002 && q.high > 0).map((q) => (fl ? Object.assign({}, q, { up: q.up * (1 - Math.min(1, w * 2.4)) }) : q));
+    /* by night there is one small lamp, and at home it is in the visitor's hand */
+    if (night) {
+      if (at === 'home') { const [x, z] = onCloth(S, lit.x, lit.y); const n = Math.min(1, (TALL(S) || S.phone ? 0.34 : 0.12) + 0.4 * S.center.s / HANG.px); v.lamp = [x, -n, z + 0.12 * n]; v.power = (n * n + 0.18) / 1.18; v.aim = [x * 0.9, 0, z - 0.06]; } else { if (typeof r.lamp === 'function') { v.lamp = r.lamp(S, lit.x / S.w, lit.y / S.h); v.aim = r.aim(v.lamp); v.power = r.power; } else { const p = r.lamp || [0, -1.5, 2], kx = (lit.x / S.w - 0.5) * 0.5, kz = (0.5 - lit.y / S.h) * 0.3; v.lamp = [p[0] + kx, p[1], p[2] + kz]; v.aim = [p[0] + kx, 3, p[2] + kz - 0.1]; } }
+      if (fl && !through) { const a = eye, p = vec.add(vec.add(vec.add(a.eye, a.f, 1.05), a.r, (lit.x / S.w - 0.5) * 1.2), a.u, (0.5 - lit.y / S.h) * 0.8), k = Math.min(1, w * 1.6); v.lamp = vec.mix(v.lamp, p, k); v.aim = vec.mix(v.aim, vec.add(p, a.f, 2), k); }
+    }
+    return v;
+  }
+  /* the doors: shadows of things that somebody holds up behind the cloth. Far from it they are large and soft and lose themselves in its folds; when one is reached for it comes close */
+  function doors() {
+    const o = []; const on = ringed.v; if (on < 0.004) return o; const k0 = S.phone ? 0.9 : S.h < 700 ? 0.82 : 1, soft = window.SHADE && SHADE.soft || (E.side < 1024 && S.px > 1.2 ? 2.9 : S.phone ? 2.2 : 1.9), m = V.marks().find((q) => q.name === 'door');
+    S.doors.forEach((d, i) => { const f = foc[i].v, p = places[i] || (places[i] = {}), s = (LARGE[ids[i]] || 104) * k0 * (1 + 0.34 * f); Object.assign(p, { x: d.x, y: d.y, s, turn: turn[i] * (1 - f), bend: 1.5 - 1.05 * f, lod: Math.log2(256 / s) + soft * (1 - f), k: on * (0.95 + 0.05 * f), pool: 0 }); if (m && S.focus === i && f > 0.01) { p.pool = f * on; p.px = m.left + m.width / 2 - d.x; p.py = m.top + m.height / 2 - d.y; p.pw = m.width / 2 + 88; p.ph = m.height / 2 + 62; } o.push(p); });
+    return o;
+  }
+  /* what plays is under the sheet, and it draws breath with what is heard: the louder it is, the further the cloth stands off. Every blow goes through the cloth as a ripple. And after a while somebody puts a hand to it from inside */
+  const player = { up: 0, k: 0, was: 0, t: 9, g: 0, long: 0, hand: null };
+  function plays(S, dt) {
+    let on = false, a = 0; try { const p = window.AphesisMusic && window.AphesisMusic.player, s = window.Aphesis.Sound && window.Aphesis.Sound.level(); on = !!(p && p.playing); a = s ? Math.min(1, (s.peak || 0) * 0.7 + (s.rms || 0) * 1.6) : 0; } catch (e) { /* nothing plays */ }
+    const p = player; if (!on && p.up <= 0.004 && !p.hand) { p.up = p.k = 0; return false; } p.up += ((on ? 1 : 0) - p.up) * (1 - Math.pow(on ? 0.12 : 0.22, dt));
+    const hit = on && a - p.was > 0.07 && p.t > 0.4; if (hit) { p.t = 0; p.g = Math.min(1, 0.35 + (a - p.was) * 1.6); } p.t += dt; p.was += (a - p.was) * (1 - Math.pow(a > p.was ? 0.0004 : 0.22, dt)); p.k += (p.up * (0.22 + 0.10 * Math.sin(T * 0.9) + 0.68 * Math.min(1, p.was * 1.2)) - p.k) * (1 - Math.pow(0.02, dt));
+    p.long = on ? p.long + dt : Math.max(0, p.long - dt * 4); if (p.long > (window.SHADE && SHADE.soon || 11) && !p.hand) { p.long = -14 - rng() * 20; p.hand = { t: 0, x: -0.54 + rng() * 0.08, z: 1.50 + rng() * 0.16, turn: (rng() - 0.5) * 0.7, k: 0 }; }
+    if (p.hand) { const h = p.hand; h.t += dt; h.k = U.smooth(0, 1.5, h.t) * (1 - U.smooth(3.4, 5.4, h.t)) * (0.94 + 0.12 * p.was); if (h.t > 5.4) p.hand = null; } return true;
+  }
+  const boxOf = (p) => { const r = p.s * 0.62; let b = [p.x - r, p.y - r, p.x + r, p.y + r]; if (p.pool) b = [Math.min(b[0], p.x + p.px - p.pw), Math.min(b[1], p.y + p.py - p.ph), Math.max(b[2], p.x + p.px + p.pw), Math.max(b[3], p.y + p.py + p.ph)]; return b; };
+  /* pictures lie under the sheet, and have lain there for years: they stand out of it, and a little of them has come through. How high they stand goes with their size; how much has come through, by day and by night */
+  const FORM = { leaf: [0.9, 0.26, 0.5], cover: [0.9, 0.34, 0.5], chamber: [0.6, 0.10, 0.5], figure: [1, 0.3, 0.5], viewer: [1, 0.34, 0.5] };
+  /* where a picture is that lies on a sheet of its own, and not where the site has a place for it */
+  const lying = (p) => { const r = ROOMS[at], q = r.lies; if (!q || p.kind !== 'leaf') return null; const [x0, y0] = r.eye.at(S, q[0], q[1]), [x1, y1] = r.eye.at(S, q[2], q[3]), a = p.box.w / p.box.h, w = Math.min(x1 - x0, (y1 - y0) * a), h = w / a; return { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2, w, h }; };
+  function prints() {
+    const l = []; for (const p of V.pictures) { if (p.k <= 0.002 || l.length > 1) continue; const c = ROOMS[at].lies ? null : p.clip, b = lying(p) || p.box, f = FORM[p.kind] || FORM.leaf, z = Math.sqrt(b.w * b.h), u = U.smooth(0, 1, p.k); l.push({ tex: G.picture(p, 7 + l.length, { mono: true }), box: b, up: u, high: (10 + 0.075 * z) * f[0] * (window.SHADE ? SHADE.high : 1), fine: Math.log2(Math.max(0.55, z / 620)), k: u * Math.min(1.1, p.gain) * (window.SHADE ? SHADE.ink : f[1] + (f[2] - f[1]) * S.night), lo: 0.05 + 0.4 * (1 - p.k), span: 0.8, bend: 0.012, clip: c, v: p.version, p }); }
+    return l;
+  }
+
+  /* the lines of the wall lie on the cloth where they like, and it is calm under each of them by the time one can read it */
+  const under = new Map(); let underAt = -1e9;
+  function lines(S, now, dt, calm) {
+    if (now - underAt > 150) { underAt = now; const on = new Set(V.find('#lines .line-text')); for (const el of on) { const r = el.getBoundingClientRect(); under.set(el, Object.assign(under.get(el) || { k: 0 }, { left: r.left, top: r.top + S.oy, width: r.width, height: r.height, near: 3, far: 46, slim: 8 })); } for (const [el, q] of under) q.on = on.has(el); }
+    for (const [el, q] of under) { q.k = calm ? +q.on : U.clamp(q.k + (q.on ? dt / 2.2 : -dt / 1.4), 0, 1); if (!q.on && q.k <= 0) under.delete(el); } return [...under.values()];
+  }
+
+  /* whoever is behind the wall holds each line out to be read: a hand under it, the tips of its fingers at the words. There are three hands: they go to the newest lines, and to the one that is pointed at */
+  function press3(S, dt, calm) {
+    const eye = ROOMS.wall.eye(S), on = [...under].filter(([, q]) => q.on && q.width > 20), far = (q) => Math.hypot(Math.max(q.left - S.ptr.x, 0, S.ptr.x - q.left - q.width), Math.max(q.top - S.ptr.y, 0, S.ptr.y - q.top - q.height)), near = S.ptr.seen ? on.reduce((m, e) => (far(e[1]) < (m ? far(m[1]) : 90) ? e : m), null) : null, want = on.slice(-3); if (near && !want.includes(near)) want[0] = near;
+    let any = false; for (const [el, q] of want) if (!hands.some((h) => h.el === el) && hands.length < 3) hands.push({ el, q, k: 0, side: (el.textContent.length % 2) * 2 - 1, turn: ((el.textContent.length * 37) % 100 / 100 - 0.5) * 0.7, v: 0 });
+    for (const h of hands) {
+      const q = h.q, keep = want.some((e) => e[0] === h.el), to = keep ? (near && near[0] === h.el ? 1.22 : 0.9) : 0, k0 = h.k; h.k = calm ? to : h.k + (to - h.k) * (1 - Math.pow(to > h.k ? 0.22 : 0.10, dt)); if (Math.abs(h.k - k0) > 5e-4) any = true;
+      /* the place of the line on the cloth, which hangs at y = 0 */
+      const px = Math.min(1, Math.max(0.55, S.w / 1440)), x = q.left + q.width * (0.5 + 0.10 * h.side), y = q.top + q.height * 0.5, d = eye.ray(x / S.w, y / S.h), t = -eye.eye[1] / d[1], s = TALL(S) ? 2.15 : 1.75 + 0.45 * px, X = eye.eye[0] + d[0] * t - Math.sin(h.turn) * s * 0.10, Z = eye.eye[2] + d[2] * t + Math.cos(h.turn) * s * 0.10; if (Math.abs(X - (h.x || 0)) + Math.abs(Z - (h.z || 0)) > 0.004) any = true; h.x = X; h.z = Z; h.s = s;
+    }
+    hands = hands.filter((h) => h.k > 0.004 || want.some((e) => e[0] === h.el)); return any;
+  }
+
+  /* the words, as places where the cloth is calm: line by line, each as wide as it is, measured from the corner of its block. The name of the room is a shadow on the cloth and needs no calm */
+  const rows = new WeakMap(), ROLL = { archive: 1, forum: 1, music: 1 }; let wordsWas = null, slidAt = 0;
+  function linesOf(el, r) {
+    const key = Math.round(r.width) + 'x' + Math.round(r.height) + ':' + el.textContent.length; let q = rows.get(el); if (q && q.key === key) return q.list; const b = el.getBoundingClientRect(), list = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), g = document.createRange();
+    for (let n = w.nextNode(); n && list.length < 500; n = w.nextNode()) {
+      const e = n.parentElement; if (!n.data.trim() || !e || e.closest('.sr') || (e.closest('h1:not(.post-title),.m-title') && !e.closest('.gloss'))) continue; g.selectNodeContents(n);
+      for (const c of g.getClientRects()) { if (c.width < 2 || c.height < 2) continue; const p = list[list.length - 1], x = c.left - b.left, y = c.top - b.top; if (p && Math.abs(p.y + p.h / 2 - y - c.height / 2) < 7 && x >= p.x && x - p.x - p.w < 60) p.w = Math.max(p.w, x + c.width - p.x); else list.push({ x, y, w: c.width, h: c.height }); }
+    }
+    rows.set(el, { key, list }); return list;
+  }
+  /* where the foot of the cloth is in the dark, and the site's own signs with it: at home, and under the head at the gate where it takes the whole breadth of the page */
+  const dusk = () => !S.route || (S.route === 'gate' && at !== 'desk' && (TALL(S) || V.gate.step() === 'two'));
+  function calmUnder(S, now, dt, calm) {
+    const w = V.words(), of = ROOMS[at].calm || CALM, o = [], add = (left, top, width, height, c) => { if (width > 1 && height > 1 && top < S.h + c[1] && top + height > -c[1]) o.push({ left, top, width, height, near: c[0], far: c[1] }); }; if (w !== wordsWas) { wordsWas = w; slidAt = S.scroll || 0; for (const r of w) if (r.el) { const b = r.el.getBoundingClientRect(); r.X = b.left; r.Y = b.top + S.oy; } } const slid = ROLL[S.route] || (S.route === 'book' && TALL(S)) ? (S.scroll || 0) - slidAt : 0;
+    const d = dusk(); for (const r of w) { const c = of(r, d); if (!c) continue; const l = r.el ? linesOf(r.el, r) : null; if (l && l.length) { for (const q of l) { const y = r.Y - slid + q.y, m = y + q.h / 2 - r.top + slid; if (m > -30 && m < r.height + 30) add(r.X + q.x, y, q.w, q.h, c); } } else if (r.k !== 'title') add(r.left, r.top - slid, r.width, r.height, c); }
+    /* on a tall page the words begin where the picture ends, and the lamp does not reach down to them */
+    if (TALL(S) && ROOMS[at].follow) add(-60, LEAD.top - LEAD.y, S.w + 120, S.h * 1.4, [0, 110]);
+    for (const r of V.marks()) { const c = of(r, d); if (c) add(r.left, r.top, r.width, r.height, c); } return S.route === 'wall' ? o.concat(lines(S, now, dt, calm)) : o;
+  }
+
+  /* where the words begin on a tall page, and so how far what is above them has gone away upwards with them */
+  const below = U.mover(0, 700); let headed = null;
+  const page = () => { LEAD.top = Math.round(Math.min(S.h * 0.5, S.w * 1.08)); root.style.setProperty('--sh-top', LEAD.top + 'px'); };
+  function lead(S, dt, calm) {
+    if (!TALL(S) || !S.route || !ROOMS[at].follow) return LEAD.y = 0; const n = names.at, w = V.words().find((q) => q.k === 'column'), e = n || !w ? null : w.el; let y = LEAD.y;
+    if (n) y = LEAD.top - n.top - n.height; else if (e) { const r = e.getBoundingClientRect(); y = LEAD.top - (r.top + S.oy + (parseFloat(getComputedStyle(e).paddingTop) || 0)); }
+    /* from one page of a room to the next it does not jump */
+    const k = n ? 'name' : e; if (k !== headed || (n && y < 1 && LEAD.y > 160)) { below.set(headed === null || calm ? 0 : LEAD.y - y); headed = k; } below.at(0, dt); LEAD.at = y; return LEAD.y = Math.round((y + below.v) * 4) / 4;
+  }
+
+  /* whoever scrolls: four fingers hold the sheet by the edge of the page, as far down as it has been read, and let go a second after it has come to rest */
+  const grip = { k: M(0, 340), y: 0, s: 0, in: null, last: -9e9, lean: 0, v: new Float32Array(4), was: null };
+  function held(S, dt, now, calm) {
+    const s = S.scroll || 0, d = s - grip.s; if (grip.in !== S.route) { grip.in = S.route; grip.last = -9e9; } else if (d) { grip.last = now; if (!calm) grip.lean = U.clamp(grip.lean + d * 0.004, -0.34, 0.34); } grip.s = s; grip.lean *= Math.pow(0.02, dt);
+    grip.k.at(S.route && !V.moving && (now - grip.last < 1000 || (S.scrolls && S.ptr.seen && !S.phone && S.ptr.x > S.w - 24)) ? 1 : 0, dt); const k = grip.k.v; if (k > 0.004) { const top = 74, y = top + S.scrollK * (S.h - 2 * top); grip.y = y; } const v = grip.v, o = k > 0.004 ? [S.w + 1, grip.y, k, grip.lean] : [0, 0, 0, 0], same = o.every((n, i) => Math.abs(n - v[i]) < (i === 1 ? 0.2 : 0.004)); if (same) return null; v.set(o);
+    const b = k > 0.004 ? [S.w - 44, grip.y - 54, S.w, grip.y + 54] : null, a = grip.was; grip.was = b; return [a, b].filter(Boolean);
+  }
+
+  function frame(S, dt, now) {
+    T += dt; { const q = S.ptr.seen ? 'translate(' + S.ptr.x.toFixed(1) + 'px,' + (S.ptr.y - S.oy).toFixed(1) + 'px)' : 'translate(-99px,-99px)'; if (q !== dotAt) dot.style.transform = dotAt = q; } const want = roomOf(S), calm = V.calm || V.hold; let tone = false, all = false, slow = false; tick++;
+    /* ---------- the sheet on its way ---------- */
+    if (S.route !== was.route) { if (was.route === 'archive') NEARER.on = !NEARER.on; was.route = S.route; }
+    if (!fl && want !== at) { if (calm) { if (sheetOf(want)) { at = want; tone = true; } else E.sheet && more(want); } else { fl = { to: want, t: 0, x: 0, y: 0, w: 0, side: rng() < 0.5 ? 1 : 0, over: false, hole: at === 'descent' && want === 'shown' ? SINK : at === 'shown' && want === 'descent' ? RISE : null, s: 0, k: 1 }; more(want); } settle = draught = null; }
+    if (fl) {
+      if (!fl.over && fl.to !== want) { fl.to = want; more(want); } fl.t += dt * 1000; const [up1, down1] = fl.hole || [UP, DOWN];
+      if (!fl.over && fl.t >= up1) { if (sheetOf(fl.to)) { fl.over = true; fl.t = 0; at = fl.to; if (at === 'descent' && fl.hole) DRAWN.v = 3.4; } else fl.t = up1; }
+      if (fl.hole) {
+        const u = Math.min(1, fl.t / (fl.over ? down1 : up1)), low = ROOMS[at].hole; DRAWN.down = low && !fl.over ? 1 : 0; fl.s = low ? (fl.over ? 1 - U.smooth(0, 1, Math.sqrt(u)) : u * u * (1.6 - 0.6 * u)) : 0; fl.k = fl.over ? U.smooth(0, low ? 0.4 : 1, u) : 1 - U.smooth(low ? 0.7 : 0, 1, u); if (fl.over && u >= 1) fl = null;
+      } else      if (fl.over) { fl.x = 1; fl.y = Math.min(1, fl.t / DOWN); fl.w = 1 - U.smooth(0.1, 0.95, fl.y); if (fl.y >= 1) { fl = null; settle = { t: 0, k: 1 }; } } else { fl.x = Math.min(1, fl.t / UP); fl.w = U.smooth(0, 0.9, fl.x); } tone = true;
+    }
+    if (settle) { settle.t += dt; settle.k = Math.pow(Math.max(0, 1 - settle.t / 0.9), 2); if (settle.t >= 0.9) settle = null; tone = true; }
+    /* ---------- what happens by itself ---------- */
+    const home = at === 'home' && !fl && !S.route, k0 = up.v; up.at(S.ring || S.route || was.up ? 1 : 0, dt); if (S.ring) was.up = 1; if (Math.abs(up.v - k0) > 1e-4) tone = true;
+    if (home && !calm) {
+      if (!draught && T > next) draught = { t: 0, d: 3.4, k: 0 }; if (draught) { draught.t += dt; draught.k = Math.sin(Math.PI * Math.min(1, draught.t / draught.d)); if (draught.t >= draught.d) { draught = null; next = T + 16 + rng() * 26; } tone = true; }
+      if (!walk && T > walkAt) walk = { t: 0, d: 17, dir: rng() < 0.5 ? 1 : -1, x: 0, k: 0 }; if (walk) { walk.t += dt; const u = walk.t / walk.d, e = S.w / HANG.px / 2 + 1.4; walk.x = HANG.x + walk.dir * (u * 2 - 1) * e; walk.k = 0.62 * U.smooth(0, 0.16, u) * U.smooth(1, 0.84, u) * (1 + 0.10 * Math.sin(walk.t * 5.1)); if (u >= 1) { walk = null; walkAt = T + 90 + rng() * 120; } tone = true; }
+    }
+    if (hand) { hand.t += dt; hand.k = U.smooth(0, 0.22, hand.t) * (1 - U.smooth(0.55, 1.7, hand.t)); if (hand.t > 1.7) hand = null; tone = true; }
+    if (ROOMS[at].stage && (!fl || fl.hole)) { const n = window.SHADE && SHADE.stage !== undefined ? SHADE.stage : ROOMS[at].stage(S, T, dt, calm); if (Math.abs(n - stage) > 1e-3) { stage = n; slow = true; } }
+    if (at === 'gate') { if (VEILED.look(S, dt, calm)) tone = true; const no = V.gate.wrong(); if (no && !was.no && !fl && !calm) settle = { t: 0, k: 1.3 }; was.no = no; }
+    if (ROOMS[at].plays && !fl && plays(S, dt)) slow = true;
+    if (at === 'wall' ? press3(S, dt, calm) : hands.length && !(hands = []).length) slow = true;
+    /* ---------- the visitor ---------- */
+    const p = S.ptr, night = S.night > 0.002, ph = TALL(S) || S.phone, e = calm ? 1 : 1 - Math.pow(0.0009, dt); if (p.seen && (p.x !== spot.x || p.y !== spot.y)) { spot.x = p.x; spot.y = p.y; moved = T; }
+    if (night) {
+      /* nobody carries the lamp on a page that is touched and not pointed at: it goes round by itself, past every door, until a finger calls it */
+      let gx = S.center.x + S.center.s * 0.30, gy = S.center.y + S.center.s * 0.34; if (at === 'shown') { gx = S.w * 0.2; gy = S.h * 0.3; } if (ph && at === 'shown' && !p.down) { if (!calm) round += dt * 0.34; gx = S.w * (0.5 + 0.44 * Math.cos(round)); gy = S.h * (0.42 + 0.22 * Math.sin(round)); } else if (ph && !S.route) { if (p.seen && (p.down || T - moved < 6)) { gx = p.x; gy = p.y; } else { if (!calm) round += dt * 0.27; const l = V.ellipse(); gx = l.cx + Math.cos(round) * l.rx * 0.62; gy = l.cy + Math.sin(round) * l.ry * 0.72; } } else if (p.seen) { gx = p.x; gy = p.y; } const dx = gx - lit.x, dy = gy - lit.y; if (Math.abs(dx) + Math.abs(dy) > 0.6) { lit.x += dx * e; lit.y += dy * e; tone = true; } }
+    const t0 = tip.v; tip.at(home && !night && !ph && p.seen && !calm && T - moved < 1.5 && S.focus < 0 && !(V.chooser && V.chooser.on) ? 1 : 0, dt); let part = null;
+    if (tip.v > 0.002 || t0 > 0.002) { const [x, z] = onCloth(S, p.x, p.y), k = t0 <= 0.002 ? 1 : 1 - Math.pow(0.00002, dt), nx = last.x + (x - last.x) * k, nz = last.z + (z - last.z) * k; if (Math.abs(nx - last.x) + Math.abs(nz - last.z) > 0.002 || Math.abs(tip.v - t0) > 1e-3) { const q = HANG.px, b = (X, Z) => [S.w / 2 + (X - HANG.x - 0.62) * q, S.h / 2 - (Z + 0.62 - HANG.z) * q, S.w / 2 + (X - HANG.x + 0.62) * q, S.h / 2 - (Z - 0.62 - HANG.z) * q], a = b(last.x, last.z), c = b(nx, nz); part = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])]; last.x = nx; last.z = nz; } }
+    /* ---------- the print ---------- */
+    ringed.at(S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0, dt); foc.forEach((m, i) => m.at(S.focus === i && ringed.v > 0.01 ? 1 : 0, dt)); { const d = dusk(), q = d || !!(fl && fl.hole && fl.k < 0.6); if (q !== was.dusk) { was.dusk = q; root.toggleAttribute('data-dusk', q); } foot.at(d ? 1 : 0, dt); }
+    const old = places.map((q) => q && q.box), ds = doors(), pr = prints(), only = [];
+    if (night !== !!was.lamp) { was.lamp = night; tone = true; } if (S.night !== was.night || foot.v !== was.foot) { was.night = S.night; was.foot = foot.v; all = true; }
+    const pk = pr.map((q) => [q.p.id, q.v, q.k.toFixed(3), q.lo.toFixed(3), q.high.toFixed(1), q.box.x.toFixed(1), q.box.y.toFixed(1), q.box.w.toFixed(1), q.clip ? q.clip.y.toFixed(1) : ''].join()).join('|'); if (pk !== was.pk) { was.pk = pk; all = tone = true; } pics = pr; const nm = names.now(now, dt, calm, !!fl && !fl.over); if (names.other(nm)) all = true; { const s = (S.scroll || 0) > 5; if (s !== was.slid) { was.slid = s; root.toggleAttribute('data-slid', s); } } const sm = at === 'gate' && !fl ? seam.now(dt, calm) : null; if (seam.other(sm)) all = true;
+const slide = lead(S, dt, calm); if (slide !== was.slide) { was.slide = slide; tone = true; }
+    if (S.route || at !== 'home') { if (E.quiet(calmUnder(S, now, dt, calm))) all = true; }
+    const dim = fl && fl.hole ? U.smooth(0.35, 0.95, fl.k) : 1, calmK = S.route ? S.secK : at === 'home' ? 0 : S.secK; if (calmK !== was.calmK) { was.calmK = calmK; all = true; }
+    ds.forEach((q, i) => { const b = q.box; if (!b || Math.abs(b[0] - (q.x - q.s * 0.62)) + Math.abs(b[1] - (q.y - q.s * 0.62)) > 0.34 || q.f !== foc[i].v || q.on !== ringed.v || q.p0 !== q.pool) { const n = boxOf(q), o = q.was || n; only.push([Math.min(n[0], o[0]) - 2, Math.min(n[1], o[1]) - 2, Math.max(n[2], o[2]) + 2, Math.max(n[3], o[3]) + 2]); q.box = [q.x - q.s * 0.62, q.y - q.s * 0.62]; q.was = n; q.f = foc[i].v; q.on = ringed.v; q.p0 = q.pool; } });
+    { const b = held(S, dt, now, calm); if (b) only.push(...b); }
+    if (!ds.length && was.ds) all = true; was.ds = ds.length;
+    if (E.dirty) { tone = true; E.dirty = 0; } if (first) { first = false; tone = true; }
+    if (slow) was.slow = true; if (was.slow && !(tick & 1) && !fl) { tone = true; was.slow = false; }
+    if (tone) { E.tone(look(dt)); all = true; } else if (part) { E.tone(look(dt), part); only.push(part); }
+    if (all || only.length) E.print({ night: S.night, foot: [S.phone ? 60 : 34, S.phone ? 128 : 96, foot.v], calm: [calmK * 0.84 * dim, calmK * 0.94 * dim], shadows: ds, sil, prints: pr, name: nm, seam: sm, slide, grip: grip.v, only: all ? null : only });
+    for (const q of pr) q.p.drawn(); small.look(now);
+  }
+  /* a sheet that is wanted now and is not there yet */
+  const asked = new Set(); const all4 = (r) => [ROOMS[r].sheet].concat(ROOMS[r].stages || []).filter((n, i, l) => HERE.sheets[n] && l.indexOf(n) === i);
+  function more(r) { for (const n of all4(r)) { if (E.sheets.has(n) || asked.has(n)) continue; asked.add(n); const j = V.work(E.sheet(n), { now: true }); j.done.catch(() => asked.delete(n)); } }
+  page();
+  return {
+    frame,
+    resize() { page(); E.size(); },
+    press(e) { if (at !== 'home' || fl || S.route || V.calm || S.focus >= 0) return; const [x, z] = onCloth(S, S.ptr.x, S.ptr.y); hand = { t: 0, k: 0, x, z, turn: (rng() - 0.5) * 0.7 }; },
+    still(x, w, h) { x.drawImage(E.cv, 0, 0, w, h); },
+    *later() { for (const r of Object.keys(ROOMS)) for (const n of all4(r)) if (!E.sheets.has(n)) { yield* E.sheet(n); yield 0; } },
+    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); dot.remove(); names.end(); small.end(); E.end(); },
+  };
+}
+
+V.define('shade', {
+  css: CSS, icons: SIGNS, sound: SOUND, nightMs: 2600,
+  brush: cut.brush, stipple: cut.stipple, senses: { eye: HOLES, ear: EARS }, handIcon: () => '<path fill-rule="evenodd" d="' + HANDS + '"/>',
+  takes: (kind) => !document.documentElement.classList.contains('v-flat') && TAKEN.includes(kind), pictureMs: { leaf: [2600, 1300], chamber: [3000, 1800] },
+  passages: (own) => SAID.concat(own), veil: FALLS, world: World,
+});

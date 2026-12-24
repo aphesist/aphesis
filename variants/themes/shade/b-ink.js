@@ -1,0 +1,114 @@
+/* What the graphics card is told. First the tone of everything, as a photograph would have it: how light it is by day, how much of the visitor's lamp falls on it, and how much of the faint light that is
+   everywhere by night; beside it, how the cloth is turned at each point, because what is thrown or printed on it bends with its folds. Then the print: that tone against the grain, once, with two inks */
+const HEAD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;\n';
+const NOISE = 'float h(ivec2 p){uint v=uint(p.x*7349+p.y*9151+77);v=v*747796405u+2891336453u;v=((v>>((v>>28u)+4u))^v)*277803737u;return float((v>>22u)^v)/4294967296.;}\n';
+/* what stands out behind the cloth: for each its middle on the cloth (across, up), its size, how much it is there; its cell in the picture of heights; its turn, and where the cloth lies flat over it */
+const RELIEF = (n) => !n ? '' : `
+uniform sampler2D REL;uniform vec4 RB[${n}],RC[${n}],RT[${n}];
+bool rel(vec3 p,int i,out vec4 e,out float k){vec2 q=(p.xz-RB[i].xy)/RB[i].z;q=vec2(q.x*RT[i].x+q.y*RT[i].y,q.x*RT[i].y-q.y*RT[i].x)+.5;k=RB[i].w;if(k<=0.||any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return false;e=textureLod(REL,RC[i].xy+q*RC[i].zw,0.);
+  e.xy=vec2(e.x*RT[i].x+e.y*RT[i].y,e.x*RT[i].y-e.y*RT[i].x);return true;}
+vec3 lift(vec3 p){vec4 e;float k;for(int i=0;i<${n};i++)if(rel(p,i,e,k)){p.y=mix(p.y,RT[i].z,e.w*.85*k*RT[i].w)-e.z*RB[i].z*k;}return p;}`;
+
+/* the threads: where each point is, which way it looks and what it sees (sky, window), on the one thing and on the next.
+   MIX    how far it is from the one to the other
+   FLY    the sheet is in the air: x how far it has been pulled off, y how far it has come down, z the time, w which corner goes first
+   GUST   a breath of air that goes through it: x how strong, y where its front is, z how fast it beats, w the time. It takes along whatever hangs in the same place, however many folds of it lie one over the other
+          there, so that they do not come through each other. ROOM how much room the sheet takes (a-sheet.js)
+   SWELL  what is under it breathes: x how deep, y from what height on, z over how much of it, w its middle (across)
+   HOLE   a hole in the floor (its middle, how wide, how round its edge is): what goes from one shape to the next goes along the floor, over that edge and down, and never through the boards */
+const CLOTH = (n) => `
+layout(location=0) in vec2 at;layout(location=1) in vec3 pa;layout(location=2) in vec4 na;layout(location=3) in vec4 la;layout(location=4) in vec3 pb;layout(location=5) in vec4 nb;layout(location=6) in vec4 lb;
+uniform mat4 M,AIR;uniform float MIX;uniform vec4 GUST,FLY,ROOM,HOLE,SWELL;` + RELIEF(n) + `
+vec3 way(vec3 a){float r=length(a.xy-HOLE.xy);bool o=(r>HOLE.z&&a.z>-HOLE.w)||a.z>0.;return vec3(min(r,HOLE.z),o?max(r-HOLE.z,0.):a.z,o?a.z:0.);}
+vec3 glide(vec3 a,vec3 b,float k){vec3 u=mix(way(a),way(b),k);vec2 d=normalize(mix(normalize(a.xy-HOLE.xy+1e-6),normalize(b.xy-HOLE.xy+1e-6),k)+1e-6);float r=u.x+max(u.y,0.),z=u.z+min(u.y,0.),e=max(0.,HOLE.z+HOLE.w-r);if(r>HOLE.z)z=max(z,sqrt(max(0.,HOLE.w*HOLE.w-e*e))-HOLE.w+.004);return vec3(HOLE.xy+d*r,z);}
+void cloth(out vec3 p,out vec3 n,out vec3 l){float k=MIX;p=HOLE.z>0.&&k>0.?glide(pa,pb,k):mix(pa,pb,k);n=mix(na.xyz,nb.xyz,k);l=mix(la.xyz,lb.xyz,k);
+  /* (what lies hidden in a fold comes out of it for a moment on the way, and so it is not wholly dark) */
+  if(HOLE.z>0.)l=max(l,vec3(1.9,2.1,1.9)*k*(1.-k)*smoothstep(HOLE.z,HOLE.z+.5,length(p.xy-HOLE.xy)));
+ 
+  if(SWELL.x>0.)p+=SWELL.x*smoothstep(SWELL.y,SWELL.y+SWELL.z,p.z)*vec3((p.x-SWELL.w)*.42,min(0.,p.y)*.30,.62);
+  if(GUST.x>0.){vec2 g=vec2(p.x-ROOM.x,ROOM.y-p.z)/ROOM.zw;float s=g.x*.8+g.y*.45,w=smoothstep(.34,0.,abs(s-GUST.y)),z=min(1.,ROOM.z/8.5),a=w*w*GUST.x*z*smoothstep(.0,.5,g.y),f=(s*17.-GUST.w*GUST.z)+g.y*3.;p.y-=a*sin(f);n=normalize(n);float e=a*cos(f)*-n.y*1.5;n-=vec3(e*13.6/ROOM.z,0.,-e*10.7/ROOM.w);}
+  if(FLY.x>0.){  float o=mix(at.x,1.-at.x,FLY.w)*.45+at.y*.55,a=smoothstep(0.,1.,FLY.x*1.7-o*.7),b=smoothstep(0.,1.,FLY.y*1.7-(1.-o)*.7),T=FLY.z;vec2 q=(at-.5)*vec2(1.,-1.);
+  float f1=q.x*7.+q.y*4.-T*7.,f2=q.x*3.-q.y*9.-T*5.3+1.7,f3=q.x*15.+q.y*6.-T*9.;vec3 g=vec3(q*2.,sin(f1)*.16+sin(f2)*.13+sin(f3)*.035);
+  vec2 d=vec2(cos(f1)*1.12+cos(f2)*.39+cos(f3)*.52,cos(f1)*.64-cos(f2)*1.17+cos(f3)*.21)*.5;
+  vec3 c=(AIR*vec4(g,1.)).xyz,cn=-normalize(AIR[2].xyz*-1.+(AIR[0].xyz*d.x+AIR[1].xyz*d.y)*.9/max(length(AIR[0].xyz),.01)*length(AIR[2].xyz));
+  /* what lies hidden in a fold stays behind it while the sheet comes to rest, and is not dark before it lies there */
+  float w=a*(1.-b),in_=1.-smoothstep(.12,.55,l.r);p=mix(p,c,w)+normalize(AIR[2].xyz)*in_*w*(1.-w)*2.4;n=mix(normalize(n),cn,w);l=mix(l,vec3(.62,.74,.6),mix(w,smoothstep(0.,.05,w),in_));}}`;
+const SHEET_VS = (n) => HEAD + CLOTH(n) + 'out vec3 vP,vN,vL;void main(){vec3 p,n;cloth(p,n,vL);' + (n ? 'p=lift(p);' : '') + 'vP=p;vN=n;gl_Position=M*vec4(p,1.);}';
+const DEEP_VS = (n) => HEAD + CLOTH(n) + 'void main(){vec3 p,n,l;cloth(p,n,l);' + (n ? 'p=lift(p);' : '') + 'gl_Position=M*vec4(p,1.);}';
+const DEEP_FS = HEAD + 'void main(){}';
+
+/* the lamp, and what stands in its way: six looks into its own picture of the depths, turned by chance, so that a shadow is soft */
+const LAMP = NOISE + `uniform mat4 LM;uniform sampler2DShadow SM;uniform vec3 LAMP;uniform float POW;
+float shade(vec4 q,float wide){if(q.w<=0.)return 0.;vec3 s=q.xyz/q.w*.5+.5;float a=0.,r=6.2832*h(ivec2(gl_FragCoord.xy));for(int i=0;i<6;i++){float t=r+float(i)*2.4,l=sqrt((float(i)+.5)/6.)*wide;a+=textureLod(SM,vec3(s.xy+l*vec2(cos(t),sin(t)),s.z-.0006),0.);}return a/6.;}`;
+const OUTS = 'layout(location=0) out vec4 O;layout(location=1) out vec4 Q;';
+/* A picture is something that has lain under the sheet for years: what is bright in it is near, and the cloth has sunk in round it. Its heights are read at three sizes (the mass of a body, a limb, a fold of skin), its
+   slopes are added to those of the cloth, what lies low between two high places sees less of the sky, and whatever light there is throws its shadow.
+   PA, PB the pictures; B. where each lies on the page; K. how much it is there, how high it stands (in points of the page), how fine; PGE the page and how it is measured here; RR UU the page's right and up in the house */
+const FORMS = `
+uniform sampler2D PA,PB;uniform vec4 BA,BB,KA,KB,PGE;uniform vec3 RR,UU;
+float hi(sampler2D s,vec2 q,float l){return textureLod(s,q,l).r;}
+float form(sampler2D s,vec4 b,vec4 k,vec3 to,vec3 la,inout vec3 n,inout vec3 L,inout vec2 sh){if(k.x<=0.)return 0.;vec2 c=vec2(gl_FragCoord.x,PGE.y-gl_FragCoord.y)*PGE.z,q=(c-b.xy)/b.zw,e=min(q,1.-q)*b.zw;float in_=smoothstep(-6.,26.,min(e.x,e.y))*k.x;if(in_<=0.)return 0.;
+  float t=log2(float(textureSize(s,0).x)/b.z)+k.z,z=exp2(k.z),l3=max(0.,t+4.9),l0=max(0.,t+3.7),l1=max(0.,t+2.3),l2=max(0.,t+.7);vec2 g=vec2(0.),x=vec2(z,0.)/b.zw,y=vec2(0.,z)/b.zw;
+  g+=.50*vec2(hi(s,q+x*22.,l3)-hi(s,q-x*22.,l3),hi(s,q+y*22.,l3)-hi(s,q-y*22.,l3))/44.;g+=.31*vec2(hi(s,q+x*9.,l0)-hi(s,q-x*9.,l0),hi(s,q+y*9.,l0)-hi(s,q-y*9.,l0))/18.;
+  g+=.14*vec2(hi(s,q+x*4.,l1)-hi(s,q-x*4.,l1),hi(s,q+y*4.,l1)-hi(s,q-y*4.,l1))/8.;g+=.05*vec2(hi(s,q+x*1.6,l2)-hi(s,q-x*1.6,l2),hi(s,q+y*1.6,l2)-hi(s,q-y*1.6,l2))/3.2;
+  float a3=hi(s,q,l3+.8),a0=hi(s,q,l0+1.),a1=hi(s,q,l1),h=.5*hi(s,q,l3)+.3*hi(s,q,l0)+.2*a1,f=in_*smoothstep(.02,.24,a0);g*=k.y*in_/z;
+  n=normalize(mix(n,to,f*.86)-RR*g.x+UU*g.y);L*=1.-in_*clamp((a3-a1)*1.5+(a0-a1)*.8,0.,.66);
+  /* its own shadow, looked for a little way towards each light: the window's, and the lamp's */
+  for(int j=0;j<2;j++){vec3 w=j==0?WAY:la;vec2 r=vec2(dot(w,RR),-dot(w,UU));float u0=max(.2,dot(w,to)),m=length(r),o=0.;if(m<.02)continue;r/=m;u0/=m;for(int i=1;i<7;i++){float u=(float(i)*float(i)*.8+2.6*float(i))*z;vec2 v=q+r*u/b.zw;o=max(o,(.5*hi(s,v,l3)+.3*hi(s,v,l0)+.2*hi(s,v,l1)-h)*k.y-u*u0);}float a=1.-smoothstep(0.,k.y*.22,o)*in_*k.w;if(j==0)sh.x*=a;else sh.y*=a;}
+  return f;}`;
+/* the cloth. n: how many things stand out behind it; lamp: whether there is one; pic: whether pictures lie under it */
+const SHEET_FS = (n, lamp, pic) => HEAD + 'in vec3 vP,vN,vL;uniform vec3 EYE,WIN,LOOK;' + OUTS + (lamp ? LAMP : '') + RELIEF(n) + (pic ? 'vec3 WAY;' + FORMS : '') + `
+void main(){vec3 v=normalize(EYE-vP),n=normalize(vN)*(gl_FrontFacing?1.:-1.);vec3 L=vL;float f=0.;vec2 sh=vec2(1.);` + (n ? `vec4 e;float k0;for(int i=0;i<${n};i++)if(rel(vP,i,e,k0)){float s=e.w*k0*RT[i].w;n=normalize(mix(n,vec3(0.,-1.,0.),s*.88));float t=max(.25,-n.y);n=normalize(vec3(n.x-e.x*k0*t,n.y,n.z-e.y*k0*t));L=mix(L,vec3(.30,.92,.4),s*.8);f=max(f,s);}` : '') + (pic ? `WAY=normalize(WIN-vP);{vec3 la=` + (lamp ? 'normalize(LAMP-vP)' : 'WAY') + `;f=max(f,.6*max(form(PA,BA,KA,v,la,n,L,sh),form(PB,BB,KB,v,la,n,L,sh)));}` : '') + `
+  float k=max(0.,dot(n,normalize(WIN-vP))*.82+.18)*sh.x,r=pow(1.-max(0.,dot(n,v)),3.);
+  float day=.06+.92*L.g*k+.40*L.r*(.55+.45*n.z)+.10*r*L.r,dark=.035*L.r*(.5+.5*n.z)+.05*L.g*k+f*.42*pow(max(0.,dot(n,vec3(.755,-.423,.503))),1.6),lit=0.;` + (lamp ? `
+  vec3 l=LAMP-vP;float d2=dot(l,l);l=normalize(l);float c=max(0.,dot(n,l)*.9+.1);if(c>0.)c*=shade(LM*vec4(vP+n*.012,1.),.008)*sh.y;lit=(c*1.55/(d2+.18)+.25*r*c/(d2+.3))*POW;` : '') + `
+  O=vec4((day*LOOK.x+LOOK.y)*LOOK.z,lit*.5*LOOK.z,dark*2.*LOOK.z,1.);Q=vec4(n.xz*.5+.5,1.,1.);}`;
+/* what it lies on: the floor and the wall behind are one paper; what is seen on it is the shadow */
+const FLOOR_VS = HEAD + 'layout(location=0) in vec2 at;uniform mat4 M;uniform float Z;out vec3 vP;void main(){vP=vec3((at*2.-1.)*40.,Z);gl_Position=M*vec4(vP,1.);}';
+const FLOOR_FS = (lamp) => HEAD + 'in vec3 vP;uniform sampler2D F;uniform vec4 FA,HOLE;uniform float ON,DIM;' + OUTS + (lamp ? LAMP : '') + `
+void main(){if(distance(vP.xy,HOLE.xy)<HOLE.z+HOLE.w)discard;vec2 u=(vP.xy-FA.xy)/FA.z*.5+.5,f=textureLod(F,clamp(u,0.,1.),0.).rg;f=mix(f,vec2(.98,1.),smoothstep(.40,.5,max(abs(u.x-.5),abs(u.y-.5))));float day=mix(1.,smoothstep(.0,1.,.08+.42*f.x+.52*f.y),ON),lit=0.;` + (lamp ? `
+  vec3 l=LAMP-vP;float d2=dot(l,l);lit=normalize(l).z*shade(LM*vec4(vP.xy,vP.z+.01,1.),.010)*1.25/(d2+.2)*POW*smoothstep(FA.w,FA.w+1.1,vP.y);` : '') + 'O=vec4(day*DIM,lit*.5*DIM,.06*DIM*f.x*ON*smoothstep(1.05,.30,length(u-.5)),1.);Q=vec4(.5,.5,0.,1.);}';
+
+/* the print. SHADOWS: the seven things somebody holds up behind the cloth; PRINTS: what has come through the cloth from the pictures that lie under it, and the name of the room, which is a shadow as the
+   doors are. All of it bends with the folds.   GO moves the grain with a page that is scrolled; SEAM is a mouth that has been sewn up (the gate): left, right, height, how many stitches; SG how far it gapes in
+   its middle, how it is curved, how thick the thread is, how it trembles; ST how far each stitch is undone */
+const STITCHES = 13;
+const PRINT_FS = (shadows, prints, seam) => HEAD + `uniform sampler2D T,N,G;uniform vec2 R,GR,GO;uniform float NIGHT;uniform vec3 PAPER,INK,HALF,PIT,MOON,LIT;uniform vec4 FOOT,EDGE;uniform sampler2D W;uniform vec2 WK;layout(location=0) out vec4 O;
+/* EDGE: the shadow of four fingers that hold the sheet by the edge of the page: where that edge is, the middle of the hand, how far they have taken hold, how they lean when the page is drawn along */
+float held(vec2 c){float X=EDGE.x-c.x,s=0.;for(int i=0;i<4;i++){float f=float(i)-1.5,len=(i==0?17.:i==1?25.:i==2?23.:15.)*EDGE.z-5.;vec2 q=vec2(X,c.y-EDGE.y-f*12.8-f*X*.07-X*EDGE.w-sin(X*.13+f)*.9);float a=clamp(q.x,-20.,len),r=mix(5.9,4.4,clamp(a/max(len,1.),0.,1.)),d=length(vec2(q.x-a,q.y))-r;s=max(s,max(1.-smoothstep(-1.3,1.2,d),.42*exp(-max(d,0.)*.34))*smoothstep(-9.,0.,len));}return s;}` + (shadows ? `
+uniform sampler2D SIL;uniform int SN;uniform vec4 SA[8],SB[8],SC[8];` : '') + (prints ? `
+uniform sampler2D PA,PB,TT;uniform vec4 BA,BB,KA,KB,CA,CB,TB,TK;uniform float TL;
+float mark(sampler2D s,vec4 b,vec4 k,vec4 c,vec2 p,vec2 n){if(k.x<=0.||p.x<c.x||p.y<c.y||p.x>c.z||p.y>c.w)return 0.;vec2 q=(p-b.xy)/b.zw+n*k.w;if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return 0.;float v=textureLod(s,q,max(0.,log2(float(textureSize(s,0).x)/(b.z*GR.y)))).r;return smoothstep(k.y,k.y+k.z,v)*k.x;}` : '') + (seam ? `
+uniform vec4 SEAM,SG;uniform float ST[${STITCHES}];
+/* x: the thread, y: what is open between the lips, z: how the cloth is drawn together by it. A running stitch, as a hem has it: the thread lies on the cloth for a while and is under it for a while, and round every
+   place where it goes in the cloth is gathered in small creases */
+vec4 sewn(vec2 c,vec2 n){float w=SEAM.y-SEAM.x,x=(c.x-SEAM.x)/w;if(x<-.06||x>1.06)return vec4(0.);float k=2.*x-1.,y0=SEAM.z+SG.y*(1.-k*k)-2.2*exp(-k*k*60.)*sign(SG.y+.01),y=c.y+n.y*5.-y0;if(abs(y)>SG.x+64.)return vec4(0.);
+  float m=SEAM.w,dx=w/m,j=x*m-.5,open=0.,th=0.,pu=0.,ho=0.;for(int i=-2;i<=2;i++){float q=floor(j)+float(i);if(q<0.||q>=m)continue;float d=j-q;open=max(open,ST[int(q)]*exp(-d*d*.62));}float gap=SG.x*open*pow(max(0.,1.-k*k),.55),lip=max(0.,gap-1.);for(int i=-1;i<=2;i++){float q=floor(j)+float(i);if(q<0.||q>=m)continue;int id=int(q);float s=ST[id],d=j-q;
+    float r=fract(sin(q*12.9898+4.1)*43758.5453)-.5,r2=fract(sin(q*78.233+1.7)*24634.6345)-.5,hl=dx*(.31+.05*r2),px=(d-.04*r)*dx,a=px/hl,yy=y-r*1.8-px*r2*.13+(1.-s)*SG.w*sin(q*2.1+px*.3);
+    /* undone, it is drawn up into a loop, and then out */
+    float up=(1.-a*a)*(1.4+34.*s*(1.-s)),sl=2.*a/hl*(1.4+34.*s*(1.-s)),dd=abs(yy+up)/sqrt(1.+sl*sl),vis=smoothstep(1.,.94,abs(a))*step(a,1.02-2.1*smoothstep(.3,1.,s));
+    th=max(th,vis*(1.-smoothstep(1.*SG.z,1.*SG.z+1.1,dd)));
+    for(int z=-1;z<=1;z+=2){float e=float(z),hx=px-e*hl,rr=length(vec2(hx,yy+e*lip)),yo=abs(yy)-lip;ho=max(ho,1.-smoothstep(1.3*SG.z,1.3*SG.z+1.2,rr));if(yo<0.)continue;yo*=sign(yy);float f1=fract(sin((q*2.+e)*31.7)*917.3)-.5,sd=sign(yy)*.5+.5,ln=11.+22.*fract(f1*7.3+sd*.37),lean=hx-yo*(f1*.5+k*.24*sign(yo))-sin(yo*.16+q)*1.2;pu=max(pu,exp(-lean*lean/(1.1+abs(yo)*.05))*smoothstep(ln,ln*.15,abs(yo))*(1.-s*.8));}}
+  float edge=texture(G,vec2(c.x*.0021,.37)).r-.5,ga=1.-smoothstep(-.6,1.8,abs(y)-gap-edge*min(5.,gap*.5));
+  float crease=(1.-smoothstep(.5,2.6,abs(y)))*.8*smoothstep(1.05,.9,abs(k));return vec4(th,max(ga*step(.4,gap),crease*(1.-step(.4,gap))),pu*(1.-smoothstep(.98,1.04,abs(k))),ho);}` : '') + `
+void main(){vec2 p=gl_FragCoord.xy,u=p/R;vec4 t=texture(T,u),e=texture(N,u);vec2 n=(e.xy*2.-1.)*e.z;vec2 c=vec2(p.x,R.y-p.y)/GR.y;p+=GO;float g=texture(G,p*GR.x).r*.992+.004,g2=texture(G,(p+vec2(171.,313.)*GR.y)*GR.x).r;
+  float day=t.r,lit=t.g*2.,moon=t.b*.5,bare=lit;
+  /* where words are the cloth is calm. It is no patch that is laid over it: the light shades go first, and a deep fold reaches in among the words until it is quite close to them. By night it is the lamp's light that goes */
+  float w0=texture(W,u+n*.012).r,dk=smoothstep(.12,.9,1.-day),w=smoothstep(.46*dk,.56+.38*dk,w0),w1=smoothstep(.02,.58,w0);day=mix(day,max(day,.99),w*WK.x);lit*=1.-w1*WK.y;moon*=1.-w1*WK.y;` + (prints ? `
+  float m=max(mark(PA,BA,KA,CA,c,n),mark(PB,BB,KB,CB,c,n))*(1.-smoothstep(.80,.97,w0)*max(WK.x,WK.y));day*=1.-m*.96;moon+=m*.5;lit=mix(lit,bare*1.9,m);
+  if(TK.x>0.){vec2 q=(c-TB.xy+n*vec2(-6.,9.)*TK.z)/TB.zw;if(all(greaterThan(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))){float s=smoothstep(.5-TK.w,.5+TK.w,textureLod(TT,q,TK.y).r)*TK.x;
+  /* a shadow on what is light; and what stands before something black is what the black leaves out */
+  if(s>0.){vec2 a=vec2(17.*GR.y)/R;float b=t.r*.2+.2*(texture(T,u+vec2(a.x,0.)).r+texture(T,u-vec2(a.x,0.)).r+texture(T,u+vec2(0.,a.y)).r+texture(T,u-vec2(0.,a.y)).r);day=mix(day,.98*smoothstep(.44,.34,b),s);moon=mix(moon,.24,s);lit=mix(lit,TL+bare,s);}}}` : '') + (shadows ? `
+  /* for each: its middle and its size on the page, its turn; its cell; how sharp, how dark, and how far its darkness spreads when it comes near */
+  float s=0.;for(int i=0;i<SN;i++){vec2 q=c-SA[i].xy;if(SC[i].z>0.){vec2 a=(q-SC[i].xy)/vec2(SC[i].z,SC[i].w);s=max(s,(1.-smoothstep(.25,1.,dot(a,a)))*SB[i].w);}q=q/SA[i].z+n*vec2(-.055,.080)*SB[i].x;q=vec2(q.x*cos(SA[i].w)+q.y*sin(SA[i].w),q.y*cos(SA[i].w)-q.x*sin(SA[i].w))+.5;if(all(greaterThan(q,vec2(.01)))&&all(lessThan(q,vec2(.99)))){float j=float(i);s=max(s,smoothstep(.12,.62,textureLod(SIL,(vec2(mod(j,4.),floor(j/4.))+q)/vec2(4.,2.),SB[i].y).r)*SB[i].z);}}
+  day*=1.-s;moon*=1.-s;lit*=1.-.96*s;` : '') + (seam ? `
+  if(SEAM.w>0.){vec4 s=sewn(c,n);day*=(1.-.62*s.z)*(1.-s.y);lit*=(1.-s.y)*(1.-.55*s.z);moon*=1.-s.y;float on=s.y>.5||day<.3?.98:0.;day*=1.-s.w;lit*=1.-s.w;moon*=1.-s.w;day=mix(day,on,s.x);lit=mix(lit,.75+bare*.6,s.x);}` : '') + `
+  if(EDGE.z>0.&&EDGE.x-c.x<42.&&abs(c.y-EDGE.y)<52.){float h=held(c);day*=1.-h*.97;lit=mix(lit,.34,h*.8);moon=mix(moon,.22,h);}
+  /* the foot of the cloth is in the dark: the site's own signs stand there */
+  float fo=(1.-smoothstep(FOOT.x,FOOT.y,R.y/GR.y-c.y+n.x*14.))*FOOT.z;day*=1.-fo;lit*=1.-fo*.9;moon*=1.-fo;
+  /* a print: what is nearly white is white, and what is nearly black is black */
+  float d=smoothstep(.03,.95,day);vec3 A=d>g?PAPER:(g2<smoothstep(.12,.62,d)?HALF:INK);if(NIGHT>0.){lit=lit/(1.+.32*lit);lit=smoothstep(.015,1.02,lit);float a=max(0.,lit+moon-.009);vec3 B=a>g?(g2<lit/(lit+moon*1.2+1e-4)?LIT:MOON):PIT;
+    /* night does not fall evenly: it comes out of the folds */
+    float z=NIGHT>=1.?1.:smoothstep(0.,1.,NIGHT*2.1-d*.75-.12);A=texture(G,(p+vec2(77.,411.)*GR.y)*GR.x).r<z?B:A;}
+  O=vec4(A,1.);}`;
+const FULL_VS = HEAD + 'layout(location=0) in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';

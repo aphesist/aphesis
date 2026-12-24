@@ -444,7 +444,7 @@
     if (!V.shell || !V.T) return;
     for (const q of V.pictures) if (q.read) q.read(); for (const q of V.plates) q.read();
     const name = SCROLL[ROOT.dataset.sec]; pane = V.shell.route && name ? host$(name).find((e) => e.scrollHeight > e.clientHeight + 4) : null;
-    S.scroll = pane ? pane.scrollTop : 0; S.scrollK = pane ? pane.scrollTop / Math.max(1, pane.scrollHeight - pane.clientHeight) : 0;
+    S.scrolls = !!pane; S.scroll = pane ? pane.scrollTop : 0; S.scrollK = pane ? pane.scrollTop / Math.max(1, pane.scrollHeight - pane.clientHeight) : 0;
     if (now - asked.words < 1000 && now - wordsAt >= 180) readWords(now);
     if (now - asked.marks < 1000) { if (now - marksAt > 240) readMarks(now); readDoor(now); }
     V.gate.read(now);
@@ -475,7 +475,7 @@
     let f = -1; const vis = ringEl.classList.contains('visible');
     S.doors.forEach((d, i) => { d.x = d.a._x || 0; d.y = (d.a._y || 0) + S.oy; d.on = vis && d.a.classList.contains('on'); if (d.on) f = i; });
     if (f >= 0) S.focus = f; S.focusK = focM.at(f >= 0 ? 1 : 0, dt); if (f < 0 && S.focusK < 1e-3) S.focus = -1; if (A.Sound && A.Sound.reach) A.Sound.reach(S.focus);
-    S.ring = vis;   /* S.scroll, S.scrollK (how far down the section has been read: pixels, and 0..1) come from V.read */
+    S.ring = vis;   /* S.scroll, S.scrollK (how far down the section has been read: pixels, and 0..1) and S.scrolls (whether there is more of it than fits) come from V.read */
     crisp(f >= 0 && vis && V.T);
     /* the pictures the world makes itself (plate.js), and the chamber they belong to */
     S.chamber = S.route === 'descent' ? D.documentElement.dataset.chamber || '' : ''; const cr = S.chamber && host$('.chamber-root')[0]; S.gesture = cr ? +(cr.dataset.shown || cr.dataset.progress || 0) || 0 : 0;
@@ -571,7 +571,7 @@
     if (loading[id]) return loading[id];
     return (loading[id] = new Promise((ok, no) => { const s = D.createElement('script'); s.src = V.script(id); s.onload = () => ok(); s.onerror = () => { delete loading[id]; no(new Error('variant ' + id)); }; D.head.appendChild(s); }));
   };
-  function still() {
+  function still(T) {
     const c = V.curtain, w = Math.round(S.w * S.px), h = Math.round(S.h * S.px); c.width = w; c.height = h;
     const x = U.ctx(c); x.imageSmoothingEnabled = false;
     x.fillStyle = getComputedStyle(D.body).backgroundColor; x.fillRect(0, 0, w, h);
@@ -579,6 +579,10 @@
       if (!V.T) x.drawImage($('aph-fog'), 0, 0, w, h);
       else if (V.world && V.world.still) V.world.still(x, w, h, S);
       if (V.T && lined) x.drawImage(V.line, 0, 0, w, h);
+      /* the φ stays where it is and only changes its clothes; but a world that makes it out of its own matter, and comes over the last one, finds that one's φ on the picture */
+      const g = T.veil && T.veil.seal && $('aph-seal').querySelector('svg'), q = S.seal; if (g && getComputedStyle(g).opacity > 0.5) {
+        const k = q.s / 1090 * S.px; x.save(); x.setTransform(k, 0, 0, k, q.x * S.px + 45 * k, q.y * S.px + 90 * k); x.fillStyle = getComputedStyle(ROOT).getPropertyValue('--seal'); x.fill(new Path2D(S.u > 0.5 ? PH.shut : PH.open)); x.restore();
+      }
     } catch (err) { console.error(err); }
     return x;
   }
@@ -592,7 +596,7 @@
   };
   function* change(id, o) {
     yield () => !shifting;   /* an eye that is opening or closing finishes first */
-    const x = still(), old = V.world, from = V.T, T = V.defs[id] || {}, e = shelf[id];
+    const T = V.defs[id] || {}, x = still(T), old = V.world, from = V.T, e = shelf[id];
     ROOT.classList.remove('v-wait'); ROOT.classList.add('v-moving'); V.going = ''; V.moving = () => {};
     V.curtain.style.display = 'block'; yield 0;
     /* behind its picture the old world goes, and the next one is dressed and stands: each in a frame of its own */
