@@ -1,247 +1,328 @@
-/* ---------- the sound of the memory ----------
-   One line that is on or off. The picture has two inks and its greys are the density of dots; here a loud note is a crowd of pulses and a soft one a few, every pulse as
-   high as every other, and a note does not die into silence but into single ticks. Nothing sounds that did not go through this line (bits, below).
-
-   What is stored is a piano piece somebody heard once: Satie's first Gnossienne, on felt, small and dry: no room anywhere. It lies in a memory of 128 cells, one beat each,
-   seven address lines: the four strains end to end (23 bars), and behind them nine bars of nothing. A beat is 1.024 s, sixteen refreshes of 64 ms. The rows of a real memory
-   are refreshed every 7.8 us, that is 128 kHz; nine octaves below stands 250 Hz, a b, and that b is the very note the tune comes to rest on and that does not belong to its
-   key. So everything is tuned to the clock, the memory hums the b when nobody reads, and by night all is turned over about it: what went up goes down. */
+/* ---------- the sound of the buffer ----------
+   A machine that was left on, with nobody there. The picture stands on one grid of pixels; this stands on one grid of time, sixty frames to the second. */
 const SOUND = (K) => {
-  const RATE = 10000, BEAT = 1.024, LEAD = 0.09, TAU = 2 * Math.PI, { clamp, db } = K, hz = K.tune({ a: 250 * Math.pow(2, 10 / 12) }), over = (n) => 118 - n;
+  const SR = 15360, FRAME = SR / 60, TAU = 2 * Math.PI, { clamp, lerp } = K, STEP = 64 / 60;
 
   /* ================================================== what is stored ================================================== */
-  /* the notes, from the edition of 1913: the tune (a word after = is the little note before it), and under each bar its harmony: f minor, c minor, b flat minor */
-  const A = 'r:1 c5:.5 eb5 d5:1 c5 | ', END = 'g4:1=ab4 f4:7=g4', STRAIN = [
-    [A + 'b4:2=c5 b4=c5 | ' + A + 'f5:2=e5 f5=e5 | ' + A + 'b4:2=c5 g4=ab4 | g4:1=f4 g4:2.5=f4 r:.5 | ' + END, 'ffffffcff'],
-    ['bb4:2=ab4 g4=ab4 | bb4=ab4 g4=ab4 | ' + END, 'bbff'],
-    ['r:.5 c5 d5 e5 f5 g5 b5 g5 | f5:1 f5:3=g5 | f5:2=g5 e5=f5 | c5=db5 b4=c5 | ' + END, 'ffffff'],
-    [A + 'b4:4=c5 | ' + A + 'f5:4=e5', 'ffff'],
-  ].map(([air, ground]) => ({ notes: K.line(air).notes, ground, bars: ground.length })), GROUND = { f: ['f2', 'ab3', 'c4', 'f4'], c: ['c3', 'eb3', 'g3', 'c4'], b: ['bb1', 'f3', 'bb3', 'db4'] };
-  const FORM = [0, 0, 1, 1, 2, 2, 1, 1, 3, 3, 1, 1, 2, 2, 1, 1], FIRST = [0, 9, 13, 19], BARS = 23;
-  /* where a cell lies: address (in beats) -> [strain, beat in it], or null where nothing was ever written */
-  const lies = (a) => { const b = a >> 2; if (b >= BARS || a < 0) return null; let k = 3; while (FIRST[k] > b) k--; return [k, a - 4 * FIRST[k]]; };
+  const LINE = 'c4:8 d4:2 e4:4 d4:2 r:1 c4 b3 a3 d4 c4:2 b3:1 r c4 b3 a3 g3:4 d4:8 e4:2 c4:4 b3:2 a3:4 g3 a3:1 b3 c#4 d4:2 b3 c#4:1 d4:4 g3:1 b3:2 d4:1 c4:4 b3 c4:2 g3 c4:1 d4:2 e4 d4 c4:1 b3:4 a3:2 g3:4 b3:2 c4:1 e4:2 g4 f4:1 e4 d4 c4:4 d4 a3:8 b3:4 c4 d4 c4 e4:2 d4:4 c#4:2 d4:8 d4 e4:1 c4:2 b3 c4:1 b3 a3 c4:4 b3 a3 d4 c4 e4 d4:1 f4 e4 f4 g4 e4:2 c4:1 b3 c4:2 d4:1 c4:4 e4:1 d4 e4 d4:2 c4:1 b3 a3 g3:8 a3:1 b3 c4 d4:2 e4 c4:1 d4 e4 f4 e4:2 g4:1 f4 g4 d4:8 e4:2 f#4:4 e4 g4:2 f#4:1 g4:2 a4:1 g4 f#4 a4 g4:2 f#4:1 g4 e4 f#4:8 g4:2 e4:4 c4:2 d4:1 e4:2 f4:1 e4 d4 e4 c4 b3 a3:2 g3 a3 b3:1 c4:8',
+    HALF = 'c3:8 g3:1 c3:2 c3:1 c3:2 g3 c3:4 g3:1 a3:2 g3:1 c3:8 d3:7 e3:1 c3:4 a3:2 g3 f#3:4 g3:1 c3:2 c3:1 c3:2 r d3 a3 d3:4 g3 c3 g3 f3:1 e3:2 d3:1 c3:4 e3:8 f3:1 g3:2 c3:1 e3:2 d3 c3:4 g3 c3 d3:1 e3 f3 g3 c3:8 g3:4 f3 d3 c3 d3:1 e3:2 g3:1 f3:2 e3 d3:8';
+  const END = 320, back = (l) => l.map((q) => ({ ...q, at: END - q.at - q.dur })).reverse(), one = K.line(LINE).notes.map((q) => ({ ...q, n: q.n + (q.at < END / 2 ? 12 : 0) })), half = K.line(HALF).notes, VOICES = [one, back(one), [...half, ...back(half)]];
 
-  /* ---------- the line ---------- */
-  /* one pulse, `wide` hertz short, at eight places between two samples: up at once, and down more slowly */
-  const P = 8, dot = (sr, wide) => { const tau = sr / (TAU * wide), T = Math.ceil(tau * 11) + 1, h = new Float32Array(P * T); for (let p = 0; p < P; p++) { let s = 0; for (let i = 0; i < T; i++) { const t = (i + 1 - (p + 0.5) / P) / tau; s += h[p * T + i] = t * t * Math.exp(-t); } for (let i = 0; i < T; i++) h[p * T + i] /= s; } return { h, T }; };
-  /* x, from -1 to 1, becomes pulses that are all alike. Each equal share of ink gets one dot, somewhere within that share: as in the picture's own dither the dots keep away
-     from one another, no pattern is heard, and the grain lies above the notes. How dark it is follows how loud it is, a little ahead of it (the writer knows what comes).
-       full   pulses in a second when it is quite black    wide   how short a pulse is, in hertz: 1400 a tap, 400 a thumb     floor   what is fainter is not written at all
-       under  how much ink stands under the waves: 1 all of them, .7 only their upper parts
-     The top is raised before writing, since the width of a pulse takes it away again; and what is very loud is held back */
-  function* bits(x, sr, r, o) {
-    const { full, wide, under, floor } = { full: 96000, wide: 1400, under: 0.75, floor: 0.018, ...o }, n = x.length, B = 24, m = Math.ceil(n / B) + 3, E = new Float32Array(m), F = new Float32Array(m);
-    for (let k = 0; k < 2; k++) { const a = Math.exp(-TAU * wide / sr); let p = 0; for (let i = 0; i < n;) { for (const e = Math.min(n, i + 60000); i < e; i++) { const v = x[i]; x[i] = (v - a * p) / (1 - a); p = v; } yield; } }
-    for (let i = 0; i < n;) { for (const e = Math.min(n, i + 60000); i < e; i++) { const v = Math.abs(x[i]), j = (i / B) | 0; if (v > E[j]) E[j] = v; } yield; }
-    const up = Math.exp(-B / sr / 0.004), dn = Math.exp(-B / sr / 0.07); for (let j = 1; j < m; j++) E[j] = Math.max(E[j], E[j - 1] * dn); for (let j = m - 2; j >= 0; j--) E[j] = Math.max(E[j], E[j + 1] * up); for (let j = 2; j < m - 2; j++) F[j] = (E[j - 2] + 2 * E[j - 1] + 3 * E[j] + 2 * E[j + 1] + E[j + 2]) / 9; yield;
-    const { h, T } = dot(sr, wide), y = new Float32Array(n + T), g = full / sr / 2; let a = 0, th = r();
-    for (let i = 0; i < n;) {
-      for (const e = Math.min(n, i + 9000); i < e; i++) {
-        const q = i / B, j = q | 0, f = F[j] + (F[j + 1] - F[j]) * (q - j), l = f > 0.4 ? (0.26 + f * 0.35) / f : 1, b = Math.max(0, f * l * under - floor), v = b > 0 ? Math.max(0, (b + x[i] * l) * g) : 0; let z = a + v;
-        while (z >= th) { const c = Math.max(0, Math.min(P - 1, ((th - a) / v * P) | 0)) * T; for (let t = 0; t < T; t++) y[i + t] += h[c + t]; z -= 1; a -= 1; th = r(); } a = z;
-        y[i] -= b * g;   /* the ink that lies under the waves would be a thump at every blow */
-      } yield;
-    }
-    return y.subarray(0, n);
+  /* ================================================== the machine ================================================== */
+  /* a step of the line between two samples, without what no sample can hold: a short impulse at 32 places, which is summed up at the end */
+  const TAPS = 16, H = new Float32Array(33 * TAPS); for (let p = 0; p <= 32; p++) { let s = 0; for (let k = 0; k < TAPS; k++) { const x = k - TAPS / 2 + 1 - p / 32, w = 0.42 + 0.5 * Math.cos(TAU * x / TAPS) + 0.08 * Math.cos(2 * TAU * x / TAPS), c = 0.7; s += H[p * TAPS + k] = (Math.abs(x) < 1e-6 ? c : Math.sin(Math.PI * c * x) / (Math.PI * x)) * Math.max(0, w); } for (let k = 0; k < TAPS; k++) H[p * TAPS + k] /= s; }
+  function put(d, t, v) { const i = t | 0, p = ((t - i) * 32 | 0) * TAPS; for (let k = 0; k < TAPS; k++) d[i + k] += v * H[p + k]; }
+  /* one channel for one frame, up to the sample `end`: its clock takes a step every `per` samples and reads the next place of its table */
+  function tick(d, end, per, vol, tab, len, S) {
+    let t = S[0], k = S[1], y = S[2], v = tab[k] * vol; if (v !== y) { put(d, end - FRAME, v - y); y = v; }
+    while (t < end) { k = k + 1 >= len ? 0 : k + 1; v = tab[k] * vol; if (v !== y) { put(d, t, v - y); y = v; } t += per; } S[0] = t; S[1] = k; S[2] = y;
   }
+  /* what the line is, and the condenser at the end of it, which lets nothing stand */
+  function sum(d, a, b, S, k) { let y = S[0]; for (let i = a; i < b; i++) { y = y * k + d[i]; d[i] = y; } S[0] = y; }
+  const level = (t) => { const m = t.reduce((a, b) => a + b, 0) / t.length; return Float32Array.from(t, (v) => v - m); };
+  const DUTY = [1, 2, 4].map((n) => level(Array.from({ length: 8 }, (_, i) => (i < n ? 1 : 0))));
+  /* the shift register: fifteen bits, or seven */
+  const shift = (short) => { const n = short ? 127 : 32767, o = new Float32Array(n); let l = 0; for (let i = 0; i < n; i++) { const b = ((l ^ (l >> 1)) & 1) ^ 1; l = (l >> 1) | (b << 14); if (short) l = (l & ~64) | (b << 6); o[i] = (l & 1) - 0.5; } return o; };
+  /* what the dividers can give: hertz -> samples from one step of the clock to the next */
+  const pulse = (f, off) => (Math.round(131072 / f) + (off || 0)) * SR / 1048576, wave = (f, off) => (Math.round(65536 / f) + (off || 0)) * SR / 2097152, noise = (r, s) => SR * r * Math.pow(2, s) / 262144;
 
-  /* ---------- the piano ---------- */
-  /* one string of it, softly struck through felt. Measured on a grand: such a note falls by 20 to 35 dB in its first second and by 3 to 5 in each one after that, it takes ten
-     milliseconds to rise, and no two of its partials agree. The stiffness is that of Bensa and others (2003) */
-  function* string(n, sr, r) {
-    const f0 = hz(n), u = (n - 60) / 12, B = 3.6e-4 * Math.pow(2, 1.1 * u), fall = 28 * Math.pow(2, 0.5 * u), felt = 520 * Math.pow(2, 0.45 * u), steep = 9 + 4 * clamp((n - 42) / 30), d = new Float32Array(Math.round(sr * 5)), up = Math.round(sr * (n < 48 ? 0.014 : 0.009)); let top = 0;
-    for (let k = 1; k < 30; k++) {
-      const f = k * f0 * Math.sqrt(1 + B * k * k), q = Math.pow(f / 128, 2.6), a = db(-steep * Math.log2(k) + (k > 1 ? 11 * (r() - 0.62) : 0)) / Math.sqrt(1 + Math.pow(f / felt, 2)) * q / (1 + q), quick = 60 / (fall * (0.6 + 0.9 * r()) * (1 + 0.04 * k)), late = 60 / (2.5 + 4 * r()), left = 0.07 * (0.5 + r()), c = (0.25 + 0.9 * r()) / 2400;
-      if (f > 4200) break; if (a < 2e-4) continue; K.ring(d, sr, f * Math.pow(2, -c), a * 0.62, quick, 0, 0); K.ring(d, sr, f * Math.pow(2, c), a * 0.38, quick, 0, 0); K.ring(d, sr, f * (1 + 2e-4 * (r() - 0.5)), a * left, late, 1.2, 0); yield;
+  /* channels: a list of say(i), each of which gives for frame i [samples to a step, volume 0..15, table] or nothing */
+  const chip = (frames, make, o) => K.draw(frames / 60, function* (out, sr, r) {
+    const n = Math.round(frames * FRAME), d = new Float32Array(n + TAPS), ch = make(r);
+    for (const say of ch) { const S = new Float64Array([0, 0, 0]); let last = null; for (let i = 0; i < frames; i++) { const q = say(i); if (q) last = q; if (last) tick(d, (i + 1) * FRAME, last[0], q ? q[1] / 15 : 0, last[2], last[2].length, S); if (i % 90 === 89) yield; } }
+    const S = new Float64Array(1), k = Math.exp(-TAU * 28 / SR); for (let i = 0; i < n; i += 8192) { sum(d, i, Math.min(n, i + 8192), S, k); yield; }
+    K.sift(d, SR, 'high', 120, 0.6); K.sift(d, SR, 'low', 4200, 0.6); out[0].set(d.subarray(0, n));
+  }, { rate: SR, ...o });
+
+  /* ---------- three voices ---------- */
+  const stairs = (l) => { const o = []; for (const [v, n] of l) for (let i = 0; i < n; i++) o.push(v); return o; };
+  /* an echo is made by hand on such a machine: the note is struck again, every sixteen frames, each time softer */
+  const ECHO = [11, 7, 5, 4, 3, 3, 2, 2, 2, 1, 1, 1], SHAPE = [1, 1, 0.85, 0.7, 0.56, 0.44, 0.33, 0.24, 0.16, 0.08, 0, 0, 0, 0, 0, 0], FIRST = [0.45, 0.85, 1, 0.82, 0.74, 0.66, 0.58, 0.5, 0.43, 0.36, 0.3, 0.24, 0.18, 0.12, 0.06, 0], FALL = ECHO.flatMap((v, e) => (e ? SHAPE : FIRST).map((q) => Math.round(v * q))), L = FALL.length;
+  const sag = (i) => i >> 5;   /* two echoes, and the divider has slipped by one: the longer it goes on, the flatter it is */
+  const falls = (n) => ({ f: K.hz(n), ...chip(L, () => [(i) => [pulse(K.hz(n), sag(i)), FALL[i], DUTY[i < 2 ? 1 : i < 5 ? 0 : i < 16 ? 1 : 0]]]) });
+  const rises = (n) => ({ f: K.hz(n), ...chip(L, () => [(i) => { const j = L - 1 - i; return [pulse(K.hz(n), sag(j)), FALL[j], DUTY[j < 16 ? 1 : 0]]; }]) });
+  /* the wave of 32 samples of four bits. One of its cells is written anew in every frame, round and round */
+  const LONG = 512, cell = (j, k) => { const p = TAU * (j + 0.5) / 32; return Math.round(7.5 + 6.6 * (Math.sin(p) + k * (0.5 * Math.sin(2 * p + k) + 0.4 * Math.sin(3 * p) + 0.3 * Math.sin(5 * p + 2 * k))) / (1 + 0.75 * k)); };
+  const deep = (n) => ({ f: K.hz(n), ...chip(LONG, () => { const t = new Float32Array(32), w = (i) => 1 - Math.abs(i - LONG / 2) / (LONG / 2); for (let j = 0; j < 32; j++) t[j] = cell(j, 0) / 15 - 0.5; return [(i) => { t[i & 31] = cell(i & 31, 0.55 * w(i) * w(i)) / 15 - 0.5; return [wave(K.hz(n)), clamp(Math.round(12 * Math.min(1, 1.6 * w(i))), 1, 12), t]; }]; }) });
+  /* the same with fewer bits: neither what is stored nor how loud it is has more than that many steps. With one bit it is there or it is not */
+  const SHORT = 384, poor = (n, bits) => ({ f: K.hz(n), ...chip(SHORT, () => { const m = (1 << bits) - 1, q = (v) => Math.round(v * m) / m, t = new Float32Array(32), w = (i) => 1 - Math.abs(i - SHORT / 2) / (SHORT / 2), put1 = (j, k) => { t[j] = q(cell(j, k) / 15) - 0.5; }; for (let j = 0; j < 32; j++) put1(j, 0); return [(i) => { put1(i & 31, 0.75 * w(i)); return [wave(K.hz(n)), 12 * (bits > 1 ? Math.max(1 / m, q(Math.min(1, 1.6 * w(i)))) : 1), t]; }]; }) });
+
+  /* ---------- the room ---------- */
+  /* The reverb of a 32-bit console, from the registers of its own presets: two walls that answer the same ear, two that answer the other, four echoes, two all-passes. dAPF1 dAPF2 vIIR vCOMB1-4 vWALL | vAPF1 vAPF2
+     mLSAME mRSAME mLCOMB1 mRCOMB1 mLCOMB2 mRCOMB2 | dLSAME dRSAME mLDIFF mRDIFF mLCOMB3 mRCOMB3 mLCOMB4 mRCOMB4 | dLDIFF dRDIFF */
+  const PRESET = {
+    hall: '01A5 0139 6000 5000 4C00 B800 BC00 C000 6000 5C00 15BA 11BB 14C2 10BD 11BC 0DC1 11C0 0DC3 0DC0 09C1 0BC4 07C1 0A00 06CD 09C2 05C1',
+    space: '033D 0231 7E00 5000 B400 B000 4C00 B000 6000 5400 1ED6 1A31 1D14 183B 1BC2 16B2 1A32 15EF 15EE 1055 1334 0F2D 11F6 0C5D 1056 0AE1',
+    studio: '00E3 00A9 6F60 4FA8 BCE0 4510 BEF0 A680 5680 52C0 0DFB 0B58 0D09 0A3C 0BD9 0973 0B59 08DA 08D9 05E9 07EC 04B0 06EF 03D2 05EA 031D',
+    booth: '00B1 007F 70F0 4FA8 BCE0 4510 BEF0 B4C0 5280 4EC0 0904 076B 0824 065F 07A2 0616 076C 05ED 05EC 042E 050F 0305 0462 02B7 042F 0265',
+    half: '0017 0013 70F0 4FA8 BCE0 4510 BEF0 8500 5F80 54C0 0371 02AF 02E5 01DF 02B0 01D7 0358 026A 01D6 011E 012D 00B1 011F 0059 01A0 00E3',
+  };
+  const place = (s, name, gain, slow) => {
+    const R = PRESET[name].split(' ').map((x) => parseInt(x, 16)), v = (i) => (R[i] > 32767 ? R[i] - 65536 : R[i]) / 32768, z = slow || 1, gap = (a, b) => (R[a] - R[b]) * 4 / 22050 * z, cut = Math.min(9000, -Math.log(1 - v(2)) * 22050 / TAU) / z, inp = s.gain(2), D = [], F = []; inp.channelCount = 1; inp.channelCountMode = 'explicit';   /* one ear in, both out: or how loud it is would hang on what is panned */
+    const late = (from, secs) => { const n = s.delay(secs, 2 * secs + 0.01); D.push([n, secs]); from.connect(n); return n; }, wall = () => { const n = s.low(cut); F.push(n); inp.connect(n); return n; }, same = [wall(), wall()], other = [wall(), wall()];
+    for (let e = 0; e < 2; e++) {
+      const mix = s.gain(1); late(same[e], gap(10 + e, 16 + e)).connect(s.gain(v(7), same[e])); late(other[1 - e], gap(19 - e, 25 - e)).connect(s.gain(v(7), other[e]));
+      [[same[e], 10, 12, 3], [same[e], 10, 14, 4], [other[e], 18, 20, 5], [other[e], 18, 22, 6]].forEach(([n, a, b, c]) => late(n, gap(a + e, b + e)).connect(s.gain(v(c), mix)));
+      /* an all-pass is g * n + d, with n = x - g * d, and d is what n was. Some browsers take 128 samples more for whatever goes in a circle; then the two would not fit together, and the room be twice as loud. So d is asked once, and is (x - n) / g */
+      let x = mix; for (const j of [0, 1]) { const n = s.gain(1), g = v(8 + j), y = s.gain(1); x.connect(n); late(n, R[j] * 4 / 22050 * z).connect(s.gain(-g, n)); x.connect(s.gain(1 / g, y)); n.connect(s.gain(g - 1 / g, y)); x = y; }
+      const p = s.pan(e ? 1 : -1); x.connect(p).connect(s.gain(gain, s.out));
     }
-    for (let i = 0; i < up; i++) d[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / up); for (let i = 0; i < d.length; i++) top = Math.max(top, Math.abs(d[i])); for (let i = 0; i < d.length; i++) d[i] /= top; return d;
-  }
-  /* the blow itself: the key on its bed, heard through the board (whose lowest mode is near 90 Hz), and the felt */
-  function blow(sr, r) {
-    const d = new Float32Array(Math.round(sr * 0.26)); for (const [f, a, t] of [[92, 0.4, 0.2], [148, 0.34, 0.15], [226, 0.3, 0.12], [318, 0.24, 0.1], [455, 0.15, 0.07], [612, 0.08, 0.05]]) K.ring(d, sr, f * (0.94 + 0.12 * r()), a * (0.6 + 0.8 * r()), t, 0, 0);
-    let y = 0, z = 0; for (let i = 0; i < sr * 0.06; i++) { y += (r() * 2 - 1 - y) * 0.28; z += (y - z) * 0.28; d[i] += z * 0.9 * Math.exp(-i / sr / 0.011) * Math.min(1, i / sr / 0.002); } return d;
-  }
-  /* puts notes [number, seconds, how long, how loud] into x. It is the same piano every time, so each of its strings is made once; a finger that leaves lets its damper fall */
-  const STRINGS = {};
-  function* play(x, list, sr, r) {
-    for (const [n, at, len, v] of list) {
-      const s = STRINGS[n] || (STRINGS[n] = yield* string(n, sr, K.rng(n * 977))), b = blow(sr, r), i0 = Math.round(at * sr), off = (len + 0.12) * sr, w = 1 / (sr * (n < 50 ? 0.13 : 0.085)); let e = 1;
-      for (let i = 0; i < s.length && i0 + i < x.length; i++) { if (i > off) { e -= e * w; if (e < 1e-3) break; } x[i0 + i] += s[i] * v * e; } for (let i = 0; i < b.length && i0 + i < x.length; i++) x[i0 + i] += b[i] * v * 0.2; yield;
-    }
-  }
-  /* bars [from, to) of a strain, as it is played: the little note on the beat and the great one just after it, the chord from the bottom up and never quite together. few: 1 without the bass, and the
-     chords half as loud; 2 the tune alone */
-  function* bars(k, from, to, dark, sr, r, few) {
-    const { notes, ground } = STRAIN[k], x = new Float32Array(Math.round((LEAD + (to - from) * 4 * BEAT + 1.1) * sr)), l = [], put = (n, at, len, v, late) => l.push([dark ? over(K.num(n)) : K.num(n), LEAD + (at - from * 4) * BEAT + late, len * BEAT, v]);
-    for (const n of notes) { if (n.at < from * 4 || n.at >= to * 4) continue; const v = (0.62 + 0.1 * r()) * (n.dur < 1 ? 0.9 : 1); if (n.w) put(n.w, n.at, 0.4, v * 0.5, 0); put(n.n, n.at, n.dur, v, n.w ? 0.085 + 0.02 * r() : 0.012 * r()); }
-    for (let i = from; i < to; i++) { const [low, ...on] = GROUND[ground[i]]; if (!few) put(low, 4 * i, 4, 0.52, 0); if (few < 2) for (const [b, len, v] of [[1, 2, 0.3], [3, 1, 0.24]]) on.forEach((n, j) => put(n, 4 * i + b, len + 0.1, v * (few ? 0.5 : 1) * (0.85 + 0.3 * r()), 0.012 + 0.017 * j + 0.012 * r())); }
-    yield* play(x, l, sr, r); let top = 0; for (let i = 0; i < x.length;) { for (const e = Math.min(x.length, i + 60000); i < e; i++) top = Math.max(top, Math.abs(x[i])); yield; } for (let i = 0; i < x.length;) { for (const e = Math.min(x.length, i + 60000); i < e; i++) x[i] /= top; yield; } return x;
-  }
-  const kept = (secs, f, o) => K.draw(secs, function* (d, sr, r) { const y = yield* f(sr, r, Math.round(secs * sr)); d[0].set(y.subarray(0, d[0].length)); }, { rate: RATE, ...o });
-  const strain = (k, dark) => kept(LEAD + STRAIN[k].bars * 4 * BEAT + 1.1, function* (sr, r) { return yield* bits(yield* bars(k, 0, STRAIN[k].bars, dark, sr, r, 0), sr, r); });
-  /* The way down is a way nearer: the fourth strain, which has the fewest notes, at a quarter of the clock, at a sixteenth, and so on, while a pulse stays a pulse. At first it is the tune, lower and slower; then a purr as fast as
-     the tune is high; then one note alone, the b, of which one hears every single wave, and the little note before it is a slow beat; and at last a few pulses on each crest. [where it begins, which voices, how many pulses, how wide] */
-  const near = (i, dark) => kept(33.6, function* (sr, r, m) {
-    const [t0, few, full, wide] = [[LEAD + 0.97 * BEAT, 1, 20000, 1000], [LEAD + 0.97 * BEAT, 2, 2600, 900], [LEAD + 3.98 * BEAT, 2, 340, 800], [LEAD + 4.3 * BEAT, 2, 76, 760]][i - 1], x = yield* bars(3, 0, 2, dark, RATE, r, few), y = new Float32Array(m), k = RATE / sr / Math.pow(4, i); let p = t0 * RATE, top = 0;
-    for (let j = 0; j < m; j++) { const q = p | 0; y[j] = q + 1 < x.length ? x[q] + (x[q + 1] - x[q]) * (p - q) : 0; top = Math.max(top, Math.abs(y[j])); p += k; if (j % 40000 === 0) yield; } for (let j = 0; j < m; j++) { y[j] *= (i > 3 ? 1 - 0.85 * j / m : 1) / top; if (j % 40000 === 0) yield; } return yield* bits(y, sr, r, { full, wide, under: 0.6, floor: 0.02 });
-  }, { rate: [5000, 4000, 4000, 3000][i - 1] });
-  /* one note alone, with few pulses: one can count the last of them */
-  const note = (n) => ({ f: hz(n), ...kept(4.6, function* (sr, r, m) { const x = new Float32Array(m); yield* play(x, [[n, 0, 4.4, 0.8]], sr, r); return yield* bits(x, sr, r, { full: 40000, floor: 0.035 }); }) });
-  /* a tone that is kept up: partials that beat so slowly that all of them come round after `secs` */
-  function* stay(f, secs, sr, m, law) { const x = new Float32Array(m), a = [1, 0.34, 0.2, 0.05, 0.07]; for (let i = 0; i < 5; i++) for (const e of [0, 1 + (i & 1)]) { const w = TAU * (f * (i + 1) + e / secs) / sr, g = a[i] * (e ? 0.4 : 0.6) * 0.42; let p = i * 1.3 + e; for (let j = 0; j < m;) { for (const z = Math.min(m, j + 12000); j < z; j++) { x[j] += Math.sin(p) * g * (law ? law[1][j] : 1); p += w * (law ? law[0][j] : 1); } yield; } } return x; }
-  const core = (n) => ({ f: hz(n), ...kept(4.096, function* (sr, r, m) { return yield* bits(yield* stay(hz(n), 4.096, sr, m), sr, r, { full: 26000, wide: 1100, under: 1, floor: 0 }); }, { rate: 8000, loop: true, whole: true }) });
-  /* a cell that was not refreshed in time: it holds, sinks by a quarter of a tone, and then goes, slowly, fast, and slowly again, as such cells do */
-  const stuck = (n) => ({ f: hz(n), ...kept(7, function* (sr, r, m) { const p = new Float32Array(m), a = new Float32Array(m); for (let i = 0; i < m; i++) { const t = i / sr; p[i] = Math.pow(2, -50 / 1200 * Math.pow(t / 6, 2)); a[i] = Math.min(1, t / 0.5) / (1 + Math.exp((t - 4.6) / 0.42)); if (i % 9000 === 0) yield; } return yield* bits(yield* stay(hz(n), 7, sr, m, [p, a]), sr, r, { full: 30000, wide: 1100, under: 1, floor: 0.004 }); }, { rate: 8000 }) });
-  /* pulses at the moments that are given, in seconds */
-  const taps = (secs, wide, f, o) => kept(secs, function* (sr, r, m) { const { h, T } = dot(sr, wide), y = new Float32Array(m); let i = 0; for (const t of f(r)) { const q = Math.floor(t * sr * P), s = Math.floor(q / P), c = (q - s * P) * T; if (s >= 0 && s < m) for (let j = 0; j < T; j++) if (s + j < m) y[s + j] += h[c + j]; else if (o && o.loop) y[s + j - m] += h[c + j]; if (++i % 4000 === 0) yield; }
-    const k = Math.exp(-TAU * 60 / sr); let a = 0, b = 0; for (let q = o && o.loop ? 0 : 1; q < 2; q++) { if (q) yield; for (let j = 0; j < m; j++) { const v = y[j]; b = k * (b + v - a); a = v; if (q) y[j] = b; } } return y; }, o);
-  /* the rows as they are refreshed: like a clock, but for one now and then that has to wait. c: how many times slower by half */
-  const rows = (c) => taps(4.096, 620 - 40 * c, function* (r) { const n = 1024 >> c; for (let i = 0; i < n; i++) yield (i + 0.5 + (r() - 0.5) * 0.05 + (r() < 0.03 ? 0.3 * r() : 0)) * 4.096 / n; }, { rate: 8000, loop: true, whole: true });
-  /* as many pulses as before, but anyhow, and more and more evenly: a noise becomes a tone. law(t) -> [how far each is from its place, in places; how many there are, 0..1] */
-  const drift = (secs, law) => taps(secs, 900, function* (r) { const n = secs * 250; for (let i = 0; i < n; i++) { const [j, k] = law(i / n); if (r() < k) yield (i + 0.5 + (r() - 0.5) * j) / 250; } });
-  const ease = (k) => k * k * (3 - 2 * k), PHI = (1 + Math.sqrt(5)) / 2;
-  /* the metal: one wave that bends another, and they stand as 1 to the number that has this letter; the reflections move the ratio a little, and every partial slides against the others */
-  const metal = (i) => kept(6.6, function* (sr, r, m) { const x = new Float32Array(m), f = hz([59, 55, 63, 67][i]), q = r() * 6; let a = 0, b = 0; for (let j = 0; j < m; j++) { const t = j / sr, e = Math.max(0, Math.min(1, t / 0.18, (6.5 - t) / 0.9)) * Math.exp(-t / 1.7), bend = PHI * (1 + 0.014 * Math.sin(TAU * 0.21 * t + q) * ease(clamp(t / 2))); a += TAU * f / sr; b += TAU * f * bend / sr; x[j] = 0.7 * e * Math.sin(a + (0.35 + 2.1 * ease(clamp(t / 0.9)) * Math.exp(-t / 2.3)) * Math.sin(b)); if (j % 12000 === 0) yield; } return yield* bits(x, sr, r, { full: 64000, wide: 1300, under: 0.9, floor: 0.008 }); });
+    s.night((k, secs) => { D.forEach(([n, t]) => s.to(n.delayTime, t * (1 + k), secs)); F.forEach((n) => s.to(n.frequency, cut / (1 + k), secs)); });
+    return inp;
+  };
+
+  /* ---------- a channel that is written to while it runs ---------- */
+  /* One of the pulses, played by the browser's own oscillator with the partials of a pulse: it costs no memory, and it can say anything at once. A program for it is a list of [frame, hertz (0: as before), volume 0..15] */
+  const kept = new WeakMap(), lines = (x, d) => { let l = kept.get(x); if (!l) kept.set(x, (l = [])); return l[d] || (l[d] = x.createPeriodicWave(Float32Array.from({ length: 257 }, (_, i) => (i ? Math.sin(Math.PI * i * (1 << d) / 8) * 2 / Math.PI / i : 0)), new Float32Array(257), { disableNormalization: true })); };
+  const real = (f) => 131072 / Math.round(131072 / f), channel = (s, duty, to, o) => {
+    o = o || {}; const n = s.osc(440), v = s.gain(0), f = s.low(o.low || 4200), p = s.pan(o.pan || 0), m = o.mouth ? s.peak(500, 3, 15) : null; n.setPeriodicWave(lines(s.x, duty)); n.connect(v); (m ? v.connect(m) : v).connect(f); f.connect(p); p.connect(to);
+    return { pan: p.pan, air: f.frequency, mouth: m && m.frequency, busy: 0, write(t, prog, gain, k) {
+      for (const p of [n.frequency, n.detune, v.gain]) p.cancelScheduledValues(t); n.detune.setValueAtTime(0, t); let end = t; for (const [i, hz, vol] of prog) { end = t + i * k / 60; if (hz) n.frequency.setValueAtTime(real(hz) / k, end); v.gain.setValueAtTime(vol / 15 * gain, end); }
+      s.last = Math.max(s.last, end); return (this.busy = end);
+    } };
+  };
+  /* a program from its end to its beginning */
+  const mirror = (l) => { const end = l[l.length - 1][0], o = []; let hz = 0; const full = l.map((q) => [q[0], (hz = q[1] || hz), q[2]]); for (let i = full.length - 2; i >= 0; i--) o.push([end - full[i + 1][0], full[i][1], full[i][2]]); o.push([end, 0, 0]); return o; };
+  /* a note, and after it the same echo by hand that home's voice has */
+  const struck = (f, hz, vol, times) => { const o = []; for (let e = 0; e <= times; e++) [1, 0.62, 0.36, 0.18, 0].forEach((q, j) => o.push([f + 16 * e + 2 * j, e || j ? 0 : hz, Math.round(vol * q * [1, 0.5, 0.32, 0.2, 0.14][e])])); return o; };
 
   /* ================================================== reading ================================================== */
-  /* the piece bar by bar, as it is to be played: [bar, how loud, whether a strain ends with it]; a strain that comes back at once comes back softer. And where one is in it, which address line is bad just now and until when: all of
-     that goes on from screen to screen */
-  const PIECE = FORM.flatMap((k, j) => Array.from({ length: STRAIN[k].bars }, (_, i) => [FIRST[k] + i, j & 1 ? 0.74 : 1, i === STRAIN[k].bars - 1])), at = { i: 0, bad: -1, till: 0, dry: 0, leaf: 0, cell: 0, strain: 0, step: 0 };
-  /* what the tune holds at an address; and how high one pulse stands, everywhere: a tick of the head is one, a chord is ten thousand of them */
-  const sings = (a) => { const p = lies(a); if (!p) return 59; let n = 60; for (const q of STRAIN[p[0]].notes) if (q.at < p[1] + 1) n = q.n; return n; }, BIT = 0.0106, turned = (s, n) => (s.dark ? over(n) : n);
-  const read = (s, a, n, t, o) => { const p = lies(a); return p ? s.shot((s.dark ? 'n' : 'd') + p[0], { rel: LEAD, ...o, at: t - LEAD, from: p[1] * BEAT, dur: n * BEAT + LEAD, att: LEAD }) : 0; };   /* the joint lies just before the beat: one cell goes while the next one comes */
+  const at = { i: 0, w: 0, room: '' }, grid = (t) => Math.ceil(t * 60 - 1e-6) / 60;
+  /* where the machine waits at home: before these places, so many steps */
+  const WAIT = { 32: 3, 52: 3, 64: 2, 104: 4, 120: 2, 144: 3, 160: 8 }; for (const k of Object.keys(WAIT)) WAIT[END - k] = WAIT[k];
+  const STARTS = Array.from({ length: END }, () => []); VOICES.forEach((l, v) => l.forEach((q) => STARTS[q.at].push([v, q.n, q.dur])));
+  /* The memory: what each voice has in each of its 320 cells. Every screen and everything that happens reads these cells and no others; what is quick runs over them at sixty in a second */
+  const MEM = VOICES.map((l) => { const m = new Uint8Array(END); l.forEach((q) => m.fill(q.n, q.at, q.at + q.dur)); return m; }), note = (v, i) => MEM[v][((Math.floor(i) % END) + END) % END], tone = (v, i) => { const n = note(v, i); return n ? K.hz(n) : 0; };
+  /* `frames` of it for one channel. where(i): the cell that is read in frame i; vol(i, j): how loud, j frames after the note began; clock(i): how fast the machine runs (as much lower is what it says) */
+  const tape = (v, frames, where, vol, clock) => { const o = []; let n0 = 0, j = 0, f0 = 0, a0 = -1; for (let i = 0; i < frames; i++) { const n = note(v, where(i)); j = n === n0 ? j + 1 : 0; n0 = n; const f = n ? K.hz(n) * (clock ? clock(i) : 1) : f0, a = n ? Math.round(clamp(vol(i, j), 0, 15)) : 0; if (f !== f0 || a !== a0) o.push([i, f, a]); f0 = f; a0 = a; } o.push([frames, 0, 0]); return o; };
 
-  /* What a screen reads from. Day and night lie in two banks, and the one that is not in use is shut. By night the refresh has stopped: the bits leak away until the row of light comes by again, every
-     `pass` seconds, as in the picture; it sets out when the screen does. The screen waits for the strain it begins with. go(fn): reads for ever, fn(t) says how long it takes; it begins anew when the eye turns */
-  const memory = (s, gain, first, pass, top) => {
-    const out = s.gain(gain, s.out), high = top || 4800, air = s.low(high), hold = s.gain(1), day = s.gain(0, hold), night = s.gain(0, hold), left = s.gain(0); hold.connect(air).connect(out); left.connect(hold.gain); pass = pass || 9.54; s.asks((s.dark ? 'n' : 'd') + (first || 0), {}, () => {}); let l = null, light = null, q = null;
-    light = s.every(0, (t) => { if (!s.dark) return 3600; s.shot('light', { at: t, gain: BIT * 1.1 }); return pass; }, { first: 0 });
-    s.night((k, secs) => {
-      s.to(day.gain, 1 - k, secs * 0.5); s.to(night.gain, 1.35 * k, secs * 0.5); s.to(hold.gain, 1 - k, secs); s.to(left.gain, k, secs); s.to(air.frequency, k ? Math.min(high, 1200) : high, secs); light.next = s.now + 0.05; if (q && secs) q.next = Math.min(q.next, s.now + 0.35);
-      if (l) { l.disconnect(); l = null; } if (k) { l = s.loop('leak', { from: 0, rate: 9.54 / pass }); l.connect(left); }
-    });
-    return {
-      out, read: (a, n, t, o) => read(s, a, n, t, { ...o, to: s.dark ? night : day }), shot: (name, o) => s.shot(name, { ...o, to: s.dark ? night : day }),
-      go: (fn, first) => { q = s.every(0, fn, { first: first === undefined ? 0.4 : first }); return q; },
-    };
+  /* a letter: its bits, then what is left of the last one */
+  const poked = (b, p) => { const o = [], A = (tone(0, p) || tone(0, p + 1)) / 2, B = (tone(1, p) || tone(1, p + 1)) / 2; for (let i = 0; i < 8; i++) o.push([i, b >> i & 1 ? A : B, b >> i & 1 ? 10 : 6]); o.push([8, 0, 6], [10, 0, 4], [12, 0, 3], [14, 0, 1], [16, 0, 0]); return o; };
+
+  /* where a mouth answers, from u to a */
+  const VOWEL = [310, 390, 480, 600, 720, 860];
+  /* where a screen's voices, or those of an event, go: straight out, and into the room. dark: how much louder they are by night, when the ear has less to go by */
+  const both = (s, room, dry, wet, above, dark) => { const a = s.gain(1); if (dark) s.night((k, secs) => s.to(a.gain, k ? dark : 1, secs)); a.connect(s.gain(dry, s.out)); (above ? a.connect(s.high(above)) : a).connect(s.gain(wet, room)); return a; };
+  /* one note of the canon for as long as it stands there: the voice that goes forwards, the one that goes backwards, and the one that does both */
+  const sing = (s, v, n, t, dur, T, k, gain, to, low) => {
+    const f = K.hz(n) / k, len = dur * T;
+    if (v === 0) s.shot('falls', { at: t, f, dur: len, rel: 0.017, gain, pan: -0.35, to, low });
+    else if (v === 1) { const D = L / 60 * k, l = Math.min(len, D); s.shot('rises', { at: t + len - l, f, from: (D - l) / k, dur: l, att: 0.017, rel: 0.017, gain, pan: 0.35, to, low }); }
+    else { const D = LONG / 60 * k, l = Math.min(len, D); s.shot('deep', { at: t + (len - l) / 2, f, from: (D - l) / 2 / k, dur: l, att: 0.034, rel: 0.05, gain, to, low }); }
   };
-  /* The refresh, which is the b. Where memories have been listened to it is faintest while they are read, since every reading makes it wait, and stands clear when nobody asks anything. By night it is not there */
-  const hum = (s, v, c) => { const g = s.gain(1), n = s.gain(v, s.out); s.loop('rows' + (c || 0)).connect(g).connect(n); s.sway(g.gain, 0.1, 0.09); s.night((k, secs) => s.to(n.gain, k ? 0 : v, secs)); return { busy: (t, secs) => { s.to(g.gain, 0.14, 0.6, t); s.then(g.gain, 1, 3, t + secs); } }; };
-  const tick = (s, t, pan, v) => s.shot('tap', { at: t, gain: BIT * (v || 1) * (pan ? 1.41 : 1), pan });   /* to one side it is as strong as it is in the middle */
+  /* What begins in a cell: [voice, note, cells]. first: and what has begun before it and goes on, for as long as it still does */
+  const due = (i, first) => (first ? VOICES.flatMap((l, v) => l.filter((q) => q.at <= i && i < q.at + q.dur).map((q) => [v, q.n, q.at + q.dur - i])) : STARTS[i]);
+  /* The canon at its own speed, a cell in 64 frames. of: how loud each voice is; wait(i, t, T, k): seconds, when there is something else before the cell i; each(i, t, T, k, l): what goes with it.
+     There is one head for all screens: when another one is there, that one reads on from the next cell, and the old one stops */
+  const reads = (s, to, o) => {
+    let on = false; return s.every(0, (t0) => {
+      if (at.by !== s) return 1; const k = (s.dark ? 2 : 1) * (o.slow || 1), T = STEP * k, t = grid(t0), i = at.i, w = on && o.wait ? o.wait(i, t, T, k) : 0; at.next = t + (w || T); if (w) return w; at.w = 0; at.i = (i + 1) % END; const l = due(i, !on); on = true; if (o.each) o.each(i, t, T, k, l);
+      for (const [v, n, dur] of l) if (o.of[v]) sing(s, v, n, t, dur, T, k, o.of[v], to, o.low); return T;
+    }, { first: clamp(at.next - s.now || 0, 0.3, 2.2) });
+  };
+  /* Every screen ends with this. By night the clock of the machine is halved, and what sounds when the eye closes goes with it: what divides the clock counts from sixteen to thirty-two, eight frames to a step, and with each
+     all of it is a little lower, until it is an octave. When the eye opens it counts back */
+  const here = (s, name, room, level) => {
+    at.room = at.room || name; at.by = s; s.night((k, secs) => {
+      if (!secs) return; const t = grid(s.now + 0.02); for (const n of s.plays) if (!n.loop) { const p = n.playbackRate || n.detune, v = p.value; p.cancelScheduledValues(t); for (let i = 0; i <= 16; i++) { const q = k ? 16 / (16 + i) : 32 / (32 - i); p.setValueAtTime(n.playbackRate ? v * q : 1200 * Math.log2(q), t + i * 8 / 60); } }
+    }); return { name, room, level };
+  };
+  const hums = (s, v) => s.loop('frame').connect(s.low(300)).connect(s.gain(v, s.out));
+
+  /* ================================================== the doors ================================================== */
+  /* Each door has an address in the memory, and what is found there are the steps of the scale from g to f. Whoever reaches for a door hears that cell, twice more and softer; on the way from another door the cursor
+     goes through all that lie between, a frame for each */
+  const ORDER = ['book', 'descent', 'archive', 'wall', 'forum', 'music', 'me'], ADDRESS = { book: 28, descent: 120, archive: 128, wall: 0, forum: 32, music: 40, me: 109, gate: 152 };
+  const moved = (from, to) => { const o = []; let f = 0; if (from >= 0) { const d = ((to - from + 10) % 7) - 3; for (let i = 1; i < Math.abs(d); i++) o.push([f++, tone(0, ADDRESS[ORDER[(from + Math.sign(d) * i + 7) % 7]]), 5]); } return o.concat(struck(f, tone(0, ADDRESS[ORDER[to]]), 11, 2)); };
+  /* Going in: that note hangs, as it does in a machine that is busy with something else, the same few frames again and again. Then the bank is switched, with a click, and it hangs an octave lower until it is gone.
+     How many frames is different for every room: for a bit two, a slot three, a page four, a syllable five, a step down six, a number eight, and at the gate sixteen, in which it hangs all the time. */
+  const HANGS = { book: [4, 13], descent: [6, 10], archive: [3, 17], wall: [2, 24], forum: [5, 11], music: [8, 6], me: [4, 8], gate: [16, 5] };
+  const hung = (name) => { const [d, n] = HANGS[name] || HANGS.book, hz = tone(0, ADDRESS[name] || 0), low = Math.round(n * 0.36), o = []; for (let j = 0; j < n; j++) { const v = 10 * (1 - j / n) + 1; for (let q = 0; q < Math.min(d, 6); q++) o.push([d * j + q, j < low ? hz : hz / 2, Math.round(v * [1, 0.7, 0.42, 0.22, 0.1, 0][d < 3 ? 2 * q : q])]); } o.push([d * n, 0, 0]); return [o, d * low]; };
+
+  const gather = (e, me, n, back) => {
+    const l = [], N = n + 40, C = [0, 1, 2].map((v) => { const q = tone(v, at.i) || tone(v, at.i + 1); return q > 460 ? q / 2 : v > 1 ? 2 * q : q; }); for (let i = 0; i < N; i++) { const p = Math.pow(clamp(1 - i / n), 1.4), v = i % 3; l.push([i, e.r() < p ? (tone(v, END * e.r()) || C[v]) : C[v], Math.round(i < n ? 2 + 4 * i / n : 6 * (1 - (i - n) / 40))]); } l.push([N, 0, 0]);
+    const k = e.dark ? 2 : 1; channel(e, 0, both(e, me.room || e.out, 0.45, 0.8, 120), { low: 2400, pan: 0.1 }).write(grid(e.t0), back ? mirror(l) : l, 0.045, k); return (N / 60 + 2) * k;
+  };
 
   return {
     bakes: {
-      tap: [1400, 1400, 1250].map((w, i) => taps(0.03, w, () => [0.002 + 0.0004 * i])),
-      d0: strain(0), rows0: rows(0), note: [41, 46, 51, 56, 61, 66, 71, 76].map(note), d1: strain(1), d2: strain(2), d3: strain(3),
-      n0: strain(0, true), n1: strain(1, true), n2: strain(2, true), n3: strain(3, true),
-      stuck: [41, 47, 53, 66, 72, 78].map(stuck), metal: K.some(4, metal), core: [47, 59, 71].map(core),
-      /* loose bits; the picture that comes, and that goes */
-      dust: taps(7.3, 1150, function* (r) { for (let t = 0; t < 7.3;) { t -= Math.log(1 - r()) / (70 + 60 * Math.sin(t * 2.6)); yield t % 7.3; } }, { loop: true, whole: true }),
-      order: drift(3, (k) => [5 * Math.pow(1 - ease(clamp(k / 0.6)), 2), ease(clamp(k / 0.3))]),
-      loss: drift(2.6, (k) => [5 * Math.pow(ease(clamp(k / 0.7)), 1.5), Math.pow(1 - k, 1.7)]),
-      /* thirty-two rows run through; the arm that sets out, hurries and arrives; the memory written row by row, until the rows are a tone */
-      bank: K.some(4, (i) => taps(0.42, 1000, function* (r) { for (let j = 0; j < 32; j++) yield 0.004 + (0.2 + 0.03 * i) * Math.pow(j / 31, 1.7) + 0.007 * r(); yield 0.31 + 0.02 * i; })),
-      seek: K.some(4, (i) => taps(1.2, 900, function* (r) { const n = 9 + 5 * i; for (let j = 0; j < n; j++) yield 0.01 + 1.12 * (0.5 - Math.asin(1 - 2 * (j + 0.5) / n) / Math.PI) + 0.004 * r(); })),
-      write: taps(4.2, 900, function* (r) { for (let i = 0; i < 1050; i++) { const t = i / 250; if (r() < 0.012 + 0.988 * Math.pow(clamp(t / 3), 3.2)) yield t + 0.002 + 0.0003 * r(); } }),
-      /* the eye: two lines a tritone above and below the b change places */
-      cross: kept(3, function* (sr, r, m) { const x = new Float32Array(m); for (const q of [6, -6]) { let p = 0; for (let j = 0; j < m; j++) { const t = j / sr; p += TAU * hz(59 + q * Math.cos(Math.PI * ease(clamp((t - 0.25) / 2.2)))) / sr; x[j] += 0.4 * Math.sin(Math.PI * clamp(t / 3)) * (Math.sin(p) + 0.25 * Math.sin(2 * p)); if (j % 4000 === 0) yield; } } return yield* bits(x, sr, r, { full: 40000, wide: 1100, under: 1, floor: 0.01 }); }),
-      /* by night: which bits are still there. A row of light comes down in 2.6 s and writes them again; then they go, a few, then many */
-      leak: K.draw(9.54, function* (d, sr, r) { const D = d[0]; for (let i = 0; i < D.length; i++) { const t = i / sr, k = t < 2.6 ? 0.1 + 0.88 * ease(t / 2.6) : 0.98 - 0.88 * ease(clamp((t - 2.9) / 6.4)); D[i] = r() < k ? 1 : 0; if (i % 12000 === 0) yield; } }, { rate: 8000, raw: true, loop: true, whole: true }),
-      light: taps(2.7, 700, function* (r) { for (let i = 0; i < 338; i++) { const k = i / 338, e = Math.sin(Math.PI * k); if (r() < e * e) yield (i + 0.5 + (r() - 0.5) * 2.4 * (1 - e)) / 125; } }),
-      ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((c) => ['rows' + c, rows(c)])), ...Object.fromEntries([1, 2, 3, 4].flatMap((i) => [['d_' + i, near(i)], ['n_' + i, near(i, true)]])),
+      frame: chip(128, () => [(i) => [FRAME / 2, 8 + ((i * 7) % 5), level([1, 0])]], { loop: true, whole: true }),
+      foot: [0, 1].map((q) => chip(5, () => { const t = shift(false); return [(i) => [noise(q ? 7 : 6, i < 1 ? 5 : 7), [6, 9, 5, 2, 1][i], t]]; })),
+      blink: chip(2, () => [(i) => [pulse(K.hz(84)), 8, DUTY[0]]]),
+      /* the bank is switched: for eight frames the wave is read where there is no wave, and in every frame somewhere else */
+      bank: chip(9, (r) => [(i) => [wave(K.hz(38)), [12, 10, 8, 6, 5, 3, 2, 1, 1][i], level(Array.from({ length: 32 }, () => Math.floor(16 * r()) / 15))]]),
+      /* the clock of the machine while it is halved: a tick every four frames, and in the end every eight; and the other way round */
+      ...Object.fromEntries(['slower', 'faster'].map((q, up) => [q, chip(144, () => { const t = shift(true), S = new Set(); for (let j = 0, f = 0; f < 140; j++) { S.add(Math.round(f)); f += 4 * (1 + Math.min(1, f / 128)); } return [(i) => { const q = up ? 143 - i : i; return [noise(3, 3), S.has(q) ? 9 : S.has(q - 1) ? 3 : 0, t]; }]; })])),
+      /* a condenser is filled at once: the line goes up and stays, and what lets nothing stand brings it down again */
+      power: K.draw(0.5, function* (d, sr) { const D = d[0]; let y = 0, z = 0; for (let i = 0; i < D.length; i++) { const x = i < 40 ? 0 : Math.exp(-(i - 40) / sr / 0.05); y += 0.09 * (x - y); z += 0.09 * (y - z); D[i] = z; } yield 0; }, { rate: SR }),
+      falls: [55, 57, 59, 60, 62, 64, 65, 66, 67, 69, 71, 72, 73, 74, 76, 77, 79].map(falls),
+      rises: [55, 57, 59, 60, 62, 64, 65, 66, 67, 69, 71, 72, 73, 74, 76, 77, 79].map(rises),
+      deep: [48, 50, 52, 53, 54, 55, 57].map(deep),
+      sea: chip(1024, (r) => { const t = shift(false); return [(i) => { const u = 0.5 - 0.5 * Math.cos(TAU * i / 1024); return [noise(4, 4 - Math.round(3 * u)), Math.round(1 + 6 * u), t]; }]; }, { loop: true }),
+      /* what is left with fewer bits: two of each */
+      three: [50, 57].map((n) => poor(n, 3)), two: [50, 57].map((n) => poor(n, 2)), one: [50, 57].map((n) => poor(n, 1)),
+      /* the register of fifteen bits as it breathes; and that of seven, which comes round after 127 steps: a tone made of chance */
+      gust: { f: K.hz(74), ...chip(384, () => { const t = shift(false), w = (i) => 1 - Math.abs(i - 192) / 192; return [(i) => [noise(4, 5 - (w(i) > 0.4) - (w(i) > 0.75)), Math.max(1, Math.round(10 * w(i) * w(i))), t]]; }) },
+      round: { f: 262144 / 32 / 127, ...chip(512, () => { const t = shift(true), w = (i) => 1 - Math.abs(i - 256) / 256; return [(i) => [noise(4, 3), Math.max(1, Math.round(11 * Math.min(1, 1.5 * w(i)))), t]]; }) },
     },
-    /* the hand: loose bits while it moves; and a door that is reached for says the note of its letter: seven of them, and the scale has seven */
+    /* what is there in every room: the cursor. It answers whoever reaches for a door, and goes through all that lies between that door and the last */
     always(w) {
-      let on = -1; w.pointer(({ x, v }, t) => { if (v > 0.06 && w.chance(0.4 + 0.4 * v)) w.shot('dust', { at: t, from: w.rnd(0, 6.8), dur: 0.12 + 0.2 * v, att: 0.02, rel: 0.09, gain: BIT * (2.1 + 2.1 * v), pan: (x - 0.5) * 1.2 }); });
-      w.watch((S) => { const f = S.focus; if (f === on) return; on = f; if (f >= 0 && f < 7) w.shot('note', { f: hz(turned(w, [65, 67, 68, 71, 72, 74, 75][f])), gain: 0.039 }); }, 0.1);
+      const cur = channel(w, 0, w.out, { low: 3600 }); let on = -1;
+      const reach = (i) => { if (i === undefined || i === null || i === on) return; const was = on; on = i; if (i >= 0 && i < 7) cur.write(grid(w.now + 0.005), moved(was, i), 0.085, w.dark ? 2 : 1); };
+      w.reach(reach); w.pointer(() => reach(K.S && K.S.focus)); w.watch((S) => reach(S.focus), 0.1);
     },
-
     scenes: {
-      /* The piece, and it is read wrong. It is not chance: one address line is bad, and for a minute or two it changes the beats within a bar, or the bars in pairs or in fours, or sends the reader to where nothing is. Then it is well
-         again, and it is suddenly only music. Now and then the counter stays where it is, and one cell is held until it has leaked away */
+      /* the memory is read from its beginning to its end, and that is its beginning */
       home(s) {
-        const m = memory(s, 0.13), h = hum(s, 0.045); let struck = -9, soft = 0.7;
-        const metal = (t, v) => { if (t - struck > 8) { struck = t; s.shot('metal', { at: t, gain: v, rate: s.dark ? 0.75 : 1 }); } };
-        m.go((t) => {
-          if (!at.till || at.till > t + 130) at.till = t + 24; if (t > at.till) { at.bad = at.bad < 0 ? s.pick([0, 1, 2, 2, 3, 4, 6]) : -1; at.till = t + (at.bad < 0 ? s.rnd(24, 44) : s.rnd(45, 100)); }
-          const [bar, loud, end] = PIECE[at.i++ % PIECE.length], a = 4 * bar, bad = at.bad >= 0 && at.dry < 2 && s.chance(0.75) ? 1 << at.bad : 0, one = bad > 0 && bad < 4, to = one ? a : a ^ bad, rest = end && s.chance(0.5), o = { gain: soft * loud }; let ok = 1;
-          if (one) for (let i = 0; i < 4; i++) m.read(a + (i ^ bad), 1, t + i * BEAT, o); else ok = m.read(to, rest && to === a ? 5 : 4, t, rest ? { ...o, rel: 0.9 } : o);   /* before a rest it is left to ring */
-          if (!ok) { at.dry++; soft = 0.7; return 4 * BEAT; } at.dry = 0; soft = 1; for (let i = 0; i < 4; i++) tick(s, t + i * BEAT - 0.064); h.busy(t, 4 * BEAT);
-          if (s.chance(0.09)) { s.shot('stuck', { f: hz(turned(s, sings(to + 3))), at: t + 3.2 * BEAT, gain: 0.024 }); soft = 0.7; return 9 * BEAT; }
-          if (rest) { if (s.chance(0.7)) metal(t + 7 * BEAT, 0.035); soft = 0.7; return 4 * s.pick([3, 4, 5]) * BEAT; } if (!end && at.i > 1 && s.chance(0.07)) at.i -= 2; return 4 * BEAT;
-        }, at.i ? 0.9 : 3.7);   /* the first time the memory has to be written first */
-        s.every(31, (t) => metal(t, 0.024), { even: 0.4, first: 10 }); s.pointer(({ x, y, v }, t) => { if (v > 0.15 && Math.hypot(x - 0.5, y - 0.5) < 0.17) metal(t, 0.02); });
+        const room = place(s, 'space', 0.8), all = both(s, room, 0.8, 0.5); s.asks('deep', { f: K.hz(48) }, () => {}); hums(s, 0.006);
+        const far2 = s.gain(1); far2.connect(s.gain(0.7, s.out)); far2.connect(s.gain(0.35, room));
+        const sea = s.gain(0), far = s.low(1800); s.loop('sea').connect(far).connect(sea); sea.connect(s.gain(0.4, s.out)); sea.connect(room);
+        const swell = (t, secs, v) => { const n = Math.round(secs * 6); for (let j = 0; j <= n; j++) sea.gain.setValueAtTime(v * Math.round(8 * Math.pow(Math.sin(Math.PI * j / n), 2)) / 8, grid(t + secs * j / n)); };
+        reads(s, all, { of: [0.105, 0.18, 0.02], wait(i, t, T, k) {
+          /* it waits: the cursor goes on and off, or the register runs like a sea, or somebody crosses the hall */
+          if (!WAIT[i] || at.w >= WAIT[i]) return 0; const kind = [32, 144, 176, 288].includes(i) ? 'steps' : [52, 160, 268].includes(i) ? 'sea' : 'cursor', rate = 1 / k;
+          if (kind === 'sea' && !at.w) swell(t, (WAIT[i] + 3) * T, 0.035);
+          if (kind === 'steps') { if (!at.w) for (let j = 0; j < 7; j++) s.shot('foot', { at: t + (20 + 26 * j) / 60 * k, rate, gain: (j & 1 ? 0.05 : 0.065) * (0.5 + 0.09 * j), pan: -0.6 + 0.17 * j, low: 1600, to: far2 }); }
+          else { s.shot('blink', { at: t, rate, gain: 0.03, to: all }); s.shot('blink', { at: t + T / 2, rate: rate * 0.75, gain: 0.018, to: all }); }
+          at.w++; return T;
+        } });
+        /* the passage that is written in the corner of the page: a frame for every second or third of its letters, on the note the lowest voice has just now, and a fourth below it when a word is taken back */
+        const put = channel(s, 1, s.out, { low: 3000, pan: 0.5 }); let len = 0, then = 0;
+        s.typed((what, n) => { if (what !== 'passage') return; const more = n > len; len = n; if (more && n < then) return; then = n + s.pick([2, 3]); const hz = 2 * (tone(2, at.i) || 131); put.write(grid(s.now + 0.005), [[0, more ? hz : hz * 0.75, 6], [1, 0, 3], [2, 0, 0]], 0.03, s.dark ? 2 : 1); });
+        return here(s, 'home', room);
       },
-      /* a page is two bars, whole and right; then the bank is switched. Some pages were never written */
+      /* by the leaf, and by one low voice that reads to itself. A leaf has sixteen cells; on its other side the piece is read from its end. When it is turned the bank is switched: a click, the leaf runs through somebody's fingers, a frame for a cell, and from then on the wave has fewer bits, or more */
       book(s) {
-        const m = memory(s, 0.132), h = hum(s, 0.045), PAGES = [[0, 2], [2, 2], [4, 2], [6, 3], [9, 2], [11, 2], [13, 2], [15, 2], [17, 2], [19, 2], [21, 2]];
-        m.go((t) => {
-          const [b, n] = PAGES[at.leaf++ % PAGES.length], len = 4 * n * BEAT, blank = s.chance(0.12); if (blank) { s.shot('bank', { at: t + 6 * BEAT, gain: BIT * 1.6 }); return 7 * BEAT; }
-          if (m.read(4 * b, 4 * n, t, { rel: 0.8 })) h.busy(t, len); s.shot('bank', { at: t + len + 2 * BEAT, gain: BIT * 2.2, pan: 0.25 }); return len + s.pick([3, 3, 4, 5]) * BEAT;
-        });
+        const room = place(s, 'studio', 0.8), all = both(s, room, 0.8, 0.5), run = channel(s, 0, all, { low: 2200, pan: 0.25 }), lips = s.peak(500, 2.2, 13), air = s.low(3400), BANK = ['deep', 'three', 'two', 'three']; let leaf = -1, page = 0, breath = 0, y0, free = 0; lips.connect(air); air.connect(all); hums(s, 0.006); s.asks('deep', { f: K.hz(48) }, () => {});
+        const turn = (t, k) => { leaf++; s.shot('bank', { at: t, rate: 1 / k, gain: 0.04, pan: 0.25, to: all }); const l = tape(leaf & 1, 64, (i) => page + (i < 16 ? i : i < 32 ? (i - 16) / 2 : 8 + (i - 32) / 4), (i, j) => (i < 32 ? 5 : 6 - (i >> 4)) - (j >> 2)).map(([i, f, v]) => [i, f / (leaf & 1 ? 1 : 2), v]); run.write(t + 5 * k / 60, leaf & 1 ? mirror(l) : l, 0.045, k); };
+        reads(s, all, { of: [0, 0, 0], each(i, t, T, k, l0) {
+          if (leaf < 0 || i % 16 === 0) { page = i - (i % 16); turn(t, k); breath = i; } const v = leaf & 1, n = note(v, i);
+          /* as somebody reads who only moves his lips: a long note is as many syllables as there is time for, of one cell, or two, or three */
+          if (i >= breath && n) { let g = s.pick([1, 1, 2, 2, 3]); while (g > 1 && (note(v, i + g - 1) !== n || (i + g - 1) % 16 === 0)) g--; breath = i + g; const b = BANK[leaf % 4], D = (b === 'deep' ? LONG : SHORT) / 60 * k, l = Math.min(g * T * 0.94, D); s.shot(b, { at: t, f: K.hz(n - (n > 69 ? 24 : 12)) / k, from: (0.3 + 0.12 * s.r()) * (D - l) / k, dur: l, att: 0.05, rel: 0.16, gain: (b === 'deep' ? 0.055 : 0.042) * s.rnd(0.75, 1), pan: -0.15, to: lips }); lips.frequency.setValueAtTime(s.pick(VOWEL), t); }
+          for (const [w, q, dur] of l0) if (w < 2 && w !== v) sing(s, w, q, t, dur, T, k, w ? 0.08 : 0.045, all, 1800);
+        } });
+        s.watch((S) => { const y = S.scroll || 0; if (y0 !== undefined && Math.abs(y - y0) > 80 && s.now > free) { free = s.now + 2; turn(grid(s.now + 0.02), s.dark ? 2 : 1); } y0 = y; }, 0.1); return here(s, 'book', room);
       },
-      /* rows and columns: a tick on the left says the row, one on the right the column, as many sixty-fourths of a second later as it has number, and what lies where they cross is heard for one beat. Far off, the arm has to travel. Under it the platter turns */
+      /* wherever the cursor stops. There are 32 slots with ten cells in each. A key is held: one step, a while nothing, and then a step every six frames; what it passes over can be heard, and where it stops the slot is read */
       archive(s) {
-        const m = memory(s, 0.17, 0, 5.24, 3000), h = hum(s, 0.035), g = s.gain(0.042, s.out), U = 0.064; s.loop('dust').connect(s.low(420)).connect(g); s.wave(g.gain, 0.032, 1 / 4.096);
-        m.go((t) => {
-          const far = s.chance(0.24), c = 1 + s.pick([0, 1, 2, 3, 4, 5, 6]), n = s.pick([1, 1, 2]); at.cell = (far ? 4 * Math.floor(s.r() * BARS) : at.cell + 1) % (4 * BARS); let w = t; if (far) { s.shot('seek', { at: w, gain: BIT * 1.8, pan: s.rnd(-0.4, 0.4) }); w += 20 * U; }
-          tick(s, w, -0.85, 2); tick(s, w + c * U, 0.85, 2); w += (c + 2) * U; if (m.read(at.cell, n, w, { rel: 0.55 })) h.busy(w, n * BEAT); at.cell += n - 1; return w - t + (16 * n + s.pick([6, 10, 14, 22])) * U;
-        });
-      },
-      /* Ferrite cores on two wires each: a word of five bits, and each bit is a note or its neighbour. All ones are f, a flat, c and e flat, all noughts e, g, b and d, and between them lie thirty others. Half a current in one wire
-         does nothing (a tick on one side); where two meet, a core is read, and that empties it; then it is written again, the same or the other. What nobody reads sinks. Never more than three are kept at once */
-      wall(s) {
-        hum(s, 0.021); const NET = [40, 52, 59, 67, 74], net = NET.map((n, i) => {
-          const v = [0.093, 0.17, 0.187, 0.148, 0.086][i], g = s.gain(i % 2 ? 0 : v, s.out), l = s.loop('core', { f: hz(n + 1) }), from = [47, 59, 71].reduce((a, b) => (Math.abs(b - n - 1) < Math.abs(a - n - 1) ? b : a)), c = { v, g, l, up: 1, on: !(i % 2) }; l.connect(g); s.sway(g.gain, v * 0.25, 0.05 + 0.017 * i);
-          c.rate = () => hz(s.dark ? over(NET[4 - i] + c.up) : n + c.up) / hz(from); return c;   /* by night the word is turned over: each core takes what the one opposite held, seen in the mirror */
-        });
-        s.night((k, secs) => { for (const c of net) s.to(c.l.playbackRate, c.rate(), secs); });
-        s.every(3.7, (t) => {
-          const on = net.filter((c) => c.on).length, c = s.pick(net.filter((q) => (on > 2 ? q.on : on < 2 ? !q.on : 1))); if (s.chance(0.6)) tick(s, t - s.rnd(0.3, 0.7), s.pick([-0.9, 0.9]), 1.4); tick(s, t, -0.9, 1.8); tick(s, t, 0.9, 1.8);
-          if (s.chance(0.62)) c.up ^= 1; c.on = c.on ? on < 3 && s.chance(0.6) : true; s.to(c.g.gain, 0, 0.04, t); s.to(c.l.playbackRate, c.rate(), 0.01, t + 0.06); if (c.on) s.then(c.g.gain, c.v, 0.12, t + 0.09); s.then(c.l.playbackRate, c.rate() * Math.pow(2, -28 / 1200), 14, t + 0.4);
-        }, { even: 0.3, first: 1 });
-      },
-      /* one closed tape, eight who read it, each in another place and at another distance; they have the time in common */
-      forum(s) {
-        const m = memory(s, 0.17, 0, 5.24), READERS = Array.from({ length: 8 }, (_, i) => ({ at: Math.round(i * 4.5), pan: [-0.8, 0.45, -0.3, 0.85, 0.1, -0.6, 0.65, -0.05][i], low: [900, 1500, 2600, 700, 3200, 1200, 1900, 600][i], v: [0.5, 0.6, 0.7, 0.42, 0.8, 0.5, 0.6, 0.45][i] })); let i = 0, b = 0;
-        hum(s, 0.024); m.go(() => { const t = s.t0 + 0.6 + b * BEAT, p = READERS[i % 8]; if (s.chance(0.52 + 0.42 * Math.sin(b * 0.21))) { const n = s.pick([2, 3, 4, 6]); for (let j = 0, a = (p.at + b) % 36, u = t, k = n; k > 0 && j < 2; j++) { const q = Math.min(k, 36 - a); m.read(a, q, u, { pan: p.pan, low: p.low, gain: p.v, rel: 0.25 }); u += q * BEAT; k -= q; a = 0; } } i += s.pick([1, 3, 3, 5]); b++; return BEAT; }, 0.6);
-      },
-      /* all of it, in its order, and right: for once */
-      music(s) {
-        const m = memory(s, 0.135); m.go((t) => { const n = at.strain++ % PIECE.length, [bar, loud, end] = PIECE[n], z = m.read(4 * bar, end ? 5 : 4, t, end ? { gain: loud, rel: 1 } : { gain: loud }); return z && n === PIECE.length - 1 ? 14 * BEAT : 4 * BEAT; });
-      },
-      /* the way down. The rows are refreshed half as often in each chamber: a tone, a flutter, single taps; and the same two bars are left to fewer and fewer pulses, and to longer silences */
-      descent(s, o) {
-        const c = o.chamber || 0, i = c >> 1, k = c & 1 ? 0.5 : 1, m = memory(s, [0.12, 0.11, 0.088, 0.113, 0.127][i], i ? '_' + i : 3, 9.54, 4800 * Math.pow(2, -c / 6)), h = c < 7 ? hum(s, 0.035 + 0.0057 * c, c) : null; if (!h) s.every(0.256 * Math.pow(2, c - 6), (t) => { if (!s.dark) s.shot('tap', { at: t, gain: BIT * 4, rate: 0.35 }); }, { even: 0 });
-        m.go((t) => {
-          const n = at.step++, from = i ? [0, 0, i > 1 ? 16.4 : 12.3, 8.2][(n + (n >> 2)) % 4] : [0, 8 * BEAT][n & 1], len = i ? s.pick([16.5, 25, 33.4]) : 8 * BEAT + LEAD, name = (s.dark ? 'n' : 'd') + (i ? '_' + i : 3), z = m.shot(name, { at: t - LEAD, from, dur: Math.min(len, (i ? 33.6 : 99) - from) / k, rate: k, att: LEAD, rel: i ? 1.5 : 0.7 }) || t + 8; if (h) h.busy(t, z - t - 1); return z - t + s.rnd(2, 5 + c);
-        }, 1.2);
-        /* while the visitor's gesture goes on, loose bits gather; when it is done they are gone, and `coalesce` has made a tone of them */
-        const g = s.gain(0, s.out); s.loop('dust', { rate: k }).connect(s.low(1300)).connect(g); s.watch((S) => { const q = clamp(S.gesture || 0); s.to(g.gain, 0.255 * q * (1 - q), 0.5); }, 0.25);
-      },
-      /* a comparison. On the left what is stored, on the right what is given: it looks for the place, and as it comes near the two beat more and more slowly; when they are one they stand in the middle of the head, and the noise holds its breath */
-      gate(s) {
-        const side = (p) => { const n = s.pan(p); n.connect(s.out); return s.gain(0.17, n); }, one = s.loop('core', { f: hz(59) }), two = s.loop('core', { f: hz(59) }), low = s.loop('core', { f: hz(47) }), noise = s.gain(0.09, s.out), air = s.low(900); one.connect(side(-0.8)); two.connect(side(0.8)); low.connect(s.gain(0.08, s.out));
-        s.loop('dust').connect(air).connect(noise); s.loop('dust', { rate: 0.83 }).connect(air); s.sway(air.frequency, 320, 0.13); s.night((k, secs) => { for (const q of [one, low]) s.to(q.playbackRate, k ? 0.5 : 1, secs); });
-        s.every(0, (t) => {
-          const b = s.dark ? 0.5 : 1, right = s.chance(0.4), from = s.pick([-2, -1, 1, 2]), near = right ? 0 : s.pick([-0.35, 0.22, 0.4]); tick(s, t, 0.9, 2); s.to(two.playbackRate, b * Math.pow(2, from / 12), 0.02, t); s.then(two.playbackRate, b * Math.pow(2, near / 12), 3.4, t + 0.9);
-          s.to(noise.gain, 0.09, 1, t); if (right) { tick(s, t + 5.12, -0.9, 2); tick(s, t + 5.12, 0.9, 2); s.then(noise.gain, 0.011, 0.4, t + 5.12); } else { tick(s, t + 5.12, -0.9, 2); tick(s, t + 5.18, 0.9, 2); } return right ? 9.216 : 7.168;
+        const room = place(s, 'hall', 0.8), all = both(s, room, 0.7, 0.6, 0, 1.22), cur = channel(s, 0, all, { low: 3600 }), OF = [0.105, 0.18, 0.022]; let slot = Math.floor(at.i / 10), left = 0; hums(s, 0.006); s.asks('falls', { f: K.hz(72) }, () => {});
+        const over = channel(s, 1, s.out, { low: 3000, pan: 0.1 }); let row = -1, free = 0; s.pointer(({ y, v }, t) => { const q = Math.floor(16 * y); if (!v || q === row || t < free) return; row = q; free = t + 0.12; over.write(grid(t + 0.005), [[0, tone(0, 20 * q) || 440, 9], [1, 0, 5], [2, 0, 2], [3, 0, 0]], 0.045, s.dark ? 2 : 1); });
+        const goes = (t, k) => {
+          let x = slot % 8, y = slot >> 3, f = 0; const X = Math.floor(8 * s.r()), Y = Math.floor(4 * s.r()), way = []; while (x !== X) way.push(y * 8 + (x += Math.sign(X - x))); while (y !== Y) way.push((y += Math.sign(Y - y)) * 8 + x); if (!way.length) way.push((slot + 1) % 32);
+          const o = []; way.forEach((q, i) => { slot = q; const hz = tone(0, q * 10) || tone(0, q * 10 + 1), end = i === way.length - 1; if (end) { o.push(...struck(f, hz, 11, 3)); return; } o.push([f, hz, 9], [f + 1, 0, 6], [f + 2, 0, 3], [f + 3, 0, 0]); f += i ? 6 : 16; }); cur.write(t, o, 0.06, k); return f;
+        };
+        s.every(0, (t0) => {
+          if (at.by !== s) return 1; const k = s.dark ? 2 : 1, T = STEP * k, t = grid(t0); if (!left) { left = 10; return (goes(t, k) + 76) / 60 * k; }
+          const i = slot * 10 + 10 - left, first = left === 10; left--; at.i = i;
+          for (const [v, n, dur] of due(i, first)) sing(s, v, n, t, Math.min(dur, left + 1), T, k, OF[v], all);
+          return left ? T : T * (1.5 + 2 * s.r());
         }, { first: 0.8 });
+        return here(s, 'archive', room);
+      },
+      /* it is written over. The eight bits of every letter are put down in eight frames, and each says which of the two voices is heard, the one that goes forwards or the one that goes backwards; the next letter goes into the next cell */
+      wall(s) {
+        const room = place(s, 'booth', 0.8), all = both(s, room, 0.75, 0.55, 0, 1.12), pen = channel(s, 0, all, { low: 2600, pan: -0.25 }); let line = '', c = 0, p = at.i, rest = 0, busy = 0; hums(s, 0.006);
+        const find = (q) => { try { return K.V.find(q); } catch (_) { return []; /* there is no page here */ } }, said = () => { const l = find('#lines li.line .line-text').map((e) => e.textContent.trim()).filter(Boolean); return s.pick(l.length ? l : ['ma fin est mon commencement', 'et mon commencement ma fin', 'et teneure vraiement', 'mes tiers chans trois fois seulement', 'se retrograde et einsi fin']).slice(0, 60); };
+        s.every(0, (t0) => {
+          const k = s.dark ? 2 : 1, t = grid(t0); if (t < busy) { line = ''; return 0.5; } if (c >= line.length) { if (line && rest++ < 4) { s.shot('blink', { at: t, rate: 1 / k, gain: 0.03, to: all }); s.shot('blink', { at: t + 32 / 60 * k, rate: 0.75 / k, gain: 0.018, to: all }); return 64 / 60 * k; } rest = 0; line = said(); c = 0; }
+          const b = line.charCodeAt(c++) & 255; if (b === 32) { p++; return 16 / 60 * k; } pen.write(t, poked(b, p++), 0.1, k); return 16 / 60 * k;
+        }, { first: 1.2 });
+        /* whoever is there writes as well, near by, and as long as they do the machine does not */
+        const mine = channel(s, 1, s.out, { low: 4000, pan: 0.1 }); let had = 0;
+        s.typed((what, n) => {
+          const b = find('#line')[0]; if (what !== 'line' || !b || b.value.length !== n) return; const k = s.dark ? 2 : 1, t = grid(s.now + 0.005), more = n > had; had = n; if (s.now > busy) pen.write(t, [[0, 0, 0]], 0, k); busy = s.now + 3;
+          mine.write(t, more ? poked(b.value.charCodeAt(n - 1) & 255, p++) : [[0, (tone(1, --p) || 131) / 2, 8], [2, 0, 3], [4, 0, 0]], 0.09, k);
+        });
+        reads(s, all, { of: [0, 0.09, 0.024] }); return here(s, 'wall', room);
+      },
+      /* by seven heads at once, each at a place of its own, at its own speed, two of them backwards. What they read is a sentence for as long as they have breath; then another one does */
+      forum(s) {
+        const room = place(s, 'half', 0.8), all = both(s, room, 0.8, 0.3, 160), under = both(s, room, 0.8, 0.06, 160), C = [0, 1, 1].map((d) => channel(s, d, all, { mouth: true })); let last = null, busy = 0, had = 0, p = at.i; hums(s, 0.006);
+        /* frames to a cell, the voice that is read, the lowest note of its register, its channel, where it sits, how near it is, how loud */
+        const H = [[6, 0, 175, 0, -0.7, 2200, 1], [8, 1, 139, 1, 0.5, 1500, 1], [10, 0, 104, 2, 0.1, 1300, 0.9], [7, 1, 262, 0, 0.8, 1700, 0.7], [12, 0, 87, 1, -0.4, 1000, 1], [9, 1, 116, 2, -0.9, 1100, 0.8], [7, 0, 208, 2, 0.35, 2600, 0.7]].map(([per, v, from, ch, pan, low, g], i) => ({ per, v, from, ch, pan, low, g, dir: i % 3 === 2 ? -1 : 1, p: at.i + 46 * i })), own = (hz, from) => { while (hz >= 2 * from) hz /= 2; while (hz < from) hz *= 2; return hz; };
+        s.every(0, (t0) => {
+          const k = s.dark ? 2 : 1, t = grid(t0); if (t < busy) return 0.4; const free = H.filter((h) => h !== last && C[h.ch].busy < t); if (!free.length) return 0.3; const h = (last = s.pick(free)), c = C[h.ch], o = []; let f = 0;
+          for (let n = 3 + Math.floor(9 * s.r()); n > 0; n--) { const q = note(h.v, h.p); let run = 1; while (run < 8 && note(h.v, h.p + run * h.dir) === q) run++; h.p += run * h.dir; const len = Math.max(5, Math.min(4, run) * h.per); if (q) { const hz = own(K.hz(q), h.from); o.push([f, hz, 6], [f + 1, 0, 10], [f + 3, 0, 8], [f + Math.round(len * 0.45), hz * 0.985, 6], [f + Math.round(len * 0.7), hz * 0.97, 3], [f + len - 2, 0, 1], [f + len - 1, 0, 0]); c.mouth.setValueAtTime(s.pick(VOWEL), t + f * k / 60); } f += q ? len : h.per * 2; }
+          c.pan.setValueAtTime(h.pan, t); c.air.setValueAtTime(h.low / Math.sqrt(k), t); c.write(t, o, (s.dark ? 0.072 : 0.056) * h.g, k); return (s.chance(0.25) ? f * 0.6 : f + 14 + 90 * Math.pow(s.r(), 2) + (s.chance(0.18) ? 150 : 0)) / 60 * k;
+        }, { first: 1 });
+        /* whoever is there says something too, near by and in a register of their own, a syllable for a letter; and at the first one all the others stop and listen, until three seconds after the last */
+        const mine = channel(s, 0, s.out, { mouth: true, low: 3400, pan: 0.1 });
+        s.typed((what, n) => {
+          if (what !== 'line') return; const k = s.dark ? 2 : 1, t = grid(s.now + 0.005), hz = own(tone(1, (p += n > had ? 1 : -1)) || 131, 156); had = n; if (s.now > busy) C.forEach((c) => c.write(t, [[0, 0, 0]], 0, k)); busy = s.now + 3;
+          mine.mouth.setValueAtTime(s.pick(VOWEL), t); mine.write(t, [[0, hz, 10], [2, 0, 6], [3, hz * 0.97, 3], [4, 0, 1], [5, 0, 0]], 0.05, k);
+        });
+        reads(s, under, { of: [0, 0, 0.025] }); return here(s, 'forum', room);
+      },
+      /* the sound test: a number is changed, and one cell is heard. Otherwise nothing plays */
+      music(s) {
+        const room = place(s, 'booth', 0.8), all = both(s, room, 0.6, 0.7), c = channel(s, 0, all, { low: 2600, pan: 0.2 }); hums(s, 0.06); s.loop('sea').connect(s.low(900)).connect(s.gain(0.07, all));
+        s.every(12, (t0, n) => { const k = s.dark ? 2 : 1, t = grid(t0), i = Math.floor(END * s.r()), q = note(0, i) || 72, z = note(1, i); c.write(t, [[0, K.hz(72), 8], [1, 0, 4], [2, 0, 0], [8, K.hz(74), 8], [9, 0, 4], [10, 0, 0]], 0.04, k); sing(s, n & 1, n & 1 ? z : q, t + 44 / 60 * k, 3, STEP * k, k, n & 1 ? 0.11 : 0.065, all, 2600); }, { even: 0.35, first: 2.5 }); return here(s, 'music', room);
+      },
+      /* level under level. With every one the clock of the machine is slower by a twelfth of an octave, and there is one thing less: first the register, then the wave; then the two that are left have to share a channel, frame by frame; then the wave alone, with four bits, three, two, one; then only chance, in fifteen bits, and at the end in seven: a register that runs in a ring of 127 steps */
+      descent(s) {
+        const d = clamp(Math.round(s.o.chamber || 0), 0, 9), slow = Math.pow(2, d / 12), room = place(s, d < 4 ? 'hall' : 'space', 0.8, slow), all = both(s, room, 0.75, 0.6, 0, 1.12), base = here(s, 'descent', room, d); hums(s, d > 7 ? 0.003 : 0.006);
+        if (d < 1) { const g = s.gain(0.022); s.loop('sea', { rate: 0.5 }).connect(s.low(1200)).connect(g); g.connect(s.gain(0.3, s.out)); g.connect(room); }
+        if (d === 1) at.i = END - 20;   /* the ring closes: here its end goes by, which is its beginning */
+        if (d < 3) { reads(s, all, { slow, of: [[0.1, 0.17, 0.022], [0.105, 0.18, 0.024], [0.115, 0.2, 0]][d] }); return base; }
+        if (d === 3) {   /* two hands on one instrument: whoever's turn it is has one frame */
+          const c = channel(s, 0, all, { low: 3200 }); let age = [0, 0], was = [0, 0];
+          reads(s, all, { slow, of: [0, 0, 0], each(i, t, T, k) { const n = [0, 1].map((v) => note(v, i)), run = [0, 1].map((v) => { let r = 1; while (r < 8 && note(v, i + r) === n[v]) r++; return r; }), o = []; n.forEach((q, v) => { age[v] = q === was[v] ? age[v] + 1 : 0; was[v] = q; }); for (let f = 0; f < 64; f++) { const v = f & 1, a = v ? FALL[Math.min(L - 1, Math.max(0, run[1] * 64 - f))] : FALL[Math.min(L - 1, age[0] * 64 + f)]; o.push([f, n[v] ? K.hz(n[v]) : 0, n[v] ? Math.max(1, a) : 0]); } o.push([64, 0, 0]); c.write(t, o, 0.32, k); } }); return base;
+        }
+        if (d < 8) {
+          const b = ['deep', 'three', 'two', 'one'][d - 4], g = [0.05, 0.06, 0.058, 0.055][d - 4];
+          reads(s, all, { slow, of: [0, 0, 0], each(i, t, T, k, l0) { for (const [v, n, dur] of l0) if (v === 0) { const low = n - (n > 69 ? 12 : 0), D = (d > 4 ? SHORT : LONG) / 60 * k, l = Math.min(dur * T * (d === 7 ? 0.8 : 0.96), D); s.shot(b, { at: t, f: K.hz(low) / k, from: 0.4 * (D - l) / k, dur: l, att: d === 7 ? 0.004 : 0.05, rel: d === 7 ? 0.004 : 0.15, gain: g, low: 3000, to: all }); } } }); return base;
+        }
+        /* what is left is chance. The notes are still there: they are how fast it is asked */
+        s.every(0, (t0, i) => {
+          const k = (s.dark ? 2 : 1) * slow, t = grid(t0);
+          if (d === 8) { s.shot('gust', { at: t, f: K.hz(note(0, i * 5) || 67) / k, gain: s.rnd(0.06, 0.13), pan: s.rnd(-0.6, 0.6), low: 2400, to: all }); return (300 + 120 * s.r()) / 60 * k; }
+          s.shot('round', { at: t, f: K.hz([48, 43, 48, 36][i % 4]) / (s.dark ? 2 : 1), gain: 0.13, low: 1100, to: all }); return (380 + 110 * (i % 4)) / 60 * k;
+        }, { first: 0.8 }); return base;
+      },
+      /* the head stands still in the middle of the memory, between the last cell of the way there and the first of the way back. All voices have a d there, and it hangs, as a machine hangs: the same sixteen frames again and again. Now and then it goes on for a few cells, and is back. A word that is right lets it through */
+      gate(s) {
+        const room = place(s, 'studio', 0.8), all = both(s, room, 0.74, 0.58, 90, 1.25), A = channel(s, 0, all, { low: 1800, pan: -0.15 }), B = channel(s, 1, all, { low: 900, pan: 0.15 }), near = channel(s, 1, all, { low: 4800 }), g = s.gain(0.03), tries = s.gain(1, all); let step = 0, had = 0, bad = false, state = 'one', done = []; hums(s, 0.006);
+        s.loop('sea', { rate: 0.75 }).connect(s.low(1500)).connect(g); g.connect(all); at.i = END / 2;
+        const HANG = [1, 1, 2, 4, 7, 11, 7, 4, 2, 1, 1, 0, 0, 0, 0, 0], hang = (hz, o, times) => { const l = []; for (let e = 0; e < times; e++) { const a = Math.sin(Math.PI * (e + 0.5) / times); HANG.forEach((v, j) => l.push([16 * e + j + o, e || j ? 0 : hz, Math.round(v * a)])); } l.push([16 * times + o, 0, 0]); return l; };
+        const hangs = s.every(0, (t0) => {
+          if (at.by !== s) return 1; const k = s.dark ? 2 : 1, T = STEP * k, t = grid(t0); if (state === 'opening' || state === 'desk') { const i = at.i; at.i = (i + 1) % END; at.next = t + T; for (const [v, n, dur] of STARTS[i]) sing(s, v, n, t, dur, T, k, [0.08, 0.14, 0.02][v], all); return T; }
+          if (step++ % 2 === 0) { const n = 14 + 2 * Math.floor(4 * s.r()); A.write(t, hang(K.hz(62), 0, n), 0.12, k); B.write(t, hang(K.hz(50), 8, n), 0.12, k); return (16 * n + 90) / 60 * k; }
+          const n = 9 + (step >> 1) % 5 * 2; for (let i = 0; i < n; i++) for (const [v, q, dur] of STARTS[END / 2 + i]) sing(s, v, q, t + i * T / 2, Math.min(dur, n - i), T / 2, k, [0.085, 0.15, 0.02][v], tries); return n * T / 2 + s.rnd(1, 2.4) * k;
+        }, { first: 0.6 });
+        /* it comes loose: the sixteen frames are eight, then four, two, one, until what was a stutter is a tone; that stops, and the head goes on where it has always stood */
+        const LOOSE = 152, loose = (hz) => { const o = []; let f = 0; [[16, 3], [8, 4], [4, 6], [2, 10], [1, 28]].forEach(([d, n], q) => { for (let j = 0; j < n; j++, f += d) { const v = 6 + q + j / n; for (let i = 0; i < Math.min(d, 4); i++) o.push([f + i, hz, Math.round(v * (d > 1 ? [1, 0.55, 0.25, 0.08][i] : 0.8 - 0.4 * (j & 1)))]); if (d > 4) o.push([f + 4, 0, 0]); } }); o.push([f, 0, 0]); return o; };
+        /* the word: every letter is the next note of the way to the middle, whatever letter it is. A word that is wrong takes them all back, two frames for each, and there is no echo */
+        const WAY = VOICES[0].filter((q) => q.at >= 96 && q.at < END / 2).map((q) => K.hz(q.n - 12)), typed = (n) => { const t = grid(s.now + 0.005), k = s.dark ? 2 : 1; if (n > had) { const hz = WAY[(n - 1) % WAY.length]; done.push(hz); near.write(t, struck(0, hz, 11, 2), 0.07, k); } else if (n < had) { done.length = Math.min(done.length, n); near.write(t, [[0, WAY[n % WAY.length], 5], [1, 0, 0]], 0.07, k); } had = n; };
+        s.watch(() => {
+          const G = K.V && K.V.gate; if (!G || !G.there()) return; const now = G.step(), k = s.dark ? 2 : 1, t = grid(s.now + 0.005), lids = G.lids(); s.to(g.gain, 0.03 * clamp(lids[0], 0.1, 1.2), 0.1);
+          if (G.wrong() && !bad) { bad = true; const o = []; done.reverse().forEach((hz, i) => o.push([2 * i, hz, 9])); o.push([2 * done.length, 0, 0]); near.write(t, o, 0.08, k); s.shot('bank', { at: t + 2 * done.length * k / 60, rate: 0.7 / k, gain: 0.09, to: s.out }); done = []; had = 0; } else if (!G.wrong()) bad = false;
+          if (now !== state) { if (now === 'opening') { s.to(tries.gain, 0, 0.1); [A, B].forEach((c, v) => c.write(t, loose(K.hz(v ? 50 : 62)), 0.13, k)); at.i = END / 2; hangs.next = t + LOOSE * k / 60; } state = now; had = 0; done = []; }
+        }, 0.1); s.typed((what, n) => { const G = K.V && K.V.gate; if (what === 'line' && G && /one|two/.test(G.step()) && !bad) typed(n); }); return here(s, 'gate', room);
       },
     },
-
     events: {
-      /* an address is set, seven lines, a one is a tick and a nought is none; it takes the time it takes; and the cell answers */
-      door(e) { const f = e.S.focus >= 0 ? e.S.focus : 7 * e.r() | 0, a = [73, 22, 45, 6, 57, 89, 38][f % 7]; for (let i = 0; i < 7; i++) if (a >> (6 - i) & 1) tick(e, e.t0 + i * 0.064, -0.6 + 0.2 * i, 5); read(e, a, 1, e.t0 + 0.64, { gain: 0.12, rel: 0.6 }); },
-      /* a picture comes: anyhow, then evenly; it goes: evenly, anyhow, fewer, none */
-      coalesce(e) { e.shot('order', { at: e.t0, gain: 0.035, rel: 0.9, rate: e.pick(e.dark ? [0.841, 0.707, 0.63] : [1, 1.06, 0.841]) }); },
-      dissolve(e) { e.shot('loss', { at: e.t0, gain: 0.035, rate: e.pick(e.dark ? [0.841, 0.707] : [1, 1.06, 0.841]) }); },
-      impact(e) { e.shot('note', { at: e.t0, f: hz(e.dark ? 46 : 41), gain: 0.113 }); tick(e, e.t0, 0, 5); },
-      turn(e) { e.shot('bank', { at: e.t0, gain: BIT * 4.5 }); },
-      swell(e) { e.shot('note', { at: e.t0 + 0.1, f: hz(turned(e, e.pick([65, 68, 72]))), gain: 0.05 }); tick(e, e.t0, 0, 3); },
-      shift(e) { e.shot('cross', { at: e.t0, gain: 0.039 }); },
-      passage(e) { tick(e, e.t0, -0.5, 2); tick(e, e.t0 + 0.128, 0.5, 2); },
-      arrive(e) { e.shot('write', { at: e.t0, gain: 0.032, rel: 1 }); },
+      /* the machine comes on. A condenser is filled, and one hears the clock: sixteen ticks in a second, twice as many, four times, eight times, until they are a tone; and what it says is the third voice, read to the middle as fast as it can */
+      arrive(e, me) {
+        const t = grid(e.t0), k = e.dark ? 2 : 1, to = both(e, me.room || e.out, 0.9, 0.3, 90), P = [0], speed = (i) => (i < 48 ? 0.125 : i < 88 ? 0.25 : i < 120 ? 0.5 : 1), N = 250; for (let i = 0; i < N; i++) P.push(P[i] + speed(i));
+        e.shot('power', { at: t, gain: 0.09, to: e.out }); channel(e, 0, to, { low: 2600 }).write(t, tape(2, N, (i) => P[i], (i) => 9 * Math.min(1, (N - i) / 130), speed), 0.09, k); return (N / 60 + 2) * k;
+      },
+      /* a door is a switch of banks: see `hung`. The way back is the way in, from its end to its beginning, and it stops on the note of the door one comes out of */
+      passage(e, me) {
+        const now = me.name || 'home', was = at.room || 'home'; at.room = now; if (now === was) return 0; const home = now === 'home', [l, click] = hung(home ? was : now), end = l[l.length - 1][0], t = grid(e.t0), k = e.dark ? 2 : 1, to = both(e, me.room || e.out, 0.9, 0.35, 90);
+        channel(e, 0, to, { low: 2600 }).write(t, home ? mirror(l) : l, 0.1, k); e.shot('bank', { at: t + (home ? end - click : click) * k / 60, rate: 1 / k, gain: 0.045, to }); return (end / 60 + 1) * k;
+      },
+      /* the eye. What sounds sinks by itself (see `here`); this is the clock, which one can hear while it is halved: a tick every four frames, and in the end every eight */
+      shift(e, me, k) { const t = grid(e.t0), to = both(e, me.room || e.out, 0.9, 0.2, 200); e.shot(k ? 'slower' : 'faster', { at: t, gain: 0.028, pan: 0.1, low: 3000, to }); e.shot('bank', { at: t + 136 / 60, rate: k ? 0.5 : 1, gain: 0.03, to }); return 4.5; },
+      /* a picture comes together: cells from anywhere, a frame for each, and more and more of them are where they belong, until only what is being read just now is left. It goes as it came, from the end to the beginning */
+      coalesce: (e, me) => gather(e, me, 132, false), dissolve: (e, me) => gather(e, me, 90, true),
+      /* a level down: the clock falls through an octave in eight steps, and the wave opens under it, by a semitone lower at every level */
+      door(e, me) {
+        const t = grid(e.t0), k = e.dark ? 2 : 1, to = both(e, me.room || e.out, 0.9, 0.4, 90), N = 144, speed = (i) => 8 / (8 + Math.min(8, i / 12 | 0)), P = [at.i]; for (let i = 0; i < N; i++) P.push(P[i] - speed(i) * 0.5); e.shot('power', { at: t, gain: 0.08, rate: 0.8, to: e.out });
+        channel(e, 1, to, { low: 1800 }).write(t, tape(2, N, (i) => P[i], (i, j) => 10 * Math.min(1, (N - i) / 90) * [1, 0.8, 0.6, 0.5][Math.min(3, j >> 1)], speed), 0.07, k); e.shot('gust', { at: t, gain: 0.016, rate: 1 / k, low: 1200, to }); e.shot('deep', { at: t + 1.6 * k, f: K.hz(50 - (me.level || 0)) / k, dur: 5 * k, rel: 1, gain: 0.024, to }); return 7 * k;
+      },
+      turn(e, me) { const t = grid(e.t0), k = e.dark ? 2 : 1, to = both(e, me.room || e.out, 0.7, 0.5, 120); e.shot('bank', { at: t, rate: 1 / k, gain: 0.05, to }); channel(e, 0, to, { low: 2200 }).write(t + 5 * k / 60, tape(1, 16, (i) => at.i + i, () => 5), 0.045, k); return 1; },
+      impact(e, me) { e.shot('power', { at: grid(e.t0), gain: 0.16, rate: e.dark ? 0.5 : 0.8, to: both(e, me.room || e.out, 0.8, 0.6) }); return 2; },
+      swell(e, me) { e.shot('gust', { at: grid(e.t0), f: K.hz(69) / (e.dark ? 2 : 1), gain: 0.05, low: 1800, to: both(e, me.room || e.out, 0.4, 0.8, 90) }); return 7; },
     },
   };
 };

@@ -20,31 +20,37 @@ with the other fonts in `variants/licenses/`.
 
 ## Sound
 
-No recording is used. `sound.js` works out every sound by itself, and each of them goes through one line that is on or off:
-the loudness is the number of pulses, as the greys of the picture are the number of dots.
+No recording is used. `sound.js` works out every sound by itself. It is a machine that somebody left on: two pulses, one wave
+of 32 samples, one register that makes noise, and the reverb of a console that came later. The picture stands on one grid of
+pixels, and this stands on one grid of time: pitch, loudness (sixteen steps) and tone change sixty times in a second and never
+in between.
 
-**What is stored** is the first Gnossienne by Erik Satie (written in 1890, printed in 1893), who died in 1925: all of its
-four strains, both hands, 23 bars, and the order in which they are played (1 1 2 2 3 3 2 2 4 4 2 2 3 3 2 2). The notes were
-read from Knute Snortum's typesetting of the edition of 1913 (Mutopia Project no. 2035,
-<https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2035>, CC BY-SA 4.0; the notes were taken, not the file) and
-compared with a second reading that also had the edition of Pierre Gouin (Les Éditions Outremontaises, 2006) beside it:
-every note, little note, bass and chord agrees, with its place and its length. The print itself (Rouart, Lerolle & Cie,
-Paris 1913, plates 9884 to 9886) could not be opened for this.
+**What is stored** is the rondeau "Ma fin est mon commencement" by Guillaume de Machaut, who died in 1377: all of it, three
+voices, 320 cells of one minim. The second voice is the first one read from its end to its beginning, and the third turns
+round in the middle and goes back as it came; so what is stored here is a ring, and its end is its beginning. The notes were
+read from Johannes Wolf, *Geschichte der Mensural-Notation von 1250-1460*, Leipzig, Breitkopf & Härtel, 1904, part III, no. 22,
+pages 64 and 65 (and the old notation in part II, no. XXII, page 40), after Paris, Bibliothèque nationale de France, français
+22546. The edition is in the public domain; its scans are at <https://archive.org/details/geschichtederme04wolfgoog>,
+<https://archive.org/details/geschichtederme00wolfgoog> (which repeats a system on page 65 by mistake) and
+<https://archive.org/details/geschichtederme01wolfgoog>. The piece proves itself: both upper voices are each other's mirror in
+the print, note by note, and so is the lower one with itself, but for one plica which the editor says he left out. The sharps
+are his. On its way to the middle the first voice is read an octave higher here, and so is the second on its way back.
 
-**The memory**: 128 cells of one beat, 1.024 s each, the four strains end to end and nothing in the last 36. By night every
-note is turned over about the b at 250 Hz, and what was f minor, c minor and b flat minor becomes b flat major, e flat major
-and f major. In the descent every chamber has half the clock of the one before it: the fourth strain, then the same without
-its bass, then the tune alone, then one note of it, of which every wave is heard, and at last a few pulses on each crest; the
-hum falls with it, from 250 Hz to a tap every two seconds.
+**How it is read.** Every screen reads the same 320 cells: home one after the other, 64 frames for each, about six minutes and
+a half with the places where it waits; the book by leaves of sixteen cells, on the back of each leaf from the end; the archive
+by slots of ten, wherever its cursor stops; the wall writes over them, eight bits for a letter, and a bit chooses which of the
+two mirrored voices is heard; in the forum seven heads read at seven places, two of them backwards; in the descent there is one
+channel less, or one bit less, with every chamber, and the clock is slower by a twelfth of an octave; at the gate the head
+stands still in the middle, between the last cell of the way there and the first of the way back. A door is a cell of its own.
+By night the clock is halved, and everything is an octave lower and takes twice as long.
 
 | What is real in it | Number | Where it was read |
 |---|---|---|
-| how often a memory is refreshed | all of it in 64 ms, a row every 7.8 µs, which is 128 kHz; 250 Hz lies nine octaves below | Callan, Zajić and Prvulović, "FASE: Finding Amplitude-modulated Side-channel Emanations", ISCA 2015, 4.2 |
-| the hum is faint while the memory is read and clear when it is idle | the refresh is put off under load, and its carrier weakens | the same |
-| how a memory forgets that is not refreshed | all of it within 2.5 to 35 s, slowly, then fast, then slowly again, each bit once, towards a ground state of its own | Halderman and others, "Lest We Remember: Cold Boot Attacks on Encryption Keys", USENIX Security 2008 |
-| ferrite cores: half a current does nothing, two halves turn one core, reading empties it and it has to be written again | | Byte, July 1976 |
-| a memory that plays music by being read | the core memory of an IBM 1401, heard with a radio | Jóhann Gunnarsson, Iceland, 1964 |
-| how stiff the strings are | 8.5e-5 at c2, 3.6e-4 at c4 | Bensa, Bilbao, Kronland-Martinet and Smith, Journal of the Acoustical Society of America 114 (2003) |
-| how a soft note rises and falls | up in 10 to 30 ms, 20 to 35 dB down in the first second, 3 to 5 in each one after it; neighbouring partials differ by up to 8 dB | measured on the softest notes of the Salamander Grand Piano, version 3 (Alexander Holm, CC BY 3.0); nothing of it is on the site |
-| the blow of the key | the lowest mode of the board near 90 Hz, more of them between 300 Hz and 1 kHz | "Understanding the complex nature of piano tone" and "Vibrational and acoustical characteristics of the piano soundboard" (arXiv 1212.3068) |
-| the metal of the φ | one wave bends another, and they stand as 1 to 1.618 | John Chowning tuned "Stria" (1977) by that number |
+| the pulses: eight steps, one, two or four of them up; the pitch is a whole number in a register | 131072 / (2048 - x) Hz | Pan Docs, "Audio Registers", <https://gbdev.io/pandocs/Audio_Registers.html> |
+| the wave: 32 samples of four bits | 65536 / (2048 - x) Hz | the same |
+| the noise: a shift register of fifteen bits, or of seven, which comes round after 127 steps and is then nearly a tone | 262144 / (r * 2^s) Hz | the same, and "Audio Details", <https://gbdev.io/pandocs/Audio_details.html> |
+| the condenser at the end of the line, which lets nothing stand | about 28 Hz, from its charge factor of 0.999958 at 4194304 Hz | "Audio Details" |
+| the rooms: two walls that answer the same ear, two that answer the other, four echoes and two all-passes, with the registers of the console's own presets | hall (archive, the upper chambers), space echo (home, the lower chambers), studio large (book, gate), studio medium (wall, music), half echo (forum); 22050 Hz | Martin Korth's hardware notes as kept in psx-spx, "Sound Processing Unit", <https://psx-spx.consoledev.net/soundprocessingunitspu/> |
+
+That machine shows 59.73 pictures in a second (<https://gbdev.io/pandocs/Specifications.html>); here it is sixty. Its pitches
+are kept as they come out of whole numbers, each a little beside the note.
