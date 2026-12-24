@@ -17,6 +17,7 @@ opens the ring of φs where a world is chosen. `?v=<id>` opens the site in a wor
 | vesper | vesper | a lake at the end of the day, gold and cracked varnish |
 | buffer | memoria | chrome and ultramarine, everything on one grid of pixels |
 | afterimage | vestigium | black film: long exposures, strobes, prints |
+| shade | umbra | one sheet, in a house that has been shut; it always lies over something, and what that is one never sees |
 
 Each has colours of its own, and a reason for them. None is borrowed from the default theme, whose red stays there, nor
 from a neighbour.
@@ -31,6 +32,7 @@ from a neighbour.
 | vesper | gold, set with the blue of enamel and of old glass; malachite where a book was painted |
 | buffer | ultramarine, and what it becomes when a cursor inverts it |
 | afterimage | those an eye goes on seeing after a flash, in their order |
+| shade | the blue of a copying pencil, for what is half in the dark; by night the yellow of one small lamp |
 
 ## build
 
@@ -42,6 +44,11 @@ from a neighbour.
 Serve the folder and open `index.html?v=city`. The page is made by `site/build.py`, the one beside this folder (on a branch
 that has only the variants, the `site` branch's own, from a `git archive` of it), so nothing of the site is copied here;
 `build.py` joins the shell to `core/` at the places in its `HOOKS` and stops if one of them is not found exactly once.
+
+In `FASTER` stand four more places, of another kind: work that the site does all at once, or twice, and that is spread out or left
+away here (the gate's eye makes a drawing when it is first asked for, not all 165 as the page opens; the forum's small pictures
+come one a frame, when the screen has come in). The page looks the same with them and without them, the default theme too, to the
+letter. One that is not found is named on the way and left out, so that a change of the site never stops the build for its sake.
 
 The page that is published is made the other way round: `python3 site/build.py` writes the page and calls this script with
 `--page FILE`, which joins the worlds to it where it is and writes `v/` beside it.
@@ -70,8 +77,9 @@ button that copies all of it.
     core/kit/ink.js                      built geometry, drawn by a hand in a second pass: Ink(box, cfg)
     core/kit/pen.js                      other hands for the site's marks: Pen.ruled, Pen.hatch, Pen.cells
     themes/<id>/                         a world: theme.js, theme.css, sound.js, icons/, assets/, chip.webp; SOURCES.md says where
-                                         every picture in it comes from (city and shaft have none: all of it is drawn)
+                                         every picture, every note and every number in it comes from
     fonts/  licenses/                    open fonts (SIL OFL), cut to what is set; made by tools/fonts.py
+                                         and tools/shade_type.py
     tools/                               what made the icons and the fonts
 
 ## a world
@@ -111,6 +119,7 @@ button that copies all of it.
 | `dressDoor(a, key, i)` | the door's link, when the world is put on |
 | `passages(own)` | the passages typed in the corner: a list of `{ o: text, l: language, t: translation or '—', a: attribution }`. Return `own` with yours before it |
 | `veil: { ms, make(G) }` | how this world comes in, drawn by the graphics card on every frame of the screen in front of the new world: see the comment over `V.veil` in `core/plate.js`. A world without it says `arrive` |
+| `veil.seal: true` | the φ stands still through a change of worlds and only changes its clothes. A world that makes it out of its own matter, and hides the site's, says this: then the last world's φ is on the picture that goes, and does not vanish before it |
 | `arrive(x, a)`, `arriveMs`, `arriveFps` | the same with a 2D canvas: `x` is the 2D context of a still picture of the world that leaves, above the new one; what is filled is taken away from it (`destination-out`), or set another way of drawing and put `a.old`, the same picture untouched, where it should go. `a` = `{ k, n, box, dpr, w, h, holes, paths, S, from, old }`, `k` from 0 to 1, `n` the number of the drawing (one for every frame of the screen, or `arriveFps` a second). At `k = 1` nothing of the last world may be left |
 | `nightMs` | how long the eye takes |
 | `sound` | `SOUND`, a function of the workshop `K` that gives `{ bakes, rooms, always, scenes, events }`. See "sound" below. A world without it sounds like the site |
@@ -142,6 +151,8 @@ it is there.
 - What travels moves on every frame of the screen, by time and not by frames: journeys, scrolling, the lean to the pointer,
   pictures that come and go, the eye, an arrival. What shivers in its place keeps its held rate (a line that is drawn again, grain,
   a flicker): `U.held(12)`. The two never share a clock.
+- What is put straight into `<body>` or `<html>` while a section is open has an id that begins with `aph-`: the shell takes anything else
+  for that section's own and clears it away with it.
 - What does not change is drawn once: into a texture, a cached canvas, a vertex buffer. Nothing is drawn when nothing has moved.
 - Everything is measured in `V.read`, before anything is written; in its frame a world asks `V.words()`, `V.marks()`, `V.ellipse()`,
   `S.scroll` and the pictures' boxes, never the page. What else it has to know of the page it asks in its own `read`, a few times a second.
@@ -158,17 +169,21 @@ screen's own, `px`, when the machine cannot keep up: read it in `resize`), `t` s
 `route` is the section on show (`''` at home; `book descent archive wall forum music gate`), `sec` the same but kept until it has
 faded, `secK` 0–1 how much a section is there. `doors[]` with `{id, a, x, y, on}`, `focus` and `focusK` the door reached
 for. `ptr` the pointer (`x y`, `sx sy` eased, `down`). `dark` and `night` (0–1, eased) the eye. `phone tall ring`.
-`scroll` and `scrollK` how far the section has been read. All places are in the stage's own pixels.
+`scroll` and `scrollK` how far the section has been read, `scrolls` whether there is more of it than fits. All places are in the
+stage's own pixels.
 
 ### the tools
 
-- `V.words()`: the blocks of text of the screen on show, as rectangles, measured again a few times a second. `V.marks()`:
-  the corner signs, the passage, the φ in its corner, the name of a door reached for. A world that draws behind words
-  should know both.
+- `V.words()`: the blocks of text of the screen on show, as rectangles without their padding, measured again a few times a
+  second. `V.marks()`: the corner signs, the passage, the φ in its corner, the name of a door reached for. A world that draws
+  behind words should know both.
 - `V.stretches(gap)`: the seven stretches of the ring between neighbouring doors. `V.lines(draw)`: the ring's own canvas,
   faded in and out for you; call it from `frame`. It is there only while something is drawn on it. `V.ellipse()`.
 - `V.work(generator, { calm, now })`: long work in slices, as above; `calm` waits until nothing on the page moves. `V.beat.ms` is how
   long the screen's own frame is.
+- `V.settled(x)`: a promise of `x` for work that can wait until the screen has come in; one of those is let go a frame. `V.drawn`: whether
+  this browser draws with WebGL at all, answered from the contexts that are there, without making one for the question.
+- The window hears `aph:world`, with `detail.id`, each time another world stands.
 - `U.bitmap(src, { flip, pre })`: a picture for a texture, decoded beside the page's thread. An `<img>` is decoded again, on the page's own
   thread, each time it is sent to one, however long ago it was loaded; `U.image` is for what is drawn in 2D.
 - `V.phi`: `open` (path data), `mask(n)`, `holes()` (the two counters, `.d` their path), `place(ctx, box, dpr)`.
@@ -200,6 +215,9 @@ Tokens a world sets: `--bg --ink --ink-soft --line --fog --accent --accent-text 
 "Aphesis Script" in every world: it is the voice they have in common. Titles there use variable axes, so a world with its
 own title face sets `font-variation-settings: normal`.
 
+A colour that moves with a world's own clock is said on the body (`--accent`, `--seal`), not on the root: said there, every element of
+the page would be looked at again each time. What the site draws in a canvas asks the body.
+
 ### pictures
 
 The site's pictures are density maps, white where the figure is and black where there is nothing. A picture never stands on a
@@ -227,7 +245,8 @@ the viewer's own bar (`k: 'note'`), and a world may leave the forum for it (`pla
 
 No two worlds draw them with the same kind of line. The city has level floors that lean out of a wall, the shaft one stair
 going round and round, hum wires that hang, the field blades and leaves that were left in the light, the buffer its cells,
-vesper light through a window nobody sees, the afterimage the grains of one film. A world that is made with the ink kit gives
+vesper light through a window nobody sees, the afterimage the grains of one film, the shade a sheet that has lain over them for
+years. A world that is made with the ink kit gives
 it four things: `place(S)`, the set where pictures are seen; `after(S, { G, gl, D, W, H, view, depth })`, called when the
 scene is drawn and before anybody sees it, to draw them in it, with its depth at hand; `busy(S)`, true while they move, for
 more held drawings; and a pose may have `shift: [x, y]`, a lens that is slid and not turned. Its night can have a light of its
@@ -253,10 +272,64 @@ behind that eye.
 | vesper | the sun or the moon behind oiled paper, let through where it is pricked, and the same light again in the water | the painting turned round: canvas, stretcher, labels and wax |
 | buffer | a ring of memory, written to as one writes; the static closes over it | the static sorted, zeros in the middle, ones at both ends |
 | afterimage | seen from inside: the lids, the vessels, and the window one looked at | the same with the lids wide open |
+| shade | a head under the sheet, turned towards whoever has come; what one writes on is a seam across its mouth, and every letter undoes a stitch | the sheet when it has been pulled away: there was nobody |
 
 What the site marks by its colour alone (the place and the option chosen at the desk, shuffle and random in the music, the
 number of the open plate in the book) needs a mark of the world's own wherever its accent reads as its ink: a bead on a line in
 orbit, a stroke of pollen in field, a run of dashes in afterimage, three points of gold in vesper.
+
+### the sound
+
+The fog keeps the site's own sound. Every other world has one of its own, made for the place it is: what is heard there is what is
+there, near or far, in the room it stands in. Nothing answers a button with a chime and nothing is a tune laid on top. In each of
+them an old piece is hidden, too slow, too far away or too worn to be known at once.
+
+| world | what sounds | the piece in it |
+|---|---|---|
+| hum | the mains: the iron on the pole, a tube light, machines asleep, all the lines at once; what is left when the current goes is the wind in the wires | the Largo of Dvořák's ninth, from the loudspeakers of a town, at five in the afternoon |
+| city | the building is an organ and nobody plays it: ducts as wide as streets, a wheel that turns a hundred times a minute, steel heard twice, through itself and through the air | the ground of Bach's passacaglia (BWV 582), two octaves down, a note every half minute |
+| shaft | a drop, and the well says how large it is; every time in it is a length of the picture divided by 343 | De profundis, one voice, and the well after it |
+| field | wind in fronts, blades that answer it, insects at the pace they are known to have, a harp nobody plays | Satie's first Gymnopédie, from a house beyond the meadow |
+| orbit | a brass regulator, a long wire at night, planets that are rubbed like glass and gut | the songs Kepler wrote down for the planets in 1619 |
+| vesper | an office sung on the other shore, with viols, under four hundred metres of water and wind | Ave maris stella, with Dufay's two parts, and Dowland's falling fourth |
+| buffer | a machine that was left on: everything stands on a grid of sixty frames a second | Machaut's Ma fin est mon commencement, which is read forwards and backwards |
+| afterimage | a machine that pulls film, two doors away; close by, what is over: one instant that stays | the Adagio of Schubert's string quintet (D. 956), a bar of it in some minutes |
+| shade | one line that is on or off, in which a loud note is a crowd of pulses and a soft one a few | Satie's first Gnossienne |
+
+`themes/<id>/sound.js` defines one function, `const SOUND = (K) => ({ ... })`, and `theme.js` names it: `sound: SOUND`. It gets the
+workshop `K` (`core/sound.js`, where every function says what it does) and gives back what the world is made of. **It uses nothing from
+outside itself**: its text is also read by a thread of its own, where the baking is done.
+
+| field | what |
+|---|---|
+| `bakes` | what is worked out once, in the background, and then only played: struck, held and sung tones (`K.struck`), grains thrown by chance (`K.scatter`), noise drawn by hand (`K.draw`), a graph (`K.bake`), a file (`K.file`); `K.some(4, (i) => ...)`, `K.at([...], (f) => ...)` for several. What is out of doors or behind a wall needs no high notes: `rate: 12000` weighs a quarter |
+| `rooms` | where a sound can be sent: `{ hall: { size, t, tone } }`, metres and seconds. A room that is empty is unplugged |
+| `always(w)` | what goes on whatever the screen is. What it returns is `s.always` on every screen |
+| `scenes` | `home book archive wall forum music descent gate`, each `(s, o) => me`; one that is missing is the home's. In the descent `o.chamber` is 0 to 9 and `me.go(o, secs)` goes to the next |
+| `events` | `door coalesce dissolve impact turn swell passage shift` as the site calls them, and `arrive` when the world is put on: each `(e, me, k)` |
+| `level`, `top`, `cut` | how loud all of it is; what no peak goes over (-16 dBFS); `[from, to]` seconds of nothing between two screens, for a world that cuts and does not fade |
+
+`w`, `s` and `e` are benches: whatever is on them is made there and cleared away with it. `loop` and `noise` go on; `shot(name, { at,
+gain, pan, f, rate, dur, low, send, to })` is heard once; `every(secs, fn)` plans with chance, a third of a second ahead; `sway` and
+`lean` move something very slowly; `night(fn)`, `watch(fn)`, `pointer(fn)`, `reach(fn)` and `typed(fn)` tell of the eye, the state,
+the hand, the doors and the letters. A score is written as text (`K.line`, `K.score`, with the tuning of its time: `K.tune`), and
+`s.read` can lose its place in it, misread, and go on through every screen.
+
+While a world with a sound is on, `A.Sound.scene`, `event`, `duck` and `level` are answered by it, and the site's engine is unplugged;
+it comes back with the fog. What the visitor decides stays the site's in every world: the ear, the rule that nothing sounds before
+somebody has touched the page, silence while the page is hidden. The music that is played in the site is no part of this: a world
+falls silent under it as the fog does.
+
+What holds for all of them:
+
+- as quiet as the site: -33 to -27 dBFS over a minute, all screens of a world within 4 dB, no steady tone between 2 and 6 kHz, and
+  something left of it on small speakers and in mono;
+- nothing comes round so that one hears it come round: a loop is long, or there are two of different lengths; the rest is chance;
+- at most 4 % of a core for the thread that plays, about forty nodes at rest, 24 MB of bakes, 45 KB of script as it is served;
+  nothing on the page's own thread that takes longer than 4 ms, and nothing on every frame.
+
+`APHV.sound.render('hum', 60, { scene: 'book', night: 1, timeline: [{ at: 20, event: 'door' }] })` plays one into a buffer, faster
+than time and the same each time.
 
 ## what does not change
 

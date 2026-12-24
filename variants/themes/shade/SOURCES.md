@@ -1,6 +1,63 @@
-# Sources
+# shade: where everything in it comes from
 
-## Sound
+Nothing in this world is taken from a photograph, a scan or a drawing, and nobody was the model for the heads under the cloth.
+
+## the idea
+
+Nobody was ever let into the room in Arcueil in which Erik Satie lived. When he had died, in 1925, his friends went in, and found it
+full of things that had been kept and thick with dust: two grand pianos, one of them holding letters and parcels that had never been
+opened, a great many umbrellas nobody had used, seven suits that were all the same
+([Robert Orledge at Gresham College](https://www.gresham.ac.uk/watch-now/erik-satie-poet-playwright-composer),
+[The Common Reader](https://commonreader.wustl.edu/play-like-satie/)). It is also told that one of the pianos stood on top of the
+other ([The Irish Times](https://www.irishtimes.com/opinion/an-irish-diary/2025/06/30/erik-satie-the-eccentric-20th-century-french-composer-who-coined-the-idea-of-ambient-or-background-music)).
+This is that house before anybody has gone in, and the sheet does not say what it lies over.
+
+## the sheets in `assets/`
+
+Each file is one sheet of 240 by 160 points, as it came to rest over something. They were let fall by a small simulation of cloth
+written for this (extended position based dynamics: threads that can be bent but hardly drawn out, friction, and a cloth that lies on
+itself) over bodies that were written down as distances: ellipsoids and capsules that run into one another for whoever is under it,
+boxes for the furniture. Then what lay under it was taken away. How much of the window gets to each point, and what is left of the
+light on the floor, was worked out once and lies in the file as well. The simulation is not kept here.
+
+| file | what it lies over, or hangs from | room |
+|---|---|---|
+| `home` | a rail; it is a little too long and breaks on the floor | home |
+| `behind` | no sheet but a plate of heights: the φ, a hand, a fingertip, somebody who walks past, each as it presses into a cloth that hangs before it | home, music |
+| `book`, `bookb` | two nails; and the wave that goes through it when a leaf is turned | book |
+| `archive`, `archiveb` | something tall that may be somebody, and an armchair; and the same with the tall one a pace nearer | archive |
+| `archivep`, `archivebp` | the same two, for a page that is higher than wide | archive |
+| `wall`, `wallb` | a row of people who hold it up between them, with one place left empty; and all of them as they draw it in to speak | wall |
+| `wallp`, `wallpb` | the same row, seen along their faces | wall |
+| `forum`, `forumb`, `forumc` | two people face to face, who both have it in their mouths; and the one or the other of them draws | forum |
+| `forump`, `forumpb`, `forumpc` | the same two, over the shoulder of the one | forum |
+| `music` | two grand pianos, one on top of the other | music |
+| `descent0` to `descent2`, `descent0h`, `descent1h` | a hole in the floor, five moments of being drawn into it | descent |
+| `gate`, `gateb`, `gatec` | a head; as it draws the cloth in, and as it draws it into its mouth | gate |
+
+## what is drawn in the page
+
+- The doors, the three senses, the small signs of the player, the covers' and the threads' small pictures: cut or printed by programs
+  (`d-marks.js`, `j-small.js`). The site's own pictures, those of the descent, the book, the archive and whatever is opened in the
+  forum, come through the cloth as the site draws them.
+- The seam at the gate, the four fingers at the edge of the page, the names of the rooms, the grain: programs in `b-ink.js`. The grain
+  is one tile of 512 by 512 values (four times as many on a fine screen) in which every value is there equally often and no two that
+  are alike lie near each other; it is worked out while the world is made ready.
+
+## the letters
+
+- Titles: Bodoni Moda (the Bodoni Moda Project Authors, SIL Open Font License), from which everything that is thinner than a certain
+  width has been taken away, so that only the stems are left. The changed font is called "Aphesis Shade".
+- Text: Old Standard TT (Alexey Kryukov, SIL Open Font License).
+
+Both are made by `tools/shade_type.py`; the licences are in `licenses/`.
+
+## the words in the corner
+
+All of them are Satie's, who died in 1925 (`i-said.js`): the first sentence of what he wrote about himself, and what stands over the
+notes of the first three Gnossiennes where other music says loud or soft. The translations were made for this.
+
+## the sound
 
 No recording is used. `sound.js` works out every sound by itself, and each of them goes through one line that is on or off:
 the loudness is the number of pulses, as the greys of the picture are the number of dots.
