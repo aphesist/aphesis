@@ -87,7 +87,7 @@ ROW.say = (i, k) => { if (ROW.t[i] > 3.4) { ROW.t[i] = 0; ROW.k[i] = k; ROW.who 
 /* who says what comes up at this place of the page: whoever stands nearest to it; on a tall page, where one looks along them, any of those who are seen but the last one */
 ROW.near = (S, x, n) => { if (TALL(S)) { const l = [1, 2, 4, 5].filter((i) => i !== ROW.who); return l[n % l.length]; } const f = ((x - S.w / 2) / ROW.px(S) - ROW.x) * ROW.by, i = U.clamp(Math.round(f), 0, 6); return i === 3 ? (f < 3 ? 2 : 4) : i; };
 /* and where on the page each of them is, for the lamp nobody carries */
-ROW.at = (S, i) => { const X = ROW.x + i / ROW.by; return TALL(S) ? [(X + 2.9) / 5.2 * S.w, S.h * 0.2] : [S.w / 2 + X * ROW.px(S), S.h * 0.30]; };
+ROW.at = (S, i) => { const X = ROW.x + i / ROW.by; return TALL(S) ? [Math.min(0.74, (X + 2.9) / 5.2) * S.w, S.h * 0.2] : [S.w / 2 + X * ROW.px(S), S.h * 0.30]; };
 const saying = (S, T, dt, calm) => {
   const q = ROW, rest = TALL(S) ? 0.3 : 0; let sum = 0; for (let i = 0; i < 7; i++) {
     q.t[i] += dt; let w = calm ? 0 : q.k[i] * DRAW(q.t[i]); if (i === 3) { const to = q.mine ? 0.82 : q.writes, d = to - q.mid; q.mid = calm || Math.abs(d) < 0.003 ? to : q.mid + d * (1 - Math.pow(0.14, dt)); w = Math.max(w, q.mid); } else w = rest + (1 - rest) * w; q.w[i] = w; sum += w * (1 + i * 0.37); }
@@ -118,13 +118,13 @@ const ROOMS = {
   wallp: { sheet: 'wallp', stages: ['wallp', 'wallpb'], row: ROW, stage: saying, eye: upper({ eye: [-4.6294, -2.2973, 0.6093], at: [-1.17, -0.3, 0.4], wide: 1.6957, high: 1.8304, across: 0.359, mid: 0.4513 }), follow: 1, ends: [72, 84], look: [1.3, -0.10], pale: [0.06, -0.36, 0.85],
     lamp: (S, x, y) => [-2.6 + 5.2 * x, -1.05, 0.95 - 1.6 * U.clamp(y, 0, 0.5)], aim: (l) => [l[0] - 0.15, 1, l[2] - 0.3] },
   /* two people face to face under one sheet, and both have it in their mouths. What is said lies on it, between them */
-  forum: { sheet: 'forum', stages: ['forumb', 'forum', 'forumc'], eye: apart, stage: talking, calm: (r) => (r.name ? CALM(r) : [4, 44]),
+  forum: { sheet: 'forum', stages: ['forumb', 'forum', 'forumc'], eye: apart, stage: talking, calm: (r, d, n) => (r.name ? CALM(r) : [4 - 4 * n, 44 + 42 * n]),
     lamp: (S, x, y) => [(x - 0.5) * 1.1, -0.62, 0.45 + (0.5 - y) * 0.5], aim: (l) => [l[0], 1, l[2] - 0.35] },
   /* on a tall page one stands behind the shoulder of the one and has the face of the other before one */
   forump: { sheet: 'forump', stages: ['forumpb', 'forump', 'forumpc'], eye: upper({ eye: [7.0748, -5.7275, 0.8778], at: [0, -0.2, 0.25], wide: 2.364, high: 2.552, across: 0.53, mid: 0.435 }), follow: 1, ends: [50, 96], stage: talking,
     lamp: (S, x, y) => [-0.62 + 0.7 * x, -0.72, 0.62 - 0.4 * y], aim: (l) => [l[0] - 0.4, 1, l[2] - 0.3] },
   /* two grand pianos, one on top of the other, and nobody has seen them for years. What plays is under the sheet, and it breathes while it plays. All of it stands at the right edge of the page, however wide that is */
-  music: { sheet: 'music', eye: either((S) => { const a = WIDE(S), k = Math.max(1, 1.6 / a * 0.9); return lens([0.7, -5, 3.1], [0.7, 0, 3.1], 2 * Math.atan(Math.tan(35.238 * Math.PI / 360) * k) * 180 / Math.PI, a, 0.1, 60, [1.9277 * 1.6 / a - 1, 1.4044 / k]); }, upper({ eye: [2.7, -4.2, 2.4], at: [1.2591, -1.5687, 2.4], wide: 1.1607, high: 1.253, across: 0.8318, mid: -0.151 })), follow: 1, floor: 1, plays: [1.0, 0.7, 0.1], calm: (r) => (r.k === 'deck' ? [1, 26] : CALM(r)),
+  music: { sheet: 'music', eye: either((S) => { const a = WIDE(S), k = Math.max(1, 1.6 / a * 0.9); return lens([0.7, -5, 3.1], [0.7, 0, 3.1], 2 * Math.atan(Math.tan(35.238 * Math.PI / 360) * k) * 180 / Math.PI, a, 0.1, 60, [1.9277 * 1.6 / a - 1, 1.4044 / k]); }, upper({ eye: [2.7, -4.2, 2.4], at: [1.2591, -1.5687, 2.4], wide: 1.1607, high: 1.253, across: 0.8318, mid: -0.151 })), follow: 1, ends: [40, 100], floor: 1, plays: [1.0, 0.7, 0.1], calm: (r) => (r.k === 'deck' ? [1, 26] : CALM(r)),
     lamp: (S, x, y) => (TALL(S) ? [0.95 - 1.1 * (1 - x), -0.8, 1.42 + (0.5 - y) * 0.3] : [-0.75 + 1.7 * x, -1.8 + 0.9 * x, 1.7 - 0.25 * x + (0.5 - y) * 0.7]), aim: (l) => [l[0] + 0.3, l[1] + 3, l[2] - 1.6] },
   /* a hole in the floor, and the sheet that lay over it is being drawn into it. It gives a little whenever it is pulled, and more of it goes when somebody comes near; who goes down goes with it */
   descent: { sheet: 'descent1', stages: ['descent0', 'descent0h', 'descent1', 'descent1h', 'descent2'], hole: [0, 0, 0.468, 0.11], back: 0, floor: 1, eye: either(sight({ eye: [0, -1.910, 10.813], at: [0, 0, -0.02], fov: 16.23 }), sight({ eye: [0, -1.910, 10.813], at: [0, 0, -0.02], fov: 16.23, keep: 0.37 })),

@@ -104,18 +104,29 @@ function* World(V, box) {
       for (const c of g.getClientRects()) { if (c.width < 2 || c.height < 2) continue; const p = list[list.length - 1], x = c.left - b.left, y = c.top - b.top; if (p && Math.abs(p.y + p.h / 2 - y - c.height / 2) < 7 && x >= p.x && x - p.x - p.w < 60) p.w = Math.max(p.w, x + c.width - p.x); else list.push({ x, y, w: c.width, h: c.height, far: !!e.closest('.gloss,.gloss-title,.m-gloss') }); }
     }
     for (const f of typed) { const c = f.getBoundingClientRect(); list.push({ x: c.left - b.left, y: c.top - b.top, w: Math.min(c.width, f.value.length * parseFloat(getComputedStyle(f).fontSize) * 0.46 + 6), h: c.height, far: false }); }
+    /* (the player's small signs are read as well, and so is how loud it is) */
+    if (r.k === 'deck') for (const f of el.querySelectorAll('.m-ctl button,.m-modes button,.m-vol button,.m-vol .s-track')) { const c = f.getBoundingClientRect(); if (c.width > 2) list.push({ x: c.left - b.left - 3, y: c.top - b.top - 3, w: c.width + 6, h: c.height + 6, far: false }); }
+    /* (and by night, when they are light themselves, the forum's small pictures: `pic`) */
+    if (S.route === 'forum') for (const f of el.querySelectorAll('.row .thumb,.pic .open')) { const c = f.getBoundingClientRect(); if (c.width > 2) list.push({ x: c.left - b.left, y: c.top - b.top, w: c.width, h: c.height, far: false, pic: true }); }
     rows.set(el, { key, list }); return list;
   }
   /* where the foot of the cloth is in the dark, and the site's own signs with it: at home, and under the head at the gate where it takes the whole breadth of the page */
   const dusk = () => !S.route || (S.route === 'gate' && at !== 'desk' && (TALL(S) || V.gate.step() === 'two'));
   function calmUnder(S, now, dt, calm) {
     const w = V.words(), of = ROOMS[at].calm || CALM, o = [], add = (left, top, width, height, c) => { if (width > 1 && height > 1 && top < S.h + c[1] && top + height > -c[1]) o.push({ left, top, width, height, near: c[0], far: c[1] }); }; if (w !== wordsWas) { wordsWas = w; slidAt = S.scroll || 0; for (const r of w) if (r.el) { const b = r.el.getBoundingClientRect(); r.X = b.left; r.Y = b.top + S.oy; } } const slid = ROLL[S.route] || (S.route === 'book' && TALL(S)) ? (S.scroll || 0) - slidAt : 0;
-    const d = dusk(); for (const r of w) { const c = of(r, d); if (!c) continue; const l = r.el ? linesOf(r.el, r) : null; if (l && l.length) { for (const q of l) { const y = r.Y - slid + q.y, m = y + q.h / 2 - r.top + slid; if (q.far || (m > -30 && m < r.height + 30)) add(r.X + q.x, y, q.w, q.h, c); } } else if (r.k !== 'title') add(r.left, r.top - slid, r.width, r.height, c); }
+    const d = dusk(); for (const r of w) { const c = of(r, d, S.night); if (!c) continue; const l = r.el ? linesOf(r.el, r) : null; if (l && l.length) { for (const q of l) { if (q.pic && S.night < 0.01) continue; const y = r.Y - slid + q.y, m = y + q.h / 2 - r.top + slid; if (q.far || (m > -30 && m < r.height + 30)) add(r.X + q.x, y, q.w, q.h, c); } } else if (r.k !== 'title') add(r.left, r.top - slid, r.width, r.height, c); }
     /* by night the lamp stands on the instrument, and what one plays with lies on its cloth: that part of it goes into the dark whole, or the small signs would be lost in the light between the words */
     const dk = S.night > 0.01 && !TALL(S) ? w.find((r) => r.k === 'deck' && r.el) : null, dl = dk ? linesOf(dk.el, dk) : []; if (dl.length > 2) { const x0 = Math.min(...dl.map((q) => q.x)), y0 = Math.min(...dl.map((q) => q.y)); add(dk.X + x0, dk.Y - slid + y0, Math.max(...dl.map((q) => q.x + q.w)) - x0, Math.max(...dl.map((q) => q.y + q.h)) - y0, [8 - 90 * (1 - S.night), 74 - 74 * (1 - S.night)]); }
     /* on a tall page the words begin where the picture ends, and the lamp does not reach down to them */
     if (TALL(S) && ROOMS[at].follow) { const [up, far] = ROOMS[at].ends || [0, 110]; add(-60, LEAD.top - LEAD.y - up, S.w + 120, S.h * 1.4, [0, far]); }
-    for (const r of V.marks()) { const c = of(r, d); if (c) add(r.left, r.top, r.width, r.height, c); } return S.route === 'wall' ? o.concat(lines(S, now, dt, calm)) : o;
+    /* by night the φ and the signs have no dark places of their own: they stand in the corners of the page, and it is the corners that the light does not reach */
+    const n = S.route ? S.night : 0, X1 = S.w + 120, Y1 = S.h + 120;
+    for (const r of V.marks()) {
+      const c = of(r, d); if (!c) continue; if (n < 0.01 || c[1] < 20) { add(r.left, r.top, r.width, r.height, c); continue; }
+      const [x0, y0, x1, y1] = r.name === 'seal' ? [-120, -120, r.left + r.width * 0.6, r.top + r.height * 0.6] : r.name === 'senses' ? [-120, r.top + r.height * 0.5, r.left + r.width, Y1] : r.name === 'passage' ? [r.left, r.top + r.height * 0.3, X1, Y1] : [r.left, r.top, r.left + r.width, r.top + r.height], m = (a, b) => a + (b - a) * n;
+      const L = m(r.left, x0), T0 = m(r.top, y0); add(L, T0, m(r.left + r.width, x1) - L, m(r.top + r.height, y1) - T0, [c[0] * (1 - n), m(c[1], r.name === 'seal' ? 150 : 118)]);
+    }
+    return S.route === 'wall' ? o.concat(lines(S, now, dt, calm)) : o;
   }
 
   /* where the words begin on a tall page, and so how far what is above them has gone away upwards with them */

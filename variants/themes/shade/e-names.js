@@ -28,7 +28,7 @@ function Names(V, G) {
       /* (on a tall page the name of the book goes with the leaf, though the site has it stand still) */
       const top = r.top + S.oy - (S.route === 'book' && TALL(S) && !cur.ring ? S.scroll : 0); cur.box = { left: r.left, top, width: r.width, height: r.height }; const u = inn.v, k = cur.ring ? u : u * U.smooth(TALL(S) ? 26 : -r.height * 0.6, TALL(S) ? 96 : 0, top + r.height * 0.36); if (k <= 0.003) { lay = null; return null; }
       /* it comes from far away: large in its blur, and a little lower than where it will stand */
-      const far = Math.pow(1 - u, 1.6); { const b = [r.left - PAD - 20, top - PAD - 20, r.left - PAD + cur.t.w + 20, top - PAD + cur.t.h + 30], a = lay; lay = b; part = cur.ring && a ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])] : null; } return { tex: cur.t.tex, k, box: { x: r.left - PAD, y: top - PAD + far * 9, w: cur.t.w, h: cur.t.h }, lod: Math.log2(cur.t.k) + 0.75 + far * 3.6, bend: 1, soft: 0.27 + far * 0.2, light: cur.ring ? -0.95 : TALL(S) || S.phone ? 1.15 : 0.78 };
+      const far = Math.pow(1 - u, 1.6); { const b = [r.left - PAD - 20, top - PAD - 20, r.left - PAD + cur.t.w + 20, top - PAD + cur.t.h + 30], a = lay; lay = b; part = cur.ring && a ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])] : null; } return { tex: cur.t.tex, k, box: { x: r.left - PAD, y: top - PAD + far * 9, w: cur.t.w, h: cur.t.h }, lod: Math.log2(cur.t.k) + 0.75 + far * 3.6, bend: 1, soft: 0.27 + far * 0.2, light: cur.ring ? -0.95 : TALL(S) || S.phone ? 1.15 : -0.78 };
     },
     /* the part of the page that is another one than before, where it is not all of it */
     get small() { return part; },

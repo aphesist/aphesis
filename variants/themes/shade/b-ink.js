@@ -96,7 +96,7 @@ vec4 sewn(vec2 c,vec2 n){float w=SEAM.y-SEAM.x,x=(c.x-SEAM.x)/w;if(x<-.06||x>1.0
 void main(){vec2 p=gl_FragCoord.xy,u=p/R;vec4 t=texture(T,u),e=texture(N,u);vec2 n=(e.xy*2.-1.)*e.z;vec2 c=vec2(p.x,R.y-p.y)/GR.y;p+=GO;float g=texture(G,p*GR.x).r*.992+.004,g2=texture(G,(p+vec2(171.,313.)*GR.y)*GR.x).r;
   float day=t.r,lit=t.g*2.,moon=t.b*.5,bare=lit;
   /* where words are the cloth is calm. It is no patch that is laid over it: the light shades go first, and a deep fold reaches in among the words until it is quite close to them. By night it is the lamp's light that goes */
-  float w0=texture(W,u+n*.012).r,dk=smoothstep(.12,.9,1.-day),w=smoothstep(.46*dk,.56+.38*dk,w0),w1=smoothstep(.02,.58,w0);day=mix(day,max(day,.99),w*WK.x);lit*=1.-w1*WK.y;moon*=1.-w1*WK.y;` + (prints ? `
+  float w0=texture(W,u+n*.012).r,dk=smoothstep(.12,.9,1.-day),w=smoothstep(.46*dk,.56+.38*dk,w0),w1=smoothstep(.02,.88,w0);day=mix(day,max(day,.99),w*WK.x);lit*=1.-w1*WK.y;moon*=1.-w1*WK.y;` + (prints ? `
   float m=max(mark(PA,BA,KA,CA,c,n),mark(PB,BB,KB,CB,c,n))*(1.-smoothstep(.80,.97,w0)*max(WK.x,WK.y));day*=1.-m*.96;moon+=m*.5;lit=mix(lit,bare*1.9,m);
   if(TK.x>0.){vec2 q=(c-TB.xy+n*vec2(-6.,9.)*TK.z)/TB.zw;if(all(greaterThan(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))){float s=smoothstep(.5-TK.w,.5+TK.w,textureLod(TT,q,TK.y).r)*TK.x;
   /* a shadow on what is light; and what stands before something black is what the black leaves out */
