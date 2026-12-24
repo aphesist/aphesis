@@ -458,7 +458,10 @@ void main(){vec2 p=gl_FragCoord.xy+OFF;if(floor(texelFetch(PH,ivec2(p),0).r*255.
   const GROUND = `uniform sampler2D NOISE,PH;
 void main(){vec2 p=gl_FragCoord.xy+OFF,sp=vec2(p.x,R.y-p.y),uv=p/R;vec4 no=texelFetch(NOISE,ivec2(p),0);
  float keep=1.,rag=no.r*96.-48.;
- for(int i=0;i<14;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 h=abs(z.zw),q=abs(sp-z.xy)-h;if(z.z>0.&&max(q.x,q.y)>110.*D)continue;float d=z.z<0.?(length((sp-z.xy)/h)-1.)*min(h.x,h.y):length(max(q,0.))+min(max(q.x,q.y),0.),s=min(1.,(h.x+h.y)/D/120.);keep=min(keep,mix(1.,smoothstep(-6.*s,58.*s,d/D+rag*s),ZK[i]));}
+ for(int i=0;i<14;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 h=abs(z.zw),q=abs(sp-z.xy)-h;if(z.z>0.&&max(q.x,q.y)>110.*D)continue;float d=z.z<0.?(length((sp-z.xy)/h)-1.)*min(h.x,h.y):length(max(q,0.))+min(max(q.x,q.y),0.),s=min(1.,(h.x+h.y)/D/120.),tear=rag,e=h.y-abs(sp.y-z.y);
+  /* what is scrolled takes its torn edge with it, above and below: at its sides it only goes past */
+  if(z.z>0.&&h.y>120.*D&&e<52.*D)tear=mix(texelFetch(NOISE,ivec2(p.x,R.y-1.-clamp(e+(sp.y>z.y?330.:170.)*D,0.,R.y-1.)),0).r*96.-48.,rag,smoothstep(8.,52.,e/D));
+  keep=min(keep,mix(1.,smoothstep(-6.*s,58.*s,d/D+tear*s),ZK[i]));}
 #ifdef WASHED
  float dots=clamp(WASH*(.12+.62*smoothstep(-.1,1.15,uv.x*.72+(1.-uv.y)*.4)+(no.g-.46)*.5),0.,1.)*mix(.3,1.,keep);
 #else
