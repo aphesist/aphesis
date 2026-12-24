@@ -87,6 +87,8 @@
 @media (max-width:600px){#v-hands .ph{width:48px;height:60px}#v-hands .ph svg{width:60px;height:60px}#v-hands .tx{display:none}}
 .v-choosing #aph-ring a{opacity:0!important;visibility:hidden!important;pointer-events:none}
 .v-choosing #aph-host{opacity:.12;pointer-events:none;transition:opacity .5s ease}
+/* the wall measures the line one writes on a strip without line breaks: on a telephone the page would become as wide as that strip */
+#aph-host #wall{overflow-x:clip}
 .v-moving #aph-ring,.v-moving #v-hands,.v-moving #aph-controls{pointer-events:none}
 /* a world has been chosen: the ring of φs makes room for the doors at once */
 .v-chosen #v-hands button{transition-duration:.24s}
