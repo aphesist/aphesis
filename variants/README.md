@@ -136,9 +136,12 @@ take a few milliseconds of a frame each (`V.work`):
       const table = bake(); yield;                                     // `yield` after every piece of more than two milliseconds
       const im = yield U.image(asset('wood.webp'));                    // a promise: it goes on with the answer
       yield G.compiled;                                                // a function: asked once a frame until it says yes
-      gl.drawArrays(...); yield 0;                                     // 0: go on in the next frame (one heavy drawing for each)
+      gl.drawArrays(...); yield null;                                  // null: a frame for each heavy drawing (0: the next frame, always)
       return { frame, resize, *ready(S) { ... }, *later(S) { ... } };
     }
+
+While the page is only opening there is nothing on it that could stumble (`V.rush`): then the pieces follow one another without a
+pause, and `null` is no pause either. `yield 0` is for what has to wait for a frame, such as a fence.
 
 `ready` is what has to be there for the first frame: the place one stands in, one drawing of it. `later` is everything else (the
 programs, shapes and textures of every other screen): it runs once the world stands, and only while nothing on the page moves. A

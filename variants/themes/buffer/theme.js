@@ -22,7 +22,7 @@ function* world(V, box) {
   const memory = onebit(E), M = E.M = marks(E); yield; const phi = E.phi = chrome(E); yield;
   /* the first drawing of a program is where the page waits for the card as well: it is done here, for one of them in a frame, before anybody needs it, and as it will be done later (some cards finish a program for just that way of drawing).
      va: what it reads, where that is more than the corners of a triangle: it is then a body, and lies before or behind others; one: it fills one canvas and not two */
-  E.tried = function* (list) { for (const q of list) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, E.bn); if (q.va) gl.enable(gl.DEPTH_TEST); G.warm(q, E.scrap[q.one ? 0 : 1], q.va); gl.disable(gl.DEPTH_TEST); yield 0; } };
+  E.tried = function* (list) { for (const q of list) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, E.bn); if (q.va) gl.enable(gl.DEPTH_TEST); G.warm(q, E.scrap[q.one ? 0 : 1], q.va); gl.disable(gl.DEPTH_TEST); yield null; } };
   /* two places to draw a scene in: the one that is there and the one that comes. Each can be drawn at a half or a quarter of its size as well, for as long as nothing smaller is asked of it */
   const places = [0, 1].map(() => ({ z: null, k: null, f: [], of: '' }));
   function room() {
@@ -132,7 +132,7 @@ function* world(V, box) {
     env: E,
     /* a first drawing, for the frame in which it stands: as it is when it comes, nearly forgotten, or whole where the page only opens. After it the clocks stand at nothing again. Only the programs of that drawing are waited for, and what the page can work out by itself comes first, while they are made */
     *ready() {
-      const here = scenes.at(name()), hour = memory.way(S.night); yield; room(); if (phi) yield* phi.ready(); yield* made(gl, [...here.progs, ...memory.progs(hour), M.prog]); yield* E.tried(here.progs); yield* memory.warm(hour); const now = performance.now(); E.wake = V.making.worn ? 1 : 0; this.draw(now, true, true); yield 0; metal(now); yield 0;
+      const here = scenes.at(name()), hour = memory.way(S.night); yield; room(); if (phi) yield* phi.ready(); yield* made(gl, [...here.progs, ...memory.progs(hour), M.prog]); yield* E.tried(here.progs); yield* memory.warm(hour); const now = performance.now(); E.wake = V.making.worn ? 1 : 0; this.draw(now, true, true); yield null; metal(now); yield null;
       Object.assign(E, { wake: 1, now: 0, t: 0, step: 0, run: 0, slip: 0, jolt: 0, near: '' }); age0 = age1 = -1e9; cur = old = null; mix = 1; dirty = true;
     },
     later() { hold(); return this.rest(); },

@@ -84,7 +84,8 @@
   /* What takes long (a world being raised, a screen being made ready) is written as a generator, and gets a few milliseconds of
      each frame, after the frame on show has been drawn: nobody ever waits for it. `yield` says that it can be interrupted here.
      What is yielded may be a promise (it goes on with the answer, which is what that `yield` returns), a function (asked once a
-     frame until it says yes: G.compiled), or 0 (go on in the next frame).
+     frame until it says yes: G.compiled), 0 (go on in the next frame), or null (the same, after a step that was heavy: nobody rests
+     while the page is only opening and has nothing to show yet).
        V.work(gen, { calm, now, as }) -> { done, stop() }      calm: only while nothing on the page moves; now: somebody waits for it */
   const jobs = [], BEAT = V.beat = { ms: 16.7, l: [], n: 0 };   /* BEAT.ms: how long the screen's own frame is */
   const quit = (j) => { j.dead = true; const i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1); if (j.wait) { j.wait = null; V.waiting--; } };
@@ -103,7 +104,7 @@
       const v = r.value;
       if (v && typeof v.then === 'function') { j.wait = v; V.waiting++; const got = (g) => (x) => { if (j.wait !== v) return; j.wait = null; V.waiting--; g(x); }; v.then(got((x) => { j.send = x; }), got((e) => { j.fail = e; })); return; }
       if (typeof v === 'function') { j.ask = v; continue; }
-      if (v === 0 || performance.now() >= until) return;
+      if (v === 0 || (v === null && !(j.o.now && V.rush)) || performance.now() >= until) return;
     }
   }
   /* what a section would do on its way in and may as well do once it is there: its turn comes then, one in a frame */
@@ -113,11 +114,12 @@
   function slices(now) {
     if (V.moving || V.turning || (S.secK > 0 && S.secK < 1) || V.pictures.some((q) => q.going) || (V.chooser && V.chooser.on)) stirred = now;
     if (!jobs.length) return;
-    /* what is left of this frame, but never more than a part of it, and always a little: a frame that is late already must not stop the work */
+    /* what is left of this frame, but never more than a part of it, and always a little: a frame that is late already must not stop the
+       work. While the page has no world to show yet there is nothing that could stumble: then it is as much as one does not feel */
     const t0 = performance.now(), ms = clamp(BEAT.ms * 0.4, 2.2, 7), end = now + BEAT.ms * 0.8;
     for (const j of jobs.slice()) {
       if (j.o.calm && !V.hold && now - stirred < 700) continue;
-      const w = j.o.now, until = V.hold ? t0 + 1e5 : Math.max(t0 + (w ? 3 : 1.5), Math.min(t0 + ms * (w ? 1.7 : 1), end));
+      const w = j.o.now, until = V.hold ? t0 + 1e5 : w && V.rush ? t0 + 40 : Math.max(t0 + (w ? 3 : 1.5), Math.min(t0 + ms * (w ? 1.7 : 1), end));
       if (performance.now() >= until) break; goOn(j, until);
     }
   }
@@ -312,6 +314,7 @@
      drawn by its own hand.
        shelf   the worlds that are ready, or on their way to be: { id, T, box, front, world, looks, job } */
   const shelf = {}; let sheet = null, standing = true;
+  Object.defineProperty(V, 'rush', { get: () => !standing });   /* the page has opened and its world is not there yet */
   /* (it is made for the screen's own density, whatever the one on show has had to do with: it will begin with that) */
   function as(e, f) { const was = [V.T, V.id, V.front, V.making], d = S.dpr; V.T = e.T; V.id = e.id; V.front = e.front; V.making = e; if (!e.worn) S.dpr = S.px; try { return f(); } finally { [V.T, V.id, V.front, V.making] = was; S.dpr = d; } }
   /* what its marks, its doors and its stylesheet are, before the page wears them */

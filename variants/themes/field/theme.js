@@ -142,7 +142,7 @@ function* World(V, box) {
       yield* settle(S); yield* moss.grow(); laid = sizeKey(S); if (PLACES[S.route]) { m.picture('flora', asset('flora.webp')); yield* build(place(S.route), S); yield m.pics.flora.come; }
       yield m.pics.phi.come; yield* line.ready(); yield* m.first(); Object.assign(m0, home.pose); ready = true; yield 0; yield* pictured(S, 0, 0);
     },
-    *later(S) { m.picture('flora', asset('flora.webp')); yield m.pics.flora.come; yield* rest(S); },
+    *later(S) { yield* m.first(); m.picture('flora', asset('flora.webp')); yield m.pics.flora.come; yield* rest(S); },
     read(S, now) { const on = shown.moving || S.scroll !== shown.scroll; shown.scroll = S.scroll; for (const id in places) { const q = places[id]; if (q.read && (q.k > 0.01 || id === S.route)) q.read(now, on); } },
     still(x, W, H, S) { m.still(); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(m.cv, 0, 0, W, H); if (line.on) { const p = line.put, a = W / S.w, b = H / S.h; line.still(); x.drawImage(line.cv, p.x * a, p.y * b, p.w * a, p.h * b); } x.restore(); },
     destroy() { V.sealSvg.parentNode.style.removeProperty('--away'); for (const id in places) if (places[id].end) places[id].end(); work.forEach((j) => j.stop()); line.end(); m.end(); },

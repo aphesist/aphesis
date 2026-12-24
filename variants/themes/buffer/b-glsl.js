@@ -206,7 +206,7 @@ function onebit(E) {
     },
     way: hour, progs: (k) => ways[k].map((p) => p.q),
     /* the programs of one way (or of all three) are used once before they are needed (E.tried, theme.js) */
-    *warm(only) { for (const k in ways) for (const p of ways[k]) { if (p.set || (only && k !== only)) continue; bound([bn, bn, bn, bn, bn, line, near, bn, bn]); p.use(); G.warm(p.q, E.scrap[0]); yield 0; } },
+    *warm(only) { for (const k in ways) for (const p of ways[k]) { if (p.set || (only && k !== only)) continue; bound([bn, bn, bn, bn, bn, line, near, bn, bn]); p.use(); G.warm(p.q, E.scrap[0]); yield null; } },
     /* the last pass by itself: what is held, on the canvas once more */
     lay() { if (way) pass(1); },
   };

@@ -442,8 +442,8 @@ function* Sheet(box) {
       fit(S); const key = SETS[S.route] ? S.route : '', set = SETS[key], shut = S.night > 0.5, comes = !!V.making && !V.making.worn; st.closed = shut;
       ['mesh', 'mask', 'thick', 'rod', 'glow', 'light1', 'light2', 'keep0', 'keep1', 'keep2', 'phi', 'spr', 'streak', 'habit', 'add', 'burn', 'down', 'up', 'halo', 'used', 'coat', 'scar', 'box', 'neg', 'trail', 'name'].forEach((k) => prog(k, ...KIT[k])); yield;
       showOf(PLAIN, shut); toolsOf(set, shut); if (comes) { showOf(set, shut, 0, true); prog('drift', ...KIT.drift); } yield G.compiled;
-      yield graining; yield Promise.race([Promise.all([outlined, ...late]), new Promise((ok) => setTimeout(ok, 2500))]); yield 0; read(S, performance.now());
-      const cue = set.cue(S, st, 1, api); if (comes) yield* drifting(cue.unit); st.laid = 1; expose(S, cue, 1, true); yield 0; show(S, set, cue); if (set.enter) set.enter(api, st, S); st.fresh = 1; st.shown = null; yield 0;
+      yield graining; yield Promise.race([Promise.all([outlined, ...late]), new Promise((ok) => setTimeout(ok, 2500))]); yield null; read(S, performance.now());
+      const cue = set.cue(S, st, 1, api); if (comes) yield* drifting(cue.unit); st.laid = 1; expose(S, cue, 1, true); yield null; show(S, set, cue); if (set.enter) set.enter(api, st, S); st.fresh = 1; st.shown = null; yield null;
     },
     /* the other screens, and then all of them for the other eye: while nothing moves */
     *later(S) {

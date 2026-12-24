@@ -183,11 +183,11 @@ function* World(V, box) {
   return {
     frame, resize,
     read(_, now) { const r = rooms[S.route || st.room]; if (r && r.layer.read) r.layer.read(now); },
-    /* its first picture is painted, felt over and lit before anybody sees it, some rows at a time */
+    /* its first picture is painted, felt over and lit before anybody sees it, some rows at a time (all at once where the page only opens) */
     * ready() {
-      look(performance.now()); carry(0, st.now); round(); words(st.now, true); news(); yield; show = R.take('pair'); face = R.take('face'); yield; st.now = performance.now(); const j = R.task(FULL(), 160), r = room(st.room);
+      look(performance.now()); carry(0, st.now); round(); words(st.now, true); news(); yield; show = R.take('pair'); face = R.take('face'); yield; st.now = performance.now(); const j = R.task(FULL(), V.rush ? 1 : 160), r = room(st.room);
       while (!j.over) { st.now = performance.now(); const l = R.share(j); if (l.length) lay(r, show, l, st.T, 3, S.night); yield 0; }
-      place(); level(); feel(show, face, FULL()); yield 0; light(show, face, FULL()); bright = lamp.i; turn = Math.floor(S.t * hz(12) * 5); yield 0; metals.frame(st.now, 0, true); first = false; yield 0;
+      place(); level(); feel(show, face, FULL()); yield null; light(show, face, FULL()); bright = lamp.i; turn = Math.floor(S.t * hz(12) * 5); yield null; metals.frame(st.now, 0, true); first = false; yield null;
     },
     /* the other places, one after the other, while nothing moves: their shaders, their pictures, and one dot of each by day, by night and
        with whatever else there is in it, for that is when a card is done with them. Of the place one is in only the last is left to do, and

@@ -17,7 +17,7 @@ function* World(V, box) {
   E.want('home'); E.want('behind'); const here = roomOf(S); if (HERE.sheets[ROOMS[here].sheet]) E.want(ROOMS[here].sheet);
   const sil = G.tex(0, 0, { src: shadows(ids), internal: gl.R8, format: gl.RED, mip: true }); yield; E.own('taut', taut(gl)); yield;
   yield* E.sheet('home'); yield* E.behind('behind'); if (HERE.sheets[ROOMS[here].sheet]) yield* E.sheet(ROOMS[here].sheet);
-  E.size(); root.style.setProperty('--sh-top', '0px'); yield G.compiled; E.grain(); yield 0; root.setAttribute('data-shade', '');
+  E.size(); root.style.setProperty('--sh-top', '0px'); yield G.compiled; E.grain(); yield null; root.setAttribute('data-shade', '');
 
   /* ---------- what moves ---------- */
   const M = U.mover, up = M(S.route ? 0 : 1, 1500), ringed = M(0, 800), foc = ids.map(() => M(0, 480)), tip = M(0, 520), foot = M(S.route ? 0 : 1, 900), seen = M(0, 500);

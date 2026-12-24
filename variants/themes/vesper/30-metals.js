@@ -357,9 +357,9 @@ function Metals(R, st, lamp) {
       if (way.film || !V.shell) return; const l = []; for (let i = 0; i <= FILM; i++) { l.push(STROKES(V.shell.phi(i / FILM))); yield; }
       const m = [0, 1].map((q) => Math.max(...l.map((p) => (p[q] ? p[q].length >> 2 : 0)))), size = (m[0] + m[1]) * 8, buf = gl.createBuffer(); if (l.some((p) => p.length !== 2 || p.some((q) => q.length % 4 || q.length < 4))) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, size * (FILM + 1), gl.STATIC_DRAW); for (let i = 0; i <= FILM; i++) { const q = STRIPS(l[i], m); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, i * size, q); yield; } way.film = { buf, size, to: m };
-      for (const u of [1, 0]) { exact(V.shell.phi(u)); yield 0; }
+      for (const u of [1, 0]) { exact(V.shell.phi(u)); yield null; }
       /* and the shaders of that way, once each: a dot on the φ's own sheet, which is drawn anew after that */
-      yield G.compiled; for (const p of [P.small, P.old]) { use(p); G.warm(p, phi.out); stale = true; yield 0; } ribbon(buf, 0, size, 0.5, m); seen = '';
+      yield G.compiled; for (const p of [P.small, P.old]) { use(p); G.warm(p, phi.out); stale = true; yield null; } ribbon(buf, 0, size, 0.5, m); seen = '';
     },
     end() { over = true; cv.remove(); G.end(); },
     cv,

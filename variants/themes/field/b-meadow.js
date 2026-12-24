@@ -491,7 +491,7 @@ function* Meadow(box) {
   const over = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA), holes = () => gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);   // holes: what comes painted already, and wants no second brush
   const target = (f, w, h, s = 1) => { if (fbo !== f) { gl.bindFramebuffer(gl.FRAMEBUFFER, f); fbo = f; } gl.viewport(0, 0, w, h); vw = w; vh = h; sc = s; };
   function use(n) {
-    if (!there(n)) return null; const q = kit[n], u = q.u; if (used !== q) { q.use(); used = q; }
+    if (!there(n)) return null; const q = kit[n], u = q.u; q.warm = true; if (used !== q) { q.use(); used = q; }
     if (!q.set) { q.set = true; for (const k in UNIT) if (u[k]) int1(u[k], UNIT[k]); }
     if (q.stamp !== stamp) { q.stamp = stamp; if (DRESS[n]) DRESS[n](u); }
     if (u.uView && (q.view[0] !== vw || q.view[1] !== vh || q.view[2] !== sc)) { q.view = [vw, vh, sc]; num2(u.uView, vw, vh); if (u.uSc) num1(u.uSc, sc); } return u;
@@ -690,8 +690,9 @@ function* Meadow(box) {
     W = w; H = h; GW = Math.max(2, Math.round(W / 10)); GH = Math.max(2, Math.round(H / 10)); HW = Math.max(2, Math.ceil(W / 4)); HH = Math.max(2, Math.ceil(H / 4)); cv.width = W; cv.height = H; targets(); rough = true; veilKey = '';
   }
   /* A program is finished by its driver when it draws for the first time, and the first question about it waits for all that the card has still to do: both
-     is done before anybody waits for it, once all of them are there (G.compiled), one by one, with a corner of nothing */
-  function* warm(names) { ask(names); yield G.compiled; for (const n of names) { if (!there(n) || kit[n].warm) continue; kit[n].warm = true; target(FBO.T, 1, 1); if (use(n) && n !== 'grow' && n !== 'stir') strip(4); yield; } }
+     is done before anybody waits for it, once all of them are there (G.compiled), one by one, with a corner of nothing. Not while the page is
+     opening (V.rush): then the first picture itself is what one waits for, and those it has no use for are drawn with once it is there */
+  function* warm(names) { ask(names); yield G.compiled; if (!V.rush) for (const n of names) { if (!there(n) || kit[n].warm) continue; target(FBO.T, 1, 1); if (use(n) && n !== 'grow' && n !== 'stir') strip(4); yield; } }
   gl.clearColor(0, 0, 0, 0); gl.disable(gl.DITHER);
   return {
     G, gl, cv, cam, P, B, pics, picture, project, unproject, basis, from, coc, resize, open, stand, develop, show, still, veiled, pen, soft, clock, headAt, stemPts, sowHead, facing, gone, head, bare, travel, sowHome, lay, tuft, clearing, LAYOUTS, gusts, hand, SUN, horizon, slice, fogAt, ask, warm, first: () => warm(always),

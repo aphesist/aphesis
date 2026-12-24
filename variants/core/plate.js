@@ -224,16 +224,16 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
       },
       /* That a program is there the browser knows by itself. The first question about its inputs goes all the way to the card's own process and
          waits behind whatever stands in the queue: so it is asked here and not in the first drawing, after a fence says that the queue is
-         empty, and for no longer than two milliseconds of a frame */
+         empty, and for no longer than two milliseconds of a frame (while the page has nothing to show yet, V.rush, as long as it likes) */
       compiled() {
         if (gl.isContextLost()) { asked.length = made.length = 0; fence = null; return true; }
         const have = ([p, l]) => { check(p, l); l.forEach(([q]) => gl.deleteShader(q)); made.push(p); };
         if (par) for (let i = 0; i < asked.length;) { if (gl.getProgramParameter(asked[i][0], par.COMPLETION_STATUS_KHR)) have(asked.splice(i, 1)[0]); else i++; }
         if (!asked.length && !made.length) return true; if (par && !made.length) return false;
-        if (!fence) { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return false; }
-        if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return false; gl.deleteSync(fence); fence = null;
-        if (!par) have(asked.shift()); const t = performance.now(); do gl.getUniformLocation(made.shift(), 'R'); while (made.length && performance.now() - t < 2);
-        return !asked.length && !made.length;
+        const wait = () => { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return false; };
+        if (!fence) return wait(); if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) return false; gl.deleteSync(fence); fence = null;
+        const till = performance.now() + (V.rush ? 40 : 2); do { if (!par && asked.length) have(asked.shift()); gl.getUniformLocation(made.shift(), 'R'); } while ((made.length || !par && asked.length) && performance.now() < till);
+        return !asked.length && !made.length || (par && !made.length ? false : wait());
       },
       /* a program's first drawing is where a driver finishes it: done with one point of nothing, into a target like the one it will have.
          `va` is what it reads (none: the full triangle), `f` the target (none: a scrap of the same kind as the page's canvas. The
