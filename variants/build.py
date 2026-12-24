@@ -75,6 +75,10 @@ HOOKS = [
     ("function placeSeal(c) { sealBox = c; const e", "function placeSeal(c) { sealBox = c; if (APHV.seal(c)) return; const e"),
     ("function paint(st) { $('aph-ink').setAttribute('d', caminho(geometria(st))); }", "function paint(st) { APHV.ink(() => $('aph-ink').setAttribute('d', caminho(geometria(st)))); }"),
     ("setInterval(() => { if (!document.hidden) $('aph-turb')", "setInterval(() => { if (!document.hidden && APHV.boils()) $('aph-turb')"),
+    # a world may say its colours on the body, when they move with its own clock (said on the root they would have every element of the page looked at again): whoever draws with one of
+    # them asks the body, which has the root's where no world says otherwise
+    ("color = getComputedStyle(root).getPropertyValue('--accent').trim() || '#ab0d19';", "color = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#ab0d19';"),
+    ("g.fillStyle = getComputedStyle(D.documentElement).getPropertyValue('--seal').trim() || '#ab0d19';", "g.fillStyle = getComputedStyle(D.body).getPropertyValue('--seal').trim() || '#ab0d19';"),
     # a section first opened on a world that is still being made waits for it: its pictures are that world's to make
     ("  const n = pendingMount; pendingMount = null;\n", "  if (APHV.late(tryMount)) return;\n  const n = pendingMount; pendingMount = null;\n"),
     # the shell hands itself over before it opens
