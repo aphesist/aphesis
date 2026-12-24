@@ -109,16 +109,19 @@
   }
   /* what a section works out, given as a generator: in a world a little of it in each frame, also on the way in; elsewhere at once. A promise of what it gives, or that itself */
   V.slowly = (gen) => { if (V.T) return V.work(gen, { now: true }).done; let r; do r = gen.next(); while (!r.done); return r.value; };
-  let stirred = 0;   /* when something on the page last moved */
+  let stirred = 0, came = 0; const apart = [0, 0, 0];   /* when something on the page last moved; when the last frame came, and how far apart the last three were */
   function slices(now) {
+    apart.push(now - came); apart.shift(); came = now;
     if (V.moving || V.turning || (S.secK > 0 && S.secK < 1) || V.pictures.some((q) => q.going) || (V.chooser && V.chooser.on)) stirred = now;
     if (!jobs.length) return;
     /* what is left of this frame, but never more than a part of it, and always a little: a frame that is late already must not stop the
-       work. While the page has no world to show yet there is nothing that could stumble: then it is as much as one does not feel */
-    const t0 = performance.now(), ms = clamp(BEAT.ms * 0.4, 2.2, 7), end = now + BEAT.ms * 0.8;
+       work. While the page has no world to show yet there is nothing that could stumble: then it is as much as one does not feel.
+       Where the frames themselves come slowly (three in a row, not a single late one) it is the drawing one waits for, and the page has
+       time to spare between them: a third of that, or what somebody waits for would take many seconds */
+    const t0 = performance.now(), ms = clamp(BEAT.ms * 0.4, 2.2, 7), end = now + BEAT.ms * 0.8, lag = Math.min(...apart), more = lag > 40 ? Math.min(40, lag * 0.3) : 0;
     for (const j of jobs.slice()) {
       if (j.o.calm && !V.hold && now - stirred < 700) continue;
-      const w = j.o.now, until = V.hold ? t0 + 1e5 : w && V.rush ? t0 + 40 : Math.max(t0 + (w ? 3 : 1.5), Math.min(t0 + ms * (w ? 1.7 : 1), end));
+      const w = j.o.now, until = V.hold ? t0 + 1e5 : w && V.rush ? t0 + 40 : Math.max(t0 + (w ? Math.max(3, more) : Math.max(1.5, more / 2)), Math.min(t0 + ms * (w ? 1.7 : 1), end));
       if (performance.now() >= until) break; goOn(j, until);
     }
   }

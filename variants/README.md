@@ -145,6 +145,9 @@ take a few milliseconds of a frame each (`V.work`):
 While the page is only opening there is nothing on it that could stumble (`V.rush`): then the pieces follow one another without a
 pause, and `null` is no pause either. `yield 0` is for what has to wait for a frame, such as a fence.
 
+Where the frames themselves come slowly (more than 40 ms apart, three in a row) it is the graphics card one waits for, and the page
+has time to spare: then the pieces are given a third of what lies between two frames, or a picture would take ten seconds to come.
+
 `ready` is what has to be there for the first frame: the place one stands in, one drawing of it. `later` is everything else (the
 programs, shapes and textures of every other screen): it runs once the world stands, and only while nothing on the page moves. A
 screen that is entered before it is ready is made on the spot. While a world is being made `V.T`, `V.id` and `V.front` are
