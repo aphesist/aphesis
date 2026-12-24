@@ -7,6 +7,7 @@ V.define('vesper', {
   css: CSS + ROUNDEL, icons: JEWELS, sound: SOUND, nightMs: 2800,
   takes: (kind) => !document.documentElement.classList.contains('v-flat') && TAKEN.includes(kind), pictureMs: { leaf: [3400, 1200], chamber: [3200, 1900] },
   brush: quill, stipple: pricks, senses: { eye: EYE, ear: EAR }, handIcon: HAND, door: ARCH, passages: (own) => EVENING.concat(own),
-  arrive: ARRIVE, arriveMs: 3300, arriveFps: 16, ready: OAKREADY,
+  seal: { boil: () => !document.documentElement.classList.contains('v-lit') },   /* the shell's φ is not seen while the gilded one hangs before it: 30-metals.js */
+  veil: ALTAR, arrive: ARRIVE, arriveMs: ALTAR.ms, arriveFps: 16,
   world: World,
 });
