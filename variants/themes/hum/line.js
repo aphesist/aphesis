@@ -1,10 +1,10 @@
-/* what is strung, where, and how far: the other side of WIRES in print.js. Each place has its own way of stringing, and in
+/* what is strung, where, and how far: the other side of wires.js. Each place has its own way of stringing, and in
    the descent each chamber has one; between two of them the old wires are pulled out and the new ones shot across */
 const Line = (() => {
   /* engravings come as white lines on black: in ink they are drawn as they are. Any other picture is drawn by its shadows */
   const DRAWN = new Set(['480x478', '440x446', '448x350', '418x322', '320x200']);
   const step = () => document.documentElement.dataset.step || '';
-  let strungNow = 0, A = null, B = null, last = -1, hole = 0, tun = 0, name = '', loud = 0;
+  let strungNow = 0, A = null, B = null, last = -1, hole = 0, tun = 0, name = '', loud = 0, sleeve = null, door = null, asked = -1e9, L = null, was = '', hung = 0;
   /* kind, px between two wires, two numbers of its own, how much they wander, how they sag, the thinnest. at(u, v) is a place
      in the picture, for wires that leave something in it */
   function chamber(S, c) {
@@ -24,36 +24,45 @@ const Line = (() => {
     /* a figure of the archive: a loom from one wall of drives to the other, opened where the paper is torn */
     if (S.route === 'archive') { const o = V.pictures.find((q) => q.kind === 'figure' && q.k > 0.001); if (!o) return null; const f = o.box, c = o.clip || { x: 0, y: 0, w, h }; return { key: 'figure', f: [5, ph ? 3.6 : 4.2, f.x + f.w / 2, f.y + f.h / 2, 0.3, 26, 0.95], rg: [-200, Math.max(c.y, f.y - 40), w + 200, Math.min(c.y + c.h, f.y + f.h + 60)], z: 0 }; }
     /* a sleeve hangs in the leads that go down into the amplifier */
-    if (S.route === 'music') { const e = V.find('.m-cover')[0], r = e && e.getBoundingClientRect(); if (!r || r.width < 8) return null; const sl = SLIM(S), m = sl ? 12 : 44, y = r.top + S.oy; return { key: 'cover', f: [2.4, sl ? 2.3 : 2.8, 0, 0, 0.35, sl ? 3 : 7, 0.8], rg: sl ? [r.left - 1, y + 1, r.right + 1, r.bottom + S.oy + 1] : [r.left - m, -40, r.right + m, r.bottom + S.oy + 20], z: sl ? 0 : 32 }; }
+    if (S.route === 'music') { const r = sleeve; if (!r) return null; const sl = SLIM(S), m = sl ? 12 : 44, y = r.y + (sl ? r.sc - hung : 0); return { key: 'cover', f: [2.4, sl ? 2.3 : 2.8, 0, 0, 0.35, sl ? 3 : 7, 0.8], rg: sl ? [r.x - 1, y + 1, r.x + r.w + 1, y + r.h + 1] : [r.x - m, -40, r.x + r.w + m, y + r.h + 20], z: sl ? 0 : 32 }; }
     /* a picture of the forum: every line there is between the poles, and the poles stand in front of it */
     if (S.route === 'forum') { const [a, c] = sky.poles(S); return V.pictures.some((q) => q.kind === 'viewer') ? { key: 'viewer', f: [6, ph ? 3.8 : 4.45, a, c, 0.3, ph ? 12 : 22, 0.85], rg: all, z: 52 } : null; }
     return null;
   }
   const kinds = { descent: 'chamber', book: 'leaf', archive: 'figure', music: 'cover', forum: 'viewer' };
+  /* from how far off a thing is behind the wires of its place, and from where on it is far: what lies there goes pale round the words, or is
+     gone where the wall opens */
+  const BEHIND = { descent: [14, 34], forum: [52, 70], music: [32, 1e9], book: [46, 1e9] }, NEAR = [0, 1e9], NONE = [0, 0, 1, 1];
   return {
-    get hole() { return hole; }, get tunnel() { return tun; }, get strung() { return strungNow; },
+    get hole() { return hole; }, get tunnel() { return tun; }, get strung() { return strungNow; }, behind: (set) => BEHIND[set] || NEAR,
     /* what is strung now */
     now: () => (B ? { key: B.key, f: B.f, in: B.in, loud, rg: B.rg } : null),
-    /* where the wall opens */
-    at: (S) => { const d = V.find('#door')[0], r = d && d.getBoundingClientRect(); return r && r.width ? [r.left + r.width / 2, r.top + S.oy + r.height * 0.668, r.width * 0.055] : [S.w / 2, S.h / 2, 10]; },
-    set(gl, u, G, S, win) {
-      const now = S.t, dt = last < 0 || V.hold ? 9 : clamp(now - last, 0, 0.2); if (!win) last = now;
-      if (!win) {
-        if (S.chamber) name = S.chamber; const w = want(S), k = w ? w.key : '', st = step();
-        if (k !== (B ? B.key : '')) { if (B) { A = B; A.out = 0; } B = w ? { ...w, in: 0, out: 0 } : null; } else if (B) Object.assign(B, w);
-        if (B) B.in = clamp(B.in + dt / (S.route === 'descent' ? 1.7 : 1.2)); if (A) { A.out = clamp(A.out + dt / 1.1); if (A.out >= 1) A = null; }
-        const open = S.route === 'descent' && /opening|gathering|chamber|closing|away/.test(st) ? 1 : 0; hole = clamp(hole + (open ? dt / 2 : -dt / 1.5)); tun = clamp(tun + (open && st !== 'opening' ? -dt / 1.5 : st === 'opening' || (st !== 'door' && !open) || hole > 0.02 ? dt / 0.35 : -dt));
-        const l = window.Aphesis && window.Aphesis.Sound ? window.Aphesis.Sound.level() : null; loud = Math.max(l ? l.rms * 2.4 : 0, S.route === 'music' ? Loud.now * 0.5 : 0, loud * 0.7); if (loud < 0.004) loud = 0;
-      }
-      const P = (n, q) => gl.uniform4f(u[n], ...q), two = win ? [] : V.pictures.filter((q) => q.kind === kinds[S.route] && q.k > 0.001).slice(0, 2), none = [0, 0, 1, 1];
-      P('F1', A && !win ? A.f.slice(0, 4) : [-1, 1, 0, 0]); P('P1', A ? [A.in, A.out, 0, 0] : [1, 1, 0, 0]); P('F2', B && !win ? B.f.slice(0, 4) : [-1, 1, 0, 0]); P('P2', B ? [B.in, 0, 0, 0] : [1, 1, 0, 0]);
+    /* where the sleeve hangs, and where the wall opens: asked of the page a few times a second, and on every frame as long as a room is opening */
+    read(S, now) {
+      const r = V.shell.route, m = r === 'music', d = r === 'descent'; if (!m && !d) { sleeve = door = null; asked = -1e9; return; } if (now - asked < 240 && S.secK > 0.999) return; asked = now;
+      const e = V.find(m ? '.m-cover' : '#door')[0], b = e && e.getBoundingClientRect(), q = b && b.width >= 8 ? { x: b.left, y: b.top + (S.oy || 0), w: b.width, h: b.height, sc: S.scroll || 0 } : null; if (m) sleeve = q; else door = q || door;
+    },
+    /* How all of it stands on this frame. `moves`: it is not as it was on the last one. On a narrow page the sleeve is scrolled with the leads it
+       hangs in: they are strung where they were at the last drawing (`at`: how far the page was scrolled then) and go with the page from
+       there (`up`: how far that is) */
+    go(S, at) {
+      const up = S.route === 'music' && SLIM(S) ? (S.scroll || 0) - at : 0, on = (b) => [b.x, b.y + up, b.w, b.h]; hung = at;
+      const now = S.t, dt = last < 0 || V.hold ? 9 : clamp(now - last, 0, 0.2); last = now; if (S.chamber) name = S.chamber;
+      const w = want(S), k = w ? w.key : '', st = step(), dn = S.route === 'descent';
+      if (k !== (B ? B.key : '')) { if (B) { A = B; A.out = 0; } B = w ? { ...w, in: 0, out: 0 } : null; } else if (B) Object.assign(B, w);
+      if (B) B.in = clamp(B.in + dt / (dn ? 1.7 : 1.2)); if (A) { A.out = clamp(A.out + dt / 1.1); if (A.out >= 1) A = null; }
+      const open = dn && /opening|gathering|chamber|closing|away/.test(st) ? 1 : 0; hole = clamp(hole + (open ? dt / 2 : -dt / 1.5)); tun = clamp(tun + (open && st !== 'opening' ? -dt / 1.5 : st === 'opening' || (st !== 'door' && !open) || hole > 0.02 ? dt / 0.35 : -dt));
+      const l = window.Aphesis && window.Aphesis.Sound ? window.Aphesis.Sound.level() : null; loud = Math.max(l ? l.rms * 2.4 : 0, S.route === 'music' ? Loud.now * 0.5 : 0, loud * Math.pow(0.7, Math.min(dt, 1) * 9)); if (loud < 0.004) loud = 0;
+      const two = kinds[S.route] ? V.pictures.filter((q) => q.kind === kinds[S.route] && q.k > 0.001).slice(0, 2) : []; strungNow = B ? B.in : 0;
+      if (!A && !B && !two.length && !hole) { const m = was !== ''; was = ''; return (L = { F1: null, F2: null, FC: [0, 1, 0, 0], FD: [0, 0, 0, 0], HO: [0, 0, 0, 0], up, moves: m }); }
+      L = { F1: A ? A.f.slice(0, 4) : null, P1: A ? [A.in, A.out, 0, 0] : [1, 1, 0, 0], F2: B ? B.f.slice(0, 4) : null, P2: B ? [B.in, 0, 0, 0] : [1, 1, 0, 0] };
       ['A', 'B'].forEach((n, i) => {
-        const q = two[i]; gl.uniform1i(u['Q' + n], 5 + i); P('BX' + n, q ? [q.box.x, q.box.y, q.box.w, q.box.h] : none); P('LV' + n, q ? [q.k, q.gain, q.erosion, q.scatter] : [0, 1, 0, 0]);
-        if (q) { G.picture(q, 5 + i); const im = q.img; const way0 = S.route === 'descent', iw = im.naturalWidth || im.width; P('HW' + n, [q.kind === 'viewer' && S.night > 0.42 ? Math.min(q.ceiling, 0.42) : q.ceiling, way0 ? q.accent : 0, DRAWN.has(iw + 'x' + (im.naturalHeight || im.height)) && (way0 || iw === 418) ? 1 : 0, q.key % 97]); } else P('HW' + n, [0.8, 0, 0, 0]);
+        const q = two[i], im = q && q.img, iw = im && (im.naturalWidth || im.width); L['P' + n] = q || null; L['BX' + n] = q ? on(q.box) : NONE; L['LV' + n] = q ? [q.k, q.gain, q.erosion, q.scatter] : [0, 1, 0, 0];
+        L['HW' + n] = q ? [q.kind === 'viewer' && S.night > 0.42 ? Math.min(q.ceiling, 0.42) : q.ceiling, dn ? q.accent : 0, DRAWN.has(iw + 'x' + (im.naturalHeight || im.height)) && (dn || iw === 418) ? 1 : 0, q.key % 97] : [0.8, 0, 0, 0];
       });
-      const w = B || A, f = w ? w.f : [0, 8, 0, 0, 0, 0, 1], sc = two.length ? Math.max(...two.map((q) => q.scatter)) : 0.5, D0 = Math.hypot(S.w, S.h) * 0.62, o = Line.at(S), h = S.route === 'descent' || hole > 0.001 ? U.MJ(hole) : 0;
-      P('FC', [w && !win ? 1 : 0, f[6], w ? w.z : 0, loud * 5 + (S.gesture || 0) * 0.5]); P('FD', [f[4], f[5], tun, Math.max(0, sc - 0.55) * 1.4]); P('RG', w ? w.rg : none); P('TN', [...((w && ((S.night > 0.42 && READ[w.key + (UP(S) && w.key === 'book' ? '~p' : '~')]) || READ[w.key])) || SEEN), S.route === 'descent' ? 0 : 1]); gl.uniform1f(u.HC, S.route === 'descent' ? 0.006 : 0.024); strungNow = B && !win ? B.in : 0;
-      P('HO', h > 0.001 && !win ? [o[0], o[1], o[2] * Math.pow(D0 / o[2], h), 1] : [0, 0, 0, 0]);
+      const u = B || A, f = u ? u.f : [0, 8, 0, 0, 0, 0, 1], sc = two.length ? Math.max(...two.map((q) => q.scatter)) : 0.5, D0 = Math.hypot(S.w, S.h) * 0.62, o = door ? [door.x + door.w / 2, door.y + door.h * 0.668, door.w * 0.055] : [S.w / 2, S.h / 2, 10], h = dn || hole > 0.001 ? U.MJ(hole) : 0;
+      L.FC = [u ? 1 : 0, f[6], u ? u.z : 0, loud * 5 + (S.gesture || 0) * 0.5]; L.FD = [f[4], f[5], tun, Math.max(0, sc - 0.55) * 1.4]; L.RG = u ? u.rg : NONE; L.TN = [...((u && ((S.night > 0.42 && READ[u.key + (UP(S) && u.key === 'book' ? '~p' : '~')]) || READ[u.key])) || SEEN), dn ? 0 : 1]; L.HC = dn ? 0.006 : 0.024;
+      L.HO = h > 0.001 ? [o[0], o[1], o[2] * Math.pow(D0 / o[2], h), 1] : [0, 0, 0, 0]; const now9 = h > 0.001 && (hole < 1 || tun > 0.002) ? 'moves' + now : L.HO.join() + up; L.up = up; L.moves = now9 !== was; was = now9; return L;
     },
   };
 })();

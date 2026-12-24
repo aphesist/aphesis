@@ -1,6 +1,6 @@
 /* what hangs in front of the drawn wires: a few of them are real cable, and there is something real at the end of all of them */
 
-/* one wire of a way (see WIRES in print.js), as places of the page. v says which: the height it has in the middle, 0..1;
+/* one wire of a way (see WAYS in wires.js), as places of the page. v says which: the height it has in the middle, 0..1;
    the angle it leaves a fan at; how far across the page a lead comes down */
 function strand(S, f, v, n, end) {
   const w = S.w, h = S.h, ph = h > w, [k, , a, b, , sag] = f, out = []; n = n || 44;
@@ -46,11 +46,11 @@ const HUNG = {
 };
 /* all of it, laid anew for each drawing. The camera leans with the pointer and the drawn wires do not: so these are placed by
    where the camera is now */
-function Chambers(b) {
+function Chambers() {
   let key = '', flock = null, seats = []; const D0 = 10;
   return function (g, t, S, p) {
     const c = Line.now(); if (!c || !HUNG[c.key] || c.in < 0.24) { key = ''; flock = null; return; }
-    const E = Eye(b, { eye: p.eye, look: p.look, fov: p.fov, roll: 0 }, S.w, S.h), H = HUNG[c.key], dk = S.night > 0.42, ends = (dk && H.night) || H.ends, f = c.f, ph = S.phone, z = ph ? 0.66 : 1, come = STILL ? 0 : 1 - clamp((c.in - 0.24) / 0.2), k = E.u(D0), P = (l) => l.map(([x, y]) => E.at(x, y, D0)), l = c.loud * 3;
+    const E = Eye({ eye: p.eye, look: p.look, fov: p.fov, roll: 0 }, S.w, S.h), H = HUNG[c.key], dk = S.night > 0.42, ends = (dk && H.night) || H.ends, f = c.f, ph = S.phone, z = ph ? 0.66 : 1, come = STILL ? 0 : 1 - clamp((c.in - 0.24) / 0.2), k = E.u(D0), P = (l) => l.map(([x, y]) => E.at(x, y, D0)), l = c.loud * 3;
     const list = ends !== H.ends ? [] : H.fat, fat = list.map(([v, px, sp]) => { const q = strand(S, f, v).map(([x, y], i) => [x, y + l * Math.sin(i * 0.7) * Math.sin(t * 34 + v * 50)]), w = P(q); cable(g, w, px * z * k / 2); sp.forEach((s) => splice(g, w, s, px * z * k * 0.82, 34 * z * k)); return w; });
     const sit = (i, s, px) => { const q = along(fat[i]).at(s); return [q[0], q[1] + px * z * k * 0.42, q[2]]; };
     if (key !== c.key + ends) { key = c.key + ends; seats = []; list.forEach(([, px, , bs], i) => bs.forEach(([s, a]) => seats.push({ i, s, px, a, k: 0.215 * z, P: sit(i, s, px) }))); flock = Flock(seats, 21, 0.3, true); } else seats.forEach((o) => { o.P = sit(o.i, o.s, o.px); });
