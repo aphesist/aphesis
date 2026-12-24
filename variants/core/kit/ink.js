@@ -73,8 +73,8 @@
        cfg.post    a last pass over the finished picture (GLSL, `vec3 post(vec2 p)`, with PIC, R, D, T, NIGHT), with cfg.postUniforms(gl, u, S, D),
                    or a function ({ G, gl, S, D, W, H, pic, w, h, to, tick }) that draws it. The drawing may then be made finer than the screen:
                    cfg.least, in pixels per px
-       cfg.blind   (S, t) => true where on the way (t, 0 to 1) nothing of the drawing is to be seen: then none is shown, and the one that will
-                   be seen after it is made meanwhile */
+       cfg.blind   (S, t) => true where on the way (t, 0 to 1) nothing of the drawing itself is to be seen: then none is shown, and the one that
+                   will be seen after it is made meanwhile. From half of the way on cfg.post is given that one, as it is, in place of the old */
 function Ink(box, cfg) { const g = Inking(box, cfg); let q; do q = g.next(); while (!q.done); return q.value; }
 function* Inking(box, cfg) {
   const cv = document.createElement('canvas'); box.appendChild(cv);
@@ -1208,9 +1208,9 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   }
   let shown = null; const shownAs = { h: null, blind: false }, sight = (c) => ({ vp: c.vp, near: c.n, far: c.f, pose: c.p });
   function show(c, h, blind) {
-    const out = pic ? pic.f[0] : null, k = way.on ? rush * rush * (3 - 2 * rush) : 0, inked = k < 1 && !blind;
-    if (inked && !main.front.cam || last && h && !(hole && hole.front.cam)) { if (last) paste(); return; } if (last) { give(last); last = null; }
-    if (inked) put(main, main.front.cam.s === c.s ? c : camera(c.p, main.front.cam.s, page), out); if (k > 0) go(c, out, k); if (h && hole && hole.front.cam) put(hole, hole.front.at === hole.at ? h : hole.front.cam, out);
+    const out = pic ? pic.f[0] : null, k = way.on ? rush * rush * (3 - 2 * rush) : 0, f = main.front.cam, next = blind && main.fresh && tm >= 0.5 && !!f && f.s === c.s, inked = k < 1 && (!blind || next);
+    if (inked && !f || last && h && !(hole && hole.front.cam)) { if (last) paste(); return; } if (last) { give(last); last = null; }
+    if (inked) put(main, next ? f : f.s === c.s ? c : camera(c.p, f.s, page), out); if (k > 0) go(c, out, k); if (h && hole && hole.front.cam) put(hole, hole.front.at === hole.at ? h : hole.front.cam, out);
     if (pic) {
       if (from) ease(tm); if (typeof cfg.post === 'function') cfg.post({ G, gl, S, D, W, H, pic: pic.t[0], w: cv.width, h: cv.height, to: null, tick });
       else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); const u = P.post().use().u; G.bind(u.PIC, 0, pic.t[0]); gl.uniform2f(u.R, cv.width, cv.height); gl.uniform1f(u.D, cv.width / S.w); gl.uniform1f(u.T, tick % 5 * 0.37); gl.uniform1f(u.NIGHT, S.night); if (cfg.postUniforms) cfg.postUniforms(gl, u, S, D); G.full(); }
