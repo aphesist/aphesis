@@ -10,15 +10,15 @@ const sight = (o) => (S) => { const k = Math.max(1, (1.6 / WIDE(S)) * (o.keep ==
 /* on a page that is higher than wide the words hang below what is under the sheet, and not between: it has the page down to `LEAD.top` to itself, the name of the room stands at its foot, and all of it goes away upwards with the
    words (`LEAD.y`). `wide` and `high`: how much of the house that is, `mid`: at what part of that height the eye looks */
 const LEAD = { top: 380, y: 0 };
-const upper = (o0) => Object.assign((S) => { const o = (window.SHADE && SHADE.arch) || o0; const p = Math.min(S.w / o.wide, LEAD.top / o.high), d = Math.hypot(...vec.sub(o.at, o.eye)); return lens(o.eye, o.at, Math.atan(S.h / 2 / p / d) * 360 / Math.PI, WIDE(S), 0.1, 60, [(o.across === undefined ? 0.5 : o.across) * 2 - 1, 1 - (LEAD.top * o.mid - LEAD.y) / S.h * 2]); },
+const upper = (o) => Object.assign((S) => { const p = Math.min(S.w / o.wide, LEAD.top / o.high), d = Math.hypot(...vec.sub(o.at, o.eye)); return lens(o.eye, o.at, Math.atan(S.h / 2 / p / d) * 360 / Math.PI, WIDE(S), 0.1, 60, [(o.across === undefined ? 0.5 : o.across) * 2 - 1, 1 - (LEAD.top * o.mid - LEAD.y) / S.h * 2]); },
   /* where on the page something is that lies so far across and below the point that is looked at */
-  { at: (S, x, y) => { const p = Math.min(S.w / o0.wide, LEAD.top / o0.high); return [S.w * o0.across + x * p, LEAD.top * o0.mid - LEAD.y + y * p]; } });
+  { at: (S, x, y) => { const p = Math.min(S.w / o.wide, LEAD.top / o.high); return [S.w * o.across + x * p, LEAD.top * o.mid - LEAD.y + y * p]; } });
 /* one look for a wide page, another for a tall one */
 const either = (wide, tall) => (S) => (TALL(S) ? tall : wide)(S);
 /* home is hung straight before the eye: `HANG.px` points of the page to one unit of the cloth, its hem always at the foot of the page */
 const HANG = { px: 255, far: 9, foot: -0.17, x: 0 };
 /* (a page that is narrow sees one breadth of it: the light one, and on both sides of it the dark ones that take a part of what is held up there) */
-const hang = (S) => { const p = Math.max(S.h / 3.53, S.w / 6.1); HANG.px = p; const z = HANG.foot + S.h / 2 / p, x = (window.SHADE && SHADE.x !== undefined ? SHADE.x : -0.42) * U.smooth(4.4, 2.6, S.w / p); HANG.z = z; HANG.x = x; return lens([x, -HANG.far, z], [x, 0, z], 2 * Math.atan(S.h / 2 / p / HANG.far) * 180 / Math.PI, WIDE(S), 0.1, 60); };
+const hang = (S) => { const p = Math.max(S.h / 3.53, S.w / 6.1); HANG.px = p; const z = HANG.foot + S.h / 2 / p, x = -0.42 * U.smooth(4.4, 2.6, S.w / p); HANG.z = z; HANG.x = x; return lens([x, -HANG.far, z], [x, 0, z], 2 * Math.atan(S.h / 2 / p / HANG.far) * 180 / Math.PI, WIDE(S), 0.1, 60); };
 /* a place on the page as a place on the cloth at home, and the other way */
 const onCloth = (S, x, y) => [(x - S.w / 2) / HANG.px + HANG.x, HANG.z + (S.h / 2 - y) / HANG.px];
 
@@ -96,7 +96,7 @@ const saying = (S, T, dt, calm) => {
 const abreast = (S) => lens([0, -9.2945, 0.8141], [0, -0.3, 0.5], Math.atan(S.h / 18 / ROW.px(S)) * 360 / Math.PI, WIDE(S), 0.1, 60, [0, 0.429]);
 
 /* a room: the sheet and, where it has several shapes, their names (`stages`) and which of them it is in at this moment (`stage`); the eye; the lamp somebody has left there; how strong it is (`power`); how its tone is taken (`look`: times, plus; `pale`: from what height on it goes out into the light, down to where, how far);
-   what is behind everything (`back`: 1 paper, 0 ink) */
+   what is behind everything (`back`: 1 paper, 0 ink); on a tall page, how far above the foot of the name the cloth has gone out into the light, and over how much of it (`ends`) */
 /* (a sheet that hangs flat before the eye reaches over the page on every side: on a page that is higher than wide one stands as near to it as that asks for) */
 const FLAT = sight({ eye: [0, -9, 2.2], at: [0, 0, 2.2], fov: 25, keep: 0.3 });
 const ROOMS = {
@@ -110,18 +110,18 @@ const ROOMS = {
   archive: { sheet: 'archive', eye: sight({ eye: [0, -5, 1.3], at: [0, 0, 1.3], fov: 29.3, shift: [0, 0.222] }), floor: 1,
     lamp: (S, x, y) => [-0.4 + 1.3 * x, -2.2 + 0.4 * x, 1.3 - 0.6 * x + (0.5 - y) * 0.9], aim: (l) => [l[0], l[1] + 5, l[2] - 2.2] },
   /* on a tall page one stands beside the tall one, and has it close before one; the chair is far off behind it */
-  archivep: { sheet: 'archivep', eye: upper({ eye: [-6.4, -2.6, 0.9], at: [-3.6206, -1.4709, 0.9], wide: 1.18, high: 1.27, across: 0.63, mid: 0.475 }), follow: 1, floor: 1, lamp: (S, x, y) => [-1.12 + 0.36 * x, -1.3 + 0.3 * x, 1.75 - 0.5 * y], aim: (l) => [l[0] + 1.5, l[1] + 3, l[2] - 1.5] },
+  archivep: { sheet: 'archivep', eye: upper({ eye: [-6.4, -2.6, 0.9], at: [-3.6206, -1.4709, 0.9], wide: 1.18, high: 1.27, across: 0.63, mid: 0.475 }), follow: 1, ends: [50, 96], floor: 1, lamp: (S, x, y) => [-1.12 + 0.36 * x, -1.3 + 0.3 * x, 1.75 - 0.5 * y], aim: (l) => [l[0] + 1.5, l[1] + 3, l[2] - 1.5] },
   /* somebody stands beside somebody, as far as the wall goes, and they hold the sheet up between them. By night the lamp goes along them with whoever carries it, from the one to the next; or it is with the one who speaks */
   wall: { sheet: 'wall', stages: ['wall', 'wallb'], row: ROW, stage: saying, eye: abreast, look: [1.3, -0.13], pale: [0.02, -0.29, 0.88],
     lamp: (S, x, y) => { const e = abreast(S), d = e.ray(x, y), t = (-1.2 - e.eye[1]) / d[1]; return [e.eye[0] + d[0] * t, -1.2, U.clamp(e.eye[2] + d[2] * t, 0.02, 1.2)]; }, aim: (l) => [l[0], 1, l[2] - 0.3] },
   /* on a tall page one stands at the end of them and looks along their faces, against the light */
-  wallp: { sheet: 'wallp', stages: ['wallp', 'wallpb'], row: ROW, stage: saying, eye: upper({ eye: [-4.6294, -2.2973, 0.6093], at: [-1.17, -0.3, 0.4], wide: 1.6957, high: 1.8304, across: 0.359, mid: 0.4513 }), follow: 1, look: [1.3, -0.10], pale: [0.06, -0.36, 0.85],
+  wallp: { sheet: 'wallp', stages: ['wallp', 'wallpb'], row: ROW, stage: saying, eye: upper({ eye: [-4.6294, -2.2973, 0.6093], at: [-1.17, -0.3, 0.4], wide: 1.6957, high: 1.8304, across: 0.359, mid: 0.4513 }), follow: 1, ends: [72, 84], look: [1.3, -0.10], pale: [0.06, -0.36, 0.85],
     lamp: (S, x, y) => [-2.6 + 5.2 * x, -1.05, 0.95 - 1.6 * U.clamp(y, 0, 0.5)], aim: (l) => [l[0] - 0.15, 1, l[2] - 0.3] },
   /* two people face to face under one sheet, and both have it in their mouths. What is said lies on it, between them */
   forum: { sheet: 'forum', stages: ['forumb', 'forum', 'forumc'], eye: apart, stage: talking, calm: (r) => (r.name ? CALM(r) : [4, 44]),
     lamp: (S, x, y) => [(x - 0.5) * 1.1, -0.62, 0.45 + (0.5 - y) * 0.5], aim: (l) => [l[0], 1, l[2] - 0.35] },
   /* on a tall page one stands behind the shoulder of the one and has the face of the other before one */
-  forump: { sheet: 'forump', stages: ['forumpb', 'forump', 'forumpc'], eye: upper({ eye: [7.0748, -5.7275, 0.8778], at: [0, -0.2, 0.25], wide: 2.364, high: 2.552, across: 0.53, mid: 0.435 }), follow: 1, stage: talking,
+  forump: { sheet: 'forump', stages: ['forumpb', 'forump', 'forumpc'], eye: upper({ eye: [7.0748, -5.7275, 0.8778], at: [0, -0.2, 0.25], wide: 2.364, high: 2.552, across: 0.53, mid: 0.435 }), follow: 1, ends: [50, 96], stage: talking,
     lamp: (S, x, y) => [-0.62 + 0.7 * x, -0.72, 0.62 - 0.4 * y], aim: (l) => [l[0] - 0.4, 1, l[2] - 0.3] },
   /* two grand pianos, one on top of the other, and nobody has seen them for years. What plays is under the sheet, and it breathes while it plays. All of it stands at the right edge of the page, however wide that is */
   music: { sheet: 'music', eye: either((S) => { const a = WIDE(S), k = Math.max(1, 1.6 / a * 0.9); return lens([0.7, -5, 3.1], [0.7, 0, 3.1], 2 * Math.atan(Math.tan(35.238 * Math.PI / 360) * k) * 180 / Math.PI, a, 0.1, 60, [1.9277 * 1.6 / a - 1, 1.4044 / k]); }, upper({ eye: [2.7, -4.2, 2.4], at: [1.2591, -1.5687, 2.4], wide: 1.1607, high: 1.253, across: 0.8318, mid: -0.151 })), follow: 1, floor: 1, plays: [1.0, 0.7, 0.1], calm: (r) => (r.k === 'deck' ? [1, 26] : CALM(r)),

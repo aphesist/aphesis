@@ -28,7 +28,7 @@ function* World(V, box) {
   const names = Names(V, G), seam = Seam(V), small = Small(V, E); let pics = [];
 
   /* the pointer: a pinhole, and a ring round it over whatever can be acted on */
-  const dot = document.createElement('i'); dot.className = 'sh-point'; dot.setAttribute('aria-hidden', 'true'); if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.appendChild(dot); let dotAt = '', over = null;
+  const dot = document.createElement('i'); dot.id = 'aph-point'; dot.className = 'sh-point'; dot.setAttribute('aria-hidden', 'true'); if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.appendChild(dot); let dotAt = '', over = null;
   const point = (e) => { const t = e.target.closest && e.target.closest('a,button,[data-cursor]'); if (t !== over) { over = t; dot.classList.toggle('on', !!t); if (t && S.route === 'forum' && t.matches('.row')) TALK.say(t.getBoundingClientRect().top / 40 & 1, 0.8); } const l = S.route === 'wall' && e.target.closest ? e.target.closest('.line') : null; if (l !== told) { told = l; if (l && says.has(l)) ROW.say(says.get(l), 1); } }, wrote = () => { if (S.route === 'forum') TALK.say(0, 1, true); }; addEventListener('pointermove', point, { passive: true }); addEventListener('input', wrote, { passive: true });
   /* the wall gives its lines the room below its head, and asks how high that is only when the window has changed. Here it is another height than elsewhere (theme.css): so it is told, when this world is put on and when it is taken off */
   const field = () => { if (S.route === 'wall') dispatchEvent(new Event('resize')); }, put = (e) => { if (e.detail.id === 'shade') { removeEventListener('aph:world', put); field(); } }; addEventListener('aph:world', put);
@@ -62,7 +62,7 @@ function* World(V, box) {
   }
   /* the doors: shadows of things that somebody holds up behind the cloth. Far from it they are large and soft and lose themselves in its folds; when one is reached for it comes close */
   function doors() {
-    const o = []; const on = ringed.v; if (on < 0.004) return o; const k0 = S.phone ? 0.9 : S.h < 700 ? 0.82 : 1, soft = window.SHADE && SHADE.soft || (E.side < 1024 && S.px > 1.2 ? 2.9 : S.phone ? 2.2 : 1.9), m = V.marks().find((q) => q.name === 'door');
+    const o = []; const on = ringed.v; if (on < 0.004) return o; const k0 = S.phone ? 0.9 : S.h < 700 ? 0.82 : 1, soft = E.side < 1024 && S.px > 1.2 ? 2.9 : S.phone ? 2.2 : 1.9, m = V.marks().find((q) => q.name === 'door');
     S.doors.forEach((d, i) => { const f = foc[i].v, p = places[i] || (places[i] = {}), s = (LARGE[ids[i]] || 104) * k0 * (1 + 0.34 * f); Object.assign(p, { x: d.x, y: d.y, s, turn: turn[i] * (1 - f), bend: 1.5 - 1.05 * f, lod: Math.log2(256 / s) + soft * (1 - f), k: on * (0.95 + 0.05 * f), pool: 0 }); if (m && S.focus === i && f > 0.01) { p.pool = f * on; p.px = m.left + m.width / 2 - d.x; p.py = m.top + m.height / 2 - d.y; p.pw = m.width / 2 + 88; p.ph = m.height / 2 + 62; } o.push(p); });
     return o;
   }
@@ -72,7 +72,7 @@ function* World(V, box) {
     let on = false, a = 0; try { const p = window.AphesisMusic && window.AphesisMusic.player, s = window.Aphesis.Sound && window.Aphesis.Sound.level(); on = !!(p && p.playing); a = s ? Math.min(1, (s.peak || 0) * 0.7 + (s.rms || 0) * 1.6) : 0; } catch (e) { /* nothing plays */ }
     const p = player; if (!on && p.up <= 0.004 && !p.hand) { p.up = p.k = 0; return false; } p.up += ((on ? 1 : 0) - p.up) * (1 - Math.pow(on ? 0.12 : 0.22, dt));
     const hit = on && a - p.was > 0.07 && p.t > 0.4; if (hit) { p.t = 0; p.g = Math.min(1, 0.35 + (a - p.was) * 1.6); } p.t += dt; p.was += (a - p.was) * (1 - Math.pow(a > p.was ? 0.0004 : 0.22, dt)); p.k += (p.up * (0.22 + 0.10 * Math.sin(T * 0.9) + 0.68 * Math.min(1, p.was * 1.2)) - p.k) * (1 - Math.pow(0.02, dt));
-    p.long = on ? p.long + dt : Math.max(0, p.long - dt * 4); if (p.long > (window.SHADE && SHADE.soon || 11) && !p.hand) { p.long = -14 - rng() * 20; p.hand = { t: 0, x: -0.54 + rng() * 0.08, z: 1.50 + rng() * 0.16, turn: (rng() - 0.5) * 0.7, k: 0 }; }
+    p.long = on ? p.long + dt : Math.max(0, p.long - dt * 4); if (p.long > 11 && !p.hand) { p.long = -14 - rng() * 20; p.hand = { t: 0, x: -0.54 + rng() * 0.08, z: 1.50 + rng() * 0.16, turn: (rng() - 0.5) * 0.7, k: 0 }; }
     if (p.hand) { const h = p.hand; h.t += dt; h.k = U.smooth(0, 1.5, h.t) * (1 - U.smooth(3.4, 5.4, h.t)) * (0.94 + 0.12 * p.was); if (h.t > 5.4) p.hand = null; } return true;
   }
   const boxOf = (p) => { const r = p.s * 0.62; let b = [p.x - r, p.y - r, p.x + r, p.y + r]; if (p.pool) b = [Math.min(b[0], p.x + p.px - p.pw), Math.min(b[1], p.y + p.py - p.ph), Math.max(b[2], p.x + p.px + p.pw), Math.max(b[3], p.y + p.py + p.ph)]; return b; };
@@ -81,7 +81,7 @@ function* World(V, box) {
   /* where a picture is that lies on a sheet of its own, and not where the site has a place for it */
   const lying = (p) => { const r = ROOMS[at], q = r.lies; if (!q || p.kind !== 'leaf') return null; const [x0, y0] = r.eye.at(S, q[0], q[1]), [x1, y1] = r.eye.at(S, q[2], q[3]), a = p.box.w / p.box.h, w = Math.min(x1 - x0, (y1 - y0) * a), h = w / a; return { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2, w, h }; };
   function prints() {
-    const l = []; for (const p of V.pictures) { if (p.k <= 0.002 || l.length > 1) continue; const c = ROOMS[at].lies ? null : p.clip, b = lying(p) || p.box, f = FORM[p.kind] || FORM.leaf, z = Math.sqrt(b.w * b.h), u = U.smooth(0, 1, p.k); l.push({ tex: G.picture(p, 7 + l.length, { mono: true }), box: b, up: u, high: (10 + 0.075 * z) * f[0] * (window.SHADE ? SHADE.high : 1), fine: Math.log2(Math.max(0.55, z / 620)), k: u * Math.min(1.1, p.gain) * (window.SHADE ? SHADE.ink : f[1] + (f[2] - f[1]) * S.night), lo: 0.05 + 0.4 * (1 - p.k), span: 0.8, bend: 0.012, clip: c, v: p.version, p }); }
+    const l = []; for (const p of V.pictures) { if (p.k <= 0.002 || l.length > 1) continue; const c = ROOMS[at].lies ? null : p.clip, b = lying(p) || p.box, f = FORM[p.kind] || FORM.leaf, z = Math.sqrt(b.w * b.h), u = U.smooth(0, 1, p.k); l.push({ tex: G.picture(p, 7 + l.length, { mono: true }), box: b, up: u, high: (10 + 0.075 * z) * f[0], fine: Math.log2(Math.max(0.55, z / 620)), k: u * Math.min(1.1, p.gain) * (f[1] + (f[2] - f[1]) * S.night), lo: 0.05 + 0.4 * (1 - p.k), span: 0.8, bend: 0.012, clip: c, v: p.version, p }); }
     return l;
   }
 
@@ -97,11 +97,13 @@ function* World(V, box) {
      far from it on a tall page (`far`) */
   const rows = new WeakMap(), ROLL = { archive: 1, forum: 1, music: 1 }; let wordsWas = null, slidAt = 0;
   function linesOf(el, r) {
-    const key = Math.round(r.width) + 'x' + Math.round(r.height) + ':' + el.textContent.length; let q = rows.get(el); if (q && q.key === key) return q.list; const b = el.getBoundingClientRect(), list = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), g = document.createRange();
+    /* (what has been typed into a field is no text of the page: at the desk it is looked for) */
+    const typed = at === 'desk' ? [...el.querySelectorAll('input,textarea')].filter((f) => f.value && f.offsetWidth) : [], key = Math.round(r.width) + 'x' + Math.round(r.height) + ':' + el.textContent.length + typed.map((f) => ',' + f.value.length).join(''); let q = rows.get(el); if (q && q.key === key) return q.list; const b = el.getBoundingClientRect(), list = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), g = document.createRange();
     for (let n = w.nextNode(); n && list.length < 500; n = w.nextNode()) {
       const e = n.parentElement; if (!n.data.trim() || !e || e.closest('.sr') || (e.closest('h1:not(.post-title),.m-title') && !e.closest('.gloss'))) continue; g.selectNodeContents(n);
       for (const c of g.getClientRects()) { if (c.width < 2 || c.height < 2) continue; const p = list[list.length - 1], x = c.left - b.left, y = c.top - b.top; if (p && Math.abs(p.y + p.h / 2 - y - c.height / 2) < 7 && x >= p.x && x - p.x - p.w < 60) p.w = Math.max(p.w, x + c.width - p.x); else list.push({ x, y, w: c.width, h: c.height, far: !!e.closest('.gloss,.gloss-title,.m-gloss') }); }
     }
+    for (const f of typed) { const c = f.getBoundingClientRect(); list.push({ x: c.left - b.left, y: c.top - b.top, w: Math.min(c.width, f.value.length * parseFloat(getComputedStyle(f).fontSize) * 0.46 + 6), h: c.height, far: false }); }
     rows.set(el, { key, list }); return list;
   }
   /* where the foot of the cloth is in the dark, and the site's own signs with it: at home, and under the head at the gate where it takes the whole breadth of the page */
@@ -109,8 +111,10 @@ function* World(V, box) {
   function calmUnder(S, now, dt, calm) {
     const w = V.words(), of = ROOMS[at].calm || CALM, o = [], add = (left, top, width, height, c) => { if (width > 1 && height > 1 && top < S.h + c[1] && top + height > -c[1]) o.push({ left, top, width, height, near: c[0], far: c[1] }); }; if (w !== wordsWas) { wordsWas = w; slidAt = S.scroll || 0; for (const r of w) if (r.el) { const b = r.el.getBoundingClientRect(); r.X = b.left; r.Y = b.top + S.oy; } } const slid = ROLL[S.route] || (S.route === 'book' && TALL(S)) ? (S.scroll || 0) - slidAt : 0;
     const d = dusk(); for (const r of w) { const c = of(r, d); if (!c) continue; const l = r.el ? linesOf(r.el, r) : null; if (l && l.length) { for (const q of l) { const y = r.Y - slid + q.y, m = y + q.h / 2 - r.top + slid; if (q.far || (m > -30 && m < r.height + 30)) add(r.X + q.x, y, q.w, q.h, c); } } else if (r.k !== 'title') add(r.left, r.top - slid, r.width, r.height, c); }
+    /* by night the lamp stands on the instrument, and what one plays with lies on its cloth: that part of it goes into the dark whole, or the small signs would be lost in the light between the words */
+    const dk = S.night > 0.01 && !TALL(S) ? w.find((r) => r.k === 'deck' && r.el) : null, dl = dk ? linesOf(dk.el, dk) : []; if (dl.length > 2) { const x0 = Math.min(...dl.map((q) => q.x)), y0 = Math.min(...dl.map((q) => q.y)); add(dk.X + x0, dk.Y - slid + y0, Math.max(...dl.map((q) => q.x + q.w)) - x0, Math.max(...dl.map((q) => q.y + q.h)) - y0, [8 - 90 * (1 - S.night), 74 - 74 * (1 - S.night)]); }
     /* on a tall page the words begin where the picture ends, and the lamp does not reach down to them */
-    if (TALL(S) && ROOMS[at].follow) add(-60, LEAD.top - LEAD.y - (ROOMS[at].row ? 72 : 0), S.w + 120, S.h * 1.4, [0, ROOMS[at].row ? 84 : 110]);
+    if (TALL(S) && ROOMS[at].follow) { const [up, far] = ROOMS[at].ends || [0, 110]; add(-60, LEAD.top - LEAD.y - up, S.w + 120, S.h * 1.4, [0, far]); }
     for (const r of V.marks()) { const c = of(r, d); if (c) add(r.left, r.top, r.width, r.height, c); } return S.route === 'wall' ? o.concat(lines(S, now, dt, calm)) : o;
   }
 
@@ -154,7 +158,7 @@ function* World(V, box) {
       if (!walk && T > walkAt) walk = { t: 0, d: 17, dir: rng() < 0.5 ? 1 : -1, x: 0, k: 0 }; if (walk) { walk.t += dt; const u = walk.t / walk.d, e = S.w / HANG.px / 2 + 1.4; walk.x = HANG.x + walk.dir * (u * 2 - 1) * e; walk.k = 0.62 * U.smooth(0, 0.16, u) * U.smooth(1, 0.84, u) * (1 + 0.10 * Math.sin(walk.t * 5.1)); if (u >= 1) { walk = null; walkAt = T + 90 + rng() * 120; } tone = true; }
     }
     if (hand) { hand.t += dt; hand.k = U.smooth(0, 0.22, hand.t) * (1 - U.smooth(0.55, 1.7, hand.t)); if (hand.t > 1.7) hand = null; tone = true; }
-    if (ROOMS[at].stage && (!fl || fl.hole)) { const n = window.SHADE && SHADE.stage !== undefined ? SHADE.stage : ROOMS[at].stage(S, T, dt, calm); if (Math.abs(n - stage) > 1e-3) { stage = n; slow = true; } }
+    if (ROOMS[at].stage && (!fl || fl.hole)) { const n = ROOMS[at].stage(S, T, dt, calm); if (Math.abs(n - stage) > 1e-3) { stage = n; slow = true; } }
     if (at === 'gate') { if (VEILED.look(S, dt, calm)) tone = true; const no = V.gate.wrong(); if (no && !was.no && !fl && !calm) settle = { t: 0, k: 1.3 }; was.no = no; }
     if (ROOMS[at].plays && !fl && plays(S, dt)) slow = true;
     /* ---------- the visitor ---------- */
@@ -168,7 +172,7 @@ function* World(V, box) {
     ringed.at(S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0, dt); foc.forEach((m, i) => m.at(S.focus === i && ringed.v > 0.01 ? 1 : 0, dt)); { const d = dusk(), q = d || !!(fl && fl.hole && fl.k < 0.6); if (q !== was.dusk) { was.dusk = q; root.toggleAttribute('data-dusk', q); } foot.at(d ? 1 : 0, dt); }
     const old = places.map((q) => q && q.box), ds = doors(), pr = prints(), only = [];
     if (night !== !!was.lamp) { was.lamp = night; tone = true; } if (S.night !== was.night || foot.v !== was.foot) { was.night = S.night; was.foot = foot.v; all = true; }
-    const pk = pr.map((q) => [q.p.id, q.v, q.k.toFixed(3), q.lo.toFixed(3), q.high.toFixed(1), q.box.x.toFixed(1), q.box.y.toFixed(1), q.box.w.toFixed(1), q.clip ? q.clip.y.toFixed(1) : ''].join()).join('|'); if (pk !== was.pk) { was.pk = pk; all = tone = true; } pics = pr; const nm = names.now(now, dt, calm, (!!fl && !fl.over) || opened()); if (names.other(nm)) all = true; { const s = (S.scroll || 0) > 5; if (s !== was.slid) { was.slid = s; root.toggleAttribute('data-slid', s); } } const sm = at === 'gate' && !fl ? seam.now(dt, calm) : null; if (seam.other(sm)) all = true;
+    const pk = pr.map((q) => [q.p.id, q.v, q.k.toFixed(3), q.lo.toFixed(3), q.high.toFixed(1), q.box.x.toFixed(1), q.box.y.toFixed(1), q.box.w.toFixed(1), q.clip ? q.clip.y.toFixed(1) : ''].join()).join('|'); if (pk !== was.pk) { was.pk = pk; all = tone = true; } pics = pr; const nm = names.now(now, dt, calm, (!!fl && !fl.over) || opened()); if (names.other(nm)) { if (nm && names.small) only.push(names.small); else all = true; } { const s = (S.scroll || 0) > 5; if (s !== was.slid) { was.slid = s; root.toggleAttribute('data-slid', s); } } const sm = at === 'gate' && !fl ? seam.now(dt, calm) : null; if (seam.other(sm)) all = true;
     const slide = lead(S, dt, calm); if (slide !== was.slide) { was.slide = slide; tone = true; }
     if (S.route || at !== 'home') { if (E.quiet(calmUnder(S, now, dt, calm))) all = true; }
     const dim = fl && fl.hole ? U.smooth(0.35, 0.95, fl.k) : 1, calmK = S.route ? S.secK : at === 'home' ? 0 : S.secK; if (calmK !== was.calmK) { was.calmK = calmK; all = true; }

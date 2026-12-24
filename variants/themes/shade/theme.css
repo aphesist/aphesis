@@ -31,8 +31,9 @@
 }
 &.v-flat #aph-ring a :is(.nm,.gl){color:var(--ink)}
 &.is-dark #aph-ring a{.nm{color:#e6e2c4}.gl{color:#a7a3f2}}
-#v-hands .nm{font:400 42px/40px "v-title",serif;letter-spacing:.012em;color:var(--ink)}
-#v-hands .gl{color:var(--accent-text);margin-top:4px}
+/* the names in the ring of worlds are shadows as those of the rooms are (e-names.js) */
+#v-hands{.nm{font:400 clamp(38px,3.6vw,58px)/1 "v-title",serif;letter-spacing:.012em;color:var(--ink)}.gl{font-size:25px;color:var(--accent-text);margin-top:1px}}
+&[data-shade]:not(.v-flat) #v-hands .tx{opacity:0!important}
 /* at home the foot of the cloth lies in the dark, and what stands there is the colour of the paper */
 #aph-passage{right:34px;color:var(--ink);font:400 16px/22px "v-text","Aphesis Script",serif;letter-spacing:.005em;text-shadow:none;transition:color .7s}
 #aph-passage .pre{display:none}
@@ -40,10 +41,10 @@
   svg{width:30px;height:30px;color:inherit}
   button:focus-visible{outline:1px solid currentColor;outline-offset:3px}
 }
-&:is(:not([data-sec]),[data-dusk]):not(.v-flat):not(.v-choosing) :is(#aph-passage,#aph-controls){color:#d9d8de}
+&:is(:not([data-sec]),[data-dusk]):not(.v-flat) :is(#aph-passage,#aph-controls){color:#d9d8de}
 &.is-dark:is(:not([data-sec]),[data-dusk]) :is(#aph-passage,#aph-controls){color:#e6e2c4}
 #aph-iris{fill:var(--sh-hole,var(--bg))!important}
-&:is(:not([data-sec]),[data-dusk]):not(.v-flat):not(.v-choosing):not(.is-dark){--sh-hole:#0d0b1c}
+&:is(:not([data-sec]),[data-dusk]):not(.v-flat):not(.is-dark){--sh-hole:#0d0b1c}
 #aph-ear.aph-ear{color:inherit;.w,.slash,.loose{fill:currentColor}.loose{display:none}.v-cut{fill:var(--sh-hole,var(--bg))}}
 /* the pointer is a pinhole: the negative of whatever is under it */
 .aph-cursor.aph-cursor{display:none}
