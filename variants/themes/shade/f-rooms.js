@@ -117,8 +117,8 @@ const ROOMS = {
   /* on a tall page one stands at the end of them and looks along their faces, against the light */
   wallp: { sheet: 'wallp', stages: ['wallp', 'wallpb'], row: ROW, stage: saying, eye: upper({ eye: [-4.6294, -2.2973, 0.6093], at: [-1.17, -0.3, 0.4], wide: 1.6957, high: 1.8304, across: 0.359, mid: 0.4513 }), follow: 1, ends: [72, 84], look: [1.3, -0.10], pale: [0.06, -0.36, 0.85],
     lamp: (S, x, y) => [-2.6 + 5.2 * x, -1.05, 0.95 - 1.6 * U.clamp(y, 0, 0.5)], aim: (l) => [l[0] - 0.15, 1, l[2] - 0.3] },
-  /* two people face to face under one sheet, and both have it in their mouths. What is said lies on it, between them */
-  forum: { sheet: 'forum', stages: ['forumb', 'forum', 'forumc'], eye: apart, stage: talking, calm: (r, d, n) => (r.name ? CALM(r) : [4 - 4 * n, 44 + 42 * n]),
+  /* two people face to face under one sheet, and both have it in their mouths. What is said lies on it, between them (`trace`: how much of it is left to see where one scrolls, by day) */
+  forum: { sheet: 'forum', trace: 0.13, stages: ['forumb', 'forum', 'forumc'], eye: apart, stage: talking, calm: (r, d, n) => (r.name ? CALM(r) : [4 - 4 * n, 44 + 42 * n]),
     lamp: (S, x, y) => [(x - 0.5) * 1.1, -0.62, 0.45 + (0.5 - y) * 0.5], aim: (l) => [l[0], 1, l[2] - 0.35] },
   /* on a tall page one stands behind the shoulder of the one and has the face of the other before one */
   forump: { sheet: 'forump', stages: ['forumpb', 'forump', 'forumpc'], eye: upper({ eye: [7.0748, -5.7275, 0.8778], at: [0, -0.2, 0.25], wide: 2.364, high: 2.552, across: 0.53, mid: 0.435 }), follow: 1, ends: [50, 96], stage: talking,
