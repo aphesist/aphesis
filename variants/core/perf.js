@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const V = window.APHV, S = V.S, D = document, T0 = performance.now(), log = [], f1 = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
-  const box = D.createElement('div'), pre = D.createElement('pre'), bar = D.createElement('div'); box.id = 'v-perf';
+  const box = D.createElement('div'), pre = D.createElement('pre'), bar = D.createElement('div'); box.id = 'aph-perf';   /* (`aph-`: what else is put on the page while a section is open, the shell takes for that section's own) */
   box.style.cssText = 'position:fixed;left:8px;top:8px;z-index:2147483000;max-width:min(680px,94vw);padding:8px 10px;background:rgba(0,0,0,.82);color:#e8e8e8;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;text-align:left;cursor:auto;pointer-events:none';
   pre.style.cssText = 'margin:0;white-space:pre-wrap;font:inherit'; bar.style.cssText = 'margin-top:6px;pointer-events:auto'; box.append(pre, bar); D.body.appendChild(box);
   const key = (name, f) => { const b = D.createElement('button'); b.type = 'button'; b.textContent = name; b.style.cssText = 'all:unset;margin-right:14px;text-decoration:underline;cursor:pointer;color:#fff'; b.addEventListener('click', f); bar.appendChild(b); return b; };

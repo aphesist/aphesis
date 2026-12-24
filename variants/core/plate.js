@@ -183,6 +183,8 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
 
   /* ---------- a world's own canvases ---------- */
   V.contexts = new Set();   /* those that are alive */
+  /* whether this browser draws with WebGL at all: known from what is drawn already (a world's own canvas, the fog), tried only when nothing is */
+  let tried; Object.defineProperty(V, 'drawn', { get() { if (V.contexts.size || (V.shell && V.shell.gl)) return true; if (tried === undefined) { try { tried = !!V.getContext0.call(document.createElement('canvas'), 'webgl'); } catch (_) { tried = false; } } return tried; } });
   V.gl = function (cv, o, back) {
     const gl = V.getContext0.call(cv, 'webgl2', Object.assign({ alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, o || {}));
     /* without it a world is its type, its marks and its doors on a plain ground: the root says so, for the world's css */
@@ -276,7 +278,8 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
   const veil = V.veil = { cv: null, G: null, of: new Map(), far: new Map() };
   const FAR = '#version 300 es\nprecision highp float;uniform vec2 P[256],Z;uniform vec4 B;uniform int N,M;out vec4 O;void main(){vec2 p=(vec2(gl_FragCoord.x,gl_FragCoord.y)*Z-B.xy)/B.z-vec2(45.,90.);float d=1e9;bool in0=false;for(int i=0;i<N;i++){int j=i==0?M-1:i==M?N-1:i-1;vec2 a=P[i],b=P[j],e=b-a,w=p-a,q=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(q,q));bvec3 c=bvec3(p.y>=a.y,p.y<b.y,e.x*w.y>e.y*w.x);if(all(c)||all(not(c)))in0=!in0;}O=vec4((in0?-1.:1.)*sqrt(d)*B.z,0.,0.,1.);}';
   veil.open = function () {
-    if (veil.G) return veil.G; const cv = veil.cv = U.canvas(1, 1); cv.id = 'v-veil'; cv.setAttribute('aria-hidden', 'true'); V.curtain.after(cv); const keep = V.making; V.making = null;
+    if (veil.G) return veil.G; const cv = veil.cv = U.canvas(1, 1); cv.id = 'aph-veil';   /* the shell takes whatever else is put on the page while a section is open for that section's own, and clears it away with it */
+    cv.setAttribute('aria-hidden', 'true'); V.curtain.after(cv); const keep = V.making; V.making = null;
     const shut = () => { veil.of.clear(); veil.far.clear(); veil.G = null; cv.remove(); };
     try { veil.G = V.gl(cv, { alpha: true, premultipliedAlpha: true }, () => {}); } finally { V.making = keep; } if (!veil.G) { cv.remove(); return null; }
     cv.addEventListener('webglcontextlost', shut); const G = veil.G, gl = G.gl; let far = null;

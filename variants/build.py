@@ -88,6 +88,7 @@ APHV.attach({
   links, ring, host, centerBox, cornerBox, newPassage,
   get route() { return route === null ? '' : ROUTE[route] || route; }, get u() { return u; }, get sealBox() { return sealBox; },
   get spin() { return spin; }, set spin(v) { spin = v; }, get mounted() { return cur && cur.name; },
+  get gl() { return GL.some((g) => !g.c.isContextLost()); },
   phi: (k) => caminho(geometria(estadoT(k))),
   measure() { measured = false; },
   /* once the owner's words have been read, or are given up: what the first section waits for as well */
@@ -104,6 +105,24 @@ APHV.attach({
 
 /* ---------- opening ---------- */
 """),
+]
+
+
+# Places where the shell or a section stops the page for longer than a frame, and need not: the same is made, only not all at once, or not twice. They hold for the site's own theme as
+# well. Nothing depends on them: where the site has changed and one is not found any more, the build says so and leaves the page as it is.
+FASTER = [
+    ('the eye at the gate: its 165 irises are drawn when each is first shown, not all of them on the way in',
+     "for (var v = 0; v < EYE_VARIANTS; v++) irises[b][g].push(eyeIris(b, g, v, u, gk)); });",
+     "for (var v = 0; v < EYE_VARIANTS; v++) (function (v) { var made; Object.defineProperty(irises[b][g], v, { enumerable: true, get: function () { return made || (made = eyeIris(b, g, v, u, gk)); } }); })(v); });"),
+    ('the forum: whether there is WebGL is known, and needs no canvas to try it on',
+     "const HAS_GL = (() => { try { return !!document.createElement('canvas').getContext('webgl'); } catch (_) { return false; } })();",
+     "const HAS_GL = APHV.drawn;"),
+    ("the forum's small pictures: the nine neighbours of a point are added up without looking each time whether they are there",
+     "  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {\n    let s = 0, k = 0;\n",
+     "  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {\n    const q = y * w + xx; if (y > 0 && y < h - 1 && xx > 0 && xx < w - 1) { b[q] = (g[q - w - 1] + g[q - w] + g[q - w + 1] + g[q - 1] + g[q] + g[q + 1] + g[q + w - 1] + g[q + w] + g[q + w + 1]) / 9; continue; }\n    let s = 0, k = 0;\n"),
+    ('the forum: in a world its small pictures are made when one has come in, one in a frame, and not on the way',
+     "  image(pic.density).then((im) => {\n    el.innerHTML = stillSimulacrum(",
+     "  image(pic.density).then(APHV.settled).then((im) => {\n    el.innerHTML = stillSimulacrum("),
 ]
 
 
@@ -312,6 +331,11 @@ def main():
     page, commit = (open(a.page, encoding='utf-8').read(), '') if a.page else site_page(extra)
     for i, (old, new) in enumerate(HOOKS):
         page = one(page, old, new, f'hook {i + 1}')
+    for what, old, new in FASTER:
+        if page.count(old) == 1:
+            page = page.replace(old, new)
+        else:
+            print(f'variants: not found in the site\'s page, which is left as it is there ({what})', file=sys.stderr)
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
     chips = [dict(id=w['id'], at=at.get(w['id'], ''), name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
     head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'

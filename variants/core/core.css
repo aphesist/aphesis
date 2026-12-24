@@ -1,13 +1,13 @@
 /* variants: what every world shares. The places are the shell's own (shell.css); this only adds the layers a world
    paints on, says that the doors are wordless until one is reached for, and holds the ring of φs. Nothing here applies
    to the site's own theme (data-variant="fog"), except the hand. */
-#v-stage,#v-line,#v-curtain,#v-veil,#v-front{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+#v-stage,#v-line,#v-curtain,#aph-veil,#v-front{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #v-stage{z-index:var(--z-fog);overflow:hidden}
 #v-line{z-index:var(--z-ray)}
-#v-curtain,#v-veil{z-index:var(--z-main);display:none}
+#v-curtain,#aph-veil{z-index:var(--z-main);display:none}
 #v-front{z-index:var(--z-seal)}
 @supports (-webkit-touch-callout:none){
-  html:root #v-stage,html:root #v-line,html:root #v-curtain,html:root #v-veil,html:root #v-front{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
+  html:root #v-stage,html:root #v-line,html:root #v-curtain,html:root #aph-veil,html:root #v-front{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
 }
 :root[data-variant="fog"] #v-stage,:root[data-variant="fog"] #v-line,:root[data-variant="fog"] #v-front{display:none}
 :root:not([data-variant="fog"]) #aph-fog,:root:not([data-variant="fog"]) #aph-ray{visibility:hidden}

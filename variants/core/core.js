@@ -106,6 +106,9 @@
       if (v === 0 || performance.now() >= until) return;
     }
   }
+  /* what a section would do on its way in and may as well do once it is there: its turn comes then, one in a frame */
+  let line = Promise.resolve();
+  V.settled = (x) => { if (!V.T) return x; const p = line.then(() => V.work((function* () { yield () => !V.moving && !(S.secK > 0 && S.secK < 1); return x; })()).done); line = p.catch(() => {}); return p; };
   let stirred = 0;   /* when something on the page last moved */
   function slices(now) {
     if (V.moving || V.turning || (S.secK > 0 && S.secK < 1) || V.pictures.some((q) => q.going) || (V.chooser && V.chooser.on)) stirred = now;
