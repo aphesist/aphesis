@@ -387,6 +387,12 @@
     V.ellipse.w = 0; wordsAt = marksAt = -1e9;
     if (A.themeColor) A.themeColor();
   }
+  /* the site's own ground asks for its colours when the eye is opened or shut, and knows of no other worlds: it would keep those of the one it was first made in, or in which
+     somebody has shut the eye. So it is told as if the eye had moved, and takes them at once */
+  function ownColours() {
+    const had = ROOT.getAttribute('data-theme'), st = ROOT.style; st.setProperty('--duration-theme', '0s'); ROOT.setAttribute('data-theme', had === null ? (isDark() ? 'dark' : 'light') : had); if (had === null) ROOT.removeAttribute('data-theme');
+    setTimeout(() => st.removeProperty('--duration-theme'), 300);
+  }
   /* the world that is ready takes the stage. What it can only do later (the other screens' shaders, their textures) is in its
      `later`, a generator that goes on while nothing moves */
   function stand(e) {
@@ -647,7 +653,7 @@
   function* change(id, o) {
     yield () => !shifting && !(V.chooser && performance.now() - V.chooser.shut < 330);   /* an eye that is opening or closing finishes first, and the ring of φs has gone */
     const T = V.defs[id] || {}, x = yield* still(T), old = V.world, from = V.T, e = shelf[id], sh = V.shell, back = sh.route ? kept() : null;
-    ROOT.classList.remove('v-wait', 'v-chosen'); ROOT.classList.add('v-moving'); V.going = ''; V.moving = () => {}; V.fresh = true; turned = sh.spin;
+    ROOT.classList.remove('v-wait', 'v-chosen'); ROOT.classList.add('v-moving'); V.going = ''; V.moving = () => {}; { const n = sh.route && ROOT.dataset.sec, f = keepers.get(n); told = f ? { name: n, what: f() } : null; } V.fresh = true; turned = sh.spin;
     V.curtain.style.display = 'block'; yield 0;
     /* behind its picture the old world goes, and the next one is dressed and stands: each in a frame of its own */
     if (old) fell(old, old.box); set(id); V.world = null; V.front.replaceChildren(); clearLine(); ROOT.classList.remove('v-bare');
@@ -655,7 +661,7 @@
     dress(e && e.looks); remember(id);
     try { history.replaceState(history.state, '', address(id)); } catch (_) { /* a sandbox may refuse */ }
     yield 0;
-    if (V.T) stand(e); else { S.night = isDark() ? 1 : 0; night.set(S.night); if (fog0) fog0.start(); } tell();
+    if (V.T) stand(e); else { S.night = isDark() ? 1 : 0; night.set(S.night); ownColours(); if (fog0) fog0.start(); } tell();
     lineK = sh.route ? 0 : 1; sh.remount(true); if (!sh.route) sh.newPassage(); yield* whole(back);
     const c = S.center, a = { k: 0, t: 0, n: 0, box: c, dpr: S.px, w: S.w, h: S.h, W: x.canvas.width, H: x.canvas.height, holes: PH.holes(), dark: S.dark, S, from, still: x.canvas, old: null };
     const run = T.veil ? yield* V.veil.start(id, T.veil, a) : null;
@@ -682,22 +688,28 @@
   }
   /* Behind its cover the next page gets ready to be seen, and comes in with nothing of its own: whatever would still be fading or sliding into its
      place is there already. It is uncovered when its section stands, with its letters and its pictures, or after nine tenths of a second */
+  /* What a section has come to and its address does not say (a chamber, the lines on the wall) goes with it: it leaves word of it here, as a function, and is
+     given what the one it takes the place of has said; null on any other way in */
+  const keepers = new Map(); let told = null;
+  V.keep = (name, f) => { const was = V.fresh && told && told.name === name ? told.what : null; keepers.set(name, f); return was; };
   let turned = 0; const finish = () => { if (D.getAnimations) for (const a of D.getAnimations()) try { const t = a.effect && a.effect.getComputedTiming(); if (t && isFinite(t.endTime) && a.playState !== 'finished') a.finish(); } catch (_) { /* it has no end */ } };
   function* whole(back) {
-    const sh = V.shell, t = performance.now(); let calm = 0;
+    const sh = V.shell, t = performance.now(), within = !!told && told.name === 'experimental' && told.what; let calm = 0;
     yield () => {
-      finish(); if (back) back(); const there = (!sh.route || (sh.mounted === sh.route && sh.host.dataset.wait === undefined)) && (!D.fonts || D.fonts.status === 'loaded') && !flying && !V.asking && V.pictures.every((p) => p.going <= 0);
-      calm = there ? calm + 1 : 0; return calm > 4 || performance.now() - t > 900;
+      finish(); if (back) back(); const there = (!sh.route || (sh.mounted === sh.route && sh.host.dataset.wait === undefined)) && (!D.fonts || D.fonts.status === 'loaded') && !flying && !V.asking && V.pictures.every((p) => p.going <= 0) && (!within || ROOT.dataset.step === 'chamber');
+      calm = there ? calm + 1 : 0; return calm > 4 || performance.now() - t > (within ? 2400 : 900);
     };
+    if (back) back(true);
   }
   /* how far down one had read, and what one was writing, for the section that is made again. Its lines may be higher now: it is the same part of the whole. Asked again until it is there */
   function kept() {
     const name = ROOT.dataset.sec, sel = SCROLL[name], at = sel ? host$(sel).map((e) => e.scrollTop / Math.max(1, e.scrollHeight - e.clientHeight)) : [], said = name === 'gate' ? [] : host$('textarea,input[type="text"],input[type="search"],input:not([type])').map((e) => e.value);
     if (!at.some((v) => v > 0) && !said.some(Boolean)) return null; let n = 0; const done = [], put = [];
-    return () => {
+    return (again) => {
       if (n++ > 200 || ROOT.dataset.sec !== name) return;
       if (sel) host$(sel).forEach((e, i) => { const m = e.scrollHeight - e.clientHeight; if (at[i] > 0 && !done[i] && m > 4) { const y = Math.round(at[i] * m); if (Math.abs(e.scrollTop - y) > 1) e.scrollTop = y; else if (!V.fresh || n > 60) done[i] = true; } });
-      host$('textarea,input[type="text"],input[type="search"],input:not([type])').forEach((e, i) => { if (said[i] && !put[i]) { put[i] = true; if (!e.value) { e.value = said[i]; e.dispatchEvent(new Event('input', { bubbles: true })); } } });
+      /* (said once more when the section stands: it may have begun to listen only after its list had come) */
+      host$('textarea,input[type="text"],input[type="search"],input:not([type])').forEach((e, i) => { if (!said[i] || (put[i] && !again)) return; if (!e.value || (again && e.value === said[i])) { e.value = said[i]; e.dispatchEvent(new Event('input', { bubbles: true })); } put[i] = true; });
     };
   }
   /* the site's own way through, for the world of fog and for any that brings none: the last picture turns to mist and thins,

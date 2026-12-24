@@ -172,8 +172,10 @@ first moment. So whatever is on the page goes at the moment the edge passes over
 - The picture is made by the browser (`core/portrait.js`: the page once more, as an svg that is laid on a canvas). What a world draws
   in `V.front` it adds in `fore`. What is only there for the hand (the pointer, a tip, anything marked `data-live`) is not on it.
 - `V.fresh` is true while the new page gets ready and while it is uncovered. Nothing arrives on a page that is fresh: what a world does
-  when a section opens, when the ring comes, when a picture is asked for, is already done then. The section is made again with the
-  same words, scrolled as far as it was, with what was being written.
+  when a section opens, when the ring comes, when a picture is asked for, is already done then. The section is made again at the same
+  address, scrolled as far as it was, with what was being written and looked for. What its address does not say it leaves with
+  `V.keep(name, f)` and gets back in the next world (the chamber one stands in, the lines on the wall): the places for that in the
+  sections' own code are in `STAYS` in `build.py`, and one that is not found any more is left out, as in `FASTER`.
 - The root has `v-moving` meanwhile. Where a browser gives no picture of a page (iPhones), the page steps back first (`v-bare`) and
   the ground alone is eaten.
 - A world is tried from every neighbour and to every neighbour, at home and in a section.

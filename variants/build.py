@@ -144,6 +144,32 @@ FASTER = [
         ("else if (near) { pics.set(li, [t, seed]); near.observe(li); }", "else if (near) { keep(li.querySelector('.thumb'), t.image.w, t.image.h, [88, 88]); pics.set(li, [t, seed]); near.observe(li); }")]),
 ]
 
+# What a section has come to and its address does not say: it goes with it into the next world (V.keep in core/core.js), and what comes in with a movement of its own is there already on a
+# page that is still covered (V.fresh). As above, a place that is not found any more is left as it is.
+STAYS = [
+    ('the descent: whoever is in a chamber when the world changes is in it afterwards, and not before the door again', [
+        ("  mark('door');\n  voice('door');\n  return { get state() { return state; }",
+         "  mark('door');\n  voice('door');\n  if (APHV.keep('experimental', () => /^(opening|gathering|chamber)$/.test(state))) Promise.resolve().then(open);\n  return { get state() { return state; }"),
+        ("    sound((S) => S.event('door'));\n", "    if (!APHV.fresh) sound((S) => S.event('door'));\n"),
+        ("if (dur <= 0) { fn(dur); stopMain = null; kick(); if (done) done(); return; }", "if (dur <= 0 || APHV.fresh) { fn(dur); stopMain = null; kick(); if (done) done(); return; }"),
+        ("stopTravel = travel(dur, (e) => { d = d0 + (target - d0) * e; fog.set({ density: d }); }, done);", "stopTravel = travel(APHV.fresh ? 0 : dur, (e) => { d = d0 + (target - d0) * e; fog.set({ density: d }); }, done);"),
+        ("caption.classList.add('on'); }, 400);", "caption.classList.add('on'); }, APHV.fresh ? 0 : 400);")]),
+    ('the wall: the lines that were on it are on it, as far on their way', [
+        ("  let pool = [], queue = [], items = [], field = rect(), last = performance.now(), nextSpawn = 0, seed = 1;\n",
+         "  let pool = [], queue = [], items = [], field = rect(), last = performance.now(), nextSpawn = 0, seed = 1;\n"
+         "  let were = APHV.keep('wall', () => items.filter((it) => !it.gone).map((it) => ({ id: it.msg.id, z: it.z, w: it.w, h: it.h, x: it.x0, y: it.y0, vx: it.vx, vy: it.vy, sweep: it.sweep, hold: it.hold, age: it.age, phase: it.phase })));\n"),
+        ("    let pos = null;\n    for (let i = 0; i < 24 && !pos; i++) {\n      const spanX",
+         "    const o = opts.was; let pos = o ? { x: Math.max(field.left, Math.min(field.left + field.width - w, o.x + (o.w - w) / 2)), y: o.y + (o.h - h) / 2, sweep: o.sweep } : null;\n    for (let i = 0; i < 24 && !pos; i++) {\n      const spanX"),
+        ("      held: 0, hover: false, focus: false, gone: false, s: seed++,\n    };\n",
+         "      held: 0, hover: false, focus: false, gone: false, s: seed++,\n    };\n    if (o) for (const k of ['vx', 'vy', 'hold', 'age', 'phase']) it[k] = o[k];\n"),
+        ("      queue = pool.filter((m) => m.mine).concat(pool.filter((m) => !m.mine).sort(() => rnd() - 0.5));\n    },\n",
+         "      queue = pool.filter((m) => m.mine).concat(pool.filter((m) => !m.mine).sort(() => rnd() - 0.5));\n"
+         "      if (were) for (const l of were) { const m = pool.find((q) => q.id === l.id); if (m) spawn(m, { z: l.z, hold: l.hold, was: l }); } were = null;\n    },\n")]),
+    ("the site's own pictures: on a page that is still covered they are there at once, and nothing is heard of it", [
+        ("cancel = tween(dur, function (e) { k = lerp(k0, target, e); }, done); }", "cancel = tween(window.APHV && APHV.fresh ? 60 : dur, function (e) { k = lerp(k0, target, e); }, done); }"),
+        ("function cue(k) { if (o.sound !== false) Sound.event(k); }", "function cue(k) { if (o.sound !== false && !(window.APHV && APHV.fresh)) Sound.event(k); }")]),
+]
+
 
 def one(page, old, new, what):
     n = page.count(old)
@@ -350,7 +376,7 @@ def main():
     page, commit = (open(a.page, encoding='utf-8').read(), '') if a.page else site_page(extra)
     for i, (old, new) in enumerate(HOOKS):
         page = one(page, old, new, f'hook {i + 1}')
-    for what, pairs in FASTER:
+    for what, pairs in FASTER + STAYS:
         if all(page.count(old) == 1 for old, _ in pairs):
             for old, new in pairs:
                 page = page.replace(old, new)
