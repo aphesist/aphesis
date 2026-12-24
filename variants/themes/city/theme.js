@@ -68,6 +68,12 @@ V.define('city', {
       const k = +(st.night < 0.02 ? 0 : st.night * (V.calm ? 1 : bad ? (r() < 0.55 ? 0.25 : 0.9) : 1 - Math.min(0.5, loud * 2.4) * r())).toFixed(2); if (k === lit) return; lit = k;
       lamp.style.opacity = k; dim.style.opacity = st.night > 0.5 && k < 0.98 ? (0.58 * (1 - k)).toFixed(3) : 0;
     };
+    /* and the picture that is left of the page has that light on it, as the page had (.v-exit) */
+    const still = w.still;
+    w.still = (x, W, H, st) => {
+      still.call(w, x, W, H, st); if (!(lit > 0)) return; const q = st.seal, a = W / st.w, b = H / st.h, X = (q.x + q.s / 2) * a, Y = (q.y + q.s * 0.48) * b, R = q.s * 1.18 * a, g = x.createRadialGradient(X, Y, 0, X, Y, R);
+      [[0, '#19e58a'], [0.34, '#22e78f'], [0.66, '#8df0c4'], [1, '#fff']].forEach(([k, c]) => g.addColorStop(k, c)); x.save(); x.globalCompositeOperation = 'multiply'; x.globalAlpha = lit; x.fillStyle = g; x.fillRect(X - R, Y - R, 2 * R, 2 * R); x.restore();
+    };
     w.destroy = () => { dim.remove(); lamp.remove(); destroy(); };
     return w;
   },
