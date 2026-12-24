@@ -27,7 +27,6 @@
 
 /* the pointer is the light itself: an ember, and a small halo over what can be taken */
 .aph-cursor{mix-blend-mode:screen;background:radial-gradient(circle,#fff3cf 0 5%,rgba(255,206,120,.85) 9%,rgba(255,170,70,.30) 26%,rgba(255,140,40,.10) 48%,transparent 70%)}
-#aph-passage .pre{opacity:1}
 #aph-ring a .tx{text-shadow:0 0 3px #1a120a,0 0 9px #1a120a,0 0 16px #1a120a}
 #aph-ring a .nm{font:500 19px/1 "v-title",serif;font-variation-settings:normal;letter-spacing:.02em}
 #aph-ring a[data-icon="wall"].on .tx,#aph-ring a[data-icon="wall"]:hover .tx{color:#2b1305;text-shadow:0 0 3px #f0c56a,0 0 8px #e9b957,0 0 14px #e9b957;.gl{color:#5a1c08}}
@@ -47,8 +46,8 @@
 }
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
 .aph-tip{font-family:var(--font-text);background:none;color:var(--ink);letter-spacing:.01em}
-#v-hands .nm{font:500 19px/1 "v-title",serif;font-variation-settings:normal;letter-spacing:.01em;text-shadow:0 0 3px var(--bg),0 0 9px var(--bg)}
-#v-hands .gl{color:var(--accent-text);text-shadow:0 0 3px var(--bg),0 0 9px var(--bg)}
+#v-hands .nm{font:500 19px/1 "v-title",serif;font-variation-settings:normal;letter-spacing:.01em}
+#v-hands .gl{color:var(--accent-text)}
 #aph-np{font-family:var(--font-text);.np-play{color:var(--accent)}.np-fill{color:var(--accent)}.np-name{font-weight:500}}
 
 /* what is chosen is not told by its colour alone: the pen is set down three times under it */

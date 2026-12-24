@@ -61,9 +61,10 @@ HOOKS = [
     # the passages of the world on show are typed with the site's own
     ("function pick() { let i; do { i = Math.floor(Math.random() * PASSAGES.length); } while (PASSAGES.length > 1 && i === pIdx); pIdx = i; return PASSAGES[i]; }",
      "function pick() { const P = APHV.passages(PASSAGES); let i; do { i = Math.floor(Math.random() * P.length); } while (P.length > 1 && i === pIdx); pIdx = i; return P[i]; }"),
-    # a world's own classes on <html> are nobody's section's
-    ("const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark'];",
-     "const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark', 'v-on', 'v-wait', 'v-moving', 'v-turning', 'v-choosing'];"),
+    # what the core and the worlds say on <html> (classes that begin with v-, and the data a world names in its `marks`) is nobody's section's: a section that is left would take it along,
+    # and put it back as it was then when one returns
+    ("filter((c) => !ctx.rootClasses.has(c) && !KEEP_CLASSES.includes(c))", "filter((c) => !ctx.rootClasses.has(c) && !KEEP_CLASSES.includes(c) && !/^v-/.test(c))"),
+    ("if (!ctx.rootData.includes(k) && k !== 'theme' && k !== 'sec')", "if (!ctx.rootData.includes(k) && k !== 'theme' && k !== 'sec' && !APHV.own(k))"),
     # one frame for the page: the world is drawn after the doors are placed (and the next frame is asked for first, so that a world that fails cannot stop the page)
     ("  placeInscription();\n  requestAnimationFrame(loop);\n}",
      "  placeInscription();\n  requestAnimationFrame(loop);\n  APHV.frame(now, dt);\n}"),
@@ -358,7 +359,7 @@ def main():
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
     chips = [dict(id=w['id'], at=at.get(w['id'], ''), name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
     head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'
-    core = '<script>\n' + head + '\n' + lean(read('core', 'core.js') + read('core', 'plate.js') + read('core', 'portrait.js') + read('core', 'sound.js')) + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
+    core = '<script>\n' + head + '\n' + lean(read('core', 'core.js') + read('core', 'plate.js') + read('core', 'portrait.js') + read('core', 'hint.js') + read('core', 'sound.js')) + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
     if a.sample:
         import sample
         core = '<script>\n' + sample.script(git) + '</script>\n' + core

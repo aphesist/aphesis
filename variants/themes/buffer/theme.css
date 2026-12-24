@@ -34,7 +34,7 @@
 #v-hands .nm{font:400 37.333px/28px "v-title",monospace;letter-spacing:0;color:var(--ink)}
 #v-hands .gl{color:var(--accent-text);margin-top:6px}
 #aph-passage{right:72px;color:var(--ink);font:400 11px/16px "v-text","Aphesis Script",monospace;letter-spacing:0;text-shadow:none}
-#aph-passage .pre{color:var(--accent-text);opacity:1}
+#aph-passage .pre{color:var(--accent-text)}
 /* the cell that is being written */
 #aph-caret.aph-caret.aph-caret,#aph-caret{width:9px;height:13px;margin-left:2px;vertical-align:-3px;background:var(--inv);box-shadow:inset 0 0 0 2px var(--blk);opacity:1}
 /* the three signs, two pixels to a cell */

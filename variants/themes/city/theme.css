@@ -31,7 +31,7 @@
   .gl{color:#4df0a4;margin-top:6px}
 }
 &.is-dark #aph-ring a .ico{filter:drop-shadow(0 0 .8px #fffdf4) drop-shadow(0 0 9px rgba(0,0,0,.9))}
-#v-hands{.nm{font:900 21px/1 "v-title",Impact,sans-serif;letter-spacing:.01em}.tx{background:var(--bg);padding:7px 10px}.ph svg{filter:drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 8px var(--bg))}}
+#v-hands{.nm{font:900 21px/1 "v-title",Impact,sans-serif;letter-spacing:.01em}.tx{text-shadow:none;background:var(--bg);padding:7px 10px}.ph svg{filter:drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 8px var(--bg))}}
 #aph-controls{color:var(--accent);button{background:var(--bg)}}
 #aph-passage{background:var(--bg);padding:6px 10px;color:var(--ink);text-shadow:none}
 #aph-np{background:var(--bg);text-shadow:none}

@@ -175,7 +175,7 @@ function* world(V, box) {
 /* without WebGL 2 there is paper, and the φ in ink */
 const plain = () => ({ frame() {}, resize() {}, destroy() {}, still() {} });
 
-V.define('buffer', {
+V.define('buffer', { marks: ['bits'],
   css: CSS, icons: ICONS, sound: SOUND, nightMs: 2600, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], brush: pen.brush, stipple: pen.stipple,
   senses: SENSES, handIcon: SENSES.hand, door: threshold, veil: { ms: 3000, make: overwrite },
   /* the φ of the shell is not seen while there is one of metal */

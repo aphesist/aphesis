@@ -413,6 +413,8 @@
   function showLine() { if (lined) return; lined = true; lineFits(); V.line.style.display = 'block'; }
   function clearLine() { lined = false; V.line.style.display = 'none'; V.line.width = V.line.height = 1; }
   function set(id) { V.T = V.defs[id] || null; V.id = V.T ? id : 'fog'; }
+  /* what a world writes on the root (data-<name>) it names in its definition, `marks: [name, ...]`: it is not taken for a section's own when that is left (build.py) */
+  V.own = (k) => k === 'variant' || Object.values(V.defs).some((T) => T && T.marks && T.marks.includes(k));
   /* said on the window when a world has been put on (its sound listens): { id } */
   const tell = () => { try { dispatchEvent(new CustomEvent('aph:world', { detail: { id: V.id } })); } catch (_) { /* nobody listens */ } };
   /* the world of an opening page (or one that is made again): the page is there at once, and the world comes when it can stand */
@@ -516,7 +518,7 @@
     S.ring = vis;   /* S.scroll, S.scrollK (how far down the section has been read: pixels, and 0..1) and S.scrolls (whether there is more of it than fits) come from V.read */
     crisp(f >= 0 && vis && V.T);
     /* the pictures the world makes itself (plate.js), and the chamber they belong to */
-    S.chamber = S.route === 'descent' ? D.documentElement.dataset.chamber || '' : ''; const cr = S.chamber && host$('.chamber-root')[0]; S.gesture = cr ? +(cr.dataset.shown || cr.dataset.progress || 0) || 0 : 0;
+    S.chamber = S.route === 'descent' ? D.documentElement.dataset.chamber || '' : ''; const cr = S.chamber && host$('.chamber-root')[0]; S.gesture = cr ? +(cr.dataset.shown || cr.dataset.progress || 0) || 0 : 0; V.hint.step(dt);
     for (const q of V.pictures.slice()) q.step(dt);
     if (V.perf) V.perf.before(); if (V.T && V.world && V.world.frame) V.world.frame(S, dt, now); if (V.perf) V.perf.after();
     for (const q of V.pictures.slice()) q.drawn(); if (V.pictures.some((q) => q.gone)) V.pictures = V.pictures.filter((q) => !q.gone);
@@ -783,7 +785,7 @@
     nav.addEventListener('pointerover', reach); nav.addEventListener('focusin', reach); b.addEventListener('pointerenter', () => { if (matchMedia('(hover: hover)').matches) setTimeout(() => { if (b.matches(':hover')) fetchAll(); }, 120); });
     function thrift() { const c = navigator.connection; return !!c && (c.saveData === true || /2g/.test(c.effectiveType || '')); }
     function close() { if (on) V.chooser.shut = performance.now(); on = false; nav.setAttribute('inert', ''); nav.classList.remove('on'); ROOT.classList.remove('v-choosing'); b.setAttribute('aria-expanded', 'false'); }
-    V.chooser = { open, close, shut: -1e9, get on() { return on; } };
+    V.chooser = { open, close, shut: -1e9, get on() { return on; }, get turn() { return turn; }, set turn(v) { turn = v; } };
     /* opened with a key, the φ one stands in has the focus, and the arrows go round */
     b.addEventListener('click', (e) => { if (on) return close(); open(); if (!e.detail) (items.find((a) => a.dataset.v === V.id) || items[0]).focus(); });
     nav.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], i = items.indexOf(D.activeElement); if (d && i >= 0) { e.preventDefault(); e.stopPropagation(); items[(i + d + items.length) % items.length].focus(); } });

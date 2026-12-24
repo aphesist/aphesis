@@ -45,6 +45,7 @@
 :root:not([data-variant="fog"]) #aph-ring.aph-blend.visible:not(.phone) a:not(.on,.named,:focus-visible)>.tx{opacity:0}
 :root:not([data-variant="fog"]) #aph-ring.focus a:not(.on){opacity:var(--v-dim,.42)}
 :root:not([data-variant="fog"]) #aph-passage{text-shadow:none}
+:root:not([data-variant="fog"]) #aph-passage .pre{opacity:1}
 /* the book's text is centred by its own margins where there is room, and where there is none it begins at its first line
    (centred by the leaf, it would run out above, where nobody can scroll to) */
 :root:not([data-variant="fog"])[data-sec="book"] #leaf{justify-content:flex-start}
@@ -74,8 +75,10 @@
 #v-hands .ph svg:not(:only-child){display:none}
 #v-hands .tx{position:absolute;top:50%;right:calc(100% + 12px);transform:translateY(-50%);white-space:nowrap;text-align:right;opacity:0;transition:opacity .3s ease;pointer-events:none;color:var(--ink)}
 #v-hands .left .tx{right:auto;left:calc(100% + 12px);text-align:left}
+/* and so is its name: the letters keep a rim of the ground (--v-rim wide, of the colour --v-rim-c), whatever they come to stand on */
+#v-hands .tx,#v-say{--v-rim:3px;--v-rim-c:var(--bg);text-shadow:var(--v-rim) 0 0 var(--v-rim-c),calc(0.866*var(--v-rim)) calc(0.5*var(--v-rim)) 0 var(--v-rim-c),calc(0.5*var(--v-rim)) calc(0.866*var(--v-rim)) 0 var(--v-rim-c),0 var(--v-rim) 0 var(--v-rim-c),calc(-0.5*var(--v-rim)) calc(0.866*var(--v-rim)) 0 var(--v-rim-c),calc(-0.866*var(--v-rim)) calc(0.5*var(--v-rim)) 0 var(--v-rim-c),calc(-1*var(--v-rim)) 0 0 var(--v-rim-c),calc(-0.866*var(--v-rim)) calc(-0.5*var(--v-rim)) 0 var(--v-rim-c),calc(-0.5*var(--v-rim)) calc(-0.866*var(--v-rim)) 0 var(--v-rim-c),0 calc(-1*var(--v-rim)) 0 var(--v-rim-c),calc(0.5*var(--v-rim)) calc(-0.866*var(--v-rim)) 0 var(--v-rim-c),calc(0.866*var(--v-rim)) calc(-0.5*var(--v-rim)) 0 var(--v-rim-c),0 0 9px var(--v-rim-c)}
 #v-hands .nm{display:block;font:400 14px/1 var(--font-text);letter-spacing:.14em;text-transform:lowercase}
-#v-hands .gl{display:block;margin-top:7px;font:400 18px/1 var(--font-gloss,var(--font-display));color:var(--ink-soft)}
+#v-hands .gl{display:block;margin-top:8px;font:400 18px/1 var(--font-gloss,var(--font-display));color:var(--ink-soft)}
 #v-hands button:hover .tx,#v-hands button:focus-visible .tx,#v-hands button[aria-pressed="true"] .tx{opacity:1}
 #v-hands button:focus-visible{outline:none}
 #v-hands button:focus-visible .ph{outline:1px solid var(--accent);outline-offset:6px}
@@ -90,3 +93,14 @@
 .v-bare :is(#aph-ring,#aph-host,#aph-passage,#aph-controls,#aph-np,#aph-seal,#aph-ray,#v-front){opacity:0!important;transition:opacity .3s ease!important}
 /* what the next world does not show is gone with the last one: it does not fade over its picture */
 :root.v-moving:not([data-variant="fog"]) #aph-ring a .tx{transition:none}
+
+/* the hint of a chamber (hint.js): a trace of the gesture on the picture, and under the picture what is said */
+#v-trace{position:fixed;z-index:var(--z-seal);pointer-events:none;display:none}
+#v-say{position:fixed;z-index:var(--z-seal);left:50%;bottom:calc(max(7.5vh,56px) + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(620px,calc(100vw - 40px));transform:translateX(-50%);text-align:center;pointer-events:none;color:var(--ink);text-transform:lowercase}
+#v-say p{margin:0;opacity:0;transition:opacity .6s ease}
+#v-say.one .q,#v-say.two .do{opacity:1;transition-duration:1.8s}
+#v-say b{font-weight:inherit}
+#v-say .q{font:400 16px/1.5 var(--font-text)}
+#v-say .q i{display:block;font:400 21px/1.3 var(--font-gloss,var(--font-display));font-style:normal;color:var(--accent-text)}
+#v-say .do{margin-top:9px;font:400 13px/1.5 var(--font-text);letter-spacing:.12em;color:var(--ink)}
+@media (max-width:600px){#v-say{bottom:calc(104px + env(safe-area-inset-bottom,0px))}#v-say .q{font-size:15px}#v-say .q i{font-size:19px}}
