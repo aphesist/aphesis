@@ -13,7 +13,7 @@ function Names(V, G) {
   const drop = () => { if (cur && cur.t) gl.deleteTexture(cur.t.tex); cur = null; };
   return {
     /* its place on the page this frame, for the calm that begins under it */
-    get at() { return cur && cur.box; },
+    get at() { return cur && cur.box && cur.box.width > 0 ? cur.box : null; },
     /* for one step of time: what the press is told, or null. `gone`: the room is being left */
     now(now, dt, calm, gone) {
       if (now - askedAt > 90 || !cur) {

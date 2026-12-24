@@ -1,6 +1,7 @@
 /* what the sheet lies over behind each door, and from where one looks at it. The words of the site lie where they lie: what is under them is calm, light by day and dark by night */
 HERE.sheets = { home: asset('home.bin'), behind: asset('behind.bin'), archive: asset('archive.bin'), archiveb: asset('archiveb.bin'), archivep: asset('archivep.bin'), archivebp: asset('archivebp.bin'), gate: asset('gate.bin'), gateb: asset('gateb.bin'), gatec: asset('gatec.bin'), music: asset('music.bin'), book: asset('book.bin'), bookb: asset('bookb.bin'),
   forum: asset('forum.bin'), forumb: asset('forumb.bin'), forumc: asset('forumc.bin'), forump: asset('forump.bin'), forumpb: asset('forumpb.bin'), forumpc: asset('forumpc.bin'),
+  wall: asset('wall.bin'), wallb: asset('wallb.bin'), wallp: asset('wallp.bin'), wallpb: asset('wallpb.bin'),
   descent0: asset('descent0.bin'), descent0h: asset('descent0h.bin'), descent1: asset('descent1.bin'), descent1h: asset('descent1h.bin'), descent2: asset('descent2.bin') };
 /* (a page counts as tall from the same moment on as in the site's own css) */
 const WIDE = (S) => S.w / S.h, TALL = (S) => S.vh >= S.w;
@@ -49,8 +50,9 @@ const face = (S, T, dt, calm) => {
 /* the same eye, further down into the hole (0: where it was, 1: there is nothing any more but the hole) */
 const sunk = (e, at, s) => lens(vec.add(at, vec.sub(e.eye, at), Math.exp(-1.95 * s)), at, Math.atan(1 / e.k) * 360 / Math.PI, e.asp, 0.05, 60, [e.sx, e.sy]);
 
-/* a lamp that is held to the cloth, so far from it: right before the place of the page that is pointed at */
-const beside = (far) => (S, x, y) => { const e = FLAT(S), d = e.ray(x, y), t = -e.eye[1] / d[1]; return [e.eye[0] + d[0] * t, -far, e.eye[2] + d[2] * t]; };
+/* a lamp that is held to the cloth, right before the place of the page that is pointed at: as near to it as the picture that lies there is small */
+const HELD = { far: 1.15 }, beside = (S, x, y) => { const e = FLAT(S), d = e.ray(x, y), t = -e.eye[1] / d[1]; return [e.eye[0] + d[0] * t, -HELD.far, e.eye[2] + d[2] * t]; };
+HELD.to = (S, b) => { HELD.far = U.clamp(0.42 * Math.sqrt(b.w * b.h) * 18 / (S.h * FLAT(S).k), 0.62, 1.15); };
 
 /* the sheet of the book: which leaf it is, and how far the wave has gone */
 const LEAFED = { v: 0, id: '', at: 0, t: 9 };
@@ -77,7 +79,23 @@ const talking = (S, T, dt, calm) => {
 /* the two stand so far apart that the words have room between their faces, however small the page is; then the page cuts off the backs of their heads */
 const apart = (S) => { const p = Math.max(366, S.h * 0.439 / Math.max(1, 1.376 / WIDE(S))); return lens([0, -9.1945, 0.4631], [0, -0.2, 0.149], Math.atan(S.h / 18 / p) * 360 / Math.PI, WIDE(S), 0.1, 60, [0, 0.2556]); };
 
-/* a room: the sheet and, where it has several shapes, their names (`stages`) and which of them it is in at this moment (`stage`); the eye; the lamp somebody has left there; how strong it is (`power`); how its tone is taken (`look`: times, plus);
+/* on the wall there are people, side by side under one sheet: seven places, and in the middle one nobody stands. Whatever comes to be read there is said by one of them: the cloth goes in at its mouth, and for as long as a breath takes it has
+   a face. The place in the middle is kept for whoever reads: it begins to fill with the first letter that is written, and as long as that line hangs on the wall somebody stands in it. x: where the first of them is, `by`: how many of them to
+   one unit; w: how far each has come; t, k: since when it speaks, and how much; `who`: the last one who spoke; `writes`: how much has been written, `mine`: whether it hangs there */
+const ROW = { x: -3.477, by: 1 / 1.159, w: new Float32Array(7), t: Array(7).fill(99), k: Array(7).fill(0), who: 2, writes: 0, mine: false, mid: 0, px: (S) => Math.max(S.h * 0.278, S.w / 7.6) };
+ROW.say = (i, k) => { if (ROW.t[i] > 3.4) { ROW.t[i] = 0; ROW.k[i] = k; ROW.who = i; } };
+/* who says what comes up at this place of the page: whoever stands nearest to it; on a tall page, where one looks along them, any of those who are seen but the last one */
+ROW.near = (S, x, n) => { if (TALL(S)) { const l = [1, 2, 4, 5].filter((i) => i !== ROW.who); return l[n % l.length]; } const f = ((x - S.w / 2) / ROW.px(S) - ROW.x) * ROW.by, i = U.clamp(Math.round(f), 0, 6); return i === 3 ? (f < 3 ? 2 : 4) : i; };
+/* and where on the page each of them is, for the lamp nobody carries */
+ROW.at = (S, i) => { const X = ROW.x + i / ROW.by; return TALL(S) ? [(X + 2.9) / 5.2 * S.w, S.h * 0.2] : [S.w / 2 + X * ROW.px(S), S.h * 0.30]; };
+const saying = (S, T, dt, calm) => {
+  const q = ROW, rest = TALL(S) ? 0.3 : 0; let sum = 0; for (let i = 0; i < 7; i++) {
+    q.t[i] += dt; let w = calm ? 0 : q.k[i] * DRAW(q.t[i]); if (i === 3) { const to = q.mine ? 0.82 : q.writes, d = to - q.mid; q.mid = calm || Math.abs(d) < 0.003 ? to : q.mid + d * (1 - Math.pow(0.14, dt)); w = Math.max(w, q.mid); } else w = rest + (1 - rest) * w; q.w[i] = w; sum += w * (1 + i * 0.37); }
+  return sum;
+};
+const abreast = (S) => lens([0, -9.2945, 0.8141], [0, -0.3, 0.5], Math.atan(S.h / 18 / ROW.px(S)) * 360 / Math.PI, WIDE(S), 0.1, 60, [0, 0.429]);
+
+/* a room: the sheet and, where it has several shapes, their names (`stages`) and which of them it is in at this moment (`stage`); the eye; the lamp somebody has left there; how strong it is (`power`); how its tone is taken (`look`: times, plus; `pale`: from what height on it goes out into the light, down to where, how far);
    what is behind everything (`back`: 1 paper, 0 ink) */
 /* (a sheet that hangs flat before the eye reaches over the page on every side: on a page that is higher than wide one stands as near to it as that asks for) */
 const FLAT = sight({ eye: [0, -9, 2.2], at: [0, 0, 2.2], fov: 25, keep: 0.3 });
@@ -93,7 +111,12 @@ const ROOMS = {
     lamp: (S, x, y) => [-0.4 + 1.3 * x, -2.2 + 0.4 * x, 1.3 - 0.6 * x + (0.5 - y) * 0.9], aim: (l) => [l[0], l[1] + 5, l[2] - 2.2] },
   /* on a tall page one stands beside the tall one, and has it close before one; the chair is far off behind it */
   archivep: { sheet: 'archivep', eye: upper({ eye: [-6.4, -2.6, 0.9], at: [-3.6206, -1.4709, 0.9], wide: 1.18, high: 1.27, across: 0.63, mid: 0.475 }), follow: 1, floor: 1, lamp: (S, x, y) => [-1.12 + 0.36 * x, -1.3 + 0.3 * x, 1.75 - 0.5 * y], aim: (l) => [l[0] + 1.5, l[1] + 3, l[2] - 1.5] },
-  wall: { sheet: 'taut', eye: FLAT, lamp: [0.4, -1.6, 2.5], hands: 1, look: [0.84, 0.16] },
+  /* somebody stands beside somebody, as far as the wall goes, and they hold the sheet up between them. By night the lamp goes along them with whoever carries it, from the one to the next; or it is with the one who speaks */
+  wall: { sheet: 'wall', stages: ['wall', 'wallb'], row: ROW, stage: saying, eye: abreast, look: [1.3, -0.13], pale: [0.02, -0.29, 0.88],
+    lamp: (S, x, y) => { const e = abreast(S), d = e.ray(x, y), t = (-1.2 - e.eye[1]) / d[1]; return [e.eye[0] + d[0] * t, -1.2, U.clamp(e.eye[2] + d[2] * t, 0.02, 1.2)]; }, aim: (l) => [l[0], 1, l[2] - 0.3] },
+  /* on a tall page one stands at the end of them and looks along their faces, against the light */
+  wallp: { sheet: 'wallp', stages: ['wallp', 'wallpb'], row: ROW, stage: saying, eye: upper({ eye: [-4.6294, -2.2973, 0.6093], at: [-1.17, -0.3, 0.4], wide: 1.6957, high: 1.8304, across: 0.359, mid: 0.4513 }), follow: 1, look: [1.3, -0.10], pale: [0.06, -0.36, 0.85],
+    lamp: (S, x, y) => [-2.6 + 5.2 * x, -1.05, 0.95 - 1.6 * U.clamp(y, 0, 0.5)], aim: (l) => [l[0] - 0.15, 1, l[2] - 0.3] },
   /* two people face to face under one sheet, and both have it in their mouths. What is said lies on it, between them */
   forum: { sheet: 'forum', stages: ['forumb', 'forum', 'forumc'], eye: apart, stage: talking, calm: (r) => (r.name ? CALM(r) : [4, 44]),
     lamp: (S, x, y) => [(x - 0.5) * 1.1, -0.62, 0.45 + (0.5 - y) * 0.5], aim: (l) => [l[0], 1, l[2] - 0.35] },
@@ -107,7 +130,7 @@ const ROOMS = {
   descent: { sheet: 'descent1', stages: ['descent0', 'descent0h', 'descent1', 'descent1h', 'descent2'], hole: [0, 0, 0.468, 0.11], back: 0, floor: 1, eye: either(sight({ eye: [0, -1.910, 10.813], at: [0, 0, -0.02], fov: 16.23 }), sight({ eye: [0, -1.910, 10.813], at: [0, 0, -0.02], fov: 16.23, keep: 0.37 })),
     lamp: (S, x, y) => { const u = (x - 0.5) * 2, v = (0.5 - y) * 2, r = Math.hypot(u, v) || 1e-3, k = Math.max(0.72, r) / r; return [u * k * 1.5, v * k * 1.05 + 0.1, 0.72]; }, aim: (l) => [l[0] * 0.5, l[1] * 0.5, -1.2], stage: (S, T, dt, calm) => drawn(S, T, dt, calm), calm: (r) => (r.name ? [0, 26] : CALM(r)) },
   /* a picture that has the whole page: a chamber of the descent, or one that is opened in the forum */
-  shown: { sheet: 'taut', eye: FLAT, lamp: beside(1.15), aim: (l) => [l[0], 3, l[2] - 0.1], power: 1.05 },
+  shown: { sheet: 'taut', eye: FLAT, lamp: beside, aim: (l) => [l[0], 3, l[2] - 0.1], get power() { return 1.05 * (HELD.far * HELD.far + 0.18) / 1.5; } },
   /* the site's eye is the head under the sheet: it stands where that eye is and is as large, it draws the cloth in when the lids open, and it turns towards whoever is there. Each letter is a breath */
   gate: { sheet: 'gate', stages: ['gate', 'gateb', 'gatec'], eye: () => VEILED.lens, floor: 0,
     /* a lamp straight before it would take its face away: when the light goes from one side of it to the other it goes over the crown */
@@ -119,5 +142,7 @@ const ROOMS = {
 /* whoever leaves the archive and comes back finds the tall one a pace nearer; and the next time it stands where it always stood */
 ROOMS.archiveb = Object.assign({}, ROOMS.archive, { sheet: 'archiveb' }); ROOMS.archivebp = Object.assign({}, ROOMS.archivep, { sheet: 'archivebp', lamp: (S, x, y) => [-1.18 + 0.3 * x, -1.95 + 0.3 * x, 1.75 - 0.5 * y] }); const NEARER = { on: false };
 
+/* whether somebody has opened a picture, and it has the page to itself */
+const opened = () => V.pictures.some((p) => p.kind === 'viewer' && p.going >= 0);
 /* which of them this page is */
-const roomOf = (S) => { if (!S.route) return 'home'; if (S.route === 'descent' && S.chamber) return 'shown'; if (S.route === 'gate' && V.gate.step() === 'desk') return 'desk'; if (S.route === 'forum' && TALL(S) && !V.pictures.some((p) => p.kind === 'viewer' && p.going >= 0)) return 'forump'; if (S.route === 'book' && TALL(S) && !V.pictures.some((p) => p.kind === 'viewer' && p.going >= 0)) return 'bookp'; if (V.pictures.some((p) => p.kind === 'viewer' && p.going >= 0)) return 'shown'; return S.route === 'archive' ? 'archive' + (NEARER.on ? 'b' : '') + (TALL(S) ? 'p' : '') : ROOMS[S.route] ? S.route : 'home'; };
+const roomOf = (S) => { if (!S.route) return 'home'; if (S.route === 'descent' && S.chamber) return 'shown'; if (S.route === 'gate' && V.gate.step() === 'desk') return 'desk'; if (S.route === 'forum' && TALL(S) && !opened()) return 'forump'; if (S.route === 'wall' && TALL(S)) return 'wallp'; if (S.route === 'book' && TALL(S) && !opened()) return 'bookp'; if (opened()) return 'shown'; return S.route === 'archive' ? 'archive' + (NEARER.on ? 'b' : '') + (TALL(S) ? 'p' : '') : ROOMS[S.route] ? S.route : 'home'; };
