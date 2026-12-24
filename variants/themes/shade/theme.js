@@ -29,7 +29,7 @@ function* World(V, box) {
 
   /* the pointer: a pinhole, and a ring round it over whatever can be acted on */
   const dot = document.createElement('i'); dot.className = 'sh-point'; dot.setAttribute('aria-hidden', 'true'); if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.appendChild(dot); let dotAt = '', over = null;
-  const point = (e) => { const t = e.target.closest && e.target.closest('a,button,[data-cursor]'); if (t !== over) { over = t; dot.classList.toggle('on', !!t); } }; addEventListener('pointermove', point, { passive: true });
+  const point = (e) => { const t = e.target.closest && e.target.closest('a,button,[data-cursor]'); if (t !== over) { over = t; dot.classList.toggle('on', !!t); if (t && S.route === 'forum' && t.matches('.row')) TALK.say(t.getBoundingClientRect().top / 40 & 1, 0.8); } }, wrote = () => { if (S.route === 'forum') TALK.say(0, 1, true); }; addEventListener('pointermove', point, { passive: true }); addEventListener('input', wrote, { passive: true });
 
   /* one look at the house as it is now: what the renderer is told (c-house.js) */
   function look(dt) {
@@ -141,14 +141,16 @@ function* World(V, box) {
     const b = k > 0.004 ? [S.w - 44, grip.y - 54, S.w, grip.y + 54] : null, a = grip.was; grip.was = b; return [a, b].filter(Boolean);
   }
 
+  /* into a room: its sheet is in the shape that it has at this moment, and not in the one of the room before */
+  const enter = (r, calm) => { at = r; if (ROOMS[r].stage && r !== 'gate') stage = ROOMS[r].stage(S, T, 0, calm); };
   function frame(S, dt, now) {
     T += dt; { const q = S.ptr.seen ? 'translate(' + S.ptr.x.toFixed(1) + 'px,' + (S.ptr.y - S.oy).toFixed(1) + 'px)' : 'translate(-99px,-99px)'; if (q !== dotAt) dot.style.transform = dotAt = q; } const want = roomOf(S), calm = V.calm || V.hold; let tone = false, all = false, slow = false; tick++;
     /* ---------- the sheet on its way ---------- */
     if (S.route !== was.route) { if (was.route === 'archive') NEARER.on = !NEARER.on; was.route = S.route; }
-    if (!fl && want !== at) { if (calm) { if (sheetOf(want)) { at = want; tone = true; } else E.sheet && more(want); } else { fl = { to: want, t: 0, x: 0, y: 0, w: 0, side: rng() < 0.5 ? 1 : 0, over: false, hole: at === 'descent' && want === 'shown' ? SINK : at === 'shown' && want === 'descent' ? RISE : null, s: 0, k: 1 }; more(want); } settle = draught = null; }
+    if (!fl && want !== at) { if (calm) { if (sheetOf(want)) { enter(want, calm); tone = true; } else E.sheet && more(want); } else { fl = { to: want, t: 0, x: 0, y: 0, w: 0, side: rng() < 0.5 ? 1 : 0, over: false, hole: at === 'descent' && want === 'shown' ? SINK : at === 'shown' && want === 'descent' ? RISE : null, s: 0, k: 1 }; more(want); } settle = draught = null; }
     if (fl) {
       if (!fl.over && fl.to !== want) { fl.to = want; more(want); } fl.t += dt * 1000; const [up1, down1] = fl.hole || [UP, DOWN];
-      if (!fl.over && fl.t >= up1) { if (sheetOf(fl.to)) { fl.over = true; fl.t = 0; at = fl.to; if (at === 'descent' && fl.hole) DRAWN.v = 3.4; } else fl.t = up1; }
+      if (!fl.over && fl.t >= up1) { if (sheetOf(fl.to)) { fl.over = true; fl.t = 0; if (fl.to === 'descent' && fl.hole) DRAWN.v = 3.4; enter(fl.to, calm); } else fl.t = up1; }
       if (fl.hole) {
         const u = Math.min(1, fl.t / (fl.over ? down1 : up1)), low = ROOMS[at].hole; DRAWN.down = low && !fl.over ? 1 : 0; fl.s = low ? (fl.over ? 1 - U.smooth(0, 1, Math.sqrt(u)) : u * u * (1.6 - 0.6 * u)) : 0; fl.k = fl.over ? U.smooth(0, low ? 0.4 : 1, u) : 1 - U.smooth(low ? 0.7 : 0, 1, u); if (fl.over && u >= 1) fl = null;
       } else      if (fl.over) { fl.x = 1; fl.y = Math.min(1, fl.t / DOWN); fl.w = 1 - U.smooth(0.1, 0.95, fl.y); if (fl.y >= 1) { fl = null; settle = { t: 0, k: 1 }; } } else { fl.x = Math.min(1, fl.t / UP); fl.w = U.smooth(0, 0.9, fl.x); } tone = true;
@@ -192,14 +194,14 @@ const slide = lead(S, dt, calm); if (slide !== was.slide) { was.slide = slide; t
   /* a sheet that is wanted now and is not there yet */
   const asked = new Set(); const all4 = (r) => [ROOMS[r].sheet].concat(ROOMS[r].stages || []).filter((n, i, l) => HERE.sheets[n] && l.indexOf(n) === i);
   function more(r) { for (const n of all4(r)) { if (E.sheets.has(n) || asked.has(n)) continue; asked.add(n); const j = V.work(E.sheet(n), { now: true }); j.done.catch(() => asked.delete(n)); } }
-  page();
+  page(); enter(at, V.calm);
   return {
     frame,
     resize() { page(); E.size(); },
     press(e) { if (at !== 'home' || fl || S.route || V.calm || S.focus >= 0) return; const [x, z] = onCloth(S, S.ptr.x, S.ptr.y); hand = { t: 0, k: 0, x, z, turn: (rng() - 0.5) * 0.7 }; },
     still(x, w, h) { x.drawImage(E.cv, 0, 0, w, h); },
     *later() { for (const r of Object.keys(ROOMS)) for (const n of all4(r)) if (!E.sheets.has(n)) { yield* E.sheet(n); yield 0; } },
-    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); dot.remove(); names.end(); small.end(); E.end(); },
+    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); removeEventListener('input', wrote); dot.remove(); names.end(); small.end(); E.end(); },
   };
 }
 
