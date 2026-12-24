@@ -34,16 +34,26 @@ FILM.common += 'vec3 flight(float p){p=clamp(p,0.,7.);vec3 c=' + FLIGHT.map(([l]
    when time is held for a picture */
 const CALM = V.calm, HOLD = V.hold || CALM;
 
-/* the letter's clock. `flash(p)` starts it, from white or from further on; `tick` moves the page's colours when a step is due */
+/* the letter's clock. `flash(p)` starts it, from white or from further on; `tick` moves the page's colours when a step is due. They are said on the
+   body and not on the root: what changes there goes through every element of the page, whatever is said again further down. The ring has colours of
+   its own that stand (theme.css), so the small shapes in the drawings on its doors are not gone through, and what does show the clock in a door is
+   told by itself: what is written there, the line round it, and piece by piece what is `burnt` in its drawing. The doors outlive the world where it
+   is made a second time, after its context was lost, and so does this list */
+const hex = (c) => '#' + c.map((v) => Math.round(U.clamp(v) * 255).toString(16).padStart(2, '0')).join('');
+const SAID = ['--accent', '--rubedo', '--seal', '--accent-text', '--rubedo-text', '--accent-ink'];
 const clock = {
-  at: -1e9, p: 7, said: '',
+  at: -1e9, p: 7, said: '', shut: false, doors: [],
+  dye(d) { const c = hex(colourOf(this.p, 1, this.shut)); d.burnt.forEach((e) => { e.style[e.classList.contains('bl') ? 'stroke' : 'fill'] = c; }); return c; },
+  /* a door is dressed, which is before the world has seen its first frame */
+  door(a, i) { this.shut = document.documentElement.classList.contains('is-dark'); this.dye(this.doors[i] = { a, tx: a.querySelector('.tx'), burnt: [...a.querySelectorAll('.ico .b,.ico .bl')], drawings: [...a.querySelectorAll('.ico .k')] }); },
   flash(t, from) { const s = secondsOf(from || 0); if (t - this.at > s) this.at = t - s; },
   now(t) { const q = V.q.get('flight'); return q !== null ? +q : V.hold ? 7 : Math.round(phaseAt(t - this.at) * 3) / 3; },
   /* where it was, `s` seconds ago */
   then(t, s) { const q = V.q.get('flight'); return q !== null ? (secondsOf(+q) < s ? 7 : phaseAt(secondsOf(+q) - s)) : V.hold ? 7 : t - s < this.at ? 7 : phaseAt(t - s - this.at); },
   tick(t, shut) {
-    this.p = this.now(t); const k = this.p.toFixed(2) + (shut ? 'x' : ''); if (k === this.said) return false; this.said = k; const e = document.documentElement.style, hex = (c) => '#' + c.map((v) => Math.round(U.clamp(v) * 255).toString(16).padStart(2, '0')).join('');
-    const m = hex(colourOf(this.p, 1, shut)), w = hex(colourOf(this.p, 2, shut)); [['--accent-ink', hex(colourOf(this.p, 5, false))], ['--accent', m], ['--rubedo', m], ['--seal', m], ['--accent-text', w], ['--rubedo-text', w]].forEach(([n, v]) => e.setProperty(n, v)); return true;
+    this.p = this.now(t); const k = this.p.toFixed(2) + (shut ? 'x' : ''); if (k === this.said) return false; this.said = k; this.shut = shut;
+    const m = hex(colourOf(this.p, 1, shut)), w = hex(colourOf(this.p, 2, shut)), c = [m, m, m, w, w, hex(colourOf(this.p, 5, false))], say = (e) => SAID.forEach((n, i) => e.style.setProperty(n, c[i]));
+    say(document.body); this.doors.forEach((d) => { say(d.tx); d.a.style.outlineColor = this.dye(d); }); return true;
   },
-  end() { this.said = ''; ['--accent', '--rubedo', '--seal', '--accent-text', '--rubedo-text', '--accent-ink'].forEach((n) => document.documentElement.style.removeProperty(n)); },
+  end() { this.said = ''; [document.body, ...this.doors.map((d) => d.tx)].forEach((e) => SAID.forEach((n) => e.style.removeProperty(n))); this.doors.forEach((d) => { d.a.style.outlineColor = ''; }); },
 };

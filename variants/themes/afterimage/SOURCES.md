@@ -21,8 +21,8 @@ What was done to them:
 3. Both were reduced to about 80 000 and 34 000 triangles.
 4. For every point was worked out how much of the open air it sees (the shade in its folds), and the lightness of the plaster
    there was read from the museum's photographic texture; the texture itself is not used.
-5. Points were rounded to 1/16383 of the length of the piece, normals to 8 bits, and the whole was packed with deflate. `film.js`
-   (`FILM.mesh`) unpacks it.
+5. Points were rounded to 1/16383 of the length of the piece, normals to 8 bits, and the whole was packed with deflate. `shop.js`
+   (`WORK.plaster`) unpacks it.
 
 Where a piece is cut off, the light on it fades out before the edge. With the eye closed one looks through the plaster: the iron
 in the head and the bones in the arm (`INSIDE` in `sets.js`) are this world's own drawing. There is nothing like that in the museum's file.
@@ -47,11 +47,6 @@ in the head and the bones in the arm (`INSIDE` in `sets.js`) are this world's ow
   is the one above; the rest is drawn.
 - Everything else on the screens (the wheel, the shutter, the cords, the vessels of the eye, the plaster of the wall, the water)
   is made by the shaders in the files beside this one. The pictures in the book, in the descent and in the archive are the site's own.
-
-## Letters
-
-League Gothic (`fonts/after-title.woff2`) and Courier Prime (`fonts/after-text.woff2`, `fonts/after-italic.woff2`), both under the
-SIL Open Font License: `variants/licenses/leaguegothic-OFL.txt`, `variants/licenses/courierprime-OFL.txt`.
 
 ## The sound
 
