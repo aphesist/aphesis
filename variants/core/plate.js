@@ -190,7 +190,11 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
     /* without it a world is its type, its marks and its doors on a plain ground: the root says so, for the world's css */
     document.documentElement.classList.toggle('v-flat', !gl); if (!gl) return null;
     let gone = false; const born = V.making || null, par = gl.getExtension('KHR_parallel_shader_compile'), asked = [], made = [], held = []; let fence = null;
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
+    /* the graphics card may drop everything it holds, and give it back a moment later: then the world is made again. If it does not, the page
+       stands on a plain ground, as where there is no WebGL: a world's own ink on nothing may be light on light */
+    cv.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault(); if (!back) setTimeout(() => { if (gone || [...V.contexts].some((q) => !q.gl.isContextLost())) return; cv.style.visibility = 'hidden'; document.documentElement.classList.add('v-flat'); }, 1500);
+    });
     cv.addEventListener('webglcontextrestored', () => { if (!gone) (back || (() => V.restart(born)))(); });
     /* what is wrong with a program, said only when it is wrong: asking a program that is still being made would stop the page until it is */
     const check = (p, l) => { if (gl.isContextLost() || gl.getProgramParameter(p, gl.LINK_STATUS)) return; for (const [q, s] of l) if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(q) || ''; console.error(log + '\n' + s.split('\n').map((t, i) => (i + 1) + ' ' + t).filter((_, i) => log.includes(':' + (i + 1) + ':')).join('\n')); } console.error(gl.getProgramInfoLog(p)); };

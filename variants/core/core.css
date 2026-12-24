@@ -100,7 +100,7 @@
 
 /* the hint of a chamber (hint.js): a trace of the gesture on the picture, and under the picture what is said */
 #v-trace{position:fixed;z-index:var(--z-seal);pointer-events:none;display:none}
-#v-say{position:fixed;z-index:var(--z-seal);left:50%;bottom:calc(max(7.5vh,56px) + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(620px,calc(100vw - 40px));transform:translateX(-50%);text-align:center;pointer-events:none;color:var(--ink);text-transform:lowercase}
+#v-say{position:fixed;z-index:var(--z-seal);left:50%;bottom:calc(max(7.5vh,56px) + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(620px,calc(100vw - 40px));transform:translateX(-50%);text-align:center;text-wrap:balance;pointer-events:none;color:var(--ink);text-transform:lowercase}
 #v-say p{margin:0;opacity:0;transition:opacity .6s ease}
 #v-say.one .q,#v-say.two .do{opacity:1;transition-duration:1.8s}
 #v-say b{font-weight:inherit}

@@ -146,9 +146,10 @@
   .m-title{font-size:clamp(72px,10vw,138px)}
   .m-views button[aria-pressed="true"]{text-decoration-thickness:4px}
   .m-cols{border-bottom:2.4px solid var(--ink);margin-bottom:4px}
-  .row{&:hover,&.active{background:var(--ink);color:var(--bg);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:var(--bg);text-decoration:none}}
+  .row{&.active .r-n{text-decoration:none}
     .r-g{color:var(--ink)}
     &.on{background:var(--sign);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:#fffdf4}}}
+  .row:hover,.m-list:focus-visible .row.active{background:var(--ink);color:var(--bg);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:var(--bg);text-decoration:none}}
   .m-cover{border:2.6px solid var(--ink);box-shadow:9px 9px 0 -1px var(--ink)}
   .n-title{font:900 31px/1.04 "v-title",Impact,sans-serif}
   .s-fill{color:var(--accent);opacity:1}
