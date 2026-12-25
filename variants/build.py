@@ -201,6 +201,8 @@ MENDED = [
          "  held.forEach(({ el, now }) => { own.forEach((p, i) => el.style.setProperty(p, now[i], 'important')); el.style.setProperty('animation', 'none', 'important'); });\n"
          "  held.filter(({ c, of }) => of.some(([p, v]) => c[p] !== v)).forEach(({ el, was }) => [...own, 'animation'].forEach((p) => set(el, p, was[PROPS.indexOf(p)])));\n"
          "  const dur = '.72s ' + EASE;\n")]),
+    ('the book, when it is left before its entries and pictures have arrived: they were laid into a page that was no longer there, and the book was empty for the rest of the visit. They wait until one is back in it (the timers of a section that rests stand still)', [
+        ("}).then((images) => {\n  if (!images) { closed(); return; }", "}).then((images) => new Promise((ok) => setTimeout(ok, 0, images))).then((images) => {\n  if (!images) { closed(); return; }")]),
 ]
 
 
