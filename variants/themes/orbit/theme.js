@@ -305,7 +305,7 @@ function* world(V, box) {
       /* (the pictures of the next one are on their way while the programs of this one are made) */
       for (const side of [s, 1 - s]) { if (side !== s) { yield* g.ahead('land', side, true); yield* stars('home', SKY.day(), home); } for (const [i, p] of l.entries()) { if (l[i + 1]) g.need(l[i + 1], true); yield* prepare(p, side, true); } }
     },
-    still(x, w, h) { compose(S.now); L.show(true); x.drawImage(cg, 0, 0, w, h); x.globalAlpha = L.faded; x.drawImage(L.c, 0, 0, w, h); x.globalAlpha = 1; },
+    still(x, w, h) { compose(S.now); L.show(true); if (cg.style.visibility !== 'hidden') x.drawImage(cg, 0, 0, w, h); x.globalAlpha = L.faded; x.drawImage(L.c, 0, 0, w, h); x.globalAlpha = 1; },
     destroy() {
       gone = true; coins.end(); for (const k in made) made[k].stop(); for (const k in starJobs) starJobs[k].stop(); lit(false); limb(false); dye('--mark', ''); dye('--seal', ''); delete root.dataset.phi; shadeOn(false); comeOut(S, null); S.doors.map((d) => d.a).concat([...document.querySelectorAll('#v-hands button')]).forEach(untint);
       V.find('.o-arcs,.o-coin').forEach((e) => e.remove()); V.find('.o-has').forEach((e) => e.classList.remove('o-has')); V.find('.threads a.row').forEach((r) => { delete r.dataset.near; r.style.removeProperty('--near'); }); g.end(); L.end();

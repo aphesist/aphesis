@@ -395,8 +395,9 @@
   }
   /* the world that is ready takes the stage. What it can only do later (the other screens' shaders, their textures) is in its
      `later`, a generator that goes on while nothing moves */
+  let shown = null;   /* the box of the one on show (there may be nothing but that, where there are no graphics) */
   function stand(e) {
-    delete shelf[e.id]; if (fog0) fog0.stop(); standing = true;
+    delete shelf[e.id]; if (fog0) fog0.stop(); standing = true; shown = e.box;
     V.front.replaceWith(e.front); V.front = e.front; e.front.id = 'v-front';
     S.night = isDark() ? 1 : 0; night.set(S.night); V.world = e.world; V.press = e.press || null; e.box.style.visibility = '';
     const w = V.world; if (!w) return heard();
@@ -436,7 +437,7 @@
   V.late = (f) => { if (standing) return false; early.push(f); if (!patience) patience = setTimeout(() => { standing = true; heard(); }, 6000); return true; };
 
   /* a world whose context was taken by the browser and given back is raised again */
-  V.restart = function (e) { if (e && e.world !== V.world) { if (shelf[e.id] === e) unmake(e.id); return; } if (!V.world || V.moving) return; const w = V.world; fell(w, w.box); V.world = null; V.front.replaceChildren(); clearLine(); raise(true); };
+  V.restart = function (e) { if (e && e.world !== V.world) { if (shelf[e.id] === e) unmake(e.id); return; } if (!V.world || V.moving) return; fell(V.world, shown); shown = V.world = null; V.front.replaceChildren(); clearLine(); raise(true); };
 
   /* ---------- the shell hands itself over (build.py puts the call at its end) ---------- */
   let wordsAt = -1e9, words = [], wordsOf = '', marksAt = -1e9, marks = [], ellAt = -1e9, ell = null, ellOf = -1;
@@ -656,7 +657,7 @@
     ROOT.classList.remove('v-wait', 'v-chosen'); ROOT.classList.add('v-moving'); V.going = ''; V.moving = () => {}; { const n = sh.route && ROOT.dataset.sec, f = keepers.get(n); told = f ? { name: n, what: f() } : null; } V.fresh = true; turned = sh.spin;
     V.curtain.style.display = 'block'; yield 0;
     /* behind its picture the old world goes, and the next one is dressed and stands: each in a frame of its own */
-    if (old) fell(old, old.box); set(id); V.world = null; V.front.replaceChildren(); clearLine(); ROOT.classList.remove('v-bare');
+    fell(old, shown); set(id); shown = V.world = null; V.front.replaceChildren(); clearLine(); ROOT.classList.remove('v-bare');
     S.ease = pace.of[id] || 1; pace.bad = 0; pace.from = performance.now() + 4000; size();
     dress(e && e.looks); remember(id);
     try { history.replaceState(history.state, '', address(id)); } catch (_) { /* a sandbox may refuse */ }

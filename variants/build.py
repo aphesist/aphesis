@@ -65,6 +65,9 @@ HOOKS = [
     # and put it back as it was then when one returns
     ("filter((c) => !ctx.rootClasses.has(c) && !KEEP_CLASSES.includes(c))", "filter((c) => !ctx.rootClasses.has(c) && !KEEP_CLASSES.includes(c) && !/^v-/.test(c))"),
     ("if (!ctx.rootData.includes(k) && k !== 'theme' && k !== 'sec')", "if (!ctx.rootData.includes(k) && k !== 'theme' && k !== 'sec' && !APHV.own(k))"),
+    # and no more is what the core puts on the page (its ids begin with v-): the layer in front of the φ comes with its world, which may be while a section is open, and the section took it along when it was left.
+    # A section's own tooltip is not taken for one of its nodes: it is noted, so that it goes when the section is let go for another world
+    ("n !== host && !n.id?.startsWith('aph-')", "(!n.classList.contains('aph-tip') || n.classList.length < 2 || !(c.tips = c.tips || []).push(n)) && n !== host && !/^(aph|v)-/.test(n.id)"),
     # one frame for the page: the world is drawn after the doors are placed (and the next frame is asked for first, so that a world that fails cannot stop the page)
     ("  placeInscription();\n  requestAnimationFrame(loop);\n}",
      "  placeInscription();\n  requestAnimationFrame(loop);\n  APHV.frame(now, dt);\n}"),
@@ -98,7 +101,7 @@ APHV.attach({
      leaves and comes back as itself, at the same address, drawn by the world that is there now. `unseen`: the page is
      covered, and that happens at once */
   remount(unseen) {
-    const let_go = (d) => { giveBack(d); delete DORMANT[d.name]; for (let i = GL.length - 1; i >= 0; i--) if (GL[i].owner === d) GL.splice(i, 1); };
+    const let_go = (d) => { giveBack(d); (d.tips || []).forEach((n) => n.remove()); delete DORMANT[d.name]; for (let i = GL.length - 1; i >= 0; i--) if (GL[i].owner === d) GL.splice(i, 1); };
     Object.values(DORMANT).forEach((d) => { if (d !== cur && d !== leaving && d.dormant) let_go(d); });
     const c = cur; if (!c) return;
     if (!unseen) { leave(); delete DORMANT[c.name]; setTimeout(() => let_go(c), 1100); requestMount(c.name, 0); return; }

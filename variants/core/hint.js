@@ -9,7 +9,8 @@
    A world may say, in its definition, `hint: { ink, rim, wide }`: the names of the two colours of the trace (--accent on --bg) and how
    wide its stroke is; and it dresses the words in its stylesheet (#v-say, .q the line, .do what to do). While the trace is drawn
    S.ghost is that hand, { x, y, down }, for a world whose matter gives way to the visitor's own; and a world that does not lay a
-   picture out flat in its box gives `spot(p, u, v)`, where on the screen a place of the picture is, [x, y]. */
+   picture out flat in its box gives `spot(p, u, v)`, where on the screen a place of the picture is, [x, y]; where that place is the
+   middle of something round it may add how far that reaches to the side and up, [x, y, rx, ry], and the trace is laid on it. */
 (function () {
   'use strict';
   const V = window.APHV, U = V.u, A = V.A, D = document, TAU = Math.PI * 2, clamp = U.clamp, MJ = (v) => A.MJ(clamp(v, 0, 1));
@@ -41,13 +42,13 @@
     const S = V.S, W = innerWidth, H = innerHeight, tall = H > W * 1.1, root = V.find('.chamber-root')[0], gap = root && root.dataset.gap;
     if (gap) { const [gx, gy] = gap.split(',').map(Number); return { x: gx, y: gy }; }
     const p = V.pictures.find((q) => q.kind === 'chamber' && !q.over), b = p ? p.box : { x: 0, y: S.oy, w: W, h: H }, w = V.world;
-    const to = (at) => { const q = w && w.spot && p && w.spot(p, at[0], at[1]); return q ? { x: q[0], y: q[1] - S.oy } : { x: b.x + b.w * at[0], y: b.y - S.oy + b.h * at[1] }; };
+    const to = (at) => { const q = w && w.spot && p && w.spot(p, at[0], at[1]); return q ? { x: q[0], y: q[1] - S.oy, rx: q[2], ry: q[3] } : { x: b.x + b.w * at[0], y: b.y - S.oy + b.h * at[1] }; };
     const o = to((tall && a.tall) || a.at); o.r = b.w * ((tall && a.rt) || a.r || 0); if (a.to) o.to = to(a.to); return o;
   }
   function make(a) {
     const l = inks(), W = innerWidth, H = innerHeight, px = Math.min(2, devicePixelRatio || 1), o = place(a), z = { how: a.how, px, t: 0 }, m = 40;
     if (a.how === 'round') {
-      const rx = Math.min(o.r, W / 2 - 24), ry = a.lies ? Math.min(rx * 0.8, Math.max(rx * a.lies, 70)) : rx, cx = clamp(o.x, rx + 20, W - rx - 20), cy = clamp(o.y, ry + 26, H - ry - 26);
+      const rx = Math.min(o.rx || o.r, W / 2 - 24), ry = o.rx && o.ry ? o.ry * rx / o.rx : a.lies ? Math.min(rx * 0.8, Math.max(rx * a.lies, 70)) : rx, cx = clamp(o.x, rx + 20, W - rx - 20), cy = clamp(o.y, ry + 26, H - ry - 26);
       const at = (h) => { const q = 1 + 0.014 * Math.sin(2 * h + 0.6) + 0.011 * Math.sin(3 * h + 2); return [cx + rx * q * Math.cos(h), cy + ry * q * Math.sin(h)]; };
       Object.assign(z, { at, from: a.from, cx, cy, turn: (h) => { const b = Math.atan2(ry * Math.sin(h), rx * Math.cos(h)); return b + Math.round((h - b) / TAU) * TAU; }, x: cx - rx - m, y: cy - ry - m, w: 2 * rx + 2 * m, h: 2 * ry + 2 * m });
       const n = Math.round(clamp(rx * 0.6, 60, 200)); z.line = sheet(z.w, z.h, px, (g) => stroke(g, l, Array.from({ length: n + 1 }, (_, i) => at(a.from + TAU * i / n)).map((q) => [q[0] - z.x, q[1] - z.y]), l.w, 71));
