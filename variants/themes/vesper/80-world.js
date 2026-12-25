@@ -203,7 +203,9 @@ function* World(V, box) {
         }
       }
     },
-    still(x, w, h) { if (face) R.present(face); x.drawImage(R.cv, 0, 0, w, h); },
+    /* (a sheet that has been on show is wiped by the browser before the next thing is drawn on it, but not before a copy is laid on it: it would
+       wipe the copy as soon as somebody reads it. So it is wiped here) */
+    still(x, w, h) { if (face) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clear(gl.COLOR_BUFFER_BIT); R.present(face); } x.drawImage(R.cv, 0, 0, w, h); },
     fore(x, w) { metals.copy(x, w / S.w, st.now); },
     destroy() { metals.end(); document.documentElement.classList.remove('v-lit'); R.end(); },
   };

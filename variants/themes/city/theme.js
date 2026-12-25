@@ -59,8 +59,8 @@ V.define('city', {
     w.later = function* () { yield* later(); yield* Front.later(w); };
     /* by night the sign lights what is near it, and its tube is not a good one: it fails for a drawing or two, and it
        shivers with whatever is sounding. The light lies on the page round it, and the sign itself has a dark one of its own shape
-       over it: nothing is painted again for either */
-    const lamp = document.createElement('i'), dim = V.sealSvg.cloneNode(false); lamp.className = 'v-exit'; box.appendChild(lamp); dim.setAttribute('class', 'v-dim'); dim.innerHTML = '<use href="#aph-ink" transform="translate(13 15)"/><use href="#aph-ink"/>'; V.sealSvg.after(dim);
+       over it: nothing is painted again for either. (It hangs in the page before the page wears this world: it may not wait for the stylesheet to be out of sight) */
+    const lamp = document.createElement('i'), dim = V.sealSvg.cloneNode(false); lamp.className = 'v-exit'; box.appendChild(lamp); dim.setAttribute('class', 'v-dim'); dim.style.cssText = 'position:absolute;opacity:0'; dim.innerHTML = '<use href="#aph-ink" transform="translate(13 15)"/><use href="#aph-ink"/>'; V.sealSvg.after(dim);
     w.frame = (st, dt, now) => {
       frame(st, dt, now); if (on(now)) V.lines(ring);
       const q = st.seal, is = [q.x, q.y, q.s].join(); if (is !== at) { at = is; const k = q.s * 1.18 / (wide / 2); lamp.style.transform = 'translate(' + (q.x + q.s / 2 - k * wide / 2).toFixed(1) + 'px,' + (q.y + q.s * 0.48 - k * wide / 2).toFixed(1) + 'px) scale(' + k.toFixed(4) + ')'; }

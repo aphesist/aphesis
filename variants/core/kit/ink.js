@@ -894,7 +894,8 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
      is made when one has arrived (`owed`) */
   let last = null, owed = false, sheetW = 0, sheetH = 0;
   const copy = (a, w, h, b, W, H) => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, w, h, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
-  const paste = () => copy(last.f[0], last.w, last.h, null, cv.width, cv.height), travels = () => !!from || rush > 0 || V.pictures.some((q) => q.going);
+  /* (a sheet that has been on show is wiped by the browser before it is drawn on, but not before a copy: it would wipe that for whoever reads the sheet) */
+  const paste = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); copy(last.f[0], last.w, last.h, null, cv.width, cv.height); }, travels = () => !!from || rush > 0 || V.pictures.some((q) => q.going);
   function keep() { if (last || !shown) return; show(shown, shownAs.h, shownAs.blind); const w = cv.width, h = cv.height, t = G.tex(w, h); last = { at: S.now, w, h, t: [t], f: [G.fbo(t)] }; copy(null, w, h, last.f[0], w, h); }
   function resize() {
     const max = S.phone ? 2 : cfg.dpr || 1.5, sc = +(V.q.get('scale') || 1), d = Math.min(max, cfg.post ? Math.max(S.dpr, (cfg.least || 0) * S.ease) : S.dpr) * sc, w = Math.round(S.w * d), h = Math.round(S.h * d);
