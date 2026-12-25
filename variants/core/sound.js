@@ -289,7 +289,9 @@
         }
       }, { loop: true, whole: true, needs: typeof o.of === 'string' ? [o.of] : [], ...o });
     }
-    const K = { V: page.V, S: page.S || {}, db, lerp, clamp, rng, num, hz, tune, just: JUST, line, score, draw, bake, some, at, file, modes, ring, hiss, sift, struck, held, tone, sung, scatter, smear, vowels: Object.keys(VOWEL) };
+    /* keep(v): what a world wants to find again when it comes back, such as its place in a piece: numbers in an object, one for each world. Here it is only handed back; the door remembers it (rise) */
+    const keep = (v) => v;
+    const K = { V: page.V, S: page.S || {}, keep, db, lerp, clamp, rng, num, hz, tune, just: JUST, line, score, draw, bake, some, at, file, modes, ring, hiss, sift, struck, held, tone, sung, scatter, smear, vowels: Object.keys(VOWEL) };
     return { K, made, stock, stocking, PLACES, STEP, hash, blank, each, rng, hz };
   }
 
@@ -601,6 +603,7 @@
 
   const was = { start: O.start, scene: O.scene, event: O.event, duck: O.duck, mute: O.mute, level: O.level }, HUSH = 1.2, PAGE = 2.4, SCREEN = 3.6;
   /* where the page is, what it has asked for, and the house that stands, if one does. bufs: what the world that is on has baked, kept while it is on (a context may be made again) */
+  const kept = {};   /* what a world has asked to find again (K.keep) */
   let place = { name: 'home', o: {} }, duck = 1, fade = PAGE, id = 'fog', house = null, old = null, dawn = null, bufs = null, timer = 0, ctx = null, open = 0, quiet = 0, lvl = '';
   const mine = () => id !== 'fog' && V.defs[id] && V.defs[id].sound, runs = () => !!ctx && ctx.state === 'running';
   /* the site's engine is put away once it is silent, on its stillest voice (it plans nothing then), and taken out again as it was */
@@ -622,7 +625,7 @@
   }
   /* a world's sound is read, and in the next frame its house is built */
   function* rise(m) {
-    const def = safe(() => ({ ...m(K), text: String(m) })); if (!def) return; yield 0; dawn = null; if (house || !mine()) return; if (!bufs || bufs.id !== id) { bufs = new Map(); bufs.id = id; } const h = house = new House(id, def, ctx, { dark: V.isDark(), bufs }); h.ducks.gain.value = duck; yield 0;
+    const w = id, def = safe(() => ({ ...m({ ...K, keep: (v) => kept[w] || (kept[w] = v) }), text: String(m) })); if (!def) return; yield 0; dawn = null; if (house || !mine()) return; if (!bufs || bufs.id !== id) { bufs = new Map(); bufs.id = id; } const h = house = new House(id, def, ctx, { dark: V.isDark(), bufs }); h.ducks.gain.value = duck; yield 0;
     h.ready = () => { if (house !== h) return; away(PAGE * 1000); if (h.def.cut && fade === PAGE) fade = 0.02; look(); if (open) h.fire('arrive'); }; if (house === h) h.job = h.run(h.open(() => place, SCREEN), { now: true });
   }
   function beat() {

@@ -5,7 +5,9 @@
    What is stored is a piano piece somebody heard once: Satie's first Gnossienne, on felt, small and dry: no room anywhere. It lies in a memory of 128 cells, one beat each,
    seven address lines: the four strains end to end (23 bars), and behind them nine bars of nothing. A beat is 1.024 s, sixteen refreshes of 64 ms. The rows of a real memory
    are refreshed every 7.8 us, that is 128 kHz; nine octaves below stands 250 Hz, a b, and that b is the very note the tune comes to rest on and that does not belong to its
-   key. So everything is tuned to the clock, the memory hums the b when nobody reads, and by night all is turned over about it: what went up goes down. */
+   key. So everything is tuned to the clock, and the memory hums the b when nobody reads. By night the tune throws a shadow: its own notes turned over about that b, far
+   below, so that one of them goes up as the other goes down. The two places the tune comes to rest on, the b and the f, are their own images there: that is where the two
+   meet. */
 const SOUND = (K) => {
   const RATE = 10000, BEAT = 1.024, LEAD = 0.09, TAU = 2 * Math.PI, { clamp, db } = K, hz = K.tune({ a: 250 * Math.pow(2, 10 / 12) }), over = (n) => 118 - n;
 
@@ -17,7 +19,7 @@ const SOUND = (K) => {
     ['r:.5 c5 d5 e5 f5 g5 b5 g5 | f5:1 f5:3=g5 | f5:2=g5 e5=f5 | c5=db5 b4=c5 | ' + END, 'ffffff'],
     [A + 'b4:4=c5 | ' + A + 'f5:4=e5', 'ffff'],
   ].map(([air, ground]) => ({ notes: K.line(air).notes, ground, bars: ground.length })), GROUND = { f: ['f2', 'ab3', 'c4', 'f4'], c: ['c3', 'eb3', 'g3', 'c4'], b: ['bb1', 'f3', 'bb3', 'db4'] };
-  const FORM = [0, 0, 1, 1, 2, 2, 1, 1, 3, 3, 1, 1, 2, 2, 1, 1], FIRST = [0, 9, 13, 19], BARS = 23;
+  const ORDER = [0, 1, 2, 1, 3, 1, 2, 1], FIRST = [0, 9, 13, 19], BARS = 23;
   /* where a cell lies: address (in beats) -> [strain, beat in it], or null where nothing was ever written */
   const lies = (a) => { const b = a >> 2; if (b >= BARS || a < 0) return null; let k = 3; while (FIRST[k] > b) k--; return [k, a - 4 * FIRST[k]]; };
 
@@ -78,7 +80,8 @@ const SOUND = (K) => {
     yield* play(x, l, sr, r); let top = 0; for (let i = 0; i < x.length;) { for (const e = Math.min(x.length, i + 60000); i < e; i++) top = Math.max(top, Math.abs(x[i])); yield; } for (let i = 0; i < x.length;) { for (const e = Math.min(x.length, i + 60000); i < e; i++) x[i] /= top; yield; } return x;
   }
   const kept = (secs, f, o) => K.draw(secs, function* (d, sr, r) { const y = yield* f(sr, r, Math.round(secs * sr)); d[0].set(y.subarray(0, d[0].length)); }, { rate: RATE, ...o });
-  const strain = (k, dark) => kept(LEAD + STRAIN[k].bars * 4 * BEAT + 1.1, function* (sr, r) { return yield* bits(yield* bars(k, 0, STRAIN[k].bars, dark, sr, r, 0), sr, r); });
+  /* a strain, both hands; and its shadow, which is that of the tune alone */
+  const strain = (k, low) => kept(LEAD + STRAIN[k].bars * 4 * BEAT + 1.1, function* (sr, r) { return yield* bits(yield* bars(k, 0, STRAIN[k].bars, low, sr, r, low ? 2 : 0), sr, r); });
   /* The way down is a way nearer: the fourth strain, which has the fewest notes, at a quarter of the clock, at a sixteenth, and so on, while a pulse stays a pulse. At first it is the tune, lower and slower; then a purr as fast as
      the tune is high; then one note alone, the b, of which one hears every single wave, and the little note before it is a slow beat; and at last a few pulses on each crest. [where it begins, which voices, how many pulses, how wide] */
   const near = (i, dark) => kept(33.6, function* (sr, r, m) {
@@ -104,25 +107,40 @@ const SOUND = (K) => {
   const metal = (i) => kept(6.6, function* (sr, r, m) { const x = new Float32Array(m), f = hz([59, 55, 63, 67][i]), q = r() * 6; let a = 0, b = 0; for (let j = 0; j < m; j++) { const t = j / sr, e = Math.max(0, Math.min(1, t / 0.18, (6.5 - t) / 0.9)) * Math.exp(-t / 1.7), bend = PHI * (1 + 0.014 * Math.sin(TAU * 0.21 * t + q) * ease(clamp(t / 2))); a += TAU * f / sr; b += TAU * f * bend / sr; x[j] = 0.7 * e * Math.sin(a + (0.35 + 2.1 * ease(clamp(t / 0.9)) * Math.exp(-t / 2.3)) * Math.sin(b)); if (j % 12000 === 0) yield; } return yield* bits(x, sr, r, { full: 64000, wide: 1300, under: 0.9, floor: 0.008 }); });
 
   /* ================================================== reading ================================================== */
-  /* the piece bar by bar, as it is to be played: [bar, how loud, whether a strain ends with it]; a strain that comes back at once comes back softer. And where one is in it, which address line is bad just now and until when: all of
-     that goes on from screen to screen */
-  const PIECE = FORM.flatMap((k, j) => Array.from({ length: STRAIN[k].bars }, (_, i) => [FIRST[k] + i, j & 1 ? 0.74 : 1, i === STRAIN[k].bars - 1])), at = { i: 0, bad: -1, till: 0, dry: 0, leaf: 0, cell: 0, strain: 0, step: 0 };
+  /* The piece bar by bar, its strains in their order and each of them once (only the music says them twice, as they are printed): [bar, which of the eight, whether it ends there].
+     at: where one is in it. That is one place for all rooms: who walks through the house walks through the piece; and it is kept while another world is on: who comes back finds the next strain.
+       i, c   the bar, and the beat in it    ill, left   which address line is bad just now, -1 none, and for how many bars it stays so    step   the same as i, for the deep chambers
+       low    whether the shadow has been there first    again   whether this strain is being said for the second time */
+  const TAPE = ORDER.flatMap((k, j) => Array.from({ length: STRAIN[k].bars }, (_, i) => [FIRST[k] + i, j, i === STRAIN[k].bars - 1])), at = K.keep({ i: 0, c: 0, ill: -1, left: 14, low: false, again: false, step: 0 });
+  const on = (beats) => { at.c += beats; while (at.c > 3) { at.c -= 4; if (++at.i === TAPE.length) { at.i = 0; at.low = false; } } }, opens = () => !at.i || TAPE[at.i - 1][1] !== TAPE[at.i][1], next = () => { while (!TAPE[at.i][2]) at.i++; at.c = 0; at.again = false; on(4); };
+  /* as many bars as are read in one breath: two, or three where one would be left over */
+  const page = () => { let n = 1; while (!TAPE[at.i + n - 1][2]) n++; return n === 3 ? 3 : Math.min(2, n); };
+  /* the reader is in one room at a time (who), and the bar that was begun in the last one is over at a certain moment (due); fresh: nothing has been read yet, the memory has to be written first */
+  let who = null, due = 0, lost = 0, fresh = true; if (at.again || at.c || !opens()) next();
   /* what the tune holds at an address; and how high one pulse stands, everywhere: a tick of the head is one, a chord is ten thousand of them */
   const sings = (a) => { const p = lies(a); if (!p) return 59; let n = 60; for (const q of STRAIN[p[0]].notes) if (q.at < p[1] + 1) n = q.n; return n; }, BIT = 0.0106, turned = (s, n) => (s.dark ? over(n) : n);
-  const read = (s, a, n, t, o) => { const p = lies(a); return p ? s.shot((s.dark ? 'n' : 'd') + p[0], { rel: LEAD, ...o, at: t - LEAD, from: p[1] * BEAT, dur: n * BEAT + LEAD, att: LEAD }) : 0; };   /* the joint lies just before the beat: one cell goes while the next one comes */
+  /* n beats from an address on, or their shadow. The joint lies just before the beat: one cell goes while the next one comes */
+  const read = (s, a, n, t, o, low) => { const p = lies(a), k = o.rate || 1; return p ? s.shot((low ? 'n' : 'd') + p[0], { rel: LEAD, ...o, at: t - LEAD / k, from: p[1] * BEAT, dur: (n * BEAT + LEAD) / k, att: LEAD }) : 0; };
 
-  /* What a screen reads from. Day and night lie in two banks, and the one that is not in use is shut. By night the refresh has stopped: the bits leak away until the row of light comes by again, every
-     `pass` seconds, as in the picture; it sets out when the screen does. The screen waits for the strain it begins with. go(fn): reads for ever, fn(t) says how long it takes; it begins anew when the eye turns */
-  const memory = (s, gain, first, pass, top) => {
-    const out = s.gain(gain, s.out), high = top || 4800, air = s.low(high), hold = s.gain(1), day = s.gain(0, hold), night = s.gain(0, hold), left = s.gain(0); hold.connect(air).connect(out); left.connect(hold.gain); pass = pass || 9.54; s.asks((s.dark ? 'n' : 'd') + (first || 0), {}, () => {}); let l = null, light = null, q = null;
+  /* What a screen reads from: the tune lies in one bank and its shadow in the other, and by day the shadow's is shut. By night the refresh has stopped: the bits leak away until the row of light comes by again, every `pass` seconds, as in the
+     picture; it sets out when the screen does. What is written the right way up is strong and only gets thinner; the shadow is seen while the light goes by, and then it is gone. first: what the screen waits for, if that is not the piece */
+  const DEEP = 0.5, memory = (s, gain, first, pass, top) => {
+    const out = s.gain(gain, s.out), high = top || 4800, air = s.low(high), tune = s.gain(1), few = s.gain(0), dusk = s.low(Math.min(high, 1200)), low = s.gain(0), all = s.gain(0); let l = null, light = null; pass = pass || 9.54; if (at.again) next(); const k0 = ORDER[TAPE[at.i][1]];
+    tune.connect(air).connect(out); few.connect(tune.gain); low.connect(dusk).connect(out); all.connect(low.gain);
+    for (const n of (first ? [(s.dark ? 'n' : 'd') + first] : s.dark ? ['n' + k0, 'd' + k0] : ['d' + k0]).concat(s.dark ? 'light' : [], fresh ? 'write' : [])) s.asks(n, {}, () => {});
     light = s.every(0, (t) => { if (!s.dark) return 3600; s.shot('light', { at: t, gain: BIT * 1.1 }); return pass; }, { first: 0 });
     s.night((k, secs) => {
-      s.to(day.gain, 1 - k, secs * 0.5); s.to(night.gain, 1.35 * k, secs * 0.5); s.to(hold.gain, 1 - k, secs); s.to(left.gain, k, secs); s.to(air.frequency, k ? Math.min(high, 1200) : high, secs); light.next = s.now + 0.05; if (q && secs) q.next = Math.min(q.next, s.now + 0.35);
-      if (l) { l.disconnect(); l = null; } if (k) { l = s.loop('leak', { from: 0, rate: 9.54 / pass }); l.connect(left); }
+      s.to(tune.gain, k ? 0.66 : 1, secs); s.to(few.gain, 0.34 * k, secs); s.to(all.gain, DEEP * k, secs); s.to(air.frequency, k ? Math.min(high, 2200) : high, secs); light.next = s.now + 0.05;
+      if (k) { if (l) l.disconnect(); l = s.loop('leak', { from: 0, rate: 9.54 / pass }); l.connect(few); l.connect(all); }
     });
     return {
-      out, read: (a, n, t, o) => read(s, a, n, t, { ...o, to: s.dark ? night : day }), shot: (name, o) => s.shot(name, { ...o, to: s.dark ? night : day }),
-      go: (fn, first) => { q = s.every(0, fn, { first: first === undefined ? 0.4 : first }); return q; },
+      out, low: (a, n, t, o) => read(s, a, n, t, { ...o, to: low }, true), read: (a, n, t, o) => { read(s, a, n, t, { ...o, to: low }, true); return read(s, a, n, t, { ...o, to: tune }); },
+      shot: (name, o) => s.shot(name, s.dark ? { ...o, gain: 1.35 / DEEP, to: low } : { ...o, to: tune }),
+      /* reads for ever: fn(t) says how long it takes, or 0 if what it wants has not been made yet. Who comes from another room goes on when the bar that was begun there is over */
+      go: (fn, first) => {
+        const wait = fresh ? 3.7 : Math.max(first === undefined ? 0.4 : first, Math.min(due - s.t0, 4.5)); who = s; fresh = false;
+        return s.every(0, (t) => { if (who !== s) { if (!who.over) return 0.4; who = s; } let n = fn(t); if (n) lost = 0; else { n = BEAT; if (++lost > 30) { lost = 0; on(4); } } due = t + n; return n; }, { first: wait });
+      },
     };
   };
   /* The refresh, which is the b. Where memories have been listened to it is faintest while they are read, since every reading makes it wait, and stands clear when nobody asks anything. By night it is not there */
@@ -132,6 +150,8 @@ const SOUND = (K) => {
   return {
     bakes: {
       tap: [1400, 1400, 1250].map((w, i) => taps(0.03, w, () => [0.002 + 0.0004 * i])),
+      /* the memory written row by row, until the rows are a tone: the first thing that is heard */
+      write: taps(4.2, 900, function* (r) { for (let i = 0; i < 1050; i++) { const t = i / 250; if (r() < 0.012 + 0.988 * Math.pow(clamp(t / 3), 3.2)) yield t + 0.002 + 0.0003 * r(); } }),
       d0: strain(0), rows0: rows(0), note: [41, 46, 51, 56, 61, 66, 71, 76].map(note), d1: strain(1), d2: strain(2), d3: strain(3),
       n0: strain(0, true), n1: strain(1, true), n2: strain(2, true), n3: strain(3, true),
       stuck: [41, 47, 53, 66, 72, 78].map(stuck), metal: K.some(4, metal), core: [47, 59, 71].map(core),
@@ -139,10 +159,9 @@ const SOUND = (K) => {
       dust: taps(7.3, 1150, function* (r) { for (let t = 0; t < 7.3;) { t -= Math.log(1 - r()) / (70 + 60 * Math.sin(t * 2.6)); yield t % 7.3; } }, { loop: true, whole: true }),
       order: drift(3, (k) => [5 * Math.pow(1 - ease(clamp(k / 0.6)), 2), ease(clamp(k / 0.3))]),
       loss: drift(2.6, (k) => [5 * Math.pow(ease(clamp(k / 0.7)), 1.5), Math.pow(1 - k, 1.7)]),
-      /* thirty-two rows run through; the arm that sets out, hurries and arrives; the memory written row by row, until the rows are a tone */
+      /* thirty-two rows run through; the arm that sets out, hurries and arrives */
       bank: K.some(4, (i) => taps(0.42, 1000, function* (r) { for (let j = 0; j < 32; j++) yield 0.004 + (0.2 + 0.03 * i) * Math.pow(j / 31, 1.7) + 0.007 * r(); yield 0.31 + 0.02 * i; })),
       seek: K.some(4, (i) => taps(1.2, 900, function* (r) { const n = 9 + 5 * i; for (let j = 0; j < n; j++) yield 0.01 + 1.12 * (0.5 - Math.asin(1 - 2 * (j + 0.5) / n) / Math.PI) + 0.004 * r(); })),
-      write: taps(4.2, 900, function* (r) { for (let i = 0; i < 1050; i++) { const t = i / 250; if (r() < 0.012 + 0.988 * Math.pow(clamp(t / 3), 3.2)) yield t + 0.002 + 0.0003 * r(); } }),
       /* the eye: two lines a tritone above and below the b change places */
       cross: kept(3, function* (sr, r, m) { const x = new Float32Array(m); for (const q of [6, -6]) { let p = 0; for (let j = 0; j < m; j++) { const t = j / sr; p += TAU * hz(59 + q * Math.cos(Math.PI * ease(clamp((t - 0.25) / 2.2)))) / sr; x[j] += 0.4 * Math.sin(Math.PI * clamp(t / 3)) * (Math.sin(p) + 0.25 * Math.sin(2 * p)); if (j % 4000 === 0) yield; } } return yield* bits(x, sr, r, { full: 40000, wide: 1100, under: 1, floor: 0.01 }); }),
       /* by night: which bits are still there. A row of light comes down in 2.6 s and writes them again; then they go, a few, then many */
@@ -157,35 +176,37 @@ const SOUND = (K) => {
     },
 
     scenes: {
-      /* The piece, and it is read wrong. It is not chance: one address line is bad, and for a minute or two it changes the beats within a bar, or the bars in pairs or in fours, or sends the reader to where nothing is. Then it is well
-         again, and it is suddenly only music. Now and then the counter stays where it is, and one cell is held until it has leaked away */
+      /* The piece, and now and then it is read wrong. That is not chance: one address line is bad, and for two or three bars it changes the beats within a bar, or the bars in pairs or in fours, or sends the reader to where nothing is; or the
+         counter stays where it is, and one cell is held until it has leaked away. Then it is well again, and for a minute it is only music. By night the piece begins with the first bar of its shadow alone, and comes up out of it */
       home(s) {
-        const m = memory(s, 0.13), h = hum(s, 0.045); let struck = -9, soft = 0.7;
+        const m = memory(s, 0.13), h = hum(s, 0.045); let struck = -9, soft = 0.7; at.c = 0;
         const metal = (t, v) => { if (t - struck > 8) { struck = t; s.shot('metal', { at: t, gain: v, rate: s.dark ? 0.75 : 1 }); } };
         m.go((t) => {
-          if (!at.till || at.till > t + 130) at.till = t + 24; if (t > at.till) { at.bad = at.bad < 0 ? s.pick([0, 1, 2, 2, 3, 4, 6]) : -1; at.till = t + (at.bad < 0 ? s.rnd(24, 44) : s.rnd(45, 100)); }
-          const [bar, loud, end] = PIECE[at.i++ % PIECE.length], a = 4 * bar, bad = at.bad >= 0 && at.dry < 2 && s.chance(0.75) ? 1 << at.bad : 0, one = bad > 0 && bad < 4, to = one ? a : a ^ bad, rest = end && s.chance(0.5), o = { gain: soft * loud }; let ok = 1;
-          if (one) for (let i = 0; i < 4; i++) m.read(a + (i ^ bad), 1, t + i * BEAT, o); else ok = m.read(to, rest && to === a ? 5 : 4, t, rest ? { ...o, rel: 0.9 } : o);   /* before a rest it is left to ring */
-          if (!ok) { at.dry++; soft = 0.7; return 4 * BEAT; } at.dry = 0; soft = 1; for (let i = 0; i < 4; i++) tick(s, t + i * BEAT - 0.064); h.busy(t, 4 * BEAT);
-          if (s.chance(0.09)) { s.shot('stuck', { f: hz(turned(s, sings(to + 3))), at: t + 3.2 * BEAT, gain: 0.024 }); soft = 0.7; return 9 * BEAT; }
-          if (rest) { if (s.chance(0.7)) metal(t + 7 * BEAT, 0.035); soft = 0.7; return 4 * s.pick([3, 4, 5]) * BEAT; } if (!end && at.i > 1 && s.chance(0.07)) at.i -= 2; return 4 * BEAT;
-        }, at.i ? 0.9 : 3.7);   /* the first time the memory has to be written first */
-        s.every(31, (t) => metal(t, 0.024), { even: 0.4, first: 10 }); s.pointer(({ x, y, v }, t) => { if (v > 0.15 && Math.hypot(x - 0.5, y - 0.5) < 0.17) metal(t, 0.02); });
+          const [bar, , end] = TAPE[at.i], a = 4 * bar; if (s.dark && !at.i && !at.low) { at.low = m.low(a, 4, t, { gain: 1.6 }) > 0; return at.low ? 4 * BEAT : 0; }
+          if (--at.left < 0) { at.ill = at.ill < 0 ? s.pick([0, 1, 2, 2, 3, 4, 6]) : -1; at.left = at.ill < 0 ? s.pick([12, 15, 18]) : s.pick([2, 3]); }
+          const bad = at.ill >= 0 && s.chance(0.75) ? 1 << at.ill : 0, one = bad > 0 && bad < 4, to = one ? a : a ^ bad, rest = end ? (at.i === TAPE.length - 1 ? 4 : +s.chance(0.4)) : 0, o = { gain: soft }; let ok = 1;
+          if (one) for (let i = 0; i < 4; i++) ok = m.read(a + (i ^ bad), 1, t + i * BEAT, o); else ok = m.read(to, rest && to === a ? 5 : 4, t, rest ? { ...o, rel: 0.9 } : o);   /* before a rest it is left to ring */
+          if (!ok && lies(to)) { at.left++; return 0; } on(4); if (!ok) { soft = 0.7; return 4 * BEAT; } soft = 1; for (let i = 0; i < 4; i++) tick(s, t + i * BEAT - 0.064); h.busy(t, 4 * BEAT);
+          if (rest) { if (s.chance(0.7)) metal(t + 6 * BEAT, 0.035); soft = 0.7; return 4 * (1 + rest) * BEAT; }
+          if (at.ill < 0) return 4 * BEAT; if (s.chance(0.3)) { s.shot('stuck', { f: hz(turned(s, sings(to + 3))), at: t + 3.2 * BEAT, gain: 0.024 }); soft = 0.7; return 9 * BEAT; } if (at.i > 1 && s.chance(0.2)) at.i -= 2; return 4 * BEAT;
+        }, 0.9);
+        s.every(53, (t) => metal(t, 0.024), { even: 0.4, first: 26 }); s.pointer(({ x, y, v }, t) => { if (v > 0.15 && Math.hypot(x - 0.5, y - 0.5) < 0.17) metal(t, 0.02); });
       },
       /* a page is two bars, whole and right; then the bank is switched. Some pages were never written */
       book(s) {
-        const m = memory(s, 0.132), h = hum(s, 0.045), PAGES = [[0, 2], [2, 2], [4, 2], [6, 3], [9, 2], [11, 2], [13, 2], [15, 2], [17, 2], [19, 2], [21, 2]];
+        const m = memory(s, 0.132), h = hum(s, 0.045); at.c = 0;
         m.go((t) => {
-          const [b, n] = PAGES[at.leaf++ % PAGES.length], len = 4 * n * BEAT, blank = s.chance(0.12); if (blank) { s.shot('bank', { at: t + 6 * BEAT, gain: BIT * 1.6 }); return 7 * BEAT; }
-          if (m.read(4 * b, 4 * n, t, { rel: 0.8 })) h.busy(t, len); s.shot('bank', { at: t + len + 2 * BEAT, gain: BIT * 2.2, pan: 0.25 }); return len + s.pick([3, 3, 4, 5]) * BEAT;
+          const n = page(), len = 4 * n * BEAT; if (s.chance(0.1)) { s.shot('bank', { at: t + 6 * BEAT, gain: BIT * 1.6 }); return 7 * BEAT; }
+          if (!m.read(4 * TAPE[at.i][0], 4 * n, t, { rel: 0.8 })) return 0; on(4 * n); h.busy(t, len); s.shot('bank', { at: t + len + 2 * BEAT, gain: BIT * 2.2, pan: 0.25 }); return len + s.pick([3, 3, 4, 5]) * BEAT;
         });
       },
-      /* rows and columns: a tick on the left says the row, one on the right the column, as many sixty-fourths of a second later as it has number, and what lies where they cross is heard for one beat. Far off, the arm has to travel. Under it the platter turns */
+      /* rows and columns: a tick on the left says the row, one on the right the column, as many sixty-fourths of a second later as it has number, and what lies where they cross is heard for a beat or two. So it goes on cell by cell, and now and then something
+         is looked up far off: the arm has to travel, and comes back. Under it the platter turns */
       archive(s) {
         const m = memory(s, 0.17, 0, 5.24, 3000), h = hum(s, 0.035), g = s.gain(0.042, s.out), U = 0.064; s.loop('dust').connect(s.low(420)).connect(g); s.wave(g.gain, 0.032, 1 / 4.096);
         m.go((t) => {
-          const far = s.chance(0.24), c = 1 + s.pick([0, 1, 2, 3, 4, 5, 6]), n = s.pick([1, 1, 2]); at.cell = (far ? 4 * Math.floor(s.r() * BARS) : at.cell + 1) % (4 * BARS); let w = t; if (far) { s.shot('seek', { at: w, gain: BIT * 1.8, pan: s.rnd(-0.4, 0.4) }); w += 20 * U; }
-          tick(s, w, -0.85, 2); tick(s, w + c * U, 0.85, 2); w += (c + 2) * U; if (m.read(at.cell, n, w, { rel: 0.55 })) h.busy(w, n * BEAT); at.cell += n - 1; return w - t + (16 * n + s.pick([6, 10, 14, 22])) * U;
+          const far = s.chance(0.24), a = far ? Math.floor(s.r() * 4 * BARS) : 4 * TAPE[at.i][0] + at.c, c = 1 + (a & 7), n = s.pick([1, 1, 2]); let w = t; if (far) { s.shot('seek', { at: w, gain: BIT * 1.8, pan: s.rnd(-0.4, 0.4) }); w += 20 * U; }
+          tick(s, w, -0.85, 2); tick(s, w + c * U, 0.85, 2); w += (c + 2) * U; if (!m.read(a, n, w, { rel: 0.55 })) return 0; h.busy(w, n * BEAT); if (!far) on(n); return w - t + (16 * n + s.pick([6, 10, 14, 22])) * U;
         });
       },
       /* Ferrite cores on two wires each: a word of five bits, and each bit is a note or its neighbour. All ones are f, a flat, c and e flat, all noughts e, g, b and d, and between them lie thirty others. Half a current in one wire
@@ -201,20 +222,25 @@ const SOUND = (K) => {
           if (s.chance(0.62)) c.up ^= 1; c.on = c.on ? on < 3 && s.chance(0.6) : true; s.to(c.g.gain, 0, 0.04, t); s.to(c.l.playbackRate, c.rate(), 0.01, t + 0.06); if (c.on) s.then(c.g.gain, c.v, 0.12, t + 0.09); s.then(c.l.playbackRate, c.rate() * Math.pow(2, -28 / 1200), 14, t + 0.4);
         }, { even: 0.3, first: 1 });
       },
-      /* one closed tape, eight who read it, each in another place and at another distance; they have the time in common */
+      /* one closed tape that goes past eight heads, each in another place and at another distance; they have the time in common */
       forum(s) {
-        const m = memory(s, 0.17, 0, 5.24), READERS = Array.from({ length: 8 }, (_, i) => ({ at: Math.round(i * 4.5), pan: [-0.8, 0.45, -0.3, 0.85, 0.1, -0.6, 0.65, -0.05][i], low: [900, 1500, 2600, 700, 3200, 1200, 1900, 600][i], v: [0.5, 0.6, 0.7, 0.42, 0.8, 0.5, 0.6, 0.45][i] })); let i = 0, b = 0;
-        hum(s, 0.024); m.go(() => { const t = s.t0 + 0.6 + b * BEAT, p = READERS[i % 8]; if (s.chance(0.52 + 0.42 * Math.sin(b * 0.21))) { const n = s.pick([2, 3, 4, 6]); for (let j = 0, a = (p.at + b) % 36, u = t, k = n; k > 0 && j < 2; j++) { const q = Math.min(k, 36 - a); m.read(a, q, u, { pan: p.pan, low: p.low, gain: p.v, rel: 0.25 }); u += q * BEAT; k -= q; a = 0; } } i += s.pick([1, 3, 3, 5]); b++; return BEAT; }, 0.6);
-      },
-      /* all of it, in its order, and right: for once */
-      music(s) {
-        const m = memory(s, 0.135); m.go((t) => { const n = at.strain++ % PIECE.length, [bar, loud, end] = PIECE[n], z = m.read(4 * bar, end ? 5 : 4, t, end ? { gain: loud, rel: 1 } : { gain: loud }); return z && n === PIECE.length - 1 ? 14 * BEAT : 4 * BEAT; });
-      },
-      /* the way down. The rows are refreshed half as often in each chamber: a tone, a flutter, single taps; and the same two bars are left to fewer and fewer pulses, and to longer silences */
-      descent(s, o) {
-        const c = o.chamber || 0, i = c >> 1, k = c & 1 ? 0.5 : 1, m = memory(s, [0.12, 0.11, 0.088, 0.113, 0.127][i], i ? '_' + i : 3, 9.54, 4800 * Math.pow(2, -c / 6)), h = c < 7 ? hum(s, 0.035 + 0.0057 * c, c) : null; if (!h) s.every(0.256 * Math.pow(2, c - 6), (t) => { if (!s.dark) s.shot('tap', { at: t, gain: BIT * 4, rate: 0.35 }); }, { even: 0 });
+        const m = memory(s, 0.17, 0, 5.24), ALL = 4 * TAPE.length, HEADS = Array.from({ length: 8 }, (_, i) => ({ late: Math.round(i * 4.5), pan: [-0.8, 0.45, -0.3, 0.85, 0.1, -0.6, 0.65, -0.05][i], low: [900, 1500, 2600, 700, 3200, 1200, 1900, 600][i], v: [0.5, 0.6, 0.7, 0.42, 0.8, 0.5, 0.6, 0.45][i] })); let i = 0, b = 0; hum(s, 0.024);
         m.go((t) => {
-          const n = at.step++, from = i ? [0, 0, i > 1 ? 16.4 : 12.3, 8.2][(n + (n >> 2)) % 4] : [0, 8 * BEAT][n & 1], len = i ? s.pick([16.5, 25, 33.4]) : 8 * BEAT + LEAD, name = (s.dark ? 'n' : 'd') + (i ? '_' + i : 3), z = m.shot(name, { at: t - LEAD, from, dur: Math.min(len, (i ? 33.6 : 99) - from) / k, rate: k, att: LEAD, rel: i ? 1.5 : 0.7 }) || t + 8; if (h) h.busy(t, z - t - 1); return z - t + s.rnd(2, 5 + c);
+          const p = HEADS[i % 8]; if (s.chance(0.52 + 0.42 * Math.sin(b * 0.21))) { let q = (4 * at.i + at.c - p.late + ALL) % ALL, u = t, n = s.pick([2, 3, 4, 6]); while (n > 0) { let e = q >> 2; const bar = TAPE[e][0]; while (!TAPE[e][2]) e++; const k = Math.min(n, 4 * (e + 1) - q); m.read(4 * bar + (q & 3), k, u, { pan: p.pan, low: p.low, gain: p.v, rel: 0.25 }); u += k * BEAT; n -= k; q = (q + k) % ALL; } }
+          on(1); i += s.pick([1, 3, 3, 5]); b++; return BEAT;
+        }, 0.6);
+      },
+      /* all of it, in its order, and right: for once. Every strain is said twice, the second time softer */
+      music(s) {
+        const m = memory(s, 0.135); at.c = 0;
+        m.go((t) => { const [bar, j, end] = TAPE[at.i], v = at.again ? 0.74 : 1; if (!m.read(4 * bar, end ? 5 : 4, t, end ? { gain: v, rel: 1 } : { gain: v })) return 0; if (!end) on(4); else if ((at.again = !at.again)) while (!opens()) at.i--; else on(4); return (end && !at.again && j === ORDER.length - 1 ? 14 : 4) * BEAT; });
+      },
+      /* the way down. The rows are refreshed half as often in each chamber: a tone, a flutter, single taps; and after the first two, where the piece still goes on, two bars of it are left to fewer and fewer pulses, and to longer silences */
+      descent(s, o) {
+        const c = o.chamber || 0, i = c >> 1, k = c & 1 ? 0.5 : 1, m = memory(s, [0.12, 0.11, 0.088, 0.113, 0.127][i], i ? '_' + i : 0, 9.54, 4800 * Math.pow(2, -c / 6)), h = c < 7 ? hum(s, 0.035 + 0.0057 * c, c) : null; at.c = 0; if (!h) s.every(0.256 * Math.pow(2, c - 6), (t) => { if (!s.dark) s.shot('tap', { at: t, gain: BIT * 4, rate: 0.35 }); }, { even: 0 });
+        m.go((t) => {
+          if (!i) { const n = page(), z = m.read(4 * TAPE[at.i][0], 4 * n, t, { rate: k, rel: 0.7 }); if (!z) return 0; on(4 * n); if (h) h.busy(t, z - t - 1); return z - t + s.rnd(2, 5 + c); }
+          const n = at.step++, from = [0, 0, i > 1 ? 16.4 : 12.3, 8.2][(n + (n >> 2)) % 4], z = m.shot((s.dark ? 'n' : 'd') + '_' + i, { at: t - LEAD, from, dur: Math.min(s.pick([16.5, 25, 33.4]), 33.6 - from) / k, rate: k, att: LEAD, rel: 1.5 }) || t + 8; if (h) h.busy(t, z - t - 1); return z - t + s.rnd(2, 5 + c);
         }, 1.2);
         /* while the visitor's gesture goes on, loose bits gather; when it is done they are gone, and `coalesce` has made a tone of them */
         const g = s.gain(0, s.out); s.loop('dust', { rate: k }).connect(s.low(1300)).connect(g); s.watch((S) => { const q = clamp(S.gesture || 0); s.to(g.gain, 0.255 * q * (1 - q), 0.5); }, 0.25);
@@ -232,7 +258,7 @@ const SOUND = (K) => {
 
     events: {
       /* an address is set, seven lines, a one is a tick and a nought is none; it takes the time it takes; and the cell answers */
-      door(e) { const f = e.S.focus >= 0 ? e.S.focus : 7 * e.r() | 0, a = [73, 22, 45, 6, 57, 89, 38][f % 7]; for (let i = 0; i < 7; i++) if (a >> (6 - i) & 1) tick(e, e.t0 + i * 0.064, -0.6 + 0.2 * i, 5); read(e, a, 1, e.t0 + 0.64, { gain: 0.12, rel: 0.6 }); },
+      door(e) { const f = e.S.focus >= 0 ? e.S.focus : 7 * e.r() | 0, a = [73, 22, 45, 6, 57, 89, 38][f % 7]; for (let i = 0; i < 7; i++) if (a >> (6 - i) & 1) tick(e, e.t0 + i * 0.064, -0.6 + 0.2 * i, 5); read(e, a, 1, e.t0 + 0.64, { gain: 0.12, rel: 0.6 }); if (e.dark) read(e, a, 1, e.t0 + 0.64, { gain: 0.07, rel: 0.6, low: 1200 }, true); },
       /* a picture comes: anyhow, then evenly; it goes: evenly, anyhow, fewer, none */
       coalesce(e) { e.shot('order', { at: e.t0, gain: 0.035, rel: 0.9, rate: e.pick(e.dark ? [0.841, 0.707, 0.63] : [1, 1.06, 0.841]) }); },
       dissolve(e) { e.shot('loss', { at: e.t0, gain: 0.035, rate: e.pick(e.dark ? [0.841, 0.707] : [1, 1.06, 0.841]) }); },

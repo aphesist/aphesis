@@ -405,7 +405,7 @@ orbit, a stroke of pollen in field, a run of dashes in afterimage, three points 
 
 The fog keeps the site's own sound. Every other world has one of its own, made for the place it is: what is heard there is what is
 there, near or far, in the room it stands in. Nothing answers a button with a chime and nothing is a tune laid on top. In each of
-them an old piece is hidden, too slow, too far away or too worn to be known at once.
+them an old piece is hidden, too slow, too far away or too worn to be known at once; only in the shade it comes out and may be known.
 
 | world | what sounds | the piece in it |
 |---|---|---|
@@ -417,7 +417,7 @@ them an old piece is hidden, too slow, too far away or too worn to be known at o
 | vesper | an office sung on the other shore, with viols, under four hundred metres of water and wind | Ave maris stella, with Dufay's two parts, and Dowland's falling fourth |
 | buffer | a machine that was left on: everything stands on a grid of sixty frames a second | Machaut's Ma fin est mon commencement, which is read forwards and backwards |
 | afterimage | a machine that pulls film, two doors away; close by, what is over: one instant that stays | the Adagio of Schubert's string quintet (D. 956), a bar of it in some minutes |
-| shade | one line that is on or off, in which a loud note is a crowd of pulses and a soft one a few | Satie's first Gnossienne |
+| shade | one line that is on or off, in which a loud note is a crowd of pulses and a soft one a few | Satie's first Gnossienne, which goes on from room to room; by night with its own shadow under it, upside down |
 
 `themes/<id>/sound.js` defines one function, `const SOUND = (K) => ({ ... })`, and `theme.js` names it: `sound: SOUND`. It gets the
 workshop `K` (`core/sound.js`, where every function says what it does) and gives back what the world is made of. **It uses nothing from
@@ -436,7 +436,9 @@ outside itself**: its text is also read by a thread of its own, where the baking
 gain, pan, f, rate, dur, low, send, to })` is heard once; `every(secs, fn)` plans with chance, a third of a second ahead; `sway` and
 `lean` move something very slowly; `night(fn)`, `watch(fn)`, `pointer(fn)`, `reach(fn)` and `typed(fn)` tell of the eye, the state,
 the hand, the doors and the letters. A score is written as text (`K.line`, `K.score`, with the tuning of its time: `K.tune`), and
-`s.read` can lose its place in it, misread, and go on through every screen.
+`s.read` can lose its place in it, misread, and go on through every screen. `const at = K.keep({ i: 0 })`, next to the bakes, is what
+the world finds as it left it when it is put on again (its place in the piece). Numbers only: a bench or a sound in it would keep a
+whole house from being cleared away.
 
 While a world with a sound is on, `A.Sound.scene`, `event`, `duck` and `level` are answered by it, and the site's engine is unplugged;
 it comes back with the fog. What the visitor decides stays the site's in every world: the ear, the rule that nothing sounds before
@@ -448,6 +450,7 @@ What holds for all of them:
 - as quiet as the site: -33 to -27 dBFS over a minute, all screens of a world within 4 dB, no steady tone between 2 and 6 kHz, and
   something left of it on small speakers and in mono;
 - nothing comes round so that one hears it come round: a loop is long, or there are two of different lengths; the rest is chance;
+  and a piece goes on from where it was, since a visitor who walks about hears only the first half minute of every screen;
 - at most 4 % of a core for the thread that plays, about forty nodes at rest, 24 MB of bakes, 45 KB of script as it is served;
   nothing on the page's own thread that takes longer than 4 ms, and nothing on every frame.
 

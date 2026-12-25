@@ -71,18 +71,21 @@ No recording is used. `sound.js` works out every sound by itself, and each of th
 the loudness is the number of pulses, as the greys of the picture are the number of dots.
 
 **What is stored** is the first Gnossienne by Erik Satie (written in 1890, printed in 1893), who died in 1925: all of its
-four strains, both hands, 23 bars, and the order in which they are played (1 1 2 2 3 3 2 2 4 4 2 2 3 3 2 2). The notes were
+four strains, both hands, 23 bars, and the order in which they are played (1 1 2 2 3 3 2 2 4 4 2 2 3 3 2 2): so it is heard at
+the music, and on every other screen each strain is said once before the next. The notes were
 read from Knute Snortum's typesetting of the edition of 1913 (Mutopia Project no. 2035,
 <https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2035>, CC BY-SA 4.0; the notes were taken, not the file) and
 compared with a second reading that also had the edition of Pierre Gouin (Les Éditions Outremontaises, 2006) beside it:
 every note, little note, bass and chord agrees, with its place and its length. The print itself (Rouart, Lerolle & Cie,
 Paris 1913, plates 9884 to 9886) could not be opened for this.
 
-**The memory**: 128 cells of one beat, 1.024 s each, the four strains end to end and nothing in the last 36. By night every
-note is turned over about the b at 250 Hz, and what was f minor, c minor and b flat minor becomes b flat major, e flat major
-and f major. In the descent every chamber has half the clock of the one before it: the fourth strain, then the same without
-its bass, then the tune alone, then one note of it, of which every wave is heard, and at last a few pulses on each crest; the
-hum falls with it, from 250 Hz to a tap every two seconds.
+**The memory**: 128 cells of one beat, 1.024 s each, the four strains end to end and nothing in the last 36. By night the tune
+throws a shadow: each of its notes turned over about the b at 250 Hz, one to four octaves below it. The shadow is there for a bar
+before the piece begins, goes down where the tune goes up, and meets it on the b and the f, which are their own images. In the
+descent every chamber has half the clock of the one before it: the piece itself, then the same at half its pace, then two bars
+of the fourth strain without the bass, then the tune alone, then one note of it, of which every wave is heard, and at last a few
+pulses on each crest; the hum falls with it, from 250 Hz to a tap every two seconds. By night only the shadow is left down
+there, and what was f minor is b flat major.
 
 | What is real in it | Number | Where it was read |
 |---|---|---|
