@@ -173,6 +173,15 @@ STAYS = [
         ("function cue(k) { if (o.sound !== false) Sound.event(k); }", "function cue(k) { if (o.sound !== false && !(window.APHV && APHV.fresh)) Sound.event(k); }")]),
 ]
 
+# Faults of the site itself, in its own theme as well, that are mended here for as long as they are not mended there. As above.
+MENDED = [
+    ('the φ on its way to the middle or to the corner, while the window changes its size or a phone is turned: it goes to where that is now, and not to where it was', [
+        ("let route = null, raf = null;\n", "let route = null, raf = null, goal = null, flying = false;\n"),
+        ("const de = { ...sealBox }, para = centerBox(), u0 = u;\n    tween(first ? 1 : 1600, (k) => { const e = MJ(k); placeSeal(", "const de = { ...sealBox }, u0 = u; goal = centerBox(); flying = true;\n    tween(first ? 1 : 1600, (k) => { const e = MJ(k), para = goal; flying = k < 1; placeSeal("),
+        ("const de = { ...sealBox }, para = cornerBox(), u0 = u;\n      tween(first ? 1 : 1800, (k) => { const e = MJ(k); placeSeal(", "const de = { ...sealBox }, u0 = u; goal = cornerBox(); flying = true;\n      tween(first ? 1 : 1800, (k) => { const e = MJ(k), para = goal; flying = k < 1; placeSeal("),
+        ("addEventListener('resize', () => { if (route === '') placeSeal(centerBox()); else placeSeal(cornerBox()); });", "addEventListener('resize', () => { goal = route === '' ? centerBox() : cornerBox(); if (!flying) placeSeal(goal); });")]),
+]
+
 
 def one(page, old, new, what):
     n = page.count(old)
@@ -379,7 +388,7 @@ def main():
     page, commit = (open(a.page, encoding='utf-8').read(), '') if a.page else site_page(extra)
     for i, (old, new) in enumerate(HOOKS):
         page = one(page, old, new, f'hook {i + 1}')
-    for what, pairs in FASTER + STAYS:
+    for what, pairs in FASTER + STAYS + MENDED:
         if all(page.count(old) == 1 for old, _ in pairs):
             for old, new in pairs:
                 page = page.replace(old, new)

@@ -66,7 +66,7 @@ function* World(V, box) {
     const o = [], on = ringed.v, k0 = S.phone ? 0.9 : S.h < 700 ? 0.82 : 1, soft = E.side < 1024 && S.px > 1.2 ? 2.9 : S.phone ? 2.2 : 1.9, m = V.marks().find((q) => q.name === 'door');
     if (on >= 0.004) S.doors.forEach((d, i) => { const f = foc[i].v, p = places[i] || (places[i] = {}), s = (LARGE[ids[i]] || 104) * k0 * (1 + 0.34 * f); Object.assign(p, { x: d.x, y: d.y, s, turn: turn[i] * (1 - f), bend: 1.5 - 1.05 * f, lod: Math.log2(256 / s) + soft * (1 - f), k: on * (0.95 + 0.05 * f), near: f, pool: 0 }); if (m && S.focus === i && f > 0.01) { p.pool = f * on; p.px = m.left + m.width / 2 - d.x; p.py = m.top + m.height / 2 - d.y; p.pw = m.width / 2 + 76; p.ph = m.height / 2 + 62; } o.push(p); });
     /* what plays has its line in the corner of the page. Here nothing is calm under it: it stands in the dark, as the name of a door does that is reached for */
-    const l = S.route ? null : V.marks().find((q) => q.name === 'player'); if (V.fresh) heard.set(l ? 1 : 0); else heard.at(l ? 1 : 0, dt); if (l) Object.assign(line, { x: l.left + l.width / 2, y: l.top + l.height / 2, pw: l.width * 0.75 + 44, ph: l.height / 2 + 62 }); if (heard.v > 0.004) { line.pool = heard.v; o.push(line); }
+    const l = S.route ? null : V.marks().find((q) => q.name === 'player'); if (V.fresh) heard.set(l ? 1 : 0); else heard.at(l ? 1 : 0, dt); { const o = heard.v > 0.3; if (o !== was.heard) { was.heard = o; root.toggleAttribute('data-heard', o); } } if (l) Object.assign(line, { x: l.left + l.width / 2, y: l.top + l.height / 2, pw: l.width * 0.75 + 44, ph: l.height / 2 + 62 }); if (heard.v > 0.004) { line.pool = heard.v; o.push(line); }
     return o;
   }
   /* what plays is under the sheet, and it draws breath with what is heard: the louder it is, the further the cloth stands off. Every blow goes through the cloth as a ripple. And after a while somebody puts a hand to it from inside */
@@ -236,11 +236,11 @@ function* World(V, box) {
     still(x, w, h) { x.drawImage(E.cv, 0, 0, w, h); },
     spot: (p, u, v) => deep.spot(p, u, v),
     *later() { for (const r of Object.keys(ROOMS)) for (const n of all4(r)) if (!E.sheets.has(n)) { yield* E.sheet(n); yield 0; } },
-    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.removeAttribute('data-shut'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); removeEventListener('input', wrote); removeEventListener('aph:world', put); if (S.route === 'wall') addEventListener('aph:world', field, { once: true }); dot.remove(); names.end(); small.end(); deep.end(); E.end(); },
+    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.removeAttribute('data-heard'); root.removeAttribute('data-shut'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); removeEventListener('input', wrote); removeEventListener('aph:world', put); if (S.route === 'wall') addEventListener('aph:world', field, { once: true }); dot.remove(); names.end(); small.end(); deep.end(); E.end(); },
   };
 }
 
-V.define('shade', { marks: ['shade', 'dusk', 'slid', 'shut'],
+V.define('shade', { marks: ['shade', 'dusk', 'heard', 'slid', 'shut'],
   css: CSS, icons: SIGNS, sound: SOUND, nightMs: 2600, turn: 0.62,
   brush: cut.brush, stipple: cut.stipple, senses: { eye: HOLES, ear: EARS }, handIcon: () => '<path fill-rule="evenodd" d="' + HANDS + '"/>',
   takes: (kind) => !document.documentElement.classList.contains('v-flat') && TAKEN.includes(kind), pictureMs: { leaf: [2600, 1300], chamber: [3000, 1800] },

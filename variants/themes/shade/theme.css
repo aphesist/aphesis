@@ -67,8 +67,9 @@
 ::selection{background:var(--ink);color:var(--on)}
 #aph-np{text-shadow:none;font:400 15px/20px "v-text",serif;letter-spacing:.005em;color:var(--ink-soft);.np-play{color:var(--ink)}.np-bar{color:var(--line)}}
 @media (max-width:960px) and (min-aspect-ratio:1/1){&:is([data-sec="book"],[data-sec="wall"]) #aph-np{width:56px;grid-template-columns:1fr;column-gap:0;.np-name,.np-time{display:none}.np-play{justify-self:end}}}
-/* (at home it stands in the dark, theme.js) */
-&:not([data-sec]):not(.v-flat):not(.is-dark) #aph-np{--ink:#d9d8de;--ink-soft:#b5b3c6;--line:#d9d8de;--fog:#b9b5f4;--accent:#b9b5f4}
+/* (at home it stands in the dark: theme.js says when that has come) */
+&:not(.v-flat) #aph-np :is(.np-play,.np-name,.np-by,.np-time,.np-bar,.np-fill){transition:color .25s}
+&[data-heard]:not(.v-flat):not(.is-dark) #aph-np{--ink:#d9d8de;--ink-soft:#b5b3c6;--line:#d9d8de;--fog:#b9b5f4;--accent:#b9b5f4}
 
 /* ---------- what every screen shares ---------- */
 &[data-sec] #aph-host{

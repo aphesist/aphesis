@@ -133,7 +133,7 @@ const ROOMS = {
      that runs into the hole has a light flank and a dark one, the far rim is lit, and the hole itself is not (and the lamp looks midway between the edges of the page: what it does
      not see has no shadow) */
   descent: { sheet: 'descent1', stages: ['descent0', 'descent0h', 'descent1', 'descent1h', 'descent2'], hole: [0, 0, 0.468, 0.11], back: 0, floor: 1, eye: either(sight({ eye: [0, -1.910, 10.813], at: [0, 0, -0.02], fov: 16.23 }), sight({ eye: [0, -1.910, 10.813], at: [0, 0, -0.02], fov: 16.23, keep: 0.37 })),
-    lamp: (S, x, y) => [-2.3 + 1.6 * x, 1.4 - y, 1.05], aim: (l) => [l[0] + 0.04 + 0.12 * l[0] ** 2, l[1] - 0.04 - 0.28 * l[1] ** 2, l[2] - 1], power: 3.8, stage: (S, T, dt, calm) => drawn(S, T, dt, calm), calm: (r) => (r.name ? [0, 26] : CALM(r)) },
+    lamp: (S, x, y) => [-2.3 + 1.6 * x, 1.4 - y, 1.05], aim: (l) => [l[0] + 0.04 + 0.12 * l[0] ** 2, l[1] - 0.04 - 0.28 * l[1] ** 2, l[2] - 1], power: 3.8, stage: (S, T, dt, calm) => drawn(S, T, dt, calm), calm: (r, dusk) => (r.name ? (dusk ? null : [0, 26]) : CALM(r)) },
   /* a picture that has the whole page: a chamber of the descent, or one that is opened in the forum */
   shown: { sheet: 'taut', eye: FLAT, lamp: beside, aim: (l) => [l[0], 3, l[2] - 0.1], get power() { return 1.05 * HELD.k * (HELD.far * HELD.far + 0.18) / 1.5; }, calm: (r, dusk) => (dusk && r.name ? (r.name === 'seal' ? [0, 34] : null) : r.k === 'note' ? [14, 180] : CALM(r)) },
   /* the site's eye is the head under the sheet: it stands where that eye is and is as large, it draws the cloth in when the lids open, and it turns towards whoever is there. Each letter is a breath */

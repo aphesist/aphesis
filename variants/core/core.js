@@ -657,13 +657,20 @@
     const had = V.fresh && given.get(u); if (had) return Promise.resolve(had.clone()); const p = fetch0.apply(this, arguments); if (V.fresh) { flying++; p.catch(() => {}).then(() => { flying--; }); }
     return p.then((r) => { if (r.ok && /json/.test(r.headers.get('content-type') || '') && +(r.headers.get('content-length') || 0) < 4e6) { given.delete(u); given.set(u, r.clone()); if (given.size > 16) given.delete(given.keys().next().value); } return r; });
   };
+  /* One world at a time. What is wished for while another is on its way is seen to as soon as that one is made, or has come: the last wish holds, and the world one is
+     in, wished for again, calls off the one that is being made */
+  let wish = null;
   V.go = function (id, o) {
     o = o || {};
-    if (id === V.id || V.moving || V.going || !(id === 'fog' || V.list.some((v) => v.id === id))) return Promise.resolve(false);
+    if (!(id === 'fog' || V.list.some((v) => v.id === id))) return Promise.resolve(false);
+    if (V.going || V.moving) { wish = id === (V.going || V.id) ? null : [id, o]; return Promise.resolve(false); }
+    if (id === V.id) return Promise.resolve(false);
     V.going = id; ROOT.classList.add('v-wait'); Object.keys(shelf).forEach((k) => { if (k !== id) unmake(k); });
     /* the world on show goes on as if nothing were the matter until the next one can stand */
     return V.load(id).then(() => (V.defs[id] && V.defs[id].ready ? V.defs[id].ready() : null)).then(() => (id === 'fog' ? null : make(id, true).job.done))
-      .then(() => V.work(change(id, o), { now: true }).done).catch((err) => { console.error(err); unmake(id); V.going = ''; V.moving = null; V.fresh = false; V.curtain.style.display = 'none'; ROOT.classList.remove('v-wait', 'v-moving', 'v-chosen', 'v-bare'); return false; });
+      .then(() => { if (!wish) return V.work(change(id, o), { now: true }).done; V.going = ''; ROOT.classList.remove('v-wait'); return false; })
+      .catch((err) => { console.error(err); unmake(id); V.going = ''; V.moving = null; V.fresh = false; V.curtain.style.display = 'none'; ROOT.classList.remove('v-wait', 'v-moving', 'v-chosen', 'v-bare'); return false; })
+      .then((went) => { const w = wish; wish = null; if (w) V.go(...w); return went; });
   };
   function* change(id, o) {
     yield () => !shifting && !(V.chooser && performance.now() - V.chooser.shut < 330);   /* an eye that is opening or closing finishes first, and the ring of φs has gone */

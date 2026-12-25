@@ -52,6 +52,9 @@ too, to the letter. One that is not found is named on the way and left out, whol
 build for its sake. In a world the place of such a small picture is kept from the start, at the size the service names (`w`, `h`),
 so that the lines under it do not give way when it comes; the default theme makes them at once, as before, and needs no place.
 
+In `MENDED`, in the same manner, stand faults of the site itself that are mended here for as long as they are not mended there: they hold for its
+own theme too.
+
 The page that is published is made the other way round: `python3 site/build.py` writes the page and calls this script with
 `--page FILE`, which joins the worlds to it where it is and writes `v/` beside it.
 
@@ -111,7 +114,7 @@ button that copies all of it.
 | field | what |
 |---|---|
 | `css`, `icons` | `CSS`, `ICONS`. An icon may also be a function `(state) => svg` |
-| `world(V, box)` | paints the ground in `box` (a div the size of the stage). A function or a generator (see "what is made when") that returns `{ frame(S, dt, now), read(S, now), resize(S), destroy(), still(x, w, h, S), fore(x, w, h, S), eye(dark, origin), press(e, S), ready(S), later(S), near(id, S), spot(p, u, v) }`. `still` copies the world into a 2D context at stage size, for the change of worlds, and `fore` what it has put in front of the page (`V.front`); `spot` says where a point of a picture is on the stage, where that is not simply in its `box`, and how far the ring round it reaches to the side and up, if there is one (for the hint) |
+| `world(V, box)` | paints the ground in `box` (a div the size of the stage). A function or a generator (see "what is made when") that returns `{ frame(S, dt, now), read(S, now), resize(S), destroy(), still(x, w, h, S), fore(x, w, h, S), eye(dark, origin), press(e, S), ready(S), later(S), near(id, S), spot(p, u, v) }`. `still` copies the world into a 2D context at stage size, for the change of worlds (all that it shows in `box`; a canvas onto which something is copied for this is cleared first, or the picture can be black), and `fore` what it has put in front of the page (`V.front`); `spot` says where a point of a picture is on the stage, where that is not simply in its `box`, and how far the ring round it reaches to the side and up, if there is one (for the hint) |
 | `brush(pts, w, seed, taper, amp)` | a stroke along points, as path data. Every line the site draws comes here |
 | `stipple(test, seed, count, size, box)` | a filled patch (`test(x, y)` says where, in a box of 24), as path data |
 | `seal: { defs, under, over, film, boil }` | the φ's material: svg markup under and over the shell's own `#aph-ink`, made of `<use href="#aph-ink"/>` so that every layer follows it while it is drawn and while φ closes into Φ. Units: the seal's own, viewBox `-45 -90 1090 1090`. Its edge trembles eight times a second, and each time the browser inks all of it again: `film: 6` keeps that many drawings and shows one at a time (when all that trembles is in `under` and in the φ itself), `boil: false` (or a function of `S`) leaves the edge alone where it is not seen |
@@ -191,9 +194,20 @@ first moment. So whatever is on the page goes at the moment the edge passes over
   address, scrolled as far as it was, with what was being written and looked for. What its address does not say it leaves with
   `V.keep(name, f)` and gets back in the next world (the chamber one stands in, the lines on the wall): the places for that in the
   sections' own code are in `STAYS` in `build.py`, and one that is not found any more is left out, as in `FASTER`.
+- What a world brings in slowly all the same (the words of afterimage, as the light of its flash falls) is an animation with the id
+  `v-own`: all others are ended as soon as they begin.
 - The root has `v-moving` meanwhile. Where a browser gives no picture of a page (iPhones), the page steps back first (`v-bare`) and
   the ground alone is eaten.
+- One world at a time: another φ chosen meanwhile is seen to as soon as this world has been made, or has come. The last wish holds, and
+  the world one is in, chosen again, calls off the one that is being made.
 - A world is tried from every neighbour and to every neighbour, at home and in a section.
+
+### from one section to the next
+
+The shell takes a second to leave a section. It lets the words go, and the core takes what they stood on with them: `--v-leave` is how
+(a duration, a curve, a delay), if half a second does not suit the world. Meanwhile `#aph-host` is `inert`, and `V.words()` are still
+those of the section that is being left, while the world is already on its way to the next room: a room that keeps places free for
+words asks for that first.
 
 ### how it runs
 
@@ -271,8 +285,13 @@ The names in the ring of φs, which stand on whatever the world has there, and t
 round their letters: `--v-rim` its breadth, `--v-rim-c` its colour (`--bg`). A world that puts them on paper of its own takes it away
 (`text-shadow: none`).
 
+What is playing (`#aph-np`) stands in the upper right corner, on whatever the world has there: its ground is kept calm like that of any
+other words (`V.marks()`, 'player'), or it gets a paper of its own. On a narrow page it folds to its sign and its line beside the
+names of the book and the wall (`core.css`), unless a world keeps a line free for it (shade).
+
 Tokens a world sets: `--bg --ink --ink-soft --line --fog --accent --accent-text --seal --rubedo --rubedo-text --font-text
---font-gloss`, and the core's `--v-ico --v-ico-s` (a door's size, desktop and phone) `--v-gap --v-dim`. The glosses stay in
+--font-gloss`, and the core's `--v-ico --v-ico-s` (a door's size, desktop and phone) `--v-gap --v-dim`, `--v-foot` (how
+much higher the longest passage reaches on a phone, where a world's letters are wider than the site's). The glosses stay in
 "Aphesis Script" in every world: it is the voice they have in common. Titles there use variable axes, so a world with its
 own title face sets `font-variation-settings: normal`.
 
