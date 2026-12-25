@@ -50,6 +50,13 @@ float panes(vec2 p,vec2 z,float se,out vec2 id,out vec2 cp){
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),r=o+.16+.68*h22(ic+o+se)-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=ic+o;bo=r;}else if(d<d2)d2=d;}
   cp=p+bo*uU*z;return (sqrt(d2)-sqrt(d1))*z.x;
 }
+/* the serpent over her head: a ring (its middle, its two radii; 0: there is none) of small panes that point the way it goes, and how many of them go to a pixel */
+uniform vec4 uEl;uniform float uEn;
+vec2 along(vec2 p,out vec2 nr){   // how far round the ring a place lies, and how far from the middle of the band; nr: away from there
+  vec2 r=uEl.zw,e=(p-uEl.xy)*mat2(.9992,-.04,.04,.9992);float a=atan(e.y/r.y,e.x/r.x);for(int i=0;i<4;i++){vec2 q=r*vec2(cos(a),sin(a)),d=r*vec2(-sin(a),cos(a));a+=clamp(dot(e-q,d)/dot(d,d),-.25,.25);}
+  float L=0.;for(int i=0;i<16;i++)L+=length(r*vec2(sin((float(i)+.5)*a/16.),cos((float(i)+.5)*a/16.)));
+  vec2 o=normalize(vec2(cos(a),sin(a))/r);nr=mat2(.9992,-.04,.04,.9992)*o;return vec2(L*a/16.,dot(e-r*vec2(cos(a),sin(a)),o));
+}
 /* the glass it came through. A figure is one piece of pale glass, or a few large ones, with its features painted on in brown black, and
    the lead runs round it; what is behind it is set together from small panes, blue first. Towards the border they thin out */
 vec3 glass(vec2 p,vec3 De,float fw,out float I){
@@ -58,7 +65,7 @@ vec3 glass(vec2 p,vec3 De,float fw,out float I){
   float D=De.x,t0=uPi.x,ct=(D-t0)/fw/uU;bool fig=D>t0;vec2 id,cp;
   float ed=panes(p,fig?vec2(178.,196.):vec2(56.,64.),se,id,cp),h=h21(id+se+1.),h2=h21(id*1.7+se+9.),h3=h21(id*2.3+se+17.);
   float lead,turn;vec3 c;
-  float dc=length((cp-uS*.5)/uS);
+  float dc=length((cp-uS*.5)/uS),sn=0.;
   if(fig){
     float d=fall(p,.0),d1=fall(p,1.7),lo=De.z,de=ss(.02,.12,abs(d1-lo));   // fine drawing, broad light, how much there is to see here
     float hd=1.-ss(.05,.16,broad(uSf,p-vec2(0.,128.*uU)).a*1.5);                   // the top of a figure: there a face is, or a hand
@@ -72,6 +79,12 @@ vec3 glass(vec2 p,vec3 De,float fw,out float I){
     c=mix(vec3(.42,.19,.060),c,ss(.08,.60,l));                                    // the paint on it is brown, and thin where it is wiped
     c=mix(c,vec3(1.,.66,.20),clamp(ac,0.,1.)*.6*step(.5,h2));
     lead=(1.-.72*ss(3.4,1.2,ed)*(1.-de)*(1.-hd)*ss(190.,270.,fo))*(1.-.90*ss(4.6,1.8,abs(ct)));I=(.035+T*1.18)*lead*turn;
+    if(uEl.z>0.&&(sn=ss(.07,.20,pic(1,(p-uPa[1].xy)/uPa[1].zw,max(0.,SZ[1])))*uPb[1].x)>0.){
+      vec2 nr,e=along(p,nr);float w=uEl.z/184.,k=e.x*uEn+abs(e.y)*uEn*.9,f=fract(k),n=mod(floor(k),5.),b=e.y/(5.6*w),out0=ss(1.15,1.5,abs(b));
+      // where the band is wide on both sides of its middle, there is the head: one piece of gold
+      vec2 m=p-nr*e.y;float hd=ss(.20,.38,min(pic(1,(m+nr*7.9*w-uPa[1].xy)/uPa[1].zw,max(0.,SZ[1])),pic(1,(m-nr*7.9*w-uPa[1].xy)/uPa[1].zw,max(0.,SZ[1]))))*ss(.965,.93,abs(nr.x)),gd=max(hd,out0);
+      vec3 cs=mod(floor(k),15.)<.5?vec3(.80,.035,.035):n<.5||n>3.5?vec3(.014,.27,.10):n<1.5?vec3(.90,.52,.08):n<2.5?vec3(.05,.46,.19):vec3(.10,.50,.40);cs=mix(cs,vec3(.98,.60,.13),gd);
+      float ln=ss(2.3,.7,min(f,1.-f)/uEn*.74/uU)*(1.-gd);c=mix(c,cs,sn);I=mix(I,(.22+.62*(1.-.60*min(1.,b*b)*(1.-hd))*ss(.0,.75,l))*(1.-.88*ln)*(.70+.60*h11(floor(k)*(1.-gd)+7.))*(.78+.44*vn(e.xy*vec2(.05,.16)/w))*turn,sn);}
   }else{
     vec4 sf=broad(uSf,cp);float T=sf.x,out0=-1e3;for(int i=0;i<2;i++)if(uPa[i].z>2.&&uPb[i].x>.001)out0=max(out0,inside(i,cp));
     float near=ss(-70.,150.,out0+(h2-.5)*230.)*mix(.55,1.,ss(.0,.06,sf.y));
@@ -80,9 +93,9 @@ vec3 glass(vec2 p,vec3 De,float fw,out float I){
     c=mix(c,h<.6?vec3(.05,.34,.95):vec3(.85,.46,.09),ss(.05,.13,T)*step(.62,h3)*.8);if(h3>.988)c=vec3(.74,.035,.05);
     lead=(1.-.80*ss(3.6,1.2,ed))*(1.-.86*ss(4.2,1.6,abs(ct)));I=(.120+.12*h2+.05*vn(p*.05/uU))*mix(.72,1.,ss(.0,.10,sf.z))*lead*turn;
   }
-  I*=1.-step(1.-max(er-(fig?.62:.47),0.)*1.2,h3);                                              // what the gesture loosens goes out
+  I*=fig?1.-.66*ss(.48,.86,er)*(1.-sn):1.-step(1.-max(er-.47,0.)*1.2,h3);   // what the gesture loosens goes out, pane by pane; a figure as a whole
   if(uN>0.){ // by night the moon is behind it, and one candle that somebody carries along the other side
-    float sp=exp(-dot(p-uL.xy,p-uL.xy)/(uU*uU*62000.));vec3 mo=mix(vec3(.50,.63,.95),vec3(.78,.86,1.),ss(.2,.9,I));vec3 cn=mix(mix(mo,c,.13)*.66,c*vec3(1.25,.92,.62)*1.25,sp);c=mix(c,cn,uN);}
+    float sp=exp(-dot(p-uL.xy,p-uL.xy)/(uU*uU*62000.));vec3 mo=mix(vec3(.50,.63,.95),vec3(.78,.86,1.),ss(.2,.9,I));vec3 cn=mix(mix(mo,c,.13+.5*sn)*.66,c*vec3(1.25,.92,.62)*1.25,sp);c=mix(c,cn,uN);}
   return c;
 }
 `;
@@ -174,7 +187,8 @@ function Crypt(R, st, r) {
     const c = inn > 0.5; if (c && into) at = next; const w = c ? r.d.views[at] : [720, 450, 1, 1], z = A.MJ(open), seven = c && at === 7;
     /* the camera goes in through the door: towards a point in the light */
     const zoom = c ? w[2] * (1.10 - 0.10 * A.MJ(U.clamp((inn - 0.5) * 2))) : Math.exp(z * 1.35), cx = c ? w[0] : 720 + 2 * z, cy = c ? w[1] : U.lerp(450, 470, z), hw = 720 / zoom, hh = 450 / zoom, n = c ? 0 : next; flames.fill(0); for (let i = 0; i < n; i++) flames.set(FL[i], i * 3);
-    return v = { chamber: c, uVw: [U.clamp(cx, Math.min(720, hw), Math.max(720, 1440 - hw)), U.clamp(cy, Math.min(450, hh), Math.max(450, 900 - hh)), zoom, w[3]], uGo: [rise * 8.5, (c ? U.smooth(0, 1, (inn - 0.5) * 2.4) : 1 - U.smooth(0, 1, inn * 2.2)) * (1 - 0.045 * next)], uDr: [(1 - 0.05 * next) * (0.92 + 0.35 * hover + 2.6 * z * z), z, hover], 'uFl[0]': flames, uPi: c && at === 5 ? [0.045, 0.9, 0] : [0.135, 0, 0], uPj: seven ? [0.038, 0.050, 0.042, 0] : [0, 0, 0, 0], uPq: seven ? [1.35, 58] : [3.6, 0] };
+    const sn = c && S.chamber === 'ouroboros' && lit()[1], sk = sn ? sn.box.w / (sn.img.naturalWidth || sn.img.width) : 0, [ra, rb] = [184 * sk, 33 * sk], all = Math.PI * (3 * (ra + rb) - Math.sqrt((3 * ra + rb) * (ra + 3 * rb)));
+    return v = { chamber: c, uEl: sn ? [sn.box.x + 227 * sk, sn.box.y + 43 * sk, ra, rb] : [0, 0, 0, 0], uEn: sn ? Math.max(1, Math.round(all / (8.4 * sk) / 15)) * 15 / all : 1, uVw: [U.clamp(cx, Math.min(720, hw), Math.max(720, 1440 - hw)), U.clamp(cy, Math.min(450, hh), Math.max(450, 900 - hh)), zoom, w[3]], uGo: [rise * 8.5, (c ? U.smooth(0, 1, (inn - 0.5) * 2.4) : 1 - U.smooth(0, 1, inn * 2.2)) * (1 - 0.045 * next)], uDr: [(1 - 0.05 * next) * (0.92 + 0.35 * hover + 2.6 * z * z), z, hover], 'uFl[0]': flames, uPi: c && at === 5 ? [0.045, 0.9, 0] : [0.135, 0, 0], uPj: seven ? [0.038, 0.050, 0.042, 0] : [0, 0, 0, 0], uPq: seven ? [1.35, 58] : [3.6, 0] };
   }
   /* what of the pictures is asked for all over: when they have changed, and where their border lies only when their place has */
   const told = (l, all) => l.map((q) => [q.id, q.version, q.k, q.box.x, q.box.y, q.box.w, q.box.h, all ? Math.round(q.gain * 60) + ',' + Math.round(q.erosion * 60) + ',' + Math.round(q.scatter * 60) + ',' + Math.round(q.accent * 60) : ''].join()).join(';');

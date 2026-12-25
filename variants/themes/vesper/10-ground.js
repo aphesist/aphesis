@@ -222,12 +222,23 @@ function Ground(box) {
   R.noise = G.tex(256, 256, { data: GRAIN.d, repeat: true });
   R.cracks = G.tex(1, 1, { data: new Uint8Array([0, 128, 128, 255]), repeat: true });
   R.cracked = function* (d) { yield* netted(gl, 0, R.cracks, d); R.fresh = true; };
-  /* pictures, fetched when they are first wanted and unpacked beside the page; what is not there yet is a dark ground */
+  /* pictures, fetched when they are first wanted and unpacked beside the page; what is not there yet is a dark ground. The largest has twelve
+     megabytes: it is sent a band at a time, to a sheet of its own, and changes places with the ground when it is whole */
   const pics = new Map();
+  function* sent(q, src, o) {
+    const im = yield U.bitmap(src, { pre: o.pre }); if (R.dead) return; const w = im.width || im.naturalWidth, h = im.height || im.naturalHeight, f = o.mono ? gl.RED : gl.RGBA, n = Math.max(64, Math.round(1048576 / (w * (o.mono ? 1 : 4)))); let t = null;
+    for (let y = 0; y < h; y += n) {
+      gl.activeTexture(gl.TEXTURE0); if (t) gl.bindTexture(gl.TEXTURE_2D, t); else { t = G.tex(w, h, { internal: o.mono ? gl.R8 : gl.RGBA, format: f, repeat: o.repeat }); gl.bindTexture(gl.TEXTURE_2D, t); }
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!o.pre); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, Math.min(n, h - y), f, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      yield null; if (R.dead) return;
+    }
+    if (o.mip) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); yield null; if (R.dead) return; }
+    if (im.close) im.close(); gl.deleteTexture(q.tex); q.tex = t; R.came.push(q);
+  }
   R.pic = (src, o) => {
     let q = pics.get(src); if (q) return q; o = o || {}; gl.activeTexture(gl.TEXTURE0);
     q = { tex: G.tex(1, 1, { data: new Uint8Array(o.empty || [22, 17, 11, 255]) }), ok: false }; pics.set(src, q);
-    U.bitmap(src, { pre: o.pre }).then((im) => { if (R.dead) return; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!o.pre); if (o.mono) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); if (o.mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } if (o.repeat) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); } if (im.close) im.close(); R.came.push(q); }).catch(() => { console.error('vesper: a picture is missing'); }).then(() => { q.ok = true; });
+    V.work(sent(q, src, o), V.quiet ? { calm: true } : { now: true }).done.catch(() => { console.error('vesper: a picture is missing'); }).then(() => { q.ok = true; });
     return q;
   };
   /* What a room is painted in is a pair: colour and gold; height, varnish, light (finely: a brushstroke is thin) and cracks (of three depths).

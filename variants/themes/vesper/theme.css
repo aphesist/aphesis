@@ -15,7 +15,7 @@
 &.v-flat{   /* no WebGL: what the light draws is a picture of it, or plain paper */
   #aph-seal{opacity:var(--v-ink,1)}
   &:not(.is-dark):is([data-sec="book"],[data-sec="archive"],[data-sec="wall"]){--seal:var(--accent)}
-  &:not(.is-dark)[data-sec="archive"]{--accent:#4c2d02;--accent-text:#2c1800;--rubedo-text:#2c1800;--ink-soft:#33260f;#aph-passage{color:#1d1206}}
+  &:not(.is-dark)[data-sec="archive"]{--accent:#4c2d02;--accent-text:#120900;--rubedo-text:#120900;--ink-soft:#140e03;#aph-passage{color:#1d1206}}
   #aph-ring a:is(:hover,:focus-visible) canvas.v-jewel{filter:brightness(1.3)}
   &[data-sec="forum"] #aph-host :is(.post,.composer){background:linear-gradient(#dcc696,#cdb27c)}
   &[data-sec="forum"] #aph-host :is(.pm .sigil,.pm .owner-eye){width:46px;height:46px;left:-37px;top:17px;border-radius:47% 53% 51% 49%/52% 47% 53% 48%;background:radial-gradient(circle at 36% 30%,#6ba487,#2f6a54 55%,#1b4335);color:#06130d;svg{width:30px;height:30px}}
@@ -27,9 +27,9 @@
 
 /* the pointer is the light itself: an ember, and a small halo over what can be taken */
 .aph-cursor{mix-blend-mode:screen;background:radial-gradient(circle,#fff3cf 0 5%,rgba(255,206,120,.85) 9%,rgba(255,170,70,.30) 26%,rgba(255,140,40,.10) 48%,transparent 70%)}
-#aph-ring a .tx{text-shadow:0 0 3px #1a120a,0 0 9px #1a120a,0 0 16px #1a120a}
+#aph-ring a .tx{text-shadow:0 0 2px #1a120a,0 0 3px #1a120a,0 0 5px #1a120a,0 0 10px #1a120a,0 0 18px #1a120a}
 #aph-ring a .nm{font:500 19px/1 "v-title",serif;font-variation-settings:normal;letter-spacing:.02em}
-#aph-ring a[data-icon="wall"].on .tx,#aph-ring a[data-icon="wall"]:hover .tx{color:#2b1305;text-shadow:0 0 3px #f0c56a,0 0 8px #e9b957,0 0 14px #e9b957;.gl{color:#5a1c08}}
+&:not(.v-flat) #aph-ring a[data-icon="wall"]:is(.on,:hover,:focus-visible) .tx{color:#2b1305;text-shadow:0 0 3px #f0c56a,0 0 8px #e9b957,0 0 14px #e9b957;.gl{color:#5a1c08}}
 ::selection{background:#c9973c;color:#160e05}
 
 /* ---------- what every screen shares: titles in blackletter written with a broad pen, text in a humanist's roman ---------- */
@@ -84,6 +84,10 @@
   &:not(.v-flat) :is(#doorway,#fog){opacity:0!important}
   #aph-host{#caption{color:var(--ink);text-shadow:0 0 4px #0c0905,0 0 12px #0c0905}}
 }
+/* the hint: the old line in blackletter, under it what it means, and what to do in gold */
+/* (they stand in the water, which is deeper there: also where a light shoulder comes down to it) */
+#v-say{text-shadow:0 0 2px #0c0905,0 0 5px #0c0905,0 0 12px #0c0905,0 0 22px #0c0905;&::before{content:"";position:absolute;z-index:-1;inset:-44px -110px;background:radial-gradient(closest-side,#0c0905e6,#0c0905d9 38%,#0c090580 68%,#0c090500);opacity:0;transition:opacity 1.6s ease}&.one::before{opacity:1}.q{font:italic 400 19px/1.4 "v-text",serif}.q i{font:500 32px/1.15 "v-title","v-text",serif;color:var(--ink)}.do{margin-top:9px;font:500 17.5px/1.4 "v-text",serif;color:var(--accent-text)}}
+@media (max-width:640px){#v-say{.q{font-size:17.5px}.q i{font-size:27px}.do{font-size:17px}}}
 
 /* ---------- the archive: dark ink on limewash; by night light on dark stone ---------- */
 &[data-sec="archive"]:not(.is-dark){--bg:#cdbf9f;--ink:#1d140a;--ink-soft:#46361f;--line:#7d6a45;--fog:#46361f;--accent:#6b4207;--accent-text:#442803;--rubedo:#6b4207;--rubedo-text:#442803;color-scheme:light}
@@ -122,6 +126,7 @@
     .line-text{font-family:"v-title",serif;font-weight:400;letter-spacing:.012em;line-height:1.16;filter:none!important;font-size:calc(var(--size)*1.38);font-weight:500;opacity:max(var(--alpha),.94);text-shadow:var(--sx,0px) var(--sy,1px) 0 rgba(255,238,196,var(--sa,.6)),calc(var(--sx,0px)*-.8) calc(var(--sy,1px)*-.8) 0 rgba(48,24,4,.35)}
     .line{filter:none!important}
     .line.faint .line-text{opacity:.5}
+    .line-owner{filter:none;opacity:max(var(--alpha),.94);.owner-eye,.owner-name{color:var(--accent-text)}}
     #line,.mirror{font-family:"v-title",serif;font-weight:400}
     #wallHead *,#composer *{text-shadow:0 1px 0 rgba(255,236,190,.45)}
   }

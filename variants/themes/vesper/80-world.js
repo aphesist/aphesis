@@ -271,6 +271,8 @@ function Flat(V, box) {
   return {
     frame() { at = S.route === 'archive' ? NAVEPLAN(S, NAVEPAGE(S), S.scroll) : null; const d = S.doors[0], k = [at ? at.uCo.map(Math.round).join() : S.route === 'book' ? BORDER(S).join() : '', cv.width, cv.height, S.route, root.dataset.sec, night(), S.center.x, S.center.y, S.center.s, d ? Math.round(d.x * 2) + ',' + Math.round(d.y * 2) : ''].join(); if (k !== was) { was = k; draw(); } gild(); },
     ready: OAKREADY, resize() { cv.width = Math.round(S.w * S.dpr); cv.height = Math.round(S.h * S.dpr); was = ''; },
-    still(y, w, h) { y.drawImage(cv, 0, 0, w, h); }, destroy() { cv.remove(); fr.remove(); root.style.removeProperty('--v-ink'); }, eye() { was = ''; },
+    still(y, w, h) { y.drawImage(cv, 0, 0, w, h); },
+    fore(y, w) { const b = fr.getBoundingClientRect(), k = w / S.w; if (!b.width) return; y.globalAlpha = +fr.style.opacity; y.drawImage(fr, b.left * k, b.top * k, b.width * k, b.height * k); y.globalAlpha = 1; },
+    destroy() { cv.remove(); fr.remove(); root.style.removeProperty('--v-ink'); }, eye() { was = ''; },
   };
 }
