@@ -36,8 +36,8 @@ const Line = (() => {
   const BEHIND = { descent: [14, 34], forum: [52, 70], music: [32, 1e9], book: [46, 1e9] }, NEAR = [0, 1e9], NONE = [0, 0, 1, 1];
   return {
     get hole() { return hole; }, get tunnel() { return tun; }, get strung() { return strungNow; }, behind: (set) => BEHIND[set] || NEAR,
-    /* what is strung now */
-    now: () => (B ? { key: B.key, f: B.f, in: B.in, loud, rg: B.rg } : null),
+    /* what is strung now. What is pulled out counts until the next has come: what hangs in it is drawn back first */
+    now() { const old = A && A.out < 0.36 && !(B && B.in >= 0.24), c = old ? A : B; return c ? { key: c.key, f: c.f, in: old ? Math.min(A.in, 0.44) - 0.2 * clamp(A.out / 0.36) : B.in, loud, rg: c.rg } : null; },
     /* where the sleeve hangs, and where the wall opens: asked of the page a few times a second, and on every frame as long as a room is opening */
     read(S, now) {
       const r = V.shell.route, m = r === 'music', d = r === 'descent'; if (!m && !d) { sleeve = door = null; asked = -1e9; return; } if (now - asked < 240 && S.secK > 0.999) return; asked = now;
@@ -50,21 +50,23 @@ const Line = (() => {
       const up = S.route === 'music' && SLIM(S) ? (S.scroll || 0) - at : 0, on = (b) => [b.x, b.y + up, b.w, b.h]; hung = at;
       const now = S.t, dt = last < 0 || V.hold ? 9 : clamp(now - last, 0, 0.2); last = now; if (S.chamber) name = S.chamber;
       const w = want(S), k = w ? w.key : '', st = step(), dn = S.route === 'descent';
-      if (k !== (B ? B.key : '')) { if (B) { A = B; A.out = 0; } B = w ? { ...w, in: 0, out: 0 } : null; } else if (B) Object.assign(B, w);
+      if (k !== (B ? B.key : '')) { if (B) { A = B; A.out = 0; } B = w ? { ...w, in: 0, out: 0, kind: kinds[S.route] } : null; } else if (B) Object.assign(B, w);
       if (B) B.in = clamp(B.in + dt / (dn ? 1.7 : 1.2)); if (A) { A.out = clamp(A.out + dt / 1.1); if (A.out >= 1) A = null; }
       const open = dn && /opening|gathering|chamber|closing|away/.test(st) ? 1 : 0; hole = clamp(hole + (open ? dt / 2 : -dt / 1.5)); tun = clamp(tun + (open && st !== 'opening' ? -dt / 1.5 : st === 'opening' || (st !== 'door' && !open) || hole > 0.02 ? dt / 0.35 : -dt));
       const l = window.Aphesis && window.Aphesis.Sound ? window.Aphesis.Sound.level() : null; loud = Math.max(l ? l.rms * 2.4 : 0, S.route === 'music' ? Loud.now * 0.5 : 0, loud * Math.pow(0.7, Math.min(dt, 1) * 9)); if (loud < 0.004) loud = 0;
       /* the serpent of the first chamber is no picture in the wires but a thing that hangs before them (see hang.js) */
       if (S.chamber === 'ouroboros') { const l = V.pictures.filter((q) => q.kind === 'chamber' && !(q.going < 0)); if (l[1]) l[1].ring = true; }
-      const two = kinds[S.route] ? V.pictures.filter((q) => q.kind === kinds[S.route] && q.k > 0.001 && !q.ring).slice(0, 2) : []; strungNow = B ? B.in : 0;
+      /* a picture goes with the wires it hangs in, and those go when one has left the place (`old`: they hang in what goes, A, and not in what comes, B) */
+      const kin = kinds[S.route] || (A && !B && A.kind), two = kin ? V.pictures.filter((q) => q.kind === kin && q.k > 0.001 && !q.ring).slice(0, 2) : [], deep = kin === 'chamber', old = !B && two.length > 0; strungNow = Math.max(B ? B.in : 0, A ? A.in * (1 - A.out) : 0);
       if (!A && !B && !two.length && !hole) { const m = was !== ''; was = ''; return (L = { F1: null, F2: null, FC: [0, 1, 0, 0], FD: [0, 0, 0, 0], HO: [0, 0, 0, 0], up, moves: m }); }
       L = { F1: A ? A.f.slice(0, 4) : null, P1: A ? [A.in, A.out, 0, 0] : [1, 1, 0, 0], F2: B ? B.f.slice(0, 4) : null, P2: B ? [B.in, 0, 0, 0] : [1, 1, 0, 0] };
+      const u = B || A; L.old = old;
       ['A', 'B'].forEach((n, i) => {
         const q = two[i], im = q && q.img, iw = im && (im.naturalWidth || im.width); L['P' + n] = q || null; L['BX' + n] = q ? on(q.box) : NONE; L['LV' + n] = q ? [q.k, q.gain, q.erosion, q.scatter] : [0, 1, 0, 0];
-        L['HW' + n] = q ? [q.kind === 'viewer' && S.night > 0.42 ? Math.min(q.ceiling, 0.42) : q.ceiling, dn ? q.accent : 0, (DRAWN.has(iw + 'x' + (im.naturalHeight || im.height)) && (dn || iw === 418)) || (dn && B && B.key === 'alchemist' && S.night > 0.42) ? 1 : dn && B && B.key === 'alchemist' ? 0.3 : 0, q.key % 97] : [0.8, 0, 0, 0];
+        L['HW' + n] = q ? [q.kind === 'viewer' && S.night > 0.42 ? Math.min(q.ceiling, 0.42) : q.ceiling, deep ? q.accent : 0, (DRAWN.has(iw + 'x' + (im.naturalHeight || im.height)) && (deep || iw === 418)) || (deep && u && u.key === 'alchemist' && S.night > 0.42) ? 1 : deep && u && u.key === 'alchemist' ? 0.3 : 0, q.key % 97] : [0.8, 0, 0, 0];
       });
-      const u = B || A, f = u ? u.f : [0, 8, 0, 0, 0, 0, 1], sc = two.length ? Math.max(...two.map((q) => q.scatter)) : 0.5, D0 = Math.hypot(S.w, S.h) * 0.62, o = door ? [door.x + door.w / 2, door.y + door.h * 0.668, door.w * 0.055] : [S.w / 2, S.h / 2, 10], h = dn || hole > 0.001 ? U.MJ(hole) : 0;
-      L.FC = [u ? 1 : 0, f[6], u ? u.z : 0, loud * 5 + (S.gesture || 0) * 0.5]; L.FD = [f[4], f[5], tun, Math.max(0, sc - 0.55) * 1.4]; L.RG = u ? u.rg : NONE; L.TN = [...((u && ((S.night > 0.42 && READ[u.key + (UP(S) && u.key === 'book' ? '~p' : '~')]) || READ[u.key])) || SEEN), dn ? 0 : 1]; L.HC = dn ? 0.006 : 0.024;
+      const f = u ? u.f : [0, 8, 0, 0, 0, 0, 1], sc = two.length ? Math.max(...two.map((q) => q.scatter)) : 0.5, D0 = Math.hypot(S.w, S.h) * 0.62, o = door ? [door.x + door.w / 2, door.y + door.h * 0.668, door.w * 0.055] : [S.w / 2, S.h / 2, 10], h = dn || hole > 0.001 ? U.MJ(hole) : 0;
+      L.FC = [u ? 1 : 0, f[6], u ? u.z : 0, loud * 5 + (S.gesture || 0) * 0.5]; L.FD = [f[4], f[5], tun, Math.max(0, sc - 0.55) * 1.4]; L.RG = u ? u.rg : NONE; L.TN = [...((u && ((S.night > 0.42 && READ[u.key + (UP(S) && u.key === 'book' ? '~p' : '~')]) || READ[u.key])) || SEEN), deep || dn ? 0 : 1]; L.HC = deep || dn ? 0.006 : 0.024;
       L.HO = h > 0.001 ? [o[0], o[1], o[2] * Math.pow(D0 / o[2], h), 1] : [0, 0, 0, 0]; const now9 = h > 0.001 && (hole < 1 || tun > 0.002) ? 'moves' + now : L.HO.join() + up; L.up = up; L.moves = now9 !== was; was = now9; return L;
     },
   };

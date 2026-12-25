@@ -54,10 +54,10 @@ function plantAt(m, st, S, o) {
   const k = m.PR, a = st.spot(o.a[0] * S.w * k, (S.oy + o.a[1] * S.vh) * k, o.z), b = st.spot(o.b[0] * S.w * k, (S.oy + o.b[1] * S.vh) * k, o.zb || o.z), f = FLORA[o.p];
   return Object.assign({ A: a, B: b, uv: f.uv, r: f.r, ph: (o.a[0] * 7.3 + o.a[1] * 3.1) % 6.28, lean: 0, lit: 1, fog: 0, shade: 0, a: 1 }, o, { a: o.alpha === undefined ? 1 : o.alpha });
 }
-function drawPlant(m, p, q, clk, gust, how = {}) {
-  if (!m.project(q.A.x, q.A.y, q.A.z)) return; const x = m.P.x, y = m.P.y; if (!m.project(q.B.x, q.B.y, q.B.z)) return; const ux = m.P.x - x, uy = m.P.y - y, L = Math.hypot(ux, uy);
+function drawPlant(m, p, q, clk, gust, how = {}) {   /* how.grow: how far it has come up out of the ground */
+  const g = how.grow === undefined ? 1 : how.grow; if (g < 0.02 || !m.project(q.A.x, q.A.y, q.A.z)) return; const x = m.P.x, y = m.P.y; if (!m.project(q.B.x, q.B.y, q.B.z)) return; const ux = (m.P.x - x) * g, uy = (m.P.y - y) * g, L = Math.hypot(ux, uy);
   const lean = q.lean + Math.sin(clk * 0.9 + q.ph) * 0.022 + Math.sin(clk * 2.3 + q.ph * 2.1) * 0.007 + gust * 0.09;
-  p.flora(x + (how.dx || 0), y + (how.dy || 0), ux, uy, L * q.r * 0.5 * (how.wide || 1), lean, q.uv, { flip: q.flip, lit: how.shadow ? -1 : q.lit, fog: q.fog, shade: q.shade, a: (how.a === undefined ? 1 : how.a) * q.a });
+  p.flora(x + (how.dx || 0), y + (how.dy || 0), ux, uy, L * q.r * 0.5 * (how.wide || 1), lean, q.uv, { flip: q.flip, lit: how.shadow ? -1 : q.lit, fog: q.fog, shade: q.shade, a: (how.a === undefined ? 1 : how.a) * q.a * Math.min(1, g * 6) });
 }
 /* a moth, or a white butterfly, s its wing: four wings, open or shut (o), each a fan of strokes out of the shoulder; the fore ones have a dark tip and a spot */
 function moth(p, x, y, s, turn, o, n, a) {

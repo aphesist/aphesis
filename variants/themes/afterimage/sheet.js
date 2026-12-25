@@ -101,7 +101,7 @@ function* Sheet(box) {
   const samples = Math.min(4, F16 ? (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) || [0])[0] : 4);
   /* the programs: asked for by name, and made on the side */
   const KIT = { mesh: [FILM.meshV, FILM.meshF], glow: [FILM.meshV, FILM.glowF], mask: [FILM.meshV, FILM.maskF], thick: [FILM.meshV, FILM.thickF], rod: [FILM.rodV, FILM.rodF], light1: [V.VS, FILM.shed(1) + FILM.lightF], light2: [V.VS, FILM.shed(2) + FILM.lightF], keep0: [V.VS, FILM.shed(0) + FILM.keepF], keep1: [V.VS, FILM.shed(1) + FILM.keepF], keep2: [V.VS, FILM.shed(2) + FILM.keepF],
-    spr: [FILM.sprV, FILM.sprF], phi: [FILM.sprV, FILM.phiF], pic: [FILM.sprV, FILM.picF], skin: [FILM.skinV, FILM.skinF], relief: [V.VS, FILM.reliefF], streak: [FILM.streakV, FILM.streakF], habit: [V.VS, FILM.habitF], add: [V.VS, FILM.addF], burn: [V.VS, FILM.burnF], down: [V.VS, FILM.downF], up: [V.VS, FILM.upF], halo: [V.VS, FILM.haloF], used: [V.VS, FILM.usedF], coat: [V.VS, FILM.coatF(1)], scar: [V.VS, FILM.coatF(0)], drift: [V.VS, Coming.driftF], box: [FILM.boxV, FILM.boxF], neg: [V.VS, FILM.negF], trail: [FILM.trailV, FILM.trailF], name: [FILM.nameV, FILM.nameF] };
+    spr: [FILM.sprV, FILM.sprF], phi: [FILM.sprV, FILM.phiF], pic: [FILM.sprV, FILM.picF], skin: [FILM.skinV, FILM.skinF], relief: [V.VS, FILM.reliefF], streak: [FILM.streakV, FILM.streakF], habit: [V.VS, FILM.habitF], add: [V.VS, FILM.addF], burn: [V.VS, FILM.burnF], last: [V.VS, FILM.lastF], down: [V.VS, FILM.downF], up: [V.VS, FILM.upF], halo: [V.VS, FILM.haloF], used: [V.VS, FILM.usedF], coat: [V.VS, FILM.coatF(1)], scar: [V.VS, FILM.coatF(0)], drift: [V.VS, Coming.driftF], box: [FILM.boxV, FILM.boxF], neg: [V.VS, FILM.negF], trail: [FILM.trailV, FILM.trailF], name: [FILM.nameV, FILM.nameF] };
   Object.values(SETS).forEach((q) => { if (q.kit) Object.assign(KIT, q.kit()); });
   const P = {}, prog = (k, vs, fs) => P[k] || (P[k] = G.prog(vs, FILM.common + fs)), use = (k) => prog(k, ...KIT[k]).use().u, there = (q) => q.ok || (q.ok = G.compiled());
   /* flat: this one looks at the sheet straight, and may read it point by point where both are equally fine */
@@ -112,7 +112,7 @@ function* Sheet(box) {
   let D = 1, d1 = 1, cw = 0, ch = 0, w1 = 0, h1 = 0, W = 0, H = 0, t = {}, M = null, X = null, sized = true, name = null, first = true, ended = false, wake = 40, took = [], slots = {}, marks = '', dim = [0, 0, 0, 0], coated = '', lined = null, titled = null, lit = '', glowed = '';
   const mesh = {}, rods = {}, sheets = {}, title = Title(G, shop), nothing = gl.createVertexArray(), black = G.tex(1, 1, { data: new Uint8Array(4) }); Coming.sheet = { G, gl };
   const st = { frame: 0, time: 0, glare: 0, trail: [-105, 0], lamp: [0, 0, 92, 0], lampOn: 0, px: 0, py: 0, seed: [0, 0], shift: [0, 0], lev: 0, door: '', fk: 0, since: 0, closed: S.night > 0.5, lid: 0, born: null, lit: V.hold || still ? 1 : 0, zAt: -1e9, zLast: 3, burst: 0, blink: 1e9, track: '',
-    dark: -1, run: 0, laid: 0, wait: 0, shake: null, light: 0, see: 0, idle: 0, glow: 0, painted: -1e9, habit: 0, fresh: 1, clear: 0, said: '', shown: null };
+    dark: -1, run: 0, laid: 0, wait: 0, shake: null, light: 0, see: 0, idle: 0, glow: 0, painted: -1e9, habit: 0, fresh: 1, clear: 0, said: '', shown: null, leaves: (len) => leaves(len) };
   /* something travels: for so many seconds there is an exposure on every frame; or, where only what is shown of it changes, a new picture */
   const moves = (s) => { st.light = Math.max(st.light, S.t + s); }, shows = (s) => { st.see = Math.max(st.see, S.t + s); };
 
@@ -142,7 +142,7 @@ function* Sheet(box) {
   /* sizes are taken over when the next frame is drawn: a window that is being dragged changes them more often than that */
   function fit(S) {
     if (!sized) return w1 > 0; sized = false; W = S.w; H = S.h; const phone = S.phone, D2 = Math.min(phone ? 2 : 1.5, S.dpr) * (+V.q.get('scale') || 1), c = [Math.max(2, Math.round(W * D2)), Math.max(2, Math.round(H * D2))]; d1 = Math.min(D2, phone ? 1.4 : 1); const a = Math.max(2, Math.round(W * d1)), b = Math.max(2, Math.round(H * d1));
-    if (c[0] !== cw || c[1] !== ch || D !== D2) { D = D2; [cw, ch] = c; cv.width = cw; cv.height = ch; Object.values(slots).forEach(drop); slots = {}; drop(t.C); drop(t.TR); t.C = mk(cw, ch, 'flat'); t.TR = mk(cw, ch, 'lean'); gl.bindFramebuffer(gl.FRAMEBUFFER, t.TR.fb); t.TR.rb = [rb(cw, ch, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT, 1)]; [t.K, t.NEG].forEach(drop); t.K = mk(Math.ceil(W / 4), Math.ceil(H / 4), 'flat'); t.NEG = mk(Math.ceil(W / 4), Math.ceil(H / 4)); coated = marks = ''; lined = titled = null; grind(); shows(0.1); }
+    if (c[0] !== cw || c[1] !== ch || D !== D2) { D = D2; [cw, ch] = c; cv.width = cw; cv.height = ch; Object.values(slots).forEach(drop); slots = {}; drop(gone.x); drop(gone.spare); gone.x = gone.spare = null; drop(t.C); drop(t.TR); t.C = mk(cw, ch, 'flat'); t.TR = mk(cw, ch, 'lean'); gl.bindFramebuffer(gl.FRAMEBUFFER, t.TR.fb); t.TR.rb = [rb(cw, ch, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT, 1)]; [t.K, t.NEG].forEach(drop); t.K = mk(Math.ceil(W / 4), Math.ceil(H / 4), 'flat'); t.NEG = mk(Math.ceil(W / 4), Math.ceil(H / 4)); coated = marks = ''; lined = titled = null; grind(); shows(0.1); }
     follow();
     if (a === w1 && b === h1) return true; w1 = a; h1 = b; ['P', 'W', 'L', 'E0', 'E1', 'Z', 'A0', 'A1', 'S'].forEach((k) => { drop(t[k]); t[k] = 'A0A1S'.includes(k) ? mk(w1 >> 1, h1 >> 1) : mk(w1, h1, k === 'W' || k === 'Z' ? 'one' : 'deep'); }); gl.bindFramebuffer(gl.FRAMEBUFFER, t.W.fb); t.W.rb = [rb(w1, h1, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT, 1)];
     for (let i = 0, w = w1, h = h1; i < 6; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); drop(t['D' + i]); t['D' + i] = mk(w, h); if (i > 0 && i < 5) { drop(t['U' + i]); t['U' + i] = mk(w, h); } }
@@ -239,6 +239,17 @@ function* Sheet(box) {
 
   /* what is on a sheet burns itself in: `k` how strongly, `last` how many seconds the eye keeps it; without a sheet, what is kept there */
   function burnIn(k, last, from) { const u = use('burn'); to(t.Z); G.bind(u.I, 0, (from || t.E0).t); gl.uniform1f(u.K, k); G.full(); st.zAt = S.t; st.zLast = last; }
+  /* and a leaf of paper with it, which lay before the sheet and is not on it: b = [left, top, width, height] */
+  function burnLeaf(b, k) { const u = use('box'); to(t.Z); gl.uniform4f(u.B, ...b); gl.uniform2f(u.R, W, H); gl.uniform1f(u.S, 9); gl.uniform2f(u.COL, k, 0); adding(() => quad()); }
+  /* One place gives way to the next as a picture goes from the eye: what was dark in it is over first, what was bright stays longest, and in the negative it is
+     the other way round. It is taken before anything is asked of the page: all that the old place was drawn with is still there. So do the things of a section come
+     that lie on the sheet itself, and whatever else is there from one moment to the next (`len`: how many seconds it takes) */
+  const gone = { at: -1e9, len: 1, x: null, spare: null }, going = () => (S.t - gone.at) / gone.len;
+  function leaves(len) {
+    if (first || HOLD || still || V.fresh || sized || !st.cue || !st.set || gl.isContextLost() || !there(prog('last', ...KIT.last))) return;
+    const x = gone.spare || mk(cw, ch, 'flat'); show(S, st.set, st.cue, x); rest(x); gone.spare = gone.x; gone.x = x; gone.at = S.t; gone.len = len || 0.56;
+  }
+  function rest(x) { const k = going(); if (!(k >= 0 && k < 1) || !gone.x) return; const u = use('last'); to(x || null); G.bind(u.I, 0, gone.x.t); gl.uniform1f(u.K, k); gl.uniform1f(u.NG, st.closed ? 1 : 0); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); G.full(); gl.disable(gl.BLEND); shows(0.1); }
   /* the light that `shed` finds: with the uniforms of whichever pass asks for it */
   function shedding(u, cue, src, x) {
     G.bind(u.I, 0, x.t); if (!src) return; const s = st.shake; if (s && x === t.P) { gl.uniform4f(u.TB, s.r[0] - 2, s.r[1] - 2, s.r[2] + 2, s.r[3] + 2); gl.uniform2f(u.TS, s.by[0] * w1 / W, -s.by[1] * h1 / H); } else gl.uniform2f(u.TS, 0, 0);
@@ -369,7 +380,7 @@ function* Sheet(box) {
   }
   /* the past places of the letter and of a title, in one sheet: where they can be is all that is cleared and drawn */
   function outlines(S, cue, f) {
-    const k = (cue.trail === undefined ? 1 : cue.trail) * st.lit, b = S.seal, un = cue.unit, line = Math.max(0.95 / D, 0.85 * un), tx = st.trail[0] * 1.14, ty = st.trail[1] * 1.14, m = 6 * un + line + 2, tt = title.at(S, f, st.since), tk = tt ? (cue.titleTrail === undefined ? 0.80 : cue.titleTrail) : 0;
+    const k = (cue.trail === undefined ? 1 : cue.trail) * st.lit, b = S.seal, un = cue.unit, line = Math.max(0.95 / D, 0.85 * un), tx = st.trail[0] * 1.14, ty = st.trail[1] * 1.14, m = 6 * un + line + 2, tt = title.at(S, f, st.since), tk = tt ? (cue.titleTrail === undefined ? 0.80 : cue.titleTrail) * tt.k : 0;
     const colours = []; for (let i = 1; i <= 19; i++) colours.push(lightOf(clock.then(S.t, 1.2 + 15 * i / 19)).map((v) => v * 0.72));
     const a0 = k > 0 ? part(b.x + Math.min(0, tx) - m, b.y + Math.min(0, ty) - m, b.x + b.s + Math.max(0, tx) + m, b.y + b.s + Math.max(0, ty) + m, cw, ch) : null, q = tt && tt.at, a1 = tk > 0 ? part(q.left - Math.abs(tt.tr[0]), q.top - Math.abs(tt.tr[1]), q.left + q.width + Math.abs(tt.tr[0]), q.top + q.height + Math.abs(tt.tr[1]), cw, ch) : null;
     to(t.TR); const was = join(lined, titled); if (!empty(was)) within(was, () => { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }); lined = empty(a0) ? null : a0; titled = empty(a1) ? null : a1; if (tt && tt.going) shows(0.05);
@@ -383,11 +394,11 @@ function* Sheet(box) {
   }
 
   /* the sheet on the canvas */
-  function show(S, set, cue) {
+  function show(S, set, cue, out) {
     const f = st.shown === null ? 1 : clamp((S.t - st.shown) * FPS, 0, 8), kind = set.kind ? set.kind(S, st, cue) : 0, cm = Coming.film && Coming.film.open; st.shown = S.t;
     let is = whole(set) ? set : PLAIN, p = showOf(is, st.closed, is === set ? kind : 0, is === set && cm); if (kind && is === set && !there(p) && !HOLD) p = showOf(set, st.closed, 0, cm);
     coat(cue); hush(cue); outlines(S, cue, f); if (st.closed || st.lid > 0) { const u = use('neg'); to(t.NEG); gl.uniform2f(u.R, W, H); gl.uniform1f(u.UN, cue.unit); gl.uniform1f(u.T, st.time); G.full(); } if (cm) { st.came = true; for (const g = drifting(cue.unit); !g.next().done;); } else if (st.came && !Coming.on) { st.came = false; drop(slots.drift); delete slots.drift; } const l = is === set ? layers(S, set, cue) : [];
-    const u = p.use().u, none = [0, 0, 0, 0]; to(null); G.bind(u.KEPT, 0, t.E0.t); G.bind(u.SOFT, 9 + l.length, t.S.t); G.bind(u.COAT, 1, t.C.t); G.bind(u.DARK, 2, t.K.t); G.bind(u.TRAIL, 3, t.TR.t); G.bind(u.BURNT, 4, t.Z.t); G.bind(u.GRAIN, 5, grain); G.bind(u.NEG, 6, t.NEG.t); l.forEach((x, i) => G.bind(u['M' + i], 9 + i, x ? x.t : black)); if (l.length) gl.uniform4fv(u.LP, l.map((x) => (x ? x.at : [1, 1, 0, 0])).flat());
+    const u = p.use().u, none = [0, 0, 0, 0]; to(out || null); G.bind(u.KEPT, 0, t.E0.t); G.bind(u.SOFT, 9 + l.length, t.S.t); G.bind(u.COAT, 1, t.C.t); G.bind(u.DARK, 2, t.K.t); G.bind(u.TRAIL, 3, t.TR.t); G.bind(u.BURNT, 4, t.Z.t); G.bind(u.GRAIN, 5, grain); G.bind(u.NEG, 6, t.NEG.t); l.forEach((x, i) => G.bind(u['M' + i], 9 + i, x ? x.t : black)); if (l.length) gl.uniform4fv(u.LP, l.map((x) => (x ? x.at : [1, 1, 0, 0])).flat());
     gl.uniform2f(u.R, W, H); gl.uniform1f(u.DPX, D); gl.uniform3f(u.SEE, cue.unseen ? 0 : 1, w1 === cw && h1 === ch && p.flat ? 1 : 0, cue.under || 0); gl.uniform1f(u.UN, cue.unit); gl.uniform1f(u.T, cue.runs && !still ? S.t : st.time); gl.uniform1f(u.LID, st.lid); gl.uniform1f(u.GLARE, st.glare); gl.uniform1f(u.LEV, st.lev); gl.uniform1f(u.DK, cue.dk === undefined ? st.fk : cue.dk); gl.uniform3fv(u.NOW, lightOf(clock.p));
     /* a burnt picture is over sooner than the letter: the flight is run through while it lasts */
     gl.uniform2f(u.ZK, ...burnt()); gl.uniform4fv(u.AT0, lined || none); gl.uniform4fv(u.AT1, titled || none); gl.uniform4fv(u.AT2, dim);
@@ -399,7 +410,7 @@ function* Sheet(box) {
   function* drifting(unit) { if (slots.drift) return; const q = mk(cw, ch, 'flat'), n = 6, h = Math.ceil(ch / n); for (let i = 0; i < n; i++) { const u = use('drift'); to(q); gl.uniform2f(u.R, W, H); gl.uniform1f(u.UN, unit); within([0, i * h, cw, Math.min(ch, (i + 1) * h)], () => G.full()); yield 0; } slots.drift = q; }
 
   /* ---------- time ---------- */
-  const due = U.held(+(V.q.get('fps') || 0) || FPS); let asked = -1e9, askedOf = null, scrolled = 0, track = '';
+  const due = U.held(+(V.q.get('fps') || 0) || FPS); let asked = -1e9, askedOf = null, room = '', scrolled = 0, track = '';
   /* the names in the ring of worlds are signs as well while one sees them, and the ring turns: where they are is asked on every frame, as long as it is open */
   const worlds = new Map(); let turned = 0;
   function chosen(S, now) {
@@ -409,7 +420,7 @@ function* Sheet(box) {
   }
   /* asked of the page before anything is written: often while something on it moves, and now and then when it stands */
   function read(S, now) {
-    chosen(S, now); const r = V.shell.route || '', set = SETS[SETS[r] ? r : ''], busy = r !== askedOf || S.scroll !== scrolled || st.since < 2.5 || V.fresh || V.pictures.some((q) => q.going); if (!busy && now - asked < (set.every === undefined ? 240 : set.every)) return; asked = now; askedOf = r; scrolled = S.scroll;
+    chosen(S, now); const r = V.shell.route || '', is = SETS[r] ? r : '', set = SETS[is], sec = document.documentElement.dataset.sec || ''; if (is !== name && r !== askedOf) leaves(); else if (sec && sec !== room) leaves(0.9); room = sec; const busy = r !== askedOf || S.scroll !== scrolled || st.since < 2.5 || V.fresh || V.pictures.some((q) => q.going); if (!busy && now - asked < (set.every === undefined ? 240 : set.every)) return; asked = now; askedOf = r; scrolled = S.scroll;
     const np = document.getElementById('aph-np'); track = np && np.classList.contains('playing') ? np.querySelector('.np-name').textContent : ''; title.read(r); if (set.look) set.look(S, st);
   }
   function frame(S, dt, now) {
@@ -418,7 +429,7 @@ function* Sheet(box) {
     if (st.born === null) { st.born = S.t; st.blink = S.t + 50; }
     if (Coming.on && !Coming.lit) { Coming.lit = true; clock.flash(S.t); }   /* the letter is white before the light has spread */
     if (!st.lit && (V.moving && V.veil.G ? Coming.film && Coming.film.open : S.t - st.born > 0.45)) { st.lit = 1; clock.flash(S.t); if (!key && !Coming.on) st.burst = 1; st.blink = S.t + 52; moves(0.8); }
-    if (key !== name) { if (!first) { if (HOLD) wake = 60; else { burnIn(1.4, key ? 4 : 6); st.dark = S.t + 2 / FPS; clock.flash(S.t); st.blink = S.t + 52; moves(1.5); } st.clear = 1; st.glare = still ? 0 : Math.max(st.glare, 0.4); } name = key; st.since = V.fresh ? 60 : 0; st.live = false; if (set.enter) set.enter(api, st, S); }
+    if (key !== name) { if (!first) { if (HOLD) wake = 60; else { burnIn(1.4, key ? 4 : 6); if (st.cue && st.cue.sheet && st.cue.sheet[2] > 1) burnLeaf(st.cue.sheet, 0.5); st.dark = S.t + 2 / FPS; clock.flash(S.t); st.blink = S.t + 52; moves(1.5); } st.clear = 1; st.glare = still ? 0 : Math.max(st.glare, 0.4); } name = key; st.since = V.fresh ? 60 : 0; st.live = false; if (set.enter) set.enter(api, st, S); }
     /* the eye: lids come down, and what was seen is still there in its opposite; opened, it is dazzled */
     const n = S.night, shut = S.dark ? n > 0.24 : n > 0.80; st.lid = still || V.hold || shut ? 0 : S.dark ? U.smooth(0, 0.2, n) : U.smooth(0.42, 0.80, n); if (n > 0.001 && n < 0.999) shows(0.1);
     if (shut !== st.closed) { if (HOLD) wake = 60; else { burnIn(1.2, shut ? 7 : 3); if (!shut) { clock.flash(S.t); if (!key) st.burst = 1; } st.blink = S.t + 52; moves(1.5); } st.closed = shut; st.clear = 1; st.glare = still ? 0 : shut ? 1.7 : 0.8; }
@@ -454,15 +465,15 @@ function* Sheet(box) {
     }
     st.live = cue.live || false; if (tick && set.after) set.after(S, st, f, api);
     const u1 = cue.unit.toFixed(3); if (V.shell.host.__un !== u1) { V.shell.host.__un = u1; V.shell.host.style.setProperty('--un', u1); }
-    show(S, set, cue); st.cue = cue; st.set = set; first = false;
+    show(S, set, cue); rest(); st.cue = cue; st.set = set; first = false;
   }
   const api = {
-    G, gl, st, frame, read, use, own, to, quad, strip, adding, over, within, cast, part, pic, horse, HORSE, picture, skin, reel, burnIn, prog, mk, shop, phi, FORM, resize() { sized = true; },
+    G, gl, st, frame, read, use, own, to, quad, strip, adding, over, within, cast, part, pic, horse, HORSE, picture, skin, reel, burnIn, leaves, prog, mk, shop, phi, FORM, resize() { sized = true; },
     get size() { return { w1, h1, d1, D, cw, ch }; }, get stage() { return [W, H]; }, sheet: (k) => t[k],
     /* before it is put on: the programs of the place one stands in, and one drawing that nobody sees */
     *ready(S) {
       fit(S); const key = SETS[S.route] ? S.route : '', set = SETS[key], shut = S.night > 0.5, comes = !!V.making && !V.making.worn; st.closed = shut;
-      ['mesh', 'mask', 'thick', 'rod', 'glow', 'light1', 'light2', 'keep0', 'keep1', 'keep2', 'phi', 'spr', 'streak', 'habit', 'add', 'burn', 'down', 'up', 'halo', 'used', 'coat', 'scar', 'box', 'neg', 'trail', 'name'].forEach((k) => prog(k, ...KIT[k])); yield;
+      ['mesh', 'mask', 'thick', 'rod', 'glow', 'light1', 'light2', 'keep0', 'keep1', 'keep2', 'phi', 'spr', 'streak', 'habit', 'add', 'burn', 'last', 'down', 'up', 'halo', 'used', 'coat', 'scar', 'box', 'neg', 'trail', 'name'].forEach((k) => prog(k, ...KIT[k])); yield;
       showOf(PLAIN, shut); toolsOf(set, shut); if (comes) { showOf(set, shut, 0, true); prog('drift', ...KIT.drift); } yield G.compiled;
       yield graining; yield Promise.race([Promise.all([outlined, ...late]), new Promise((ok) => setTimeout(ok, 2500))]); yield null; read(S, performance.now());
       const cue = set.cue(S, st, 1, api); if (comes) yield* drifting(cue.unit); st.laid = 1; expose(S, cue, 1, true); yield null; show(S, set, cue); if (set.enter) set.enter(api, st, S); st.fresh = 1; st.shown = null; yield null;

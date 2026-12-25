@@ -99,14 +99,18 @@ void main(){
    much of it; it goes along the wires in pieces, and out of the same wires the next room is let, wire by wire.
      GO    how far (0..1), how fast (0..1), px between two wires; and what was up already if one turned round on the way: to 1 the part that
            was strung, from 1 to 2 the part let out again
+     WAS SW  the room one comes from, and how far the next one has come instead of it: from one end or the other of each wire, one wire after another, with the current
+           running before it in some
      DICE  for each wire: when it is strung (above .93 it carries current), when it is let out, how far the piece of the picture in it goes, where its current is
    Where nothing is strung yet, or any more, the page is left as it is */
-const SENT = `${LOOKS}uniform highp sampler2D DICE;uniform vec2 C0;uniform vec4 GO;out vec4 O;
+const SENT = `${LOOKS}uniform highp sampler2D DICE;uniform sampler2D WAS;uniform vec2 C0;uniform vec4 GO;uniform float SW;out vec4 O;
+vec3 of(bool nw,vec2 q){return nw?at(q):textureLod(WAS,vec2(q.x,R.y-q.y)/R,0.).rgb;}
 void main(){
  vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y),q=p/D,S=R/D;float k=clamp(GO.x/.24,0.,1.),a=max(k,min(GO.w,1.)),b=max(clamp((GO.x-.74)/.26,0.,1.),(GO.w-1.)*(1.-k)),v=GO.y,B=GO.z,e=q.x/S.x*2.-1.,sg=9.*(1.-e*e)*a+sin(q.x*.021+CK*41.)*1.1*v,y=(q.y-sg)/B+16.,r=floor(y),far=abs(q.x/S.x-C0.x)/max(C0.x,1.-C0.x);
  vec4 h=texelFetch(DICE,ivec2(int(r),0),0);if(far>a*1.6-h.r*.6||far<b*1.6-h.g*.6)discard;
  vec2 u=vec2(q.x+h.b*v*S.x,(r-15.5)*B+sg);u.x=S.x-abs(S.x-abs(u.x));
- vec3 s=(at(vec2(u.x-14.,u.y)*D)+at(vec2(u.x-5.,u.y)*D)+at(vec2(u.x+5.,u.y)*D)+at(vec2(u.x+14.,u.y)*D))*.25,ink,gd;float l=lu(s),w,rd=smoothstep(.12,.3,s.r-s.g);
+ float to=(h.b>0.?q.x/S.x:1.-q.x/S.x)-SW*1.7+h.g*.7;bool nw=to<0.;
+ vec3 s=(of(nw,vec2(u.x-14.,u.y)*D)+of(nw,vec2(u.x-5.,u.y)*D)+of(nw,vec2(u.x+5.,u.y)*D)+of(nw,vec2(u.x+14.,u.y)*D))*.25,ink,gd;float l=lu(s),w,rd=smoothstep(.12,.3,s.r-s.g);
 #ifdef DARK
  gd=vec3(.014,.056,.07);w=.1+(.6-.26*v)*smoothstep(.05,.62,l);ink=mix(mix(vec3(.13,.36,.38),vec3(.8,.97,.93),smoothstep(.1,.7,l)),vec3(.72,.1,.19),rd);
  const vec3 hot=vec3(.92,.29,.35);
@@ -114,6 +118,6 @@ void main(){
  gd=vec3(.984,.969,.953);w=.09+(.71-.3*v)*pow(1.-l,1.2);ink=mix(vec3(.126,.11,.098),vec3(.55,.06,.11),rd);
  const vec3 hot=vec3(.55,.06,.11);
 #endif
- if(h.r>.93&&fract(q.x/S.x*1.3-CK*1.7+h.a)<.22){w=max(w,.42);ink=hot;}
+ if(h.r>.93&&fract(q.x/S.x*1.3-CK*1.7+h.a)<.22||h.r<.16&&SW<1.&&to<0.&&to>-.09){w=max(w,.42);ink=hot;}
  /* (how much of the point the wire covers, which for one that is thinner must not depend on where in it it lies: they all tremble) */
  float d=abs(fract(y)-.5)*B*D,m=w*.5*B*D;O=vec4(mix(gd,ink,clamp(min(d+.5,m)-max(d-.5,-m),0.,1.)),1.);}`;

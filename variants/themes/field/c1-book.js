@@ -27,7 +27,8 @@ PLACES.book = (m, env) => {
     day: { k0: [214, 226, 178], k1: [186, 208, 146], k2: [128, 160, 98], k3: [72, 104, 62], k4: [44, 70, 42], mist: [220, 232, 190, 0.2], band: [196, 214, 160, 0.4], haze: [178, 200, 142], s0: [252, 252, 214, 0.6], s1: [240, 246, 190, 0.4], mistC: [0.8, 0.88, 0.66], mistA: 0.16, mid: [54, 98, 36], light: [112, 156, 62] },
     night: { k0: [46, 76, 86], k1: [32, 58, 70], k2: [20, 40, 52], k3: [12, 26, 36], k4: [6, 16, 24], haze: [26, 48, 56], mistA: 0.2 },
     draw(S, k, t) {
-      const K = m.PR, gust = env.weather.now, n = S.night, row = (l, z) => { if (l.length) m.stand(z, (p) => { for (const q of l) drawPlant(m, p, q, t, gust); }, { blur: m.coc(z), fine: true }); };
+      /* the ferns come up while one walks there, one after another, and go down again behind one's back */
+      const K = m.PR, gust = env.weather.now, n = S.night, up = (q) => smooth(0.4 * q.ph / 6.28, 0.6 + 0.4 * q.ph / 6.28, k), row = (l, z) => { if (l.length) m.stand(z, (p) => { for (const q of l) drawPlant(m, p, q, t, gust, { grow: up(q) }); }, { blur: m.coc(z), fine: true }); };
       for (const [z0, z1, z] of [[2.6, 9, 2.9], [1.7, 2.6, 2.0]]) row(back.filter((q) => q.z >= z0 && q.z < z1), z); row(mid, 1.24);
       /* the sheet, with the shadow of the ferns that hang over it */
       const paper = () => {
@@ -37,7 +38,7 @@ PLACES.book = (m, env) => {
             p.own({ kind: 'sheet', x: c.x, y: c.y, w: W, h: H, turn: -0.006, grow: 46 * K, seed: 3, ink: n, paper: two([231, 224, 198], [176, 192, 196], n), paper2: two([200, 186, 146], [120, 142, 150], n), blue: [13, 45, 84], a: k, dy: 10 * K, dx: 5 * K });
             p.clip([c.x - W / 2 + 6 * K, c.y - H / 2 + 6 * K, W - 12 * K, H - 12 * K]);
           }, { blur: 0 });
-          m.stand(0.949, (p) => { for (const q of over) drawPlant(m, p, q, t, gust, { shadow: true, dx: 20 * K, dy: 26 * K, a: 0.5 * k, wide: 1.04 }); p.clip(null); }, { blur: 3.2 * K / 0.62 });
+          m.stand(0.949, (p) => { for (const q of over) drawPlant(m, p, q, t, gust, { shadow: true, dx: 20 * K, dy: 26 * K, a: 0.5 * k, wide: 1.04, grow: up(q) }); p.clip(null); }, { blur: 3.2 * K / 0.62 });
         }
       };
       if (!ph) paper();

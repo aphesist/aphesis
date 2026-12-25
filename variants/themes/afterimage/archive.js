@@ -66,8 +66,8 @@ f.light=f.light*.8+LAY0.rgb;f.base*=.7;
 float in0=smoothstep(H+1.,H-1.,ax),sh=smoothstep(H+70.*UN,H,ax);f.light*=1.-.75*sh;f.ghost*=1.-in0;
 if(in0>0.){f.light=mix(f.light,LAY1.rgb+li*post,in0);f.base*=1.-in0;f.wear=mix(1.,1.25-.45*post,in0);f.grain=mix(1.,.75,in0);}
 }`,
-  look(S) {
-    const post = V.find('.view.post:not(.leaving)').some((e) => e.offsetHeight > 2), col = said('archive')[0], all = V.find('.view:not(.leaving) li.entry'), stage = (el) => el.dataset.stage || (el.querySelector('[data-stage]') || { dataset: {} }).dataset.stage;
+  look(S, st) {
+    const post = V.find('.view.post:not(.leaving)').some((e) => e.offsetHeight > 2); if (post !== this.page.post && this.at !== undefined) st.leaves(0.7); const col = said('archive')[0], all = V.find('.view:not(.leaving) li.entry'), stage = (el) => el.dataset.stage || (el.querySelector('[data-stage]') || { dataset: {} }).dataset.stage;
     const fr = (post ? V.find('.view.post:not(.leaving) .post-head') : all).map((el, i) => Object.assign(rectOf(el), { i })).filter((r) => r.width > 2 && r.height > 2 && seen(r)).slice(0, 14);
     fr.forEach((r) => { r.n = all.length - r.i; r.stage = Math.max(0, STAGES.indexOf(stage(r.el))); const t = !post && r.el.querySelector('time'); r.day = (t && t.textContent.trim()) || ''; });
     this.page = { post, fr, x: col ? col.left + col.width / 2 : S.w / 2, w: col ? col.width : 0, by: V.marks().filter((q) => q.k > 0.02 && q.left < S.w / 2 && q.top > S.vh / 2).reduce((m, q) => Math.max(m, q.left + q.width), 0) };

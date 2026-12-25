@@ -18,7 +18,7 @@
   --inv:#e5f511;--blk:#1a0aee;--at:#1a0aee;--tint:#1a0aee1c;
   --d1:url(asset:assets/d1.png);--d2:url(asset:assets/d2.png);--d3:url(asset:assets/d3.png);--d4:url(asset:assets/d4.png);--d5:url(asset:assets/d5.png);--d6:url(asset:assets/d6.png);
   --edge:url(asset:assets/up.png),linear-gradient(#000,#000),url(asset:assets/down.png);--aph-bands:var(--edge);
-  --font-text:"v-body","Aphesis Script",sans-serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:48px;--v-gap:24px;--v-dim:.35;--v-leave:0s .46s;
+  --font-text:"v-body","Aphesis Script",sans-serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:48px;--v-gap:24px;--v-dim:.35;--v-leave:0s .46s;--v-enters:bf-lace;--v-enter:.52s steps(1,end) .08s;
   --type-body-size:15px;--type-body-line:24px;--type-lede-size:19px;--type-lede-line:28px;--type-label-size:11px;--type-label-tracking:0;--type-meta-size:11px;--type-meta-line:16px;--type-meta-tracking:0;--type-heading-size:37.333px;--type-heading-line:32px;--type-title-line:1;--type-gloss-size:20px;color-scheme:light}
 &.is-dark{--bg:#06060b;--ink:#e4e4f4;--ink-soft:#a7a5c8;--line:#5a4dff;--fog:#5a4dff;--accent:#8f86ff;--accent-text:#a39cff;--seal:#e4e4f4;--rubedo:#e5f511;--rubedo-text:#e5f511;--blk:#2c1eff;--at:#e5f511;--tint:#5a4dff40;color-scheme:dark}
 .bits{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}

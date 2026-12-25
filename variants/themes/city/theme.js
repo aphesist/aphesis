@@ -52,7 +52,7 @@ V.define('city', {
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + FLOORS, glsl: PAGE_MAIN },
   veil: Bore,   /* the way in: see bore.js */
   world: function* (V, box) {
-    const w = yield* Inking(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, moveMs: 2300, place: Front.place, busy: Shut.busy, pins: true, setup: Front.setup, stir: Front.stir, lay: Front.LAY, layUniforms: Front.laid, paper: () => V.words().filter((w) => w.k !== 'form' && w.k !== 'eye' && w.k !== 'line').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
+    const w = yield* Inking(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, moveMs: 2300, place: Front.place, cut: PARTS.cut, part: PARTS.glsl, partMs: PARTS.ms, busy: Shut.busy, pins: true, setup: Front.setup, stir: Front.stir, lay: Front.LAY, layUniforms: Front.laid, paper: () => V.words().filter((w) => w.k !== 'form' && w.k !== 'eye' && w.k !== 'line').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
     const { frame, ready, later, destroy } = w, on = U.held(24), tick = U.held(12), r = A.rng(5), wide = 1000; let bad = 0, lit = -1, at = '';
     /* where there is a picture its wall is ready with the rest */
     w.ready = function* (st) { if (st.route === 'book' || st.route === 'descent' || V.pictures.length) yield* Front.later(w); yield* ready(st); };

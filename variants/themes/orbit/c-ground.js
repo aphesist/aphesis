@@ -278,9 +278,9 @@ const MILKY = HEAD + 'in vec2 uv;out vec4 O;\n' + NOISE + `/* the milky way, whe
 float milk(vec2 d){float r=length(d);if(r>1.97)return 0.;float de=(1.-r)*1.5707963,ra=atan(-d.y,d.x),b=asin(clamp(sin(de)*.4560+cos(de)*.8900*cos(ra-3.36604),-1.,1.))*57.29578,cl=fb(d*5.+vec2(9.,2.)),dk=fb(d*9.+vec2(1.,5.));
   return clamp(exp(-sq((b+3.*(cl-.5))/11.))*(.35+1.1*smoothstep(.3,.75,cl))-.55*exp(-sq((b-1.)/4.))*smoothstep(.42,.66,dk),0.,1.);}
 void main(){O=vec4(milk((vec2(uv.x,1.-uv.y)-.5)*4.));}`;
-/* where there are words: 1 on them, falling off outside over SO; on the water the edge breaks into bars, as light on water does */
-const WORDS_ON = (bars) => HEAD + 'in vec2 uv;out vec4 O;uniform vec2 R;uniform vec4 Q[16];uniform int QN;uniform float SO;\n' + NOISE + `void main(){vec2 p=vec2(uv.x,1.-uv.y)*R;float q=0.${bars ? ',j=n1(vec2(p.x*.0045+3.,p.y*.17))+.5*n1(vec2(p.x*.011,p.y*.41+7.))-.75' : ''};
-  for(int i=0;i<16;i++){if(i>=QN)break;vec2 d=max(abs(p-Q[i].xy)-Q[i].zw,0.);${bars ? 'float s=length(d/vec2(190.,64.));q=max(q,1.-smoothstep(.30,.95,s+j*.8*smoothstep(0.,.45,s)));' : 'q=max(q,1.-smoothstep(0.,SO,length(d)));'}}O=vec4(q);}`;
+/* where there are words: 1 on them, falling off outside over SO; on the water the edge breaks into bars, as light on water does, and so does the whole of it while the words are still coming (QK) */
+const WORDS_ON = (bars) => HEAD + 'in vec2 uv;out vec4 O;uniform vec2 R;uniform vec4 Q[16];uniform float QK[16];uniform int QN;uniform float SO;\n' + NOISE + `void main(){vec2 p=vec2(uv.x,1.-uv.y)*R;float q=0.${bars ? ',j=n1(vec2(p.x*.0045+3.,p.y*.17))+.5*n1(vec2(p.x*.011,p.y*.41+7.))-.75' : ''};
+  for(int i=0;i<16;i++){if(i>=QN)break;vec2 d=max(abs(p-Q[i].xy)-Q[i].zw,0.);${bars ? 'float s=length(d/vec2(190.,64.))+1.6*(1.-QK[i]);q=max(q,1.-smoothstep(.30,.95,s+j*.8*smoothstep(0.,.45,s)));' : 'q=max(q,QK[i]*(1.-smoothstep(0.,SO,length(d))));'}}O=vec4(q);}`;
 /* what is seen: a place, or one with another inside of the instrument's circle, by day, at night, or with the edge of the shadow over them.
    The land of the home (OUT) leans by SH pixels. What does not lean with it is laid on here: the round thing in the ring, behind the edge of
    the mountain and with a little shade round it (BS where its sheet lies, BK the black ink), and the stars */
@@ -407,12 +407,12 @@ function Ground(cv) {
   const onto = (p, t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.W : E.W, t ? t.H : E.H); gl.disable(gl.BLEND); return p.use().u; };
   const clouds = () => { if (given.clouds) return given.clouds.tex; const tex = [0, 1].map(() => G.tex(E.W, E.H, FORM.m)), t = given.clouds = { tex, f: G.fbo(tex), W: E.W, H: E.H }; gl.uniform2f(onto(tool('clouds'), t).R, E.w, E.h); G.full(); return tex; };
   const milky = () => { if (given.milk) return given.milk.tex; const t = given.milk = sheetOf(1024, 1024, grey); onto(tool('milk'), t); G.full(); return t.tex; };
-  /* where the words of a place are ('out' the home, 'inn' the room): list is [[middle x, y, half its width, half its height]...]. True if they are not where they were */
-  E.words = (where, list, soft, bars) => {
+  /* where the words of a place are ('out' the home, 'inn' the room): list is [[middle x, y, half its width, half its height, 1 if they were there before the room was]...], up how far the others have come. True if they are not where they were */
+  E.words = (where, list, soft, bars, up = 1) => {
     let m = mask[where]; const n = Math.min(16, list.length); if (!m && !n) return false; if (!m) m = mask[where] = { tex: null, f: null, was: [], n: 0 };
-    let same = m.was.length === n * 4 + 1 && m.was[n * 4] === soft; for (let i = 0; same && i < n * 4; i++) same = m.was[i] === list[i >> 2][i & 3]; if (same) return false; m.was = list.slice(0, n).flat(); m.was.push(soft); m.n++;
+    let same = m.was.length === n * 4 + 2 && m.was[n * 4] === soft && m.was[n * 4 + 1] === up; for (let i = 0; same && i < n * 4; i++) same = m.was[i] === list[i >> 2][i & 3]; if (same) return false; m.was.length = 0; for (let i = 0; i < n * 4; i++) m.was.push(list[i >> 2][i & 3]); m.was.push(soft, up); m.n++;
     const W = bars ? E.W : Math.ceil(E.w / 4), H = bars ? E.H : Math.ceil(E.h / 4); if (m.W !== W || m.H !== H) { away(m.tex && m); Object.assign(m, sheetOf(W, H, grey)); }
-    const u = onto(tool(bars ? 'bars' : 'words'), m); gl.uniform2f(u.R, E.w, E.h); gl.uniform1f(u.SO, soft); gl.uniform1i(u.QN, n); if (n) gl.uniform4fv(u.Q, new Float32Array(m.was.slice(0, n * 4))); G.full(); return true;
+    const u = onto(tool(bars ? 'bars' : 'words'), m); gl.uniform2f(u.R, E.w, E.h); gl.uniform1f(u.SO, soft); gl.uniform1i(u.QN, n); if (n) { gl.uniform4fv(u.Q, new Float32Array(m.was.slice(0, n * 4))); gl.uniform1fv(u.QK, new Float32Array(16).map((_, i) => (list[i] && !list[i][4] ? up : 1))); } G.full(); return true;
   };
   /* a drawing as one more plate, by the pen: the stars over a land, or ('SP') those round the pole, n by n with their middle in the middle. draw(L) as for a layer of the lines, in pixels of the page, k of the plate's to one */
   let pen = null; E.pen = () => { if (!pen) pen = Pen(G); return G.compiled(); };   /* (asked for before it is needed: true when it can draw) */

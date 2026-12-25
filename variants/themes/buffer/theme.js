@@ -177,8 +177,12 @@ function* world(V, box) {
 /* without WebGL 2 there is paper, and the φ in ink */
 const plain = () => ({ frame() {}, resize() {}, destroy() {}, still() {} });
 
+/* A section one comes to is written in line by line, every fourth of them first, as a picture was that came down a slow wire. (Its box has no height of its own: a
+   mask would hide it, but lines can be cut out of it wherever they are on the page) */
+const LACE = '@keyframes bf-lace{0%{opacity:0}' + [[20, '0'], [46, '02'], [72, '012']].map(([t, on]) => { const l = [[48, 900]]; for (let i = 47; i >= 0; i--) if (on.includes(i % 4)) l.unshift([i, i + 1]); return t + '%{opacity:1;clip-path:polygon(' + l.map(([a, b]) => { const y = [a, b].map((v) => (v * 100 / 48).toFixed(3) + 'vh'); return `-9vw ${y[0]},109vw ${y[0]},109vw ${y[1]},-9vw ${y[1]}`; }).join() + ')}'; }).join('') + '100%{opacity:1}}';
+
 V.define('buffer', { marks: ['bits'],
-  css: CSS, icons: ICONS, sound: SOUND, nightMs: 2600, turn: 0.07, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], brush: pen.brush, stipple: pen.stipple,
+  css: CSS + LACE, icons: ICONS, sound: SOUND, nightMs: 2600, turn: 0.07, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], brush: pen.brush, stipple: pen.stipple,
   senses: SENSES, handIcon: SENSES.hand, door: threshold, veil: { ms: 3000, make: overwrite },
   /* the φ of the shell is not seen while there is one of metal */
   seal: { boil: () => !(LIVE && LIVE.phi) },

@@ -146,7 +146,7 @@ function* world(V, box) {
   };
 
   /* ---------- one drawing ---------- */
-  let phi = '', mark = '', markAt = -1e9, was = false, openAt = 0, focus = -1, minute = -1, minuteAt = -1e9, reach = 0, seen = '', born = 0, inner = '', frozen = false, ang = 0, dist = 0, saidAt = -1e9, going = 0, shown = null, both = false, opened = false; const iris = U.mover(0, 1500);
+  let phi = '', mark = '', markAt = -1e9, was = false, openAt = 0, focus = -1, minute = -1, minuteAt = -1e9, reach = 0, seen = '', born = 0, inner = '', frozen = false, ang = 0, dist = 0, saidAt = -1e9, going = 0, shown = null, both = false, opened = false, quietly = 1; const iris = U.mover(0, 1500), hushed = U.mover(0, 620);
   /* a colour on its way is given to what wears it. Given to the page, every element of it would have to be worked out again */
   const WEAR = { '--mark': ['aph-controls', 'aph-passage', 'aph-np'], '--seal': ['aph-seal'] }, held = {};
   const dye = (k, v) => { if ((held[k] || '') === v) return; held[k] = v; WEAR[k].forEach((id) => { const e = document.getElementById(id); if (!e) return; if (v) e.style.setProperty(k, v); else e.style.removeProperty(k); }); };
@@ -158,7 +158,7 @@ function* world(V, box) {
     if (!held['--mark'] && now - markAt > 900) { markAt = now; mark = getComputedStyle(root).getPropertyValue('--mark').trim(); }
     if (!inner) return; plan(inner); if (ASK[inner]) ASK[inner](now);
     /* (and at once when the words are others: they go before the picture does, and what was quiet under them is open again) */
-    const l = V.words(); if (l !== heard || now - saidAt > 160) { heard = l; saidAt = now; said = words((SAID[inner] ? SAID[inner]() : []).concat(V.marks().filter((q) => q.name === 'senses' || q.name === 'passage'))); }
+    const l = V.words(); if (l !== heard || now - saidAt > 160) { heard = l; saidAt = now; said = words(SAID[inner] ? SAID[inner]() : []).concat(words(V.marks().filter((q) => q.name === 'senses' || q.name === 'passage')).map((q) => [...q, 1])); }
   }
 
   /* everything a door leads to is made ready while one reaches for it */
@@ -215,7 +215,7 @@ function* world(V, box) {
   function room0(room, side, day, now, seen) {
     const P = plans[inner], c = S.corner, v = room.u(P, S, m, secs(now, room.fps)), Q = PLACES[room.place]; let key = '';
     if (side) { if (inner === 'wall') { around(P.R); key = pole; } else if (inner === 'descent' || inner === 'gate') { if (!starsFor(inner, day, P.land, seen)) return false; key = starred[inner].n; } }
-    v.place = room.place; v.ring = [c.x + c.s / 2, c.y + c.s / 2, c.s * 0.60]; v.sky = inner; v.key = key; g.words('inn', said, typeof Q.soft === 'function' ? Q.soft(v.u) : Q.soft || 1, Q.bars); return g.print(side, v);
+    v.place = room.place; v.ring = [c.x + c.s / 2, c.y + c.s / 2, c.s * 0.60]; v.sky = inner; v.key = key; g.words('inn', said, typeof Q.soft === 'function' ? Q.soft(v.u) : Q.soft || 1, Q.bars, quietly); return g.print(side, v);
   }
   /* the shadow is on its way, still outside of the page: what lies under it is made meanwhile, one thing in a frame. True when all of it is there */
   function other(room, mode, now, k) {
@@ -273,6 +273,8 @@ function* world(V, box) {
     else if (mode < 2 && !frozen && g.has('home')) for (const s of sides) if (home0(s, day, now, level, I)) again = true;
     /* (the stars over it are begun while the door is still shut) */
     if (room && S.route && I <= 0 && sides !== DAY && (inner === 'descent' || inner === 'gate')) starsFor(inner, day, plans[inner].land);
+    /* what is under the words of a room grows quiet as they come, and is open again as they go */
+    quietly = Math.round(hushed.at(room && S.route && V.shell.mounted === S.route && heard && heard.length ? 1 : 0, dt) * 16) / 16;
     if (room && (I > 0 || go)) for (const s of sides) if ((placed || g.done('room' + s, room.place)) && room0(room, s, day, now, I > 0 || bare)) again = true;
     if (nf[0] === 2 || mode === 1) again = true; const n = told.size; if (moved(now) || told.size !== n) again = true; if (shown !== mode) { shown = mode; again = true; }
     if (again) { view.out = mode === 2 ? '' : frozen ? 'last' : 'land'; view.inn = mode ? 'room' : ''; view.iris[0] = rr.cx; view.iris[1] = rr.cy; view.iris[2] = rad; view.ring = rr; view.land = home; view.body = bodyOf(); view.stars = !broad(run.name); if (mode === 2 || frozen || g.done('land' + sides[0])) compose(now); }

@@ -217,6 +217,13 @@ The shell takes a second to leave a section. It lets the words go, and the core 
 those of the section that is being left, while the world is already on its way to the next room: a room that keeps places free for
 words asks for that first.
 
+The next section comes in as a whole: `--v-enter` is how long that takes, how, and after how long (0.6 s after 0.15 s unless the world
+says otherwise), `--v-enters` which keyframes do it, where a fade is not its way (the buffer writes the page in, every fourth line first).
+Without it whatever the site does not bring in by itself would stand there from one frame to the next, often on the room one is leaving.
+
+No room is exchanged for another between two frames. The city draws up its shutters, in hum the wires are strung with the next picture one
+after another, the afterimage keeps the old one in the eye, and what was bright in it stays longest.
+
 ### how it runs
 
 - What travels moves on every frame of the screen, by time and not by frames: journeys, scrolling, the lean to the pointer,
@@ -342,7 +349,9 @@ own: `beam(S, set, pose)` says where it comes from, what it falls on and how wid
 through. And it can be seen in water: `bend` says how far from each point the drawing is looked up. While its camera is carried
 from one place to another nothing is inked: of what goes past only the lines are drawn that run along the way, as thin as a
 pencil's, and the blacks are laid when it stands (`look.plan`, `look.trace`). A line that runs along the way stands still on
-the page, so that a fall past a hundred dark floors does not flash.
+the page, so that a fall past a hundred dark floors does not flash. Somewhere on that way the one set gives way to the other: `cut(from, to)`
+says where (0 to 1), `part` how, over `partMs`: a piece of GLSL that is laid over the new place with a picture of the old one, or `true` where
+the world's `post` sees to it and is given that picture (`E.was`, `E.left`).
 
 ### the riddles
 

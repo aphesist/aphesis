@@ -8,7 +8,7 @@
 @keyframes sh-out{from{opacity:1}to{opacity:0}}
 &{
   --bg:#d9d8de;--ink:#0d0b1c;--ink-soft:#3f3b57;--line:#0d0b1c;--fog:#2a259c;--accent:#2a259c;--accent-text:#2a259c;--seal:#0d0b1c;--rubedo:#2a259c;--rubedo-text:#2a259c;--paper:#d9d8de;--on:#d9d8de;--tint:#2a259c1f;--sh-hand:#f1f0f5;--sh-round:#0d0b1c;
-  --font-text:"v-text","Aphesis Script",Georgia,serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:52px;--v-gap:26px;--v-dim:1;
+  --v-enter:.6s cubic-bezier(.3,0,.3,1) .42s;--font-text:"v-text","Aphesis Script",Georgia,serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:52px;--v-gap:26px;--v-dim:1;
   --type-body-size:18px;--type-body-line:28px;--type-lede-size:21px;--type-lede-line:31px;--type-label-size:15px;--type-label-tracking:.01em;--type-meta-size:15px;--type-meta-line:20px;--type-meta-tracking:.01em;--type-heading-size:46px;--type-heading-line:48px;--type-title-line:.9;--type-gloss-size:21px;color-scheme:light}
 &.is-dark{--bg:#050509;--ink:#dddbe4;--ink-soft:#a19fbb;--line:#8f8bd8;--fog:#4a45c9;--accent:#9c98f0;--accent-text:#a7a3f2;--seal:#e6e2c4;--rubedo:#e6e2c4;--rubedo-text:#e6e2c4;--on:#050509;--tint:#4a45c94d;--sh-hand:#e6e2c4;--sh-round:#050509;color-scheme:dark}
 

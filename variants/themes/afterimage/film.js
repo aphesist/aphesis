@@ -122,6 +122,10 @@ out vec4 o; uniform sampler2D I; uniform ivec2 OFF; void main(){o=texelFetch(I,H
   burnF: `
 out vec4 o; uniform sampler2D I; uniform float K;
 void main(){o=vec4(1.-exp(-hi(texelFetch(I,HERE,0).rgb)*K),0.,0.,1.);}`,
+  /* the picture of the place one has left, as it goes from the eye: K how far, NG whether it is a negative */
+  lastF: `
+out vec4 o; uniform sampler2D I; uniform float K,NG;
+void main(){vec3 c=texelFetch(I,HERE,0).rgb;float l=.66*mix(hi(c),1.-hi(c),NG);o=vec4(c,1.-smoothstep(l,l+.34,K));}`,
   /* how light spreads: down to smaller sheets and back; and the two of them that are seen, in their colours */
   downF: `
 in vec2 uv; out vec4 o; uniform sampler2D I; uniform vec2 PX; uniform float FIRST;

@@ -7,7 +7,7 @@
 @font-face{font-family:"v-title";src:url(asset:../../fonts/vesper-title.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"v-text";src:url(asset:../../fonts/vesper-text.woff2) format("woff2");font-weight:400 600;font-display:swap}
 @font-face{font-family:"v-text";src:url(asset:../../fonts/vesper-italic.woff2) format("woff2");font-weight:400 500;font-style:italic;font-display:swap}
-&{--v-dim:.62;--gild:#e3b765;--azure:#8fb2ff;--bg:#1a140b;--ink:#ecd9ab;--ink-soft:#c3ab78;--line:#c3a25c;--fog:#d8b56a;--accent:#d9a441;--accent-text:#e8bd62;--rubedo:#d9a441;--rubedo-text:#e8bd62;--seal:#d9a441;--font-text:"v-text",Garamond,serif;--v-ico:70px;color-scheme:dark}
+&{--v-dim:.62;--gild:#e3b765;--azure:#8fb2ff;--bg:#1a140b;--ink:#ecd9ab;--ink-soft:#c3ab78;--line:#c3a25c;--fog:#d8b56a;--accent:#d9a441;--accent-text:#e8bd62;--rubedo:#d9a441;--rubedo-text:#e8bd62;--seal:#d9a441;--font-text:"v-text",Garamond,serif;--v-enter:.6s cubic-bezier(.3,0,.3,1) .38s;--v-ico:70px;color-scheme:dark}
 &.is-dark{--bg:#0a0d13;--ink:#d8dde4;--ink-soft:#9aa4b2;--line:#8b97a8;--fog:#b9c4d2;--accent:#e3a955;--accent-text:#efbd74;--rubedo:#e3a955;--rubedo-text:#efbd74;--seal:#c4ccd8}
 
 /* the φ and the jewels are drawn by the light */

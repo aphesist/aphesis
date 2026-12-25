@@ -44,7 +44,7 @@ V.define('hum', {
       moveMs: STILL ? 1 : 2200, ease: (t) => { trip = t; return U.MJ(t); }, marks: () => [], busy: (S) => (S.route === 'forum' || S.route === 'music') && sky.busy, paper: (S) => (ROOMS.has(S.sec) ? [] : V.words(S)),
       /* what carries words of a page that is scrolled goes with it on every frame, and is drawn a few times a second. And in the middle of the way
          there is nothing to be seen but wires */
-      slide: (S, n) => (n === 'forum' || (n === 'music' && SLIM(S)) ? Page.scrolled(n) : 0), blind: (S, t) => t > 0.25 && t < 0.73 && way.up <= 1,
+      slide: (S, n) => (n === 'forum' || (n === 'music' && SLIM(S)) ? Page.scrolled(n) : 0), blind: (S, t) => t > 0.25 && t < 0.73 && way.up <= 1, cut: () => 0.45, part: true, partMs: 420,
       setup: (G, floats) => { hand.start(G, floats); hand.first(place(S), S.night > 0.5); }, hand: print, stir: (S) => hand.stir(S, L) || L.moves, lay: LAY, through: THROUGH, layUniforms: (gl, u, S, D, G, f) => hand.lay(u, S, L, air(S, D), f), post: (E) => hand.show(E, going(E.S, E.S.dt)),
     }); if (!w) return null;
     const { ready, later, frame, still, destroy } = w, ring = yield* Ring(box); let more = null;

@@ -81,7 +81,7 @@ const toward = (v, w, k, f) => (stands() ? w : v + (w - v) * (1 - Math.pow(1 - k
 /* the title of a screen, for the outlines it leaves: the same letters once more, as a field of distances. `read` asks the page where
    it stands and what it says (before anything is written), `at` says where it is and which way it leaves its traces */
 function Title(G, shop) {
-  const gl = G.gl; let key = '', tex = null, is = null, was = null, tr = [0, 0], now = null, el = null, found = -1e9, font = false, ended = false;
+  const gl = G.gl; let key = '', tex = null, is = null, was = null, tr = [0, 0], k = 0, now = null, el = null, found = -1e9, font = false, ended = false;
   return {
     get tex() { return tex; },
     read(route) {
@@ -95,9 +95,10 @@ function Title(G, shop) {
       shop.do('name', m, w, h).then((d) => { if (ended || k2 !== key || gl.isContextLost()) return; if (tex) gl.deleteTexture(tex); tex = G.tex(w, h, { data: d, internal: gl.R16F, format: gl.RED, type: gl.FLOAT }); is = k2; });
     },
     at(S, f, since) {
-      if (!now || now.key !== is) { was = null; return null; } const { at, z } = now, vy = was === null || !f ? 0 : (at.top - was) / f; was = at.top;
+      if (!now || now.key !== is) { was = null; k = 0; return null; } const { at, z } = now, vy = was === null || !f ? 0 : (at.top - was) / f; was = at.top;
+      k = stands() ? 1 : Math.min(1, k + f / 14);   /* its traces come as the word comes */
       const come = HOLD ? 0 : Math.pow(1 - U.clamp(since / 1.1), 2), tx = -z * (0.34 + 2.4 * come), ty = CALM ? 0 : U.clamp(-vy * 2.4, -S.h * 0.4, S.h * 0.4), e = Math.abs(vy) > 1 ? 0.8 : 0.28;
-      tr[0] = come ? tx : toward(tr[0], tx, 0.28, f); tr[1] = toward(tr[1], ty, e, f); return { at, tr, going: come > 0 || Math.abs(ty - tr[1]) > 0.3 };
+      tr[0] = come ? tx : toward(tr[0], tx, 0.28, f); tr[1] = toward(tr[1], ty, e, f); return { at, tr, k: k * k, going: come > 0 || k < 1 || Math.abs(ty - tr[1]) > 0.3 };
     },
     end() { ended = true; if (tex) gl.deleteTexture(tex); tex = null; key = ''; },
   };

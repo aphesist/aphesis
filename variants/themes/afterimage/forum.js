@@ -49,14 +49,14 @@ f.light=mix(f.light,Q1.x>.1?calm(f.light,Q1.x):f.light/(1.+hi(f.light)/Q1.x)*.9,
     const y = S.oy + S.vh * (ph ? 0.475 : 0.5), Y = (v) => S.oy + v * pw, silver = [1, 1.02, 1.07], posts = this.page.posts;
     /* it is spun when one comes in, when a thread is opened, and now and then, but not beside somebody who is just going through the page */
     if (S.scroll !== this.at) { this.at = S.scroll; this.next = Math.max(this.next, T + 8); }
-    if (thread !== this.was) { if (this.was !== undefined && !quiet) this.spin(T, 2, 1.1); this.was = thread; }
+    if (thread !== this.was) { if (this.was !== undefined && !quiet) { api.leaves(0.7); this.spin(T, 2, 1.1); } this.was = thread; }
     if (!quiet && T > this.next) { this.spin(T, 3, 2.1); this.next = T + 38; clock.flash(S.t, 0.5); }
     let a = 0; if (this.go) { const k = U.clamp((T - this.go.t) / this.go.len); a = (1 - Math.pow(1 - k, 2.1)) * this.go.n * Math.PI; this.side = (this.go.s + Math.floor(a / Math.PI + 0.5)) % 2; if (k >= 1) { this.go = null; a = 0; } }
     const spun = this.go ? 1 : 0, by = thread ? 1 : 0; this.wound = toward(this.wound || 0, spun, 0.2, f); this.turns = (this.turns || 0) + (spun ? 0.9 : CALM ? 0 : 0.012) * f; const sway = 0.045 * Math.sin(Math.floor(t * 4) * 0.19), mem = lightOf(Math.max(0.6, clock.p)).map((v) => v * 1.05 + 0.05);
     this.near = this.near === undefined ? by : toward(this.near, by, 0.4, f); const cx = L + col.width / 2, Rd = Math.max(U.lerp(ph ? 690 : 560, ph ? 1400 : 1080, this.near) * un, col.width / 2 + 120 * un);   /* the cords never cross the column */
     /* a picture opened: as large as the page lets it be, and turning */
     const pic = V.pictures.find((q) => q.kind === 'viewer'), open = !!pic && pic.going >= 0, b = pic && pic.box, R1 = ph ? S.w * 0.46 : Math.min(S.vh * 0.43, S.w * 0.29), px = b ? b.x + b.w / 2 : S.w / 2, py = b ? b.y + b.h / 2 : y;
-    if (open !== !!this.open) { this.open = open; if (!quiet) { api.burnIn(1.0, 2.6); this.spin(T, open ? 3 : 2, open ? 1.7 : 1.1); }   /* never more than three half turns in a second: each of them is a flash */ st.clear = 1; }
+    if (open !== !!this.open) { this.open = open; if (!quiet) { api.leaves(0.7); api.burnIn(1.0, 2.6); this.spin(T, open ? 3 : 2, open ? 1.7 : 1.1); }   /* never more than three half turns in a second: each of them is a flash */ st.clear = 1; }
     if (pic) { const w0 = 1.93 * R1 / Math.hypot(b.w, b.h); this.pic = [px, py, b.w * w0, b.h * w0]; }
     if (open && !ph) {
       /* they stand so near that the iron in them would be bars across the corners of the page, the letter's as well: here a ray hardly finds it */

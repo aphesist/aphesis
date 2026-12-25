@@ -309,7 +309,7 @@ const Front = (() => {
     },
     /* and how that lies over the drawing */
     LAY: 'uniform sampler2D WALL;uniform float THERE;vec3 lay(vec2 p,vec4 c,float z){if(THERE<.5)return c.rgb;vec4 w=texelFetch(WALL,ivec2(gl_FragCoord.xy),0);return w.rgb+c.rgb*(1.-w.a);}',
-    laid(gl, u) { const is = sets.length && layer; gl.uniform1f(u.THERE, is ? 1 : 0); G.bind(u.WALL, 7, is ? layer.t[0] : none); },
+    laid(gl, u, S, D, G_, f, left) { const is = sets.length && layer && !left; gl.uniform1f(u.THERE, is ? 1 : 0); G.bind(u.WALL, 7, is ? layer.t[0] : none); },
     /* a picture opened in the forum is built by the same wall; when it is closed one is on the bridge again at once */
     place: (S) => ((S.route === 'descent' && (S.chamber || V.pictures.some((q) => q.kind === 'chamber'))) || V.pictures.some((q) => q.kind === 'viewer' && q.going >= 0) ? 'front' : null),
   };

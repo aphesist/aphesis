@@ -191,6 +191,16 @@ MENDED = [
     ('the eye in the fog is a wave of five seconds, in which the words are white and take the opposite of the ground they lie on: a world that is chosen meanwhile waits for its end, and the wave hurries there', [
         ("t += Math.min(100, Math.max(0, now - last)); last = now;\n      var k = clamp(t / dur); SHIFT.p = MJ(k);",
          "t += Math.min(100, Math.max(0, now - last)) * (window.APHV && APHV.going ? 6 : 1); last = now;\n      var k = clamp(t / dur); SHIFT.p = MJ(k);")]),
+    ('what its own entrance holds on the page (the title of the book; in some worlds much more), in browsers that let nothing fade that an animation still has: it is set down as it stands, and goes with the rest of its section, not from one frame to the next', [
+        ("PROPS = ['transition', 'opacity', 'filter', 'translate'];", "PROPS = ['transition', 'opacity', 'filter', 'translate', 'transform', 'animation'];"),
+        ("  const dur = '.72s ' + EASE;\n",
+         "  const own = ['opacity', 'filter', 'transform'], held = ctx.pieces.map(({ el, was }) => {\n"
+         "    const l = el.getAnimations ? el.getAnimations().filter((a) => a.animationName) : [], c = getComputedStyle(el); if (!l.length || !l.every((a) => isFinite(a.effect.getComputedTiming().activeDuration))) return null;\n"
+         "    const of = [...new Set(l.flatMap((a) => a.effect.getKeyframes().flatMap(Object.keys)))].filter((p) => !/^(offset|computedOffset|easing|composite)$/.test(p)); return { el, was, c, now: own.map((p) => c[p]), of: of.map((p) => [p, c[p]]) };\n"
+         "  }).filter(Boolean), set = (el, p, [v, pr]) => (v ? el.style.setProperty(p, v, pr) : el.style.removeProperty(p));\n"
+         "  held.forEach(({ el, now }) => { own.forEach((p, i) => el.style.setProperty(p, now[i], 'important')); el.style.setProperty('animation', 'none', 'important'); });\n"
+         "  held.filter(({ c, of }) => of.some(([p, v]) => c[p] !== v)).forEach(({ el, was }) => [...own, 'animation'].forEach((p) => set(el, p, was[PROPS.indexOf(p)])));\n"
+         "  const dur = '.72s ' + EASE;\n")]),
 ]
 
 

@@ -68,11 +68,11 @@ void main(){vec3 v=normalize(EYE-vP),n=normalize(vN)*(gl_FrontFacing?1.:-1.);vec
   float up=dot(n,SKY),day=.06+.92*L.g*k+.40*L.r*(.55+.45*up)+.10*r*L.r,dark=.035*L.r*(.5+.5*up)+.05*L.g*k+f*.42*pow(max(0.,dot(n,vec3(.755,-.423,.503))),1.6),lit=0.;` + (lamp ? `
   vec3 l=LAMP-vP;float d2=dot(l,l);l=normalize(l);float c=max(0.,dot(n,l)*.9+.1);if(c>0.)c*=shade(LM*vec4(vP+n*.012,1.),.008)*sh.y;lit=(c*1.55/(d2+.18)+.25*r*c/(d2+.3))*POW;` : '') + `
   day=day*LOOK.x+LOOK.y;if(PALE.z>0.){float g=PALE.z*smoothstep(PALE.x,PALE.y,vP.z);day=mix(max(day,0.),.95,g);lit*=1.-g;dark*=1.-g;}O=vec4(day*LOOK.z,lit*.5*LOOK.z,dark*2.*LOOK.z,min(1.,f*1.667));Q=vec4(n.xz*.5+.5,1.,1.);}`;
-/* what it lies on: the floor and the wall behind are one paper; what is seen on it is the shadow */
+/* what it lies on: the floor and the wall behind are one paper; what is seen on it is the shadow, and that it goes over an edge where there is a hole */
 const FLOOR_VS = HEAD + 'layout(location=0) in vec2 at;uniform mat4 M;uniform float Z;out vec3 vP;void main(){vP=vec3((at*2.-1.)*40.,Z);gl_Position=M*vec4(vP,1.);}';
 const FLOOR_FS = (lamp) => HEAD + 'in vec3 vP;uniform sampler2D F;uniform vec4 FA,HOLE;uniform float ON,DIM;' + OUTS + (lamp ? LAMP : '') + `
 void main(){if(distance(vP.xy,HOLE.xy)<HOLE.z+HOLE.w)discard;vec2 u=(vP.xy-FA.xy)/FA.z*.5+.5,f=textureLod(F,clamp(u,0.,1.),0.).rg;f=mix(f,vec2(.98,1.),smoothstep(.40,.5,max(abs(u.x-.5),abs(u.y-.5))));float day=mix(1.,smoothstep(.0,1.,.08+.42*f.x+.52*f.y),ON),lit=0.;` + (lamp ? `
-  vec3 l=LAMP-vP;float d2=dot(l,l);lit=normalize(l).z*shade(LM*vec4(vP.xy,vP.z+.01,1.),.010)*1.25/(d2+.2)*POW*smoothstep(FA.w,FA.w+1.1,vP.y);` : '') + 'O=vec4(day*DIM,lit*.5*DIM,.06*DIM*f.x*ON*(1.-smoothstep(.30,1.05,length(u-.5))),1.);Q=vec4(.5,.5,0.,1.);}';
+  vec3 l=LAMP-vP;float d2=dot(l,l);lit=normalize(l).z*shade(LM*vec4(vP.xy,vP.z+.01,1.),.010)*1.25/(d2+.2)*POW*smoothstep(FA.w,FA.w+1.1,vP.y);` : '') + 'if(HOLE.z>0.){float e=smoothstep(HOLE.z+HOLE.w-.03,HOLE.z+HOLE.w+.44,distance(vP.xy,HOLE.xy));day*=e;lit*=e;}O=vec4(day*DIM,lit*.5*DIM,.06*DIM*f.x*ON*(1.-smoothstep(.30,1.05,length(u-.5))),1.);Q=vec4(.5,.5,0.,1.);}';
 
 /* the print. SHADOWS: the seven things somebody holds up behind the cloth; PRINTS: what has come through the cloth from the pictures that lie under it, and the name of the room, which is a shadow as the
    doors are. All of it bends with the folds. A picture has one colour, what is seen of it; one that is drawn here (k-below.js) has two more: ink that lies on the cloth, and paper that is clean.
