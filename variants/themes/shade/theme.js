@@ -1,6 +1,6 @@
 /* uses: pen */
 /* shade: a sheet in a house that has been shut. See a-sheet.js */
-const TAKEN = ['leaf', 'chamber', 'figure', 'viewer', 'cover'];
+const TAKEN = ['leaf', 'chamber', 'figure', 'viewer', 'cover'], WHOLE = ['chamber', 'viewer'];   /* (WHOLE: they have the page to themselves) */
 /* a mask can fade in only when the browser knows that this is a number (theme.css) */
 try { window.CSS.registerProperty({ name: '--sh-m', syntax: '<number>', inherits: true, initialValue: '1' }); } catch (e) { /* it is not needed */ }
 
@@ -20,12 +20,12 @@ function* World(V, box) {
   E.size(); root.style.setProperty('--sh-top', '0px'); yield G.compiled; E.grain(); yield null; root.setAttribute('data-shade', '');
 
   /* ---------- what moves ---------- */
-  const M = U.mover, up = M(S.route ? 0 : 1, 1500), ringed = M(0, 800), foc = ids.map(() => M(0, 480)), tip = M(0, 520), foot = M(S.route ? 0 : 1, 900), seen = M(0, 500);
-  LEAD.y = 0; let at = here, fl = null, settle = null, draught = null, next = 14 + rng() * 12, walk = null, walkAt = 50 + rng() * 60, hand = null, moved = -9, last = { x: 0, z: 0 }, spot = { x: S.w / 2, y: S.h * 0.4 }, lampAt = null, was = {}, T = 0, first = true, stage = 0, tick = 0, round = -2.2;
+  const M = U.mover, up = M(S.route ? 0 : 1, 1500), ringed = M(0, 800), foc = ids.map(() => M(0, 480)), tip = M(0, 520), foot = M(S.route ? 0 : 1, 900), lower = M(0, 1400), seen = M(0, 500), heard = M(0, 600), taller = M(0, 900);
+  LEAD.y = 0; let at = here, fl = null, settle = null, draught = null, next = 14 + rng() * 12, walk = null, walkAt = 50 + rng() * 60, hand = null, moved = -9, last = { x: 0, z: 0 }, spot = { x: S.w / 2, y: S.h * 0.4 }, was = {}, T = 0, first = true, stage = 0, tick = 0, round = -2.2;
   const lit = { x: S.w * 0.36, y: S.h * 0.42 }, places = ids.map(() => null), turn = ids.map((_, i) => Math.sin(i * 2.7) * 0.09);
   const sheetOf = (r) => E.sheets.get(ROOMS[r].sheet) || null;
 
-  const names = Names(V, G), seam = Seam(V), small = Small(V, E); let pics = [];
+  const names = Names(V, G), seam = Seam(V), small = Small(V, E), deep = Below(V, G); let pics = [], chamber = null;
 
   /* the pointer: a pinhole, and a ring round it over whatever can be acted on */
   const dot = document.createElement('i'); dot.id = 'aph-point'; dot.className = 'sh-point'; dot.dataset.live = ''; dot.setAttribute('aria-hidden', 'true'); if (matchMedia('(hover:hover) and (pointer:fine)').matches) document.body.appendChild(dot); let dotAt = '', over = null;
@@ -52,18 +52,21 @@ function* World(V, box) {
     }
     if (r.plays && player.up > 0.004) { const p = player, q = r.plays; v.swell = [0.30 * p.k, q[0], q[1], q[2]]; if (!v.gust && p.t < 1.1) v.gust = [0.15 * p.g * (1 - p.t / 1.1), p.t / 1.1 * 1.75 - 0.25, 5, T]; }
     if (r.plays && player.hand && player.hand.k > 0.002) { const h = player.hand; l.push({ x: h.x, z: h.z, s: TALL(S) ? 0.9 : 1.15, k: h.k, cell: E.rel.cells.hand, turn: h.turn, flat: 0.8, front: -0.25 }); }
-    if (l.length) v.reliefs = l; if (at !== 'home' && !l.length) v.forms = pics.filter((q) => q.up > 0.002 && q.high > 0).map((q) => (fl ? Object.assign({}, q, { up: q.up * (1 - Math.min(1, w * 2.4)) }) : q));
+    if (l.length) v.reliefs = l; v.field = chamber && chamber.field; if (at !== 'home' && !l.length) v.forms = pics.filter((q) => q.up > 0.002 && q.high > 0).map((q) => (fl ? Object.assign({}, q, { up: q.up * (1 - Math.min(1, w * 2.4)) }) : q));
     /* by night there is one small lamp, and at home it is in the visitor's hand */
     if (night) {
-      if (at === 'home') { const [x, z] = onCloth(S, lit.x, lit.y); const n = Math.min(1, (TALL(S) || S.phone ? 0.34 : 0.12) + 0.4 * S.center.s / HANG.px); v.lamp = [x, -n, z + 0.12 * n]; v.power = (n * n + 0.18) / 1.18; v.aim = [x * 0.9, 0, z - 0.06]; } else { if (typeof r.lamp === 'function') { v.lamp = r.lamp(S, lit.x / S.w, lit.y / S.h); v.aim = r.aim(v.lamp); v.power = r.power; } else { const p = r.lamp || [0, -1.5, 2], kx = (lit.x / S.w - 0.5) * 0.5, kz = (0.5 - lit.y / S.h) * 0.3; v.lamp = [p[0] + kx, p[1], p[2] + kz]; v.aim = [p[0] + kx, 3, p[2] + kz - 0.1]; } }
+      if (at === 'home') { const [x, z] = onCloth(S, lit.x, lit.y); const n = Math.min(1, (TALL(S) || S.phone ? 0.34 : 0.12) + 0.4 * S.center.s / HANG.px); v.lamp = [x, -n, z + 0.12 * n]; v.power = (n * n + 0.18) / 1.18; v.aim = [x * 0.9, 0, z - 0.06]; } else { v.lamp = r.lamp(S, lit.x / S.w, lit.y / S.h); v.aim = r.aim(v.lamp); v.power = r.power; }
       if (fl && !through) { const a = eye, p = vec.add(vec.add(vec.add(a.eye, a.f, 1.05), a.r, (lit.x / S.w - 0.5) * 1.2), a.u, (0.5 - lit.y / S.h) * 0.8), k = Math.min(1, w * 1.6); v.lamp = vec.mix(v.lamp, p, k); v.aim = vec.mix(v.aim, vec.add(p, a.f, 2), k); }
     }
     return v;
   }
+  const line = { s: 1, turn: 0, bend: 0, lod: 0, k: 0, near: 0, pool: 0, px: 0, py: 0 };
   /* the doors: shadows of things that somebody holds up behind the cloth. Far from it they are large and soft and lose themselves in its folds; when one is reached for it comes close */
-  function doors() {
-    const o = []; const on = ringed.v; if (on < 0.004) return o; const k0 = S.phone ? 0.9 : S.h < 700 ? 0.82 : 1, soft = E.side < 1024 && S.px > 1.2 ? 2.9 : S.phone ? 2.2 : 1.9, m = V.marks().find((q) => q.name === 'door');
-    S.doors.forEach((d, i) => { const f = foc[i].v, p = places[i] || (places[i] = {}), s = (LARGE[ids[i]] || 104) * k0 * (1 + 0.34 * f); Object.assign(p, { x: d.x, y: d.y, s, turn: turn[i] * (1 - f), bend: 1.5 - 1.05 * f, lod: Math.log2(256 / s) + soft * (1 - f), k: on * (0.95 + 0.05 * f), pool: 0 }); if (m && S.focus === i && f > 0.01) { p.pool = f * on; p.px = m.left + m.width / 2 - d.x; p.py = m.top + m.height / 2 - d.y; p.pw = m.width / 2 + 88; p.ph = m.height / 2 + 62; } o.push(p); });
+  function doors(dt) {
+    const o = [], on = ringed.v, k0 = S.phone ? 0.9 : S.h < 700 ? 0.82 : 1, soft = E.side < 1024 && S.px > 1.2 ? 2.9 : S.phone ? 2.2 : 1.9, m = V.marks().find((q) => q.name === 'door');
+    if (on >= 0.004) S.doors.forEach((d, i) => { const f = foc[i].v, p = places[i] || (places[i] = {}), s = (LARGE[ids[i]] || 104) * k0 * (1 + 0.34 * f); Object.assign(p, { x: d.x, y: d.y, s, turn: turn[i] * (1 - f), bend: 1.5 - 1.05 * f, lod: Math.log2(256 / s) + soft * (1 - f), k: on * (0.95 + 0.05 * f), near: f, pool: 0 }); if (m && S.focus === i && f > 0.01) { p.pool = f * on; p.px = m.left + m.width / 2 - d.x; p.py = m.top + m.height / 2 - d.y; p.pw = m.width / 2 + 76; p.ph = m.height / 2 + 62; } o.push(p); });
+    /* what plays has its line in the corner of the page. Here nothing is calm under it: it stands in the dark, as the name of a door does that is reached for */
+    const l = S.route ? null : V.marks().find((q) => q.name === 'player'); if (V.fresh) heard.set(l ? 1 : 0); else heard.at(l ? 1 : 0, dt); if (l) Object.assign(line, { x: l.left + l.width / 2, y: l.top + l.height / 2, pw: l.width * 0.75 + 44, ph: l.height / 2 + 62 }); if (heard.v > 0.004) { line.pool = heard.v; o.push(line); }
     return o;
   }
   /* what plays is under the sheet, and it draws breath with what is heard: the louder it is, the further the cloth stands off. Every blow goes through the cloth as a ripple. And after a while somebody puts a hand to it from inside */
@@ -77,11 +80,14 @@ function* World(V, box) {
   }
   const boxOf = (p) => { const r = p.s * 0.62; let b = [p.x - r, p.y - r, p.x + r, p.y + r]; if (p.pool) b = [Math.min(b[0], p.x + p.px - p.pw), Math.min(b[1], p.y + p.py - p.ph), Math.max(b[2], p.x + p.px + p.pw), Math.max(b[3], p.y + p.py + p.ph)]; return b; };
   /* pictures lie under the sheet, and have lain there for years: they stand out of it, and a little of them has come through. How high they stand goes with their size; how much has come through, by day and by night */
-  const FORM = { leaf: [0.9, 0.26, 0.5], cover: [0.9, 0.34, 0.5], chamber: [0.6, 0.10, 0.5], figure: [1, 0.3, 0.5], viewer: [1, 0.42, 0.5] };
+  const FORM = { leaf: [0.9, 0.26, 0.5], cover: [0.9, 0.34, 0.5], figure: [1, 0.3, 0.5] };
   /* where a picture is that lies on a sheet of its own, and not where the site has a place for it */
   const lying = (p) => { const r = ROOMS[at], q = r.lies; if (!q || p.kind !== 'leaf') return null; const [x0, y0] = r.eye.at(S, q[0], q[1]), [x1, y1] = r.eye.at(S, q[2], q[3]), a = p.box.w / p.box.h, w = Math.min(x1 - x0, (y1 - y0) * a), h = w / a; return { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2, w, h }; };
-  function prints() {
-    const l = []; for (const p of V.pictures) { if (p.k <= 0.002 || l.length > 1) continue; const c = ROOMS[at].lies ? null : p.clip, b = lying(p) || p.box, f = FORM[p.kind] || FORM.leaf, z = Math.sqrt(b.w * b.h), u = U.smooth(0, 1, p.k); l.push({ tex: G.picture(p, 7 + l.length, { mono: true }), box: b, up: u, high: (10 + 0.075 * z) * f[0], fine: Math.log2(Math.max(0.55, z / 620)), k: u * Math.min(1.1, p.gain) * (f[1] + (f[2] - f[1]) * S.night), lo: 0.05 + 0.4 * (1 - p.k), span: 0.8, bend: 0.012, clip: c, v: p.version, p }); }
+  function prints(now, dt, calm) {
+    /* a chamber, or a picture that somebody opens, lies under this sheet and no other: while one falls towards it there is nothing yet, and nothing any more once one has left it (k-below.js) */
+    const q = at === 'shown' ? V.pictures.filter((p) => WHOLE.includes(p.kind) && p.k > 0.002) : []; chamber = deep.now(q.find((p) => !p.over), q.find((p) => p.over), now, dt, calm); if (chamber) return chamber.prints;
+    /* (on a tall page the cover of what plays has its place among the words, where the cloth has gone out: `free`. There it is a print and nothing else, as the small pictures are) */
+    const l = []; for (const p of V.pictures) { if (p.k <= 0.002 || l.length > 1 || WHOLE.includes(p.kind)) continue; const c = ROOMS[at].lies ? null : p.clip, b = lying(p) || p.box, f = FORM[p.kind] || FORM.leaf, z = Math.sqrt(b.w * b.h), u = U.smooth(0, 1, p.k), free = p.kind === 'cover' && TALL(S); l.push({ tex: G.picture(p, 7 + l.length, { mono: true }), box: b, up: free ? 0 : u, high: (10 + 0.075 * z) * f[0], fine: Math.log2(Math.max(0.55, z / 620)), k: u * Math.min(1.1, p.gain) * (free ? 0.94 : f[1] + (f[2] - f[1]) * S.night), lo: 0.05 + 0.4 * (1 - p.k), span: 0.8, bend: 0.012, clip: free ? BAND(S) : c, worn: 0.11 * Math.min(b.w, b.h), v: p.version, free, p }); }
     return l;
   }
 
@@ -97,13 +103,13 @@ function* World(V, box) {
      far from it on a tall page (`far`) */
   const rows = new WeakMap(), ROLL = { book: '#leaf', archive: '#scroller', forum: '#scroller', music: '.m-pane' }; let wordsWas = null, slidAt = 0, counted = 0;
   function linesOf(el, r) {
-    /* (what has been typed into a field is no text of the page: at the desk it is looked for) */
-    const typed = at === 'desk' ? [...el.querySelectorAll('input,textarea')].filter((f) => f.value && f.offsetWidth) : [], key = Math.round(r.width) + 'x' + Math.round(r.height) + ':' + el.textContent.length + typed.map((f) => ',' + f.value.length).join(''); let q = rows.get(el); if (q && q.key === key) return q.list; const b = el.getBoundingClientRect(), list = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), g = document.createRange();
+    /* (what has been typed into a field, or what stands in it until then, is no text of the page: it is looked for) */
+    const said = (f) => f.value || f.placeholder || '', typed = [...el.querySelectorAll('input,textarea')].filter((f) => said(f) && f.offsetWidth && !/range|checkbox|radio|file/.test(f.type)), key = Math.round(r.width) + 'x' + Math.round(r.height) + ':' + el.textContent.length + typed.map((f) => ',' + said(f).length).join('') + (V.marks().some((q) => q.name === 'player') ? '+' : ''); let q = rows.get(el); if (q && q.key === key) return q.list; const b = el.getBoundingClientRect(), list = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), g = document.createRange();
     for (let n = w.nextNode(); n && list.length < 500; n = w.nextNode()) {
       const e = n.parentElement; if (!n.data.trim() || !e || e.closest('.sr') || (e.closest('h1:not(.post-title),.m-title') && !e.closest('.gloss'))) continue; g.selectNodeContents(n);
       for (const c of g.getClientRects()) { if (c.width < 2 || c.height < 2) continue; const p = list[list.length - 1], x = c.left - b.left, y = c.top - b.top; if (p && Math.abs(p.y + p.h / 2 - y - c.height / 2) < 7 && x >= p.x && x - p.x - p.w < 60) p.w = Math.max(p.w, x + c.width - p.x); else list.push({ x, y, w: c.width, h: c.height, far: !!e.closest('.gloss,.gloss-title,.m-gloss') }); }
     }
-    for (const f of typed) { const c = f.getBoundingClientRect(); list.push({ x: c.left - b.left, y: c.top - b.top, w: Math.min(c.width, f.value.length * parseFloat(getComputedStyle(f).fontSize) * 0.46 + 6), h: c.height, far: false }); }
+    for (const f of typed) { const c = f.getBoundingClientRect(); list.push({ x: c.left - b.left, y: c.top - b.top, w: Math.min(c.width, said(f).length * parseFloat(getComputedStyle(f).fontSize) * 0.46 + 6), h: c.height, far: false }); }
     /* (the player's small signs are read as well, and so is how loud it is) */
     if (r.k === 'deck') for (const f of el.querySelectorAll('.m-ctl button,.m-modes button,.m-vol button,.m-vol .s-track')) { const c = f.getBoundingClientRect(); if (c.width > 2) list.push({ x: c.left - b.left - 3, y: c.top - b.top - 3, w: c.width + 6, h: c.height + 6, far: false }); }
     /* (and by night, when they are light themselves, the forum's small pictures: `pic`) */
@@ -116,28 +122,31 @@ function* World(V, box) {
   function bandsOf(l) {
     let q = bands.get(l); if (q) return q; q = []; for (const r of l.filter((r) => !r.far).sort((a, b) => a.x - b.x)) { const p = q[q.length - 1]; if (p && r.x - p.x - p.w < 48) p.w = Math.max(p.w, r.x + r.w - p.x); else q.push({ x: r.x, w: r.w }); } bands.set(l, q); return q;
   }
-  /* where the foot of the cloth is in the dark, and the site's own signs with it: at home, and under the head at the gate where it takes the whole breadth of the page */
-  const dusk = () => !S.route || (S.route === 'gate' && at !== 'desk' && (TALL(S) || V.gate.step() === 'two'));
+  /* where the foot of the cloth is in the dark, and the site's own signs with it: at home, in the chambers, and under the head at the gate where it takes the whole breadth of the page */
+  const dusk = () => !S.route || (at === 'shown' && !!S.chamber) || (S.route === 'gate' && at !== 'desk' && (TALL(S) || V.gate.step() === 'two'));
   function calmUnder(S, now, dt, calm) {
     const w = V.words(), of = ROOMS[at].calm || CALM, o = [], add = (left, top, width, height, c, k) => { if (width > 1 && height > 1 && top < S.h + c[1] && top + height > -c[1]) o.push({ left, top, width, height, near: c[0], far: c[1], k }); }, tall = TALL(S) && ROOMS[at].follow;
     if (w !== wordsWas) { wordsWas = w; slidAt = S.scroll || 0; for (const r of w) if (r.el) { const b = r.el.getBoundingClientRect(), p = !tall && S.scrolls && ROLL[S.route] && r.el.closest(ROLL[S.route]), q = p && p.getBoundingClientRect(); r.X = b.left; r.Y = b.top + S.oy; r.pane = q ? [q.top + S.oy, q.height] : null; } }
-    let ids = at; const d = dusk(); for (const r of w) {
+    const shut = !!(chamber && chamber.shut); let ids = shut ? 'shut' : at; const d = dusk(); for (const r of w) {
       const c = of(r, d, S.night); if (!c) continue; const l = r.el ? linesOf(r.el, r) : null; ids += '|' + (l ? l.n : r.k);
-      /* (on a tall page all that is below the picture is calm, and goes away upwards with the words: see below. Only the other name of the room stands above that) */
+      /* (on a tall page all that is below the picture is calm, and goes away upwards with the words: see below. Only the other name of the room stands above that, and the way to the contents of the book, which stays where it is when the cloth goes by under it) */
+      if (tall && r.k === 'foot') { for (const q of l) add(r.X + q.x, r.Y + q.y, q.w, q.h, [6, 44]); continue; }
       if (tall) { if (l) for (const q of l) if (q.far) add(r.X + q.x, r.Y - (S.scroll || 0) + slidAt + q.y, q.w, q.h, c); continue; }
       if (!l || !l.length) { if (r.k !== 'title') add(r.left, r.top, r.width, r.height, c); continue; }
       if (r.pane) for (const q of bandsOf(l)) add(r.X + q.x, r.pane[0], q.w, r.pane[1], c, 1 - (1 - S.night) * (ROOMS[at].trace || 0)); else for (const q of l) { if (q.pic && S.night < 0.01) continue; const m = r.Y + q.y + q.h / 2 - r.top; if (q.far || (m > -30 && m < r.height + 30)) add(r.X + q.x, r.Y + q.y, q.w, q.h, c); }
     }
     /* by night the lamp stands on the instrument, and what one plays with lies on its cloth: that part of it goes into the dark whole, or the small signs would be lost in the light between the words */
     const dk = S.night > 0.01 && !TALL(S) ? w.find((r) => r.k === 'deck' && r.el) : null, dl = dk ? linesOf(dk.el, dk) : []; if (dl.length > 2) { const x0 = Math.min(...dl.map((q) => q.x)), y0 = Math.min(...dl.map((q) => q.y)); add(dk.X + x0, dk.Y + y0, Math.max(...dl.map((q) => q.x + q.w)) - x0, Math.max(...dl.map((q) => q.y + q.h)) - y0, [8 - 90 * (1 - S.night), 74 - 74 * (1 - S.night)]); }
+    /* and the name of the book lies across the upper edge of a cloth that is lit: the lamp does not reach into that corner, or each of its letters would be light at the head and black at the foot */
+    if (S.night > 0.01 && at === 'book' && names.at) { const n = names.at, a = n.width * 0.92 + 40, b = n.height + 26; o.push({ left: n.left + n.width * 0.33 - a, top: n.top - 16 - b, width: 2 * a, height: 2 * b, near: 14 - 100 * (1 - S.night), far: 84 * S.night, oval: true }); }
     /* on a tall page the words begin where the picture ends, and the lamp does not reach down to them */
     if (TALL(S) && ROOMS[at].follow) { const [up, far] = ROOMS[at].ends || [0, 110]; add(-60, LEAD.top - LEAD.y - up, S.w + 120, S.h * 1.4, [0, far]); }
-    /* by night the φ and the signs have no dark places of their own: they stand in the corners of the page, and it is the corners that the light does not reach */
-    const n = S.route ? S.night : 0, X1 = S.w + 120, Y1 = S.h + 120;
+    /* the φ and the signs have no places of their own: they stand in the corners of the page, and it is the corners into which the cloth fades by day, and which the light does not reach by night */
+    const n = S.night, X1 = S.w + 120, Y1 = S.h + 120;
     for (const r of V.marks()) {
-      const c = of(r, d); if (!c) continue; if (n < 0.01 || c[1] < 20) { add(r.left, r.top, r.width, r.height, c); continue; }
-      const [x0, y0, x1, y1] = r.name === 'seal' ? [-120, -120, r.left + r.width * 0.6, r.top + r.height * 0.6] : r.name === 'senses' ? [-120, r.top + r.height * 0.5, r.left + r.width, Y1] : r.name === 'passage' ? [r.left, r.top + r.height * 0.3, X1, Y1] : [r.left, r.top, r.left + r.width, r.top + r.height], m = (a, b) => a + (b - a) * n;
-      const L = m(r.left, x0), T0 = m(r.top, y0); add(L, T0, m(r.left + r.width, x1) - L, m(r.top + r.height, y1) - T0, [c[0] * (1 - n), m(c[1], r.name === 'seal' ? 150 : 118)]);
+      const c = of(r, d); if (!c || (shut && n < 0.01 && r.name === 'seal')) continue; if (!S.route || c[1] < 20) { add(r.left, r.top, r.width, r.height, c); continue; }
+      const [x0, y0, x1, y1] = r.name === 'seal' ? [-120, -120, r.left + r.width * 0.6, r.top + r.height * 0.6] : r.name === 'senses' ? [-120, r.top + r.height * 0.5, r.left + r.width, Y1] : r.name === 'passage' ? [r.left, r.top + r.height * 0.3, X1, Y1] : [r.left, r.top, r.left + r.width, r.top + r.height];
+      add(x0, y0, x1 - x0, y1 - y0, [0, c[1] * 2.1 * (1 - n) + (r.name === 'seal' ? 150 : 118) * n]);
     }
     calmUnder.of = ids; return S.route === 'wall' ? o.concat(lines(S, now, dt, calm)) : o;
   }
@@ -163,10 +172,11 @@ function* World(V, box) {
   /* into a room: its sheet is in the shape that it has at this moment, and not in the one of the room before */
   const enter = (r, calm) => { at = r; if (ROOMS[r].stage && r !== 'gate') stage = ROOMS[r].stage(S, T, 0, calm); };
   function frame(S, dt, now) {
-    T += dt; { const q = S.ptr.seen ? 'translate(' + S.ptr.x.toFixed(1) + 'px,' + (S.ptr.y - S.oy).toFixed(1) + 'px)' : 'translate(-99px,-99px)'; if (q !== dotAt) dot.style.transform = dotAt = q; } const want = roomOf(S), calm = V.calm || V.hold; let tone = false, all = false, slow = false; tick++;
+    T += dt; { const q = S.ptr.seen ? 'translate(' + S.ptr.x.toFixed(1) + 'px,' + (S.ptr.y - S.oy).toFixed(1) + 'px)' : 'translate(-99px,-99px)'; if (q !== dotAt) dot.style.transform = dotAt = q; } const want = roomOf(S), calm = V.calm || V.hold, whole = calm || V.fresh; let tone = false, all = false, slow = false; tick++;
     /* ---------- the sheet on its way ---------- */
+    /* (`whole`: on a page that comes with this world and is still being uncovered nothing arrives: it is there) */
     if (S.route !== was.route) { if (was.route === 'archive') NEARER.on = !NEARER.on; was.route = S.route; }
-    if (!fl && want !== at) { if (calm) { if (sheetOf(want)) { enter(want, calm); tone = true; } else E.sheet && more(want); } else { fl = { to: want, t: 0, x: 0, y: 0, w: 0, side: rng() < 0.5 ? 1 : 0, over: false, hole: at === 'descent' && want === 'shown' ? SINK : at === 'shown' && want === 'descent' ? RISE : null, s: 0, k: 1 }; more(want); } settle = draught = null; }
+    if (!fl && want !== at) { if (whole) { if (sheetOf(want)) { enter(want, calm); tone = true; } else E.sheet && more(want); } else { fl = { to: want, t: 0, x: 0, y: 0, w: 0, side: rng() < 0.5 ? 1 : 0, over: false, hole: at === 'descent' && want === 'shown' ? SINK : at === 'shown' && want === 'descent' ? RISE : null, s: 0, k: 1 }; more(want); } settle = draught = null; }
     if (fl) {
       if (!fl.over && fl.to !== want) { fl.to = want; more(want); } fl.t += dt * 1000; const [up1, down1] = fl.hole || [UP, DOWN];
       if (!fl.over && fl.t >= up1) { if (sheetOf(fl.to)) { fl.over = true; fl.t = 0; if (fl.to === 'descent' && fl.hole) DRAWN.v = 3.4; enter(fl.to, calm); } else fl.t = up1; }
@@ -182,50 +192,55 @@ function* World(V, box) {
       if (!walk && T > walkAt) walk = { t: 0, d: 17, dir: rng() < 0.5 ? 1 : -1, x: 0, k: 0 }; if (walk) { walk.t += dt; const u = walk.t / walk.d, e = S.w / HANG.px / 2 + 1.4; walk.x = HANG.x + walk.dir * (u * 2 - 1) * e; walk.k = 0.62 * U.smooth(0, 0.16, u) * U.smooth(1, 0.84, u) * (1 + 0.10 * Math.sin(walk.t * 5.1)); if (u >= 1) { walk = null; walkAt = T + 90 + rng() * 120; } tone = true; }
     }
     if (hand) { hand.t += dt; hand.k = U.smooth(0, 0.22, hand.t) * (1 - U.smooth(0.55, 1.7, hand.t)); if (hand.t > 1.7) hand = null; tone = true; }
-    if (ROOMS[at].stage && (!fl || fl.hole)) { const n = ROOMS[at].stage(S, T, dt, calm); if (Math.abs(n - stage) > 1e-3) { stage = n; slow = true; } }
-    if (at === 'gate') { if (VEILED.look(S, dt, calm)) tone = true; const no = V.gate.wrong(); if (no && !was.no && !fl && !calm) settle = { t: 0, k: 1.3 }; was.no = no; }
+    if (ROOMS[at].stage && (!fl || fl.hole)) { const n = ROOMS[at].stage(S, T, dt, whole); if (Math.abs(n - stage) > 1e-3) { stage = n; slow = true; } }
+    if (at === 'gate') { if (VEILED.look(S, dt, whole)) tone = true; const no = V.gate.wrong(); if (no && !was.no && !fl && !calm) settle = { t: 0, k: 1.3 }; was.no = no; }
     if (ROOMS[at].plays && !fl && plays(S, dt)) slow = true;
     /* ---------- the visitor ---------- */
     const p = S.ptr, night = S.night > 0.002, ph = TALL(S) || S.phone, e = calm ? 1 : 1 - Math.pow(0.0009, dt); if (p.seen && (p.x !== spot.x || p.y !== spot.y)) { spot.x = p.x; spot.y = p.y; moved = T; }
     if (night) {
       /* nobody carries the lamp on a page that is touched and not pointed at: it goes round by itself, past every door, until a finger calls it */
-      let gx = S.center.x + S.center.s * 0.30, gy = S.center.y + S.center.s * 0.34; if (at === 'shown') { const b = pics.length ? pics[pics.length - 1].box : { x: S.w * 0.06, y: S.h * 0.2, w: S.w * 0.88, h: S.h * 0.44 }; HELD.to(S, b); gx = S.w * 0.2; gy = S.h * 0.3; if (ph && !p.down) { if (!calm) round += dt * 0.34; gx = b.x + b.w * (0.5 + 0.48 * Math.cos(round)); gy = b.y + b.h * (0.46 + 0.44 * Math.sin(round)); } } if (ph && at === 'shown' && !p.down) { /* round the picture that lies there */ } else if (ph && !S.route) { if (p.seen && (p.down || T - moved < 6)) { gx = p.x; gy = p.y; } else { if (!calm) round += dt * 0.27; const l = V.ellipse(); gx = l.cx + Math.cos(round) * l.rx * 0.62; gy = l.cy + Math.sin(round) * l.ry * 0.72; } } else if (ROOMS[at].row && (ph ? T - moved > 5 : !p.seen)) [gx, gy] = ROW.at(S, ROW.who); else if (p.seen) { gx = p.x; gy = p.y; } const dx = gx - lit.x, dy = gy - lit.y; if (Math.abs(dx) + Math.abs(dy) > 0.6) { lit.x += dx * e; lit.y += dy * e; tone = true; } }
+      let gx = S.center.x + S.center.s * 0.30, gy = S.center.y + S.center.s * 0.34;
+      /* (in a chamber it is held where it is wanted, and goes with whoever is there no further than an arm reaches) */
+      const own = chamber && chamber.lamp; if (own) { HELD.far = own.far; HELD.k = own.k; gx = own.x; gy = own.y; if (p.seen && !ph) { gx += U.clamp((p.x - gx) * 0.3, -S.w * 0.14, S.w * 0.14); gy += U.clamp((p.y - gy) * 0.3, -S.h * 0.14, S.h * 0.14); } }
+      else if (at === 'shown') { const b = pics.length ? pics[pics.length - 1].box : { x: S.w * 0.06, y: S.h * 0.2, w: S.w * 0.88, h: S.h * 0.44 }; HELD.to(S, b); gx = S.w * 0.2; gy = S.h * 0.3; if (ph && !p.down) { if (!calm) round += dt * 0.34; gx = b.x + b.w * (0.5 + 0.48 * Math.cos(round)); gy = b.y + b.h * (0.46 + 0.44 * Math.sin(round)); } } if (own || (ph && at === 'shown' && !p.down)) { /* where the chamber wants it; or round the picture that lies there */ } else if (ph && !S.route) { if (p.seen && (p.down || T - moved < 6)) { gx = p.x; gy = p.y; } else { if (!calm) round += dt * 0.27; const l = V.ellipse(); gx = l.cx + Math.cos(round) * l.rx * 0.62; gy = l.cy + Math.sin(round) * l.ry * 0.72; } } else if (ROOMS[at].row && (ph ? T - moved > 5 : !p.seen)) [gx, gy] = ROW.at(S, ROW.who); else if (p.seen) { gx = p.x; gy = p.y; } const dx = gx - lit.x, dy = gy - lit.y; if (Math.abs(dx) + Math.abs(dy) > 0.6) { lit.x += dx * e; lit.y += dy * e; tone = true; } }
     const t0 = tip.v; tip.at(home && !night && !ph && p.seen && !calm && T - moved < 1.5 && S.focus < 0 && !(V.chooser && V.chooser.on) ? 1 : 0, dt); let part = null;
     if (tip.v > 0.002 || t0 > 0.002) { const [x, z] = onCloth(S, p.x, p.y), k = t0 <= 0.002 ? 1 : 1 - Math.pow(0.00002, dt), nx = last.x + (x - last.x) * k, nz = last.z + (z - last.z) * k; if (Math.abs(nx - last.x) + Math.abs(nz - last.z) > 0.002 || Math.abs(tip.v - t0) > 1e-3) { const q = HANG.px, b = (X, Z) => [S.w / 2 + (X - HANG.x - 0.62) * q, S.h / 2 - (Z + 0.62 - HANG.z) * q, S.w / 2 + (X - HANG.x + 0.62) * q, S.h / 2 - (Z - 0.62 - HANG.z) * q], a = b(last.x, last.z), c = b(nx, nz); part = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])]; last.x = nx; last.z = nz; } }
     /* ---------- the print ---------- */
-    ringed.at(S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0, dt); foc.forEach((m, i) => m.at(S.focus === i && ringed.v > 0.01 ? 1 : 0, dt)); { const d = dusk(), q = d || !!(fl && fl.hole && fl.k < 0.6); if (q !== was.dusk) { was.dusk = q; root.toggleAttribute('data-dusk', q); } foot.at(d ? 1 : 0, dt); }
-    const old = places.map((q) => q && q.box), ds = doors(), pr = prints(), only = [];
+    { const r = S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0; if (V.fresh) ringed.set(r); else ringed.at(r, dt); } foc.forEach((m, i) => m.at(S.focus === i && ringed.v > 0.01 ? 1 : 0, dt)); { const d = dusk(), q = d || !!(fl && fl.hole && fl.k < 0.6); if (q !== was.dusk) { was.dusk = q; root.toggleAttribute('data-dusk', q); } if (V.fresh) foot.set(d ? 1 : 0); else foot.at(d ? 1 : 0, dt); }
+    const ds = doors(dt), pr = prints(now, dt, calm), only = [];
     if (night !== !!was.lamp) { was.lamp = night; tone = true; } if (S.night !== was.night || foot.v !== was.foot) { was.night = S.night; was.foot = foot.v; all = true; }
-    const pk = pr.map((q) => [q.p.id, q.v, q.k.toFixed(3), q.lo.toFixed(3), q.high.toFixed(1), q.box.x.toFixed(1), q.box.y.toFixed(1), q.box.w.toFixed(1), q.clip ? q.clip.y.toFixed(1) : ''].join()).join('|'); if (pk !== was.pk) { was.pk = pk; all = tone = true; } pics = pr; const nm = names.now(now, dt, calm, (!!fl && !fl.over) || opened()); if (names.other(nm)) { if (nm && names.small) only.push(names.small); else all = true; } { const s = (S.scroll || 0) > 5; if (s !== was.slid) { was.slid = s; root.toggleAttribute('data-slid', s); } } const sm = at === 'gate' && !fl ? seam.now(dt, calm) : null; if (seam.other(sm)) all = true;
+    const pk = pr.map((q) => [q.p.id, q.v, q.k.toFixed(3), q.lo.toFixed(3), q.high.toFixed(1), q.box.x.toFixed(1), q.box.y.toFixed(1), q.box.w.toFixed(1), q.clip ? q.clip.y.toFixed(1) : ''].join()).join('|'); if (pk !== was.pk) { was.pk = pk; all = tone = true; } pics = pr; { const s = !!(chamber && chamber.shut); if (s !== was.shut) { was.shut = s; root.toggleAttribute('data-shut', s); } } if (chamber) { const f = chamber.field, n = (l) => (l || []).map((v) => v.toFixed(2)).join(), a = n(f.at) + n(f.dent) + f.flat.toFixed(2), b = n(f.stain) + n(f.pool) + n(f.glow); if (a !== was.ua) { was.ua = a; tone = true; } if (b !== was.ub) { was.ub = b; all = true; } if (chamber.drawn !== was.un) { was.un = chamber.drawn; if (chamber.where) part = chamber.where; } } const nm = names.now(now, dt, whole, (!!fl && !fl.over) || opened()); if (names.other(nm)) { if (nm && names.small) only.push(names.small); else all = true; } { const s = (S.scroll || 0) > 5; if (s !== was.slid) { was.slid = s; root.toggleAttribute('data-slid', s); } } const sm = at === 'gate' && !fl ? seam.now(dt, whole) : null; if (seam.other(sm)) all = true;
     const slide = lead(S, dt, calm); if (slide !== was.slide) { was.slide = slide; tone = true; }
-    if (S.route || at !== 'home') { const c = calmUnder(S, now, dt, calm); if (E.quiet(c, calmUnder.of, dt, calm ? 0 : 700)) all = true; }
-    const dim = fl && fl.hole ? U.smooth(0.35, 0.95, fl.k) : 1, calmK = S.route ? S.secK : at === 'home' ? 0 : S.secK; if (calmK !== was.calmK) { was.calmK = calmK; all = true; }
-    ds.forEach((q, i) => { const b = q.box; if (!b || Math.abs(b[0] - (q.x - q.s * 0.62)) + Math.abs(b[1] - (q.y - q.s * 0.62)) > 0.34 || q.f !== foc[i].v || q.on !== ringed.v || q.p0 !== q.pool) { const n = boxOf(q), o = q.was || n; only.push([Math.min(n[0], o[0]) - 2, Math.min(n[1], o[1]) - 2, Math.max(n[2], o[2]) + 2, Math.max(n[3], o[3]) + 2]); q.box = [q.x - q.s * 0.62, q.y - q.s * 0.62]; q.was = n; q.f = foc[i].v; q.on = ringed.v; q.p0 = q.pool; } });
+    if (S.route || at !== 'home') { const c = calmUnder(S, now, dt, whole); if (E.quiet(c, calmUnder.of, dt, whole ? 0 : 700, slide)) all = true; }
+    /* (the dark at the foot is as high as what is written there: two lines, on a phone three. For a passage that is longer it rises, and in the chambers it does when there is a word to be said) */
+    const dim = fl && fl.hole ? U.smooth(0.35, 0.95, fl.k) : 1, low = lower.at(at === 'shown' && V.hint.said ? 1 : 0, dt), said = foot.v > 0 && V.marks().find((q) => q.name === 'passage'), higher = taller.at(said ? Math.max(0, said.height - (S.phone ? 66 : 44)) : 0, dt), calmK = S.route ? S.secK : at === 'home' ? 0 : S.secK; if (calmK !== was.calmK || low !== was.low || higher !== was.higher) { was.calmK = calmK; was.low = low; was.higher = higher; all = true; }
+    ds.forEach((q) => { const b = q.box; if (!b || Math.abs(b[0] - (q.x - q.s * 0.62)) + Math.abs(b[1] - (q.y - q.s * 0.62)) > 0.34 || q.f !== q.near || q.on !== ringed.v || q.p0 !== q.pool) { const n = boxOf(q), o = q.was || n; only.push([Math.min(n[0], o[0]) - 2, Math.min(n[1], o[1]) - 2, Math.max(n[2], o[2]) + 2, Math.max(n[3], o[3]) + 2]); q.box = [q.x - q.s * 0.62, q.y - q.s * 0.62]; q.was = n; q.f = q.near; q.on = ringed.v; q.p0 = q.pool; } });
     { const b = held(S, dt, now, calm); if (b) only.push(...b); }
-    if (!ds.length && was.ds) all = true; was.ds = ds.length;
+    if (ds.length < was.ds) all = true; was.ds = ds.length;
     if (E.dirty) { tone = true; E.dirty = 0; } if (first) { first = false; tone = true; }
     if (slow) was.slow = true; if (was.slow && !(tick & 1) && !fl) { tone = true; was.slow = false; }
     if (tone) { E.tone(look(dt)); all = true; } else if (part) { E.tone(look(dt), part); only.push(part); }
-    if (all || only.length) E.print({ night: S.night, foot: [S.phone ? 60 : 34, S.phone ? 128 : 96, foot.v], calm: [calmK * 0.84 * dim, calmK * 0.94 * dim], shadows: ds, sil, prints: pr, name: nm, seam: sm, slide, grip: grip.v, only: all ? null : only });
-    for (const q of pr) q.p.drawn(); small.look(now);
+    if (all || only.length) E.print({ night: S.night, foot: S.phone ? [84 + 126 * low + higher, 150 + 148 * low + higher, foot.v] : [60 + 100 * low + higher, 120 + 94 * low + higher, foot.v], calm: [calmK * 0.9 * dim, calmK * 0.985 * dim], shadows: ds, sil, prints: pr, field: chamber && chamber.field, name: nm, seam: sm, slide, grip: grip.v, only: all ? null : only });
+    for (const p of V.pictures) p.drawn(); small.look(now);
   }
   /* a sheet that is wanted now and is not there yet */
   const asked = new Set(); const all4 = (r) => [ROOMS[r].sheet].concat(ROOMS[r].stages || []).filter((n, i, l) => HERE.sheets[n] && l.indexOf(n) === i);
   function more(r) { for (const n of all4(r)) { if (E.sheets.has(n) || asked.has(n)) continue; asked.add(n); const j = V.work(E.sheet(n), { now: true }); j.done.catch(() => asked.delete(n)); } }
-  page(); enter(at, V.calm);
+  page(); enter(at, V.calm || V.fresh);
   return {
     frame,
     resize() { page(); E.size(); },
     press(e) { if (at !== 'home' || fl || S.route || V.calm || S.focus >= 0) return; const [x, z] = onCloth(S, S.ptr.x, S.ptr.y); hand = { t: 0, k: 0, x, z, turn: (rng() - 0.5) * 0.7 }; },
     still(x, w, h) { x.drawImage(E.cv, 0, 0, w, h); },
+    spot: (p, u, v) => deep.spot(p, u, v),
     *later() { for (const r of Object.keys(ROOMS)) for (const n of all4(r)) if (!E.sheets.has(n)) { yield* E.sheet(n); yield 0; } },
-    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); removeEventListener('input', wrote); removeEventListener('aph:world', put); if (S.route === 'wall') addEventListener('aph:world', field, { once: true }); dot.remove(); names.end(); small.end(); E.end(); },
+    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.removeAttribute('data-shut'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); removeEventListener('input', wrote); removeEventListener('aph:world', put); if (S.route === 'wall') addEventListener('aph:world', field, { once: true }); dot.remove(); names.end(); small.end(); deep.end(); E.end(); },
   };
 }
 
-V.define('shade', { marks: ['shade', 'dusk', 'slid'],
+V.define('shade', { marks: ['shade', 'dusk', 'slid', 'shut'],
   css: CSS, icons: SIGNS, sound: SOUND, nightMs: 2600,
   brush: cut.brush, stipple: cut.stipple, senses: { eye: HOLES, ear: EARS }, handIcon: () => '<path fill-rule="evenodd" d="' + HANDS + '"/>',
   takes: (kind) => !document.documentElement.classList.contains('v-flat') && TAKEN.includes(kind), pictureMs: { leaf: [2600, 1300], chamber: [3000, 1800] },
-  passages: (own) => SAID.concat(own), veil: FALLS, world: World,
+  passages: (own) => SAID.concat(own), hint: { ink: '--sh-hand', rim: '--sh-round', wide: 6.5 }, veil: FALLS, world: World,
 });

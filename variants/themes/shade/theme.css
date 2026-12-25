@@ -7,10 +7,10 @@
 @keyframes sh-in{from{opacity:0}to{opacity:1}}
 @keyframes sh-out{from{opacity:1}to{opacity:0}}
 &{
-  --bg:#d9d8de;--ink:#0d0b1c;--ink-soft:#3f3b57;--line:#0d0b1c;--fog:#2a259c;--accent:#2a259c;--accent-text:#2a259c;--seal:#0d0b1c;--rubedo:#2a259c;--rubedo-text:#2a259c;--paper:#d9d8de;--on:#d9d8de;--tint:#2a259c1f;
+  --bg:#d9d8de;--ink:#0d0b1c;--ink-soft:#3f3b57;--line:#0d0b1c;--fog:#2a259c;--accent:#2a259c;--accent-text:#2a259c;--seal:#0d0b1c;--rubedo:#2a259c;--rubedo-text:#2a259c;--paper:#d9d8de;--on:#d9d8de;--tint:#2a259c1f;--sh-hand:#f1f0f5;--sh-round:#0d0b1c;
   --font-text:"v-text","Aphesis Script",Georgia,serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:52px;--v-gap:26px;--v-dim:1;
   --type-body-size:18px;--type-body-line:28px;--type-lede-size:21px;--type-lede-line:31px;--type-label-size:15px;--type-label-tracking:.01em;--type-meta-size:15px;--type-meta-line:20px;--type-meta-tracking:.01em;--type-heading-size:46px;--type-heading-line:48px;--type-title-line:.9;--type-gloss-size:21px;color-scheme:light}
-&.is-dark{--bg:#050509;--ink:#dddbe4;--ink-soft:#a19fbb;--line:#8f8bd8;--fog:#4a45c9;--accent:#9c98f0;--accent-text:#a7a3f2;--seal:#e6e2c4;--rubedo:#e6e2c4;--rubedo-text:#e6e2c4;--on:#050509;--tint:#4a45c94d;color-scheme:dark}
+&.is-dark{--bg:#050509;--ink:#dddbe4;--ink-soft:#a19fbb;--line:#8f8bd8;--fog:#4a45c9;--accent:#9c98f0;--accent-text:#a7a3f2;--seal:#e6e2c4;--rubedo:#e6e2c4;--rubedo-text:#e6e2c4;--on:#050509;--tint:#4a45c94d;--sh-hand:#e6e2c4;--sh-round:#050509;color-scheme:dark}
 
 /* what parts one thing from the next is a hem, as every long rule of the site is (d-marks.js) */
 &{--sh-hem:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='226' height='6'%3E%3Cpath d='M2 3.2Q8 2.3 15 2.9M21 2.7Q29 2.6 36 3.4M42 3Q48 2.4 54 3.4M60 3.4Q69 2.5 76 2.8M82 2.8Q88 2.5 95 3.2M101 3.4Q110 2.6 118 3M124 2.9Q130 2.1 136 2.6M142 2.8Q150 2.6 158 3.4M164 3.1Q171 2.3 178 3M184 3.4Q193 2.5 200 2.7M206 2.9Q213 2.4 220 3.3' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E")}
@@ -34,18 +34,27 @@
 /* the names in the ring of worlds are shadows as those of the rooms are (e-names.js) */
 #v-hands{.nm{font:400 clamp(38px,3.6vw,58px)/1 "v-title",serif;letter-spacing:.012em;color:var(--ink)}.gl{font-size:25px;color:var(--accent-text);margin-top:1px}}
 &[data-shade]:not(.v-flat) #v-hands .tx{opacity:0!important}
+/* (on the plain page they are print and stay beside their φ, so they are small enough for the longest one to pass its neighbour) */
+&.v-flat #v-hands .nm{font-size:clamp(28px,2.5vw,48px)}
 /* at home the foot of the cloth lies in the dark, and what stands there is the colour of the paper */
 #aph-passage{right:34px;color:var(--ink);font:400 16px/22px "v-text","Aphesis Script",serif;letter-spacing:.005em;text-shadow:none;transition:color .7s}
 #aph-passage .pre{display:none}
+/* (on a narrow page the hand stands opposite, and what is said keeps clear of it: it is three lines high then, and what is scrolled is gone above them, `--sh-low`) */
+@media (max-width:600px){&{--sh-low:84px}#aph-passage{right:18px;max-width:min(230px,calc(100vw - 198px))}}
 #aph-controls{color:var(--ink);gap:14px;transition:color .7s;
   svg{width:30px;height:30px;color:inherit}
   button:focus-visible{outline:1px solid currentColor;outline-offset:3px}
 }
 &:is(:not([data-sec]),[data-dusk]):not(.v-flat) :is(#aph-passage,#aph-controls){color:#d9d8de}
 &.is-dark:is(:not([data-sec]),[data-dusk]) :is(#aph-passage,#aph-controls){color:#e6e2c4}
+/* and at the end of the descent, when the dark has come as far as its corner, the φ is light as well */
+&[data-shut]:not(.v-flat):not(.is-dark) #aph-seal{color:#d9d8de}
 #aph-iris{fill:var(--sh-hole,var(--bg))!important}
 &:is(:not([data-sec]),[data-dusk]):not(.v-flat):not(.is-dark){--sh-hole:#0d0b1c}
 #aph-ear.aph-ear{color:inherit;.w,.slash,.loose{fill:currentColor}.loose{display:none}.v-cut{fill:var(--sh-hole,var(--bg))}}
+/* whoever finds no way on in a chamber is told of one: the dark comes up from the foot of the cloth, and the words stand in it (theme.js) */
+#v-say{--v-rim:2px;--v-rim-c:var(--sh-round);.q{font:400 18px/1.45 var(--font-text);color:#d9d8de}.q i{font-size:26px;line-height:1.25;color:#b9b5f4}.do{margin-top:8px;font:400 17px/1.4 var(--font-text);letter-spacing:.005em;color:#d9d8de}}
+&.is-dark #v-say{.q,.do{color:#e6e2c4}.q i{color:#a7a3f2}}
 /* the pointer is a pinhole: the negative of whatever is under it */
 .aph-cursor.aph-cursor{display:none}
 /* who scrolls is a hand at the edge of the sheet (theme.js, held) */
@@ -57,6 +66,8 @@
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
 ::selection{background:var(--ink);color:var(--on)}
 #aph-np{text-shadow:none;font:400 15px/20px "v-text",serif;letter-spacing:.005em;color:var(--ink-soft);.np-play{color:var(--ink)}.np-bar{color:var(--line)}}
+/* (at home it stands in the dark, theme.js) */
+&:not([data-sec]):not(.v-flat):not(.is-dark) #aph-np{--ink:#d9d8de;--ink-soft:#b5b3c6;--line:#d9d8de;--fog:#b9b5f4;--accent:#b9b5f4}
 
 /* ---------- what every screen shares ---------- */
 &[data-sec] #aph-host{
@@ -125,7 +136,7 @@
 /* those who stand along the wall have its upper half to themselves, and the lines lie on what hangs down from them */
 &[data-sec="wall"] #aph-host{
   #wallHead{height:calc(49vh - var(--space-4))}
-  .line-text{font-family:"v-text","Aphesis Script",serif;letter-spacing:0;line-height:1.36;color:var(--ink);filter:none;opacity:calc(.6 + var(--alpha)*.4)}
+  .line-text{font-family:"v-text","Aphesis Script",serif;letter-spacing:0;line-height:1.36;color:var(--ink);filter:none;opacity:calc(.64 + var(--alpha)*.36)}
   .line,.line-owner{filter:none!important}
   .line-owner{color:var(--ink-soft)}
   .line.fwd .line-text{opacity:1;color:var(--accent-text)}
@@ -142,37 +153,49 @@
 &[data-shade][data-sec="gate"] #aph-host .gate-eye svg{opacity:0}
 &[data-sec="gate"] #aph-host{.gate-line{.mirror,.caret{font:400 22px/30px "v-text","Aphesis Script",serif;letter-spacing:0}}}
 &[data-sec="music"] #aph-host{
-  .n-title{font:400 36px/38px "v-title",serif;letter-spacing:.006em;color:var(--ink)}
+  /* (the site cuts these lines off where they end, and that must not take the feet of the letters) */
+  .n-title{font:400 36px/38px "v-title",serif;letter-spacing:.006em;color:var(--ink);padding:4px 0 10px;margin:-4px 0 -6px}
   .n-by{font-size:17px}
+  /* (what comes next has what is left of the page, and that may be a hair's breadth: a row for which there is no more room fades away) */
+  .m-queue ol{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
   .row{font-size:17px;&:hover,&.on{background:var(--tint)}}
+  /* (and what is scrolled under an edge goes out before it gets there, not through the middle of its letters; the last row can be brought up above that) */
+  @media (min-width:900px){.m-pane{-webkit-mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 34px),transparent)}.m-list{margin-bottom:30px}}
 }
 @media (max-width:640px),(max-aspect-ratio:1/1){
   &[data-sec] #aph-host{.title,h1,.m-title{font-size:96px;line-height:.9;margin-left:-3px}.post-title{font-size:52px;line-height:52px}.heading{font-size:44px;line-height:46px}}
+  /* (the titles in the contents are made of single letters, and would be parted between any two of them: they are as large as leaves the longest one whole) */
+  &[data-sec="book"] #aph-host #index .t{font-size:min(34px,7.2vw);line-height:1.1}
+  &[data-sec="music"] #aph-host{.n-title{font-size:clamp(20px,calc((100vw - 180px)/7.4),36px)}.m-deck.idle{.n-by{white-space:normal}.n-tech{min-height:0}}}
 }
 /* a page that is higher than wide: what is under the sheet has its upper half to itself, the name of the room stands at its foot, as large as the page allows, and the words hang below it (LEAD in f-rooms.js). The gloss
    stands beside the φ, and goes when the page is scrolled; then what comes up fades before it reaches the φ */
 @media (max-aspect-ratio:1/1){
-  &{--sh-name:clamp(80px,33vw,190px);--sh-pad:max(100px,calc(var(--sh-top,45vh) - .92*var(--sh-name)));--sh-band:linear-gradient(to bottom,rgb(0 0 0/var(--sh-m,1)) 0,rgb(0 0 0/var(--sh-m,1)) 84px,#000 124px,#000 calc(100% - 108px),transparent calc(100% - 62px))}
+  &{--sh-name:clamp(80px,33vw,190px);--sh-pad:max(100px,calc(var(--sh-top,45vh) - .92*var(--sh-name)));--sh-band:linear-gradient(to bottom,rgb(0 0 0/var(--sh-m,1)) 0,rgb(0 0 0/var(--sh-m,1)) 84px,#000 124px,#000 calc(100% - var(--sh-end) - 46px),transparent calc(100% - var(--sh-end)));--sh-end:calc(var(--sh-low,62px) + env(safe-area-inset-bottom,0px))}
   &[data-slid]{--sh-m:0}
+  /* (while something plays, its line has the top of the page: what stands there otherwise goes below it) */
+  &:has(#aph-np.on):not([data-sec="music"]){--sh-np:44px}
   &[data-sec] #aph-host :is(.title,h1:not(.post-title),.m-title){font-size:var(--sh-name);line-height:.86;letter-spacing:-.012em;margin-left:-.03em;width:max-content}
   &[data-sec="archive"]{--sh-name:clamp(70px,26.5vw,170px)}
   &[data-sec="book"]{--sh-name:clamp(80px,34vw,190px)}
   &[data-sec="wall"]{--sh-name:clamp(90px,40vw,210px)}
   &:is([data-sec="archive"],[data-sec="forum"]) #aph-host #scroller,&[data-sec="music"] #aph-host .music,&[data-sec="book"] #aph-host #leaf{-webkit-mask-image:var(--sh-band);mask-image:var(--sh-band);transition:--sh-m .35s}
-  &:is([data-sec="archive"],[data-sec="forum"],[data-sec="music"]) #aph-host :is(.gloss-title,h1 .gloss,.m-gloss){position:absolute;top:calc(26px + env(safe-area-inset-top,0px));left:86px;margin:0;opacity:var(--sh-m,1);transition:--sh-m .2s}
+  &:is([data-sec="archive"],[data-sec="forum"],[data-sec="music"]) #aph-host :is(.gloss-title,h1 .gloss,.m-gloss){position:absolute;top:calc(26px + var(--sh-np,0px) + env(safe-area-inset-top,0px));left:86px;margin:0;opacity:var(--sh-m,1);transition:--sh-m .2s}
+  &[data-sec="archive"] #aph-host .col{padding-bottom:calc(var(--sh-end) + 56px)}
   &[data-sec="archive"] #aph-host .view:not(:has(.post-title)) .col{padding-top:var(--sh-pad)}
   &[data-sec="forum"] #aph-host{#scroller{top:0;bottom:0}#forum{padding-top:112px;padding-bottom:calc(var(--space-7) + var(--space-6))}}
   /* (also while the threads are still on their way: `is-thread` is what the site calls a page that is not the board) */
   &[data-sec="forum"]:not(.is-thread) #aph-host #forum:not(:has(.crumbs)){padding-top:var(--sh-pad)}
   &[data-sec="music"] #aph-host .music{padding-top:var(--sh-pad)}
-  &[data-sec="wall"] #aph-host{#wallHead{height:auto;left:20px;top:calc(var(--sh-top,45vh) - .92*var(--sh-name));transform:none;animation:none;text-align:left}.gloss-title{position:absolute;top:calc(26px - var(--sh-top,45vh) + .92*var(--sh-name));left:66px;margin:0}}
+  &[data-sec="wall"] #aph-host{#wallHead{height:auto;left:20px;top:calc(var(--sh-top,45vh) - .92*var(--sh-name));transform:none;animation:none;text-align:left}.gloss-title{position:absolute;top:calc(26px + var(--sh-np,0px) - var(--sh-top,45vh) + .92*var(--sh-name));left:66px;margin:0}}
   /* the leaf has the whole page and takes the sheet, its name and what is said about the picture with it when it is scrolled; the way to the contents stands at the top, across from the φ */
   &[data-sec="book"] #aph-host{
-    #head{left:20px;top:calc(var(--sh-top,45vh) - .92*var(--sh-name))}.gloss-title{position:absolute;top:calc(26px - var(--sh-top,45vh) + .92*var(--sh-name));left:66px;margin:0;opacity:var(--sh-m,1);transition:--sh-m .2s}
+    #head{left:20px;top:calc(var(--sh-top,45vh) - .92*var(--sh-name))}.gloss-title{position:absolute;top:calc(26px + var(--sh-np,0px) - var(--sh-top,45vh) + .92*var(--sh-name));left:66px;margin:0;opacity:var(--sh-m,1);transition:--sh-m .2s}
     #plate{top:0;height:calc(var(--sh-top,45vh) + 78px);padding:calc(var(--sh-top,45vh)*.26) 20vw;opacity:var(--sh-m,1);transition:--sh-m .3s}#caption{left:20px;right:20px;bottom:0;max-width:none;text-align:left}
     #leaf{top:0;bottom:0;padding:calc(var(--sh-top,45vh) + 104px) 20px calc(var(--space-7) + var(--space-6))}
-    #foot{left:auto;right:calc(16px + env(safe-area-inset-right,0px));top:calc(24px + env(safe-area-inset-top,0px));bottom:auto;transform:none;gap:12px}#bIndex{padding-top:0}#folio{padding:0;line-height:23px}
+    #foot{left:auto;right:calc(16px + env(safe-area-inset-right,0px));top:calc(24px + var(--sh-np,0px) + env(safe-area-inset-top,0px));bottom:auto;transform:none;gap:12px}#bIndex{padding-top:0}#folio{padding:0;line-height:23px}
     .edge{top:calc(var(--sh-top,45vh)*.32);height:calc(var(--sh-top,45vh)*.42);z-index:calc(var(--z-main) + 1);opacity:var(--sh-m,1);transition:--sh-m .3s}
   }
   &[data-slid][data-sec="book"] #aph-host .edge{pointer-events:none}
+  &[data-sec="book"]:has(#aph-np.on) #aph-host #bIndex .gl{visibility:hidden}
 }

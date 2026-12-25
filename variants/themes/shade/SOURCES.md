@@ -1,6 +1,7 @@
 # shade: where everything in it comes from
 
-Nothing in this world is taken from a photograph, a scan or a drawing, and nobody was the model for the heads under the cloth.
+Nothing in this world is taken from a photograph, a scan or a drawing, except for the pictures that the site itself shows, and nobody
+was the model for the heads under the cloth.
 
 ## the idea
 
@@ -40,6 +41,13 @@ light on the floor, was worked out once and lies in the file as well. The simula
 - The doors, the three senses, the small signs of the player, the covers' and the threads' small pictures: cut or printed by programs
   (`d-marks.js`, `j-small.js`). The site's own pictures, those of the descent, the book, the archive and whatever is opened in the
   forum, come through the cloth as the site draws them.
+- What lies under the sheet in the chambers of the descent are the site's own pictures, but for three things that cannot be seen under a
+  cloth as they are there, and that are drawn by a program (`k-below.js`): the serpent, as a body that is round and has a head, on the
+  ring that it has still to close; whoever kneels at the edge of the sky, drawn anew after the wood engraving that Camille Flammarion
+  printed in 1888 (*L'atmosphère: météorologie populaire*); and what is written on the tablet of Hermes, in letters that can be read: it is
+  what stands in the pavement of the cathedral of Siena, in the panel of 1488 that is given to Giovanni di Stefano
+  ([the words](https://ucm.es/ecologiaysostenibilidadenlaedadmedia/mosaico-de-hermes-mercurio-trismegisto), with a slip in the second of
+  them; [the pavement](https://www.gutenberg.org/ebooks/59168), Robert Hobart Cust, *The Pavement Masters of Siena*, 1901).
 - The seam at the gate, the four fingers at the edge of the page, the names of the rooms, the grain: programs in `b-ink.js`. The grain
   is one tile of 512 by 512 values (four times as many on a fine screen) in which every value is there equally often and no two that
   are alike lie near each other; it is worked out while the world is made ready.
