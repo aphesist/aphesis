@@ -878,7 +878,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   function eyeOf(s, e) {
     if (s.eyes[e]) return s.eyes[e]; const v = s.v, { w, h } = v.b, t = G.tex(w, h), f = own ? (v.n ? deepOf(G.fbo([t, s.dep]), maskOf(v)) : G.fbo([t, s.dep])) : v.depth ? deepOf(G.fbo(t), v.depth) : G.fbo(t, [w, h]); if (!own) f.depth = v.depth = v.depth || f.depth; gl.bindFramebuffer(gl.FRAMEBUFFER, null); s.t.push(t); s.f.push(f); return (s.eyes[e] = { t, f });
   }
-  const forget = (s, e) => { const q = s && s.eyes[e]; if (!q) return; gl.deleteTexture(q.t); gl.deleteFramebuffer(q.f); s.eyes[e] = null; s.lit &= ~(1 << e); s.t = s.t.filter((t) => t !== q.t); s.f = s.f.filter((f) => f !== q.f); };
+  const forget = (s, e) => { const q = s && s.eyes[e]; if (!q) return; gl.deleteTexture(q.t); gl.deleteFramebuffer(q.f); s.eyes[e] = null; s.lit &= ~(1 << e); if (!s.lit) s.cam = null; s.t = s.t.filter((t) => t !== q.t); s.f = s.f.filter((f) => f !== q.f); };
   /* whose turn it is, as a depth: each part of a drawing has its own, and what is drawn at that depth falls on that part alone, while the
      rest of the page costs nothing */
   const turnAt = (i) => (i * 2 + 1) / 48;
@@ -1284,7 +1284,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
         if (rush > 0) { ride(sees); if (main.landed) rush = Math.max(0, rush - ms / 120); else if (!main.job) main.job = round(main, sees(lead * 1.5), runs(lead), lead, () => sees(0).s); } if (rush === 0) alight();
         work(main, c, sees, runs, beat, moves);
       }
-      let h = null; if (reached(st)) { if (!hole) hole = View(gap, 1); h = behind(0); if (hole.at !== focusName) { hole.at = focusName; hole.job = hole.was = null; hole.front.as = -1; } if (own && hole.ground.as !== h.s) paper(hole, h.s); work(hole, h, behind, () => 0, beat); }
+      let h = null; if (reached(st)) { if (!hole) hole = View(gap, 1); h = behind(0); if (hole.at !== focusName) { hole.at = focusName; hole.job = hole.was = null; hole.front.as = -1; } if (own && !(hole.front.lit & lids())) hole.front.cam = null; if (own && hole.ground.as !== h.s) paper(hole, h.s); work(hole, h, behind, () => 0, beat); }
       if (beat || stirs || r || rush > 0 || main.fresh || (h && hole.fresh) || !shown || (st.night > 0 && st.night < 1) || Math.abs(st.focusK - reachedTo) > 0.001 || (!main.calm && apart(c, shown) > 0.02)) { reachedTo = st.focusK; show(c, h, blind); }
     },
     still(x, w, h) { show(shown || sees(0), reached(S) && hole ? behind(0) : null); x.drawImage(cv, 0, 0, w, h); },
