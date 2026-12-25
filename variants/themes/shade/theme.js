@@ -6,6 +6,8 @@ try { window.CSS.registerProperty({ name: '--sh-m', syntax: '<number>', inherits
 
 /* the time a sheet takes to be pulled off one thing, and to come down over the next */
 const UP = 640, DOWN = 1080;
+/* how strong the lamp is on it by night while it is in the air */
+const AIRY = 0.55;
 /* and the way down through the hole in the floor, into the dark and out of it again on the other side; and the way back */
 const SINK = [1500, 1500], RISE = [620, 1900];
 
@@ -36,10 +38,12 @@ function* World(V, box) {
   /* one look at the house as it is now: what the renderer is told (c-house.js) */
   function look(dt) {
     const r = ROOMS[at]; if (at === 'gate' && !VEILED.lens) VEILED.see(S); let eye = r.eye(S); if (fl && fl.hole && r.hole) eye = sunk(eye, [r.hole[0], r.hole[1], -0.02], fl.s); const sh = sheetOf(at) || E.sheets.get('home'), q = (r.stages || []).map((n) => E.sheets.get(n)), many = q.length > 1 && q.every(Boolean), st = many ? U.clamp(stage, 0, q.length - 1) : 0, si = many ? Math.min(q.length - 2, Math.floor(st)) : 0, w = fl ? fl.w : 0, through = fl && fl.hole, night = S.night > 0.002, v = { a: many ? q[si] : sh, b: many ? q[si + 1] : null, mix: st - si, eye, win: sh.h.win, look: r.look, pale: r.pale, floor: !r.floor ? null : many ? q[Math.min(q.length - 1, Math.ceil(st))] : sh.floor ? sh : null, floorOn: 1 - (fl ? U.smooth(0, 0.7, w) : 0), edge: TALL(S) ? r.edge : undefined, back: r.back === undefined ? 1 : r.back, hole: r.hole, row: r.row, dim: through ? fl.k : 1, rel: E.rel };
+    /* in the air it is before the eye, whatever it hung over: so the house can be changed behind it, and the light with it. It lies there on the page itself: every room is seen through another lens, wider or narrower, and slid to one side, and
+       where it lies, how large it is and how it is lit has to be the same through all of them, or it leaps when the one room gives way to the other. `h` is half the page's height that far off, `mid` the middle of the page */
+    const D = 2.4, h = D / eye.k, up1 = fl && !through ? Math.min(1, w * 1.6) : 0, air = (x, y, z) => vec.add(vec.add(vec.add(eye.eye, eye.f, D + z * h), eye.r, (x - eye.sx * eye.asp) * h), eye.u, (y - eye.sy) * h);
     if (fl && !through) {
-      /* in the air it is before the eye, whatever it hung over: so the house can be changed behind it, and the light with it */
-      const D = 2.4, h = D * Math.tan(Math.atan(1 / eye.k)), a = eye, k = 1.18; v.fly = [fl.x, fl.y, T, fl.side]; v.air = new Float32Array([...a.r.map((c) => c * h * a.asp * k), 0, ...a.u.map((c) => c * h * k), 0, ...a.f.map((c) => c * h), 0, ...vec.add(a.eye, a.f, D), 1]);
-      v.win = vec.mix(v.win, vec.add(vec.add(vec.add(a.eye, a.r, -4), a.u, 3), a.f, -1.4), Math.min(1, w * 1.6));
+      const a = eye, k = 1.18; v.fly = [fl.x, fl.y, T, fl.side]; v.air = new Float32Array([...a.r.map((c) => c * h * a.asp * k), 0, ...a.u.map((c) => c * h * k), 0, ...a.f.map((c) => c * D * 0.22), 0, ...air(0, 0, 0), 1]);
+      v.win = vec.mix(v.win, air(-7.4, 5.5, -7), up1); v.sky = vec.mix([0, 0, 1], eye.u, up1); if (v.look) v.look = [1 + (v.look[0] - 1) * (1 - up1), v.look[1] * (1 - up1)]; if (v.pale) v.pale = [v.pale[0], v.pale[1], v.pale[2] * (1 - up1)];
     }
     if (r.stage && (at === 'book' || at === 'bookp') && LEAFED.t < 2.6) { const u = LEAFED.t / 2.6; v.gust = [0.34 * Math.sin(Math.PI * Math.sqrt(u)), u * 1.75 - 0.25, 3.2, T]; }
     if (settle) v.gust = [0.05 * settle.k, 0.5, 9, T * 9]; else if (draught) v.gust = [draught.k * 0.052, draught.t / draught.d * 1.75 - 0.25, 2.2, T];
@@ -56,7 +60,8 @@ function* World(V, box) {
     /* by night there is one small lamp, and at home it is in the visitor's hand */
     if (night) {
       if (at === 'home') { const [x, z] = onCloth(S, lit.x, lit.y); const n = Math.min(1, (TALL(S) || S.phone ? 0.34 : 0.12) + 0.4 * S.center.s / HANG.px); v.lamp = [x, -n, z + 0.12 * n]; v.power = (n * n + 0.18) / 1.18; v.aim = [x * 0.9, 0, z - 0.06]; } else { v.lamp = r.lamp(S, lit.x / S.w, lit.y / S.h); v.aim = r.aim(v.lamp); v.power = r.power; }
-      if (fl && !through) { const a = eye, p = vec.add(vec.add(vec.add(a.eye, a.f, 1.05), a.r, (lit.x / S.w - 0.5) * 1.2), a.u, (0.5 - lit.y / S.h) * 0.8), k = Math.min(1, w * 1.6); v.lamp = vec.mix(v.lamp, p, k); v.aim = vec.mix(v.aim, vec.add(p, a.f, 2), k); }
+      /* (and the sheet in the air is no brighter than the ones that hang) */
+      if (up1) { const p = air((lit.x / S.w - 0.5) * 1.39 * eye.asp, (0.5 - lit.y / S.h) * 1.48, -2.5); v.lamp = vec.mix(v.lamp, p, up1); v.aim = vec.mix(v.aim, vec.add(p, eye.f, 2), up1); v.power = (v.power || 1) * (1 - up1) + AIRY * (6.25 * h * h + 0.18) / 2 * up1; }
     }
     return v;
   }
