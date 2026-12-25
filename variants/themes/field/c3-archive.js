@@ -5,7 +5,7 @@
 PLACES.archive = (m, env) => {
   /* light: where the sun stands, and after it the moon (they are at -0.5). The camera is turned so that this is beside what is read, and nothing tall grows before it */
   const { mix, smooth, rng, wind, ground } = M, yaw = -0.03, light = Math.tan(-0.5 - yaw), bx = 2.1, bz = 1.1, cx = Math.cos(yaw), sx = Math.sin(yaw), at = (a, b) => [bx + a * cx + b * sx, bz - a * sx + b * cx], field = { tufts: [], k: 1 };
-  let walk = 0, hot = null, stems = [], heads = [], found = -1e9, rows = 0, row = [], far = [], petals = [];
+  let walk = 0, hot = null, stems = [], heads = [], found = -1e9, rows = 0, row = [], far = [], petals = [], on = true, risen = 1, shape = '', gather = 1, past = [], last = []; const ups = U.mover(1, 800);
   const step = () => 1.7 * (1 - Math.cos(S.scroll * 0.00085)), pose = () => { const [x, z] = at(walk, 0); return { x, y: 0.40 + ground(x, z) * 0.6, z, yaw, pitch: 0.035, roll: -0.012, zf: 1.12, ap: 1.35 }; };
   function* make(S) {
     const R = rng(21), R1 = [], F1 = [], P1 = [], plant = (a, b, h, size, kind) => { const [x, z] = at(a, b); R1.push({ x, z, y: ground(x, z), h, size, kind, ph: R() * 6.28, c: (R() - 0.5) * 0.16, flip: R() < 0.5, t: (R() - 0.5) * 0.3 }); };
@@ -29,7 +29,8 @@ PLACES.archive = (m, env) => {
   /* the stems of the list. The heads are the page's own icons; they lean in the same wind. The stems come up to them one after another (c), and sink again when one goes */
   const nod = (i, t, gust) => Math.sin(t * 1.05 + i * 1.9) * 0.035 + gust * 0.12 + ((i * 0.37) % 1 - 0.5) * 0.24;
   const page = Page({}, (now) => {
-    if (now - found > 400) { found = now; stems = V.find('.view:not(.leaving) .entry .stage-icon'); rows = V.find('.view.list:not(.leaving) .entry').length; } heads = stems.map(boxOf);
+    const l = V.find('.view.list')[0], o = !!l && !l.hidden && !l.classList.contains('leaving'); if (o !== on) { on = o; found = -1e9; }   /* (a post is opened: the stems of the list sink where they last stood) */
+    if (now - found > 400) { found = now; if (on) stems = V.find('.view:not(.leaving) .entry .stage-icon'); rows = V.find('.view.list:not(.leaving):not([hidden]) .entry').length; } if (on) heads = stems.map(boxOf);
     const h = V.find('.entry-link:hover')[0]; if (h !== hot) { hot = h; if (h) { const a = at(walk - 1.6, 1.3), b = at(walk + 1.6, 1.5); env.weather.breath(a[0], a[1], b[0], b[1], 1.1); } }
   });
   function list(p, S, k, t, gust, c) {
@@ -49,10 +50,10 @@ PLACES.archive = (m, env) => {
   return {
     kinds: ['flora', 'print1'], pose, ms: 2400, few: 0.45, sky: undefined, fields: [field], live: true, make, read: page.read,
     step(S, dt, clk, here) {
-      const w = step(); walk += (w - walk) * (V.calm || atOnce() ? 1 : 1 - Math.exp(-dt * 10.5)); if (!here) return;
+      const w = step(); walk += (w - walk) * (V.calm || atOnce() ? 1 : 1 - Math.exp(-dt * 10.5)); risen = ups.at(on ? 1 : 0, dt, on ? 800 : 340); if (gather < 1) { gather = Math.min(1, gather + dt / 0.55); if (gather === 1) past = []; } if (!here) return;
       const gust = env.weather.now; stems.forEach((el, i) => { if (!heads[i] || heads[i].top - S.oy > S.vh + 40) return; const r = nod(i, clk, gust); if (Math.abs(r - (el._r || 0)) > 0.0008) { el._r = r; el.style.rotate = r.toFixed(4) + 'rad'; } });
     },
-    mark: () => walk.toFixed(4),
+    mark: () => walk.toFixed(4) + ' ' + risen.toFixed(3) + ' ' + gather.toFixed(2),
     day: { mid: [74, 122, 42], light: [140, 180, 74], haze: [232, 233, 218], mist: [246, 244, 232, 0.42], band: [244, 243, 230, 0.7], sunR: 0.95, s0: [255, 255, 246, 0.95], s1: [255, 252, 232, 0.75], s2: [255, 246, 214, 0.34], s3: [255, 242, 206, 0.1], gl: [0.82, 3.2, 1, 1], washC: [0.965, 0.965, 0.93] },
     night: { washC: [0.055, 0.125, 0.15], haze: [36, 62, 72], mistA: 0.26 },
     draw(S, k, t) {
@@ -60,7 +61,7 @@ PLACES.archive = (m, env) => {
       const gust = env.weather.now, up = (q) => smooth(0.4 * q.ph / 6.28, 0.6 + 0.4 * q.ph / 6.28, k), slot = {}; for (const q of row) { if (!m.project(q.x, q.y + q.h * 0.6, q.z) || m.P.x < -90 || m.P.x > m.W + 90) continue; const i = m.slice(m.P.z); (slot[i] || (slot[i] = [])).push([m.P.z, q]); }
       for (const i in slot) { const l = slot[i].sort((a, b) => b[0] - a[0]), z = l.reduce((s, q) => s + q[0], 0) / l.length; m.stand(z, (p) => { for (const q of l) draw1(p, q[1], up(q[1]), t, gust); }, { blur: m.coc(z) * (z < 1 ? 0.8 : 1) }); }
       for (const [z0, z1] of [[14, 40], [4, 14]]) m.stand(z0 * 1.15, (p) => { for (const q of far) { if (q.b < z0 || q.b >= z1 || !m.project(q.x, q.y, q.z)) continue; const g = m.fogAt(q.b) * 0.85, c = two(q.d < 0.86 ? [206, 44, 26] : [248, 246, 232], m.pal.haze, g), r = Math.max(0.8, q.r * m.P.s); p.disc(m.P.x, m.P.y, r, c[0], c[1], c[2], 0.95 * k, 0.9 * k, 0.8); if (r > 2) p.disc(m.P.x - r * 0.3, m.P.y - r * 0.35, r * 0.55, Math.min(255, c[0] + 34), c[1] + 26, c[2] + 14, 0.5 * k, 0, 0.3); } }, { blur: m.coc(z0 * 1.4) * 0.6, fine: true });
-      m.stand(0.86, (p) => list(p, S, k, t, gust, this.came), { blur: 0 }); figures(S, k, t, gust);
+      m.stand(0.86, (p) => list(p, S, k, t, gust, this.came * risen), { blur: 0 }); figures(S, k, t, gust);
     },
     /* petals the wind has taken. They pass behind the pictures of a post */
     fly(p, S, k, clk) {
@@ -74,6 +75,9 @@ PLACES.archive = (m, env) => {
       /* mist behind what is read, and none over a petal */
       const y0 = Math.max(c.top - 10, -80), y1 = Math.min(c.top + c.height + (ph ? 90 : 30), S.h + 80), cuts = V.pictures.filter((q) => q.kind === 'figure' && q.frame.h > 2).map((q) => [q.frame.y + q.frame.h * 0.02, q.frame.y + q.frame.h * 0.93]).sort((a, b) => a[0] - b[0]), R = c.left + c.width + (ph ? 8 : -30);
       const bar = (a, b) => { if (b - a > 24) out.push({ left: L, top: a, width: R - L, height: b - a, k: 0.95, o: { wash: w, r: (ph ? 90 : 130) * m.PR, rx: (ph ? 90 : 340) * m.PR } }); }; let y = y0; for (const [a, b] of cuts) { if (b < y0 || a > y1) continue; bar(y, a - (ph ? 24 : 80)); y = Math.max(y, b + (ph ? 14 : 44)); } bar(y, y1);
+      /* where the words change at once from the list to a post, the mist does not: the one thins out while the other gathers */
+      const s = [c.left, c.width, c.height, rows ? 1 : 0].map(Math.round).join(); if (s !== shape) { const first = !shape || atOnce(); past = first ? [] : past.map((q) => Object.assign({}, q, { k: q.k * (1 - gather) })).concat(last.map((q) => Object.assign({}, q, { k: q.k * gather }))); gather = first ? 1 : 0; shape = s; }
+      last = out.map((q) => Object.assign({}, q)); for (const q of out) q.k *= gather; for (const q of past) out.push(Object.assign({}, q, { k: q.k * (1 - gather) }));
       return out.concat(atCorners(() => ({ k: 0.7, o: { dark: !ph || n > 0.5, wash: ph ? 0.75 : 0.42, r: 84 * m.PR } })));
     },
     end() { for (const el of stems) el.style.rotate = ''; },

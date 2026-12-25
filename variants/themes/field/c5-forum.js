@@ -7,7 +7,7 @@ PLACES.forum = (m, env) => {
   const { mix, smooth, clamp, hash, rng } = M, base = { x: -0.5, y: 0.17, z: 0.9, yaw: -0.28, pitch: 0.15, roll: 0.012, zf: 0.16, ap: 1 }, st = Stand(m, () => base);
   const TONE = [[[34, 76, 26], [100, 150, 52], [174, 206, 102], [238, 246, 190]], [[4, 17, 23], [12, 42, 50], [36, 82, 88], [146, 192, 190]]], VEIN = [[232, 240, 168], [126, 176, 176]];
   const DROP = [[[36, 78, 26], [96, 146, 56], [186, 214, 134], [253, 254, 244]], [[5, 20, 26], [24, 60, 66], [126, 176, 180], [242, 250, 248]]], DRY = [[176, 150, 84], [120, 150, 140]];
-  let towers = [], ph = false, rows = [], posts = [], pics = [], found = -1e9, thread = null, sec = null, over = null, form = null, fold = 0, stands = 0, down = 0; const bug = { y: null, dir: 1, walk: 0, of: null }, grown = U.mover(0, 1100), grows = U.mover(0, 900), sheet = { y: 0, h: 0 }, stills = new Map();
+  let towers = [], ph = false, rows = [], posts = [], pics = [], found = -1e9, thread = null, sec = null, over = null, form = null, fold = 0, stands = 0, down = 0, off = false, mist = 1; const bug = { y: null, dir: 1, walk: 0, of: null }, grown = U.mover(0, 1100), grows = U.mover(0, 900), mists = U.mover(1, 500), sheet = { y: 0, h: 0 }, stills = new Map();
   const opened = () => V.pictures.find((q) => q.kind === 'viewer' && q.k > 0.003), tones = (l, n) => l[0].map((t, i) => two(t, l[1][i], n));
   function* make(S) {
     ph = STACKED.forum.matches; const K = m.PR, R = rng(29), spot = (x, y, z) => st.spot(x * S.w * K, (S.oy + y * S.vh) * K, z), out = [];
@@ -25,6 +25,8 @@ PLACES.forum = (m, env) => {
   /* the board, or the thread that is open: what there is, now and then, and where it stands */
   const page = Page({ word: '#head .w', name: '#head h1', lede: '#head .lede', tools: '#head .tools', end: '.board-end', act: '.act.start' }, (now) => {
     if (S.route === 'forum') down = S.scroll;   /* how far one has read: the page forgets it as soon as it is left */
+    /* from the board to a thread and back the page takes its words away first (off). What they stood on goes with them, and what grows then is already the next */
+    const o = !!V.find('#view.leaving')[0]; if (o !== off) { off = o; if (!o) found = -1e9; }
     if (now - found > 160) {
       found = now; const had = new Map(rows.map((q) => [q.el, q])); rows = V.find('.threads a.row').map((el) => Object.assign(had.get(el) || { el, li: el.parentElement, v: 0, dip: 0, turn: 0 }, { svg: el.querySelector('.thumb svg'), meta: el.querySelector('.meta'), n: parseInt((/(\d+)\s*repl/.exec(el.textContent) || [0, 0])[1], 10) }));
       posts = V.find('.posts .post').map((el) => ({ el })); pics = V.find('.posts .pic .open svg').map((el) => ({ el })); const c = V.find('.thread .crumbs')[0]; thread = c && c.getBoundingClientRect().width ? { el: c } : null; for (const [el, q] of stills) if (!el.isConnected) { if (q.t) m.gl.deleteTexture(q.t); stills.delete(el); }
@@ -95,13 +97,13 @@ PLACES.forum = (m, env) => {
     day: { k0: [128, 166, 84], k1: [158, 190, 110], k2: [194, 216, 150], k3: [222, 234, 190], k4: [240, 245, 222], cloud: [246, 250, 226, 0.4], haze: [186, 208, 140], mist: [206, 224, 160, 0.3], band: [186, 210, 138, 0.5], far: [110, 152, 74], mid: [70, 120, 42], light: [150, 190, 80], deep: [30, 64, 26], sunR: 0.9, s0: [255, 255, 236, 0.9], s1: [253, 254, 216, 0.7], s2: [240, 246, 186, 0.4], s3: [220, 236, 160, 0.15], washC: [0.90, 0.935, 0.80], mistC: [0.80, 0.88, 0.62], mistA: 0.2 },
     night: { k0: [14, 36, 42], k1: [18, 44, 52], k2: [26, 56, 66], k3: [36, 72, 84], k4: [50, 90, 104], haze: [24, 50, 58], far: [16, 40, 44], washC: [0.07, 0.15, 0.18], mistA: 0.2 },
     step(S, dt, clk, here) {
-      fold = grown.at(form && here ? 1 : 0, dt); stands = grows.at(rows.length || thread || page.at.act ? 1 : 0, dt); follow(dt); if (!here || thread) return; const gust = env.weather.now;
+      fold = grown.at(form && here ? 1 : 0, dt); stands = grows.at(!off && (rows.length || thread || page.at.act) ? 1 : 0, dt, off ? 300 : 900); mist = mists.at(off ? 0 : 1, dt, off ? 300 : 500); follow(dt); if (!here || thread) return; const gust = env.weather.now;
       rows.forEach((q, i) => {
         const to = over === q.el ? 1 : 0; for (let h = Math.min(dt, 0.25); h > 0; h -= 0.02) { const s = Math.min(h, 0.02); q.v += ((to - q.dip) * 34 - q.v * 3.61) * s; q.dip += q.v * s; } if (!to && Math.abs(q.dip) + Math.abs(q.v) < 2e-4) q.dip = q.v = 0;
         if (V.calm || !q.r || !inSight(q.r, q.r.top + S.oy + q.r.height / 2)) return; const r = tilt(q, i, clk, gust); if (Math.abs(r - q.turn) >= 0.0004) { q.turn = r; q.el.style.rotate = r.toFixed(4) + 'rad'; }   /* a third of a pixel at the far end of a row: the words are set again each time */
       });
     },
-    mark() { let s = fold * 9 + stands * 7 + (thread ? 1e4 : 0) + rows.length + posts.length * 100; for (const q of rows) s += q.dip; const a = page.at.act, r = rows[0] && rows[0].r; return s.toFixed(3) + (r ? r.top.toFixed(1) : '') + (a ? a.top.toFixed(1) : '') + (thread && thread.r ? thread.r.top.toFixed(1) : ''); },
+    mark() { let s = fold * 9 + stands * 7 + mist * 5 + (thread ? 1e4 : 0) + rows.length + posts.length * 100; for (const q of rows) s += q.dip; const a = page.at.act, r = rows[0] && rows[0].r; return s.toFixed(3) + (r ? r.top.toFixed(1) : '') + (a ? a.top.toFixed(1) : '') + (thread && thread.r ? thread.r.top.toFixed(1) : ''); },
     draw(S, k, clk) {
       if (k < 0.02) return; const n = S.night, g = env.weather.now, u = m.PR / 0.62;
       /* the grass round it: towers, too near and too far to be seen for what they are. Whoever gets up from the wall turns past them: then one is seen only as far as all of it,
@@ -124,8 +126,8 @@ PLACES.forum = (m, env) => {
       const A = plant(), t = ((clk + 12) % 31) / 31; if (!A || t >= 0.6 || V.calm) return; const y = mix(A.foot, A.top - 30, t * 1.7), y1 = y - 4; m.soft('D', 0, () => ant(p, (stem(A.x, y) - 3) * K, y * K, stem(A.x, y1) - stem(A.x, y), -4, 8.5 * K, clk * 2.2, two([44, 24, 16], [120, 150, 150], n), 0.95 * a));
     },
     veil(S) {
-      const out = [], n = S.night, h = page.at.word || wider(page.at.name, -6), big = opened(); for (const q of big ? [] : thread ? [h] : [h, page.at.lede, page.at.tools]) if (q) out.push(Object.assign({}, q, { width: Math.min(q.width, 330), k: thread ? 0.6 : 0.72, o: { wash: mix(thread ? 0.5 : 0.62, 0.42, n), r: (thread ? 62 : 110) * m.PR } }));
-      { const q = thread || big ? null : page.at.end; if (q && q.height > 6) out.push(Object.assign({}, q, { width: Math.min(q.width, 140), k: 0.7, o: { wash: mix(0.6, 0.42, n), r: 54 * m.PR } })); }
+      const out = [], n = S.night, h = page.at.word || wider(page.at.name, -6), big = opened(); for (const q of big ? [] : thread ? [h] : [h, page.at.lede, page.at.tools]) if (q) out.push(Object.assign({}, q, { width: Math.min(q.width, 330), k: (thread ? 0.6 : 0.72) * mist, o: { wash: mix(thread ? 0.5 : 0.62, 0.42, n), r: (thread ? 62 : 110) * m.PR } }));
+      { const q = thread || big ? null : page.at.end; if (q && q.height > 6) out.push(Object.assign({}, q, { width: Math.min(q.width, 140), k: 0.7 * mist, o: { wash: mix(0.6, 0.42, n), r: 54 * m.PR } })); }
       return out.concat(atCorners(() => ({ k: S.phone ? 0.95 : 0.72, o: { dark: true, wash: S.phone ? 0.78 : 0.42, r: 84 * m.PR } })));   /* on a phone the leaves go on behind the marks */
     },
     end() { for (const e of V.find('.threads a.row')) e.style.rotate = ''; for (const [, q] of stills) if (q.t) m.gl.deleteTexture(q.t); stills.clear(); },
