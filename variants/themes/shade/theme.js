@@ -22,7 +22,7 @@ function* World(V, box) {
   E.size(); root.style.setProperty('--sh-top', '0px'); yield G.compiled; E.grain(); yield null; root.setAttribute('data-shade', '');
 
   /* ---------- what moves ---------- */
-  const M = U.mover, up = M(S.route ? 0 : 1, 1500), ringed = M(0, 800), foc = ids.map(() => M(0, 480)), tip = M(0, 520), foot = M(S.route ? 0 : 1, 900), lower = M(0, 1400), seen = M(0, 500), heard = M(0, 600), taller = M(0, 900);
+  const M = U.mover, up = M(S.route ? 0 : 1, 1500), ringed = M(0, 800), foc = ids.map(() => M(0, 480)), tip = M(0, 520), foot = M(S.route ? 0 : 1, 900), lower = M(0, 1400), seen = M(0, 500), heard = M(0, 600), taller = M(0, 900), glow = M(1, 520);
   LEAD.y = 0; let at = here, fl = null, settle = null, draught = null, next = 14 + rng() * 12, walk = null, walkAt = 50 + rng() * 60, hand = null, moved = -9, last = { x: 0, z: 0 }, spot = { x: S.w / 2, y: S.h * 0.4 }, was = {}, T = 0, first = true, stage = 0, tick = 0, round = -2.2;
   const lit = { x: S.w * 0.36, y: S.h * 0.42 }, places = ids.map(() => null), turn = ids.map((_, i) => Math.sin(i * 2.7) * 0.09);
   const sheetOf = (r) => E.sheets.get(ROOMS[r].sheet) || null;
@@ -60,8 +60,9 @@ function* World(V, box) {
     /* by night there is one small lamp, and at home it is in the visitor's hand */
     if (night) {
       if (at === 'home') { const [x, z] = onCloth(S, lit.x, lit.y); const n = Math.min(1, (TALL(S) || S.phone ? 0.34 : 0.12) + 0.4 * S.center.s / HANG.px); v.lamp = [x, -n, z + 0.12 * n]; v.power = (n * n + 0.18) / 1.18; v.aim = [x * 0.9, 0, z - 0.06]; } else { v.lamp = r.lamp(S, lit.x / S.w, lit.y / S.h); v.aim = r.aim(v.lamp); v.power = r.power; }
-      /* (and the sheet in the air is no brighter than the ones that hang) */
-      if (up1) { const p = air((lit.x / S.w - 0.5) * 1.39 * eye.asp, (0.5 - lit.y / S.h) * 1.48, -2.5); v.lamp = vec.mix(v.lamp, p, up1); v.aim = vec.mix(v.aim, vec.add(p, eye.f, 2), up1); v.power = (v.power || 1) * (1 - up1) + AIRY * (6.25 * h * h + 0.18) / 2 * up1; }
+      /* the lamp does not walk from its place in the room to the sheet in the air (on its way it would come so near to the one or the other thread that all of it lights up for a frame): it goes out where it stands (`glow`), and is lit again there. And
+         the sheet in the air is no brighter than the ones that hang */
+      if (fl && !through && w > 0.16) { v.lamp = air((lit.x / S.w - 0.5) * 1.39 * eye.asp, (0.5 - lit.y / S.h) * 1.48, -2.5); v.aim = vec.add(v.lamp, eye.f, 2); v.power = AIRY * (6.25 * h * h + 0.18) / 2 * U.smooth(0.16, 0.62, w); } else v.power = (v.power === undefined ? 1 : v.power) * glow.v;
     }
     return v;
   }
@@ -191,6 +192,8 @@ function* World(V, box) {
         const u = Math.min(1, fl.t / (fl.over ? down1 : up1)), low = ROOMS[at].hole; DRAWN.down = low && !fl.over ? 1 : 0; fl.s = low ? (fl.over ? 1 - U.smooth(0, 1, Math.sqrt(u)) : u * u * (1.6 - 0.6 * u)) : 0; fl.k = fl.over ? U.smooth(0, low ? 0.4 : 1, u) : 1 - U.smooth(low ? 0.7 : 0, 1, u); if (fl.over && u >= 1) fl = null;
       } else if (fl.over) { fl.x = 1; fl.y = Math.min(1, fl.t / DOWN); fl.w = 1 - U.smooth(0.1, 0.95, fl.y); if (fl.y >= 1) { fl = null; settle = { t: 0, k: 1 }; } } else { fl.x = Math.min(1, fl.t / UP); fl.w = U.smooth(0, 0.9, fl.x); } tone = true;
     }
+    /* (the lamp in the room: it is out before the sheet has left its place, and comes back once the next one lies there) */
+    { const g = glow.v; if (whole) glow.set(1); else if (fl && !fl.hole && (!fl.over || fl.w > 0.16)) glow.set(fl.over ? 0 : Math.min(g, 1 - U.smooth(0, 0.16, fl.w))); else glow.at(1, dt); if (glow.v !== g && S.night > 0.002) tone = true; }
     if (settle) { settle.t += dt; settle.k = Math.pow(Math.max(0, 1 - settle.t / 0.9), 2); if (settle.t >= 0.9) settle = null; tone = true; }
     /* ---------- what happens by itself ---------- */
     const home = at === 'home' && !fl && !S.route, k0 = up.v; up.at(S.ring || S.route || was.up ? 1 : 0, dt); if (S.ring) was.up = 1; if (Math.abs(up.v - k0) > 1e-4) tone = true;
