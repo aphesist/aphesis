@@ -32,7 +32,7 @@ function reachedFor(t) {
 Object.assign(SETS, { archive: ARCHIVE, book: BOOK, descent: DESCENT, forum: FORUM, gate: GATE, music: MUSIC, wall: WALL });
 
 V.define('afterimage', {
-  css: CSS, icons: ICONS, seal: SEAL, sound: SOUND, nightMs: 2200, brush: Hand.brush, stipple: Hand.stipple,
+  css: CSS, icons: ICONS, seal: SEAL, sound: SOUND, nightMs: 2200, turn: [0.22, 0.8], brush: Hand.brush, stipple: Hand.stipple,
   door: () => ({ strokes: '', dots: '' }), dressDoor: (a, name, i) => clock.door(a, i), takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], pictureMs: { chamber: [3200, 1500], leaf: [2600, 1500], figure: [2400, 1200], cover: [1800, 1000], viewer: [1800, 900] },
   veil: { ms: Coming.ms, make: (G) => Coming.make(G) }, hint: { ink: '--accent-text', rim: '--dark', wide: 6 },
   * world(V, box) {

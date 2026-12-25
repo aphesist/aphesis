@@ -178,7 +178,7 @@ function* world(V, box) {
 const plain = () => ({ frame() {}, resize() {}, destroy() {}, still() {} });
 
 V.define('buffer', { marks: ['bits'],
-  css: CSS, icons: ICONS, sound: SOUND, nightMs: 2600, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], brush: pen.brush, stipple: pen.stipple,
+  css: CSS, icons: ICONS, sound: SOUND, nightMs: 2600, turn: 0.07, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], brush: pen.brush, stipple: pen.stipple,
   senses: SENSES, handIcon: SENSES.hand, door: threshold, veil: { ms: 3000, make: overwrite },
   /* the φ of the shell is not seen while there is one of metal */
   seal: { boil: () => !(LIVE && LIVE.phi) },

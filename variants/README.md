@@ -126,10 +126,25 @@ button that copies all of it.
 | `veil.seal: true` | the φ stands still through a change of worlds and only changes its clothes. A world that makes it out of its own matter, and hides the site's, says this: then the last world's φ is on the picture that goes, and does not vanish before it |
 | `arrive(x, a)`, `arriveMs`, `arriveFps` | the same with a 2D canvas: `x` is the 2D context of a still picture of the world that leaves, above the new one; what is filled is taken away from it (`destination-out`), or set another way of drawing and put `a.old`, the same picture untouched, where it should go. `a` = `{ k, n, box, dpr, w, h, holes, paths, S, from, old }`, `k` from 0 to 1, `n` the number of the drawing (one for every frame of the screen, or `arriveFps` a second). At `k = 1` nothing of the last world may be left |
 | `nightMs` | how long the eye takes |
+| `turn` | when the words take the colours of the other light, as a value of `S.night`: a number, or `[as the eye shuts, as it opens]`, or a function of `S` that gives either. 0.5 if it says nothing. See "the eye" below |
 | `marks: ['name', ...]` | the `data-` attributes the world writes on the root, so that no section takes one for its own and carries it away |
 | `hint: { ink, rim, wide }` | the colours and the breadth of the hint's trace, if the accent on the ground is not what can be seen there (see "the riddles") |
 | `sound` | `SOUND`, a function of the workshop `K` that gives `{ bakes, rooms, always, scenes, events }`. See "sound" below. A world without it sounds like the site |
 | `ready()` | a promise the change of worlds waits for |
+
+### the eye
+
+A world's ground takes `nightMs` to turn from day to night, and the words on it cannot go along with it: their colours are the
+stylesheet's, and change at one stroke. Changed at the click, they would lie on the wrong ground for one or two seconds, light on
+light or dark on dark. So the page keeps its colours (`is-dark`, `data-theme`) until its ground has come as far as `turn` says, goes
+out a quarter of a second before that, and comes back in the others. The eye itself shuts under the finger at once.
+
+- `S.dark` is where the eye is going, from the click on; `S.night` is how far the ground has come; `S.page` is what the page's own colours are
+  at the moment. What a world draws goes by `S.night`; whatever has to agree with the stylesheet goes by `S.page`.
+- `turn` is where dark words and light ones are equally clear on what lies under them. Where a ground pales evenly that is late (vesper, 0.74),
+  where an edge crosses the page it is when the edge stands in the middle of the column (orbit, 0.31), and where something shuts it is while it is shut
+  (afterimage, `[0.22, 0.8]`).
+- With reduced motion and without graphics (`v-flat`) all of it changes at once.
 
 ### what is made when
 

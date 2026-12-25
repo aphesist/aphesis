@@ -323,4 +323,4 @@ const WORDS = [
   { o: 'Numquid coniungere valebis micantes stellas Pleiadas?', l: 'la', t: 'can you bind together the shining stars of the pleiades?', a: 'job 38, 31' },
   { o: 'Videmus nunc per speculum in aenigmate.', l: 'la', t: 'now we see through a glass, darkly', a: 'first letter to the corinthians 13, 12' },
 ];
-V.define('orbit', { css: CSS, icons: ICONS, world, marks: ['o', 'shut', 'phi'], brush: burin, stipple: hatch, seal: SEAL, sound: SOUND, door: limb, nightMs: 2400, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], pictureMs: { chamber: [3800, 1800], leaf: [2300, 1100], figure: [2400, 1200], cover: [1600, 800], viewer: [3000, 1200] }, passages: (own) => WORDS.concat(own), veil: { ms: 3200, make: Coming } });
+V.define('orbit', { css: CSS, icons: ICONS, world, marks: ['o', 'shut', 'phi'], brush: burin, stipple: hatch, seal: SEAL, sound: SOUND, door: limb, nightMs: 2400, turn: 0.31, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], pictureMs: { chamber: [3800, 1800], leaf: [2300, 1100], figure: [2400, 1200], cover: [1600, 800], viewer: [3000, 1200] }, passages: (own) => WORDS.concat(own), veil: { ms: 3200, make: Coming } });

@@ -34,7 +34,7 @@
     w: innerWidth, h: innerHeight, oy: 0, vh: innerHeight, dpr: 1, px: 1, ease: 1, t: 0, dt: 0, n: 0, center: { x: 0, y: 0, s: 100 },
     route: '', sec: '', secK: 0, seal: { x: 0, y: 0, s: 100 }, u: 0,
     doors: [], focus: -1, focusK: 0, ptr: { x: innerWidth / 2, y: innerHeight / 2, sx: innerWidth / 2, sy: innerHeight / 2, down: false, at: -1e9, seen: false },
-    dark: false, night: 0, zones: [], phone: false, tall: false,
+    dark: false, page: false, night: 0, zones: [], phone: false, tall: false,
   };
   const V = window.APHV = {
     A, base: B, S, defs: {}, T: null, id: 'fog', world: null, shell: null,
@@ -181,21 +181,34 @@
       zones(z) { S.zones = z; if (!V.T) f.zones(z); }, set(k) { f.set(k); }, stop: f.stop, start() { if (!V.T) f.start(); }, destroy: f.destroy,
     };
   };
-  let shifting = false;
+  /* The eye. The ground of a world takes its time to turn (S.night), and the words on it cannot go along: their colours are the stylesheet's and change at one stroke. Changed at the
+     click they would lie for one or two seconds light on light or dark on dark. So they stay as they are until the ground under them has come far enough (a world says at what S.night
+     that is: `turn`, or [as the eye shuts, as it opens]; 0.5 where it says nothing), go out just before that, and come back in their other colours. The eye itself shuts under the finger.
+     S.dark is where it is going, S.page what the page's own colours are. Where nothing moves, or there are no graphics, all of it changes at once */
+  let shifting = false, aim = null, lid = null; const OUT = 230, BACK = 460;
+  const lids = (d) => [['aph-iopen', !d, 'scaleY(.08)'], ['aph-iris', !d, 'scaleY(.05)'], ['aph-iclosed', d, 'scaleY(.2) translateY(-6px)']].forEach(([id, on, t]) => { const e = $(id); if (e) { e.style.opacity = on ? 1 : 0; e.style.transform = on ? 'none' : t; } });
   A.themeShift = function (apply, o) {
     if (!V.T) return B.themeShift(apply, o);
     if (shifting || V.moving) return false;
     shifting = V.turning = true; o = o || {};
-    const done = () => { shifting = V.turning = false; if (o.done) o.done(); };
-    ROOT.classList.add('v-turning');
-    apply(); S.dark = isDark();
+    const T = V.T, ms = T.nightMs || 2200, to = !isDark(), q = lid = { t: 0, ms, at: 0, out: false }, f = typeof T.turn === 'function' ? T.turn(S) : T.turn, n = f === undefined ? 0.5 : Array.isArray(f) ? f[to ? 0 : 1] : f, way = to ? n : 1 - n, slow = !V.calm && !ROOT.classList.contains('v-flat');
+    q.turn = () => { if (aim === null) return; aim = null; apply(); S.dark = isDark(); if (q.out) { ROOT.classList.remove('v-wink'); ROOT.classList.add('v-wake'); } };
+    q.end = () => { if (lid !== q) return; q.turn(); lid = null; clearTimeout(q.late); ROOT.classList.remove('v-turning', 'v-wink', 'v-wake'); shifting = V.turning = false; if (o.done) o.done(); };
+    ROOT.classList.add('v-turning'); aim = S.dark = to; lids(to);
+    if (slow) { let a = 0, b = 1; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (MJ(m) < way) a = m; else b = m; } q.at = Math.max(1, a * ms); } else { q.turn(); S.night = to ? 1 : 0; night.set(S.night); }
     if (A.Sound) try { A.Sound.event('shift'); } catch (_) { /* silent */ }
     if (V.world && V.world.eye) V.world.eye(S.dark, o.origin);
-    setTimeout(() => { ROOT.classList.remove('v-turning'); done(); }, V.T.nightMs || 2200);
+    const late = () => { if (!slow || performance.now() - came > 1500) q.end(); else q.late = setTimeout(late, 1500); }; q.late = setTimeout(late, slow ? ms + 1500 : 60);   /* (a page that nobody sees has no frames to go by) */
     return true;
   };
+  /* once a frame, by the clock the ground goes by */
+  function winks(dt) {
+    const q = lid; if (!q || !q.at) return; q.t += dt * 1000;
+    if (!q.out && q.t >= q.at - OUT) { q.out = true; ROOT.classList.add('v-wink'); }
+    if (q.t >= q.at) q.turn(); if (q.t >= q.at + BACK) ROOT.classList.remove('v-wake'); if (q.t >= q.ms) q.end();
+  }
   const sysDark = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => (ROOT.dataset.theme ? ROOT.dataset.theme === 'dark' : sysDark.matches);
+  const isDark = () => (aim !== null ? aim : ROOT.dataset.theme ? ROOT.dataset.theme === 'dark' : sysDark.matches);
   V.isDark = isDark;
 
   /* ---------- the eye, the ear and the hand, drawn by the hand of the world ---------- */
@@ -517,7 +530,8 @@
     S.dt = dt; S.t += dt; S.n++; S.now = now;
     S.route = sh.route || ''; S.sec = S.route || S.sec; S.u = sh.u; S.seal = down(sh.sealBox); S.spin = sh.spin;
     S.secK = secM.at(S.route ? 1 : 0, dt); if (!S.route && S.secK < 1e-3) S.sec = '';
-    S.dark = isDark(); S.night = night.at(S.dark ? 1 : 0, dt, V.T && V.T.nightMs);
+    winks(dt); { const d = isDark(); if (d !== S.dark && !lid && V.T) night.set(d ? 1 : 0); S.dark = d; S.page = aim === null ? d : !d; }   /* (what the system decides changes at one stroke) */
+    S.night = night.at(S.dark ? 1 : 0, dt, V.T && V.T.nightMs);
     const p = S.ptr, k = Math.min(1, dt * 4); p.sx += (p.x - p.sx) * k; p.sy += (p.y - p.sy) * k;
     let f = -1; const vis = ringEl.classList.contains('visible');
     S.doors.forEach((d, i) => { d.x = d.a._x || 0; d.y = (d.a._y || 0) + S.oy; d.on = vis && d.a.classList.contains('on'); if (d.on) f = i; });

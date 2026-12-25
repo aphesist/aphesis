@@ -88,7 +88,7 @@
   }
   function begin() {
     if (!c) { c = U.canvas(8, 8); c.id = 'v-trace'; c.setAttribute('aria-hidden', 'true'); x = c.getContext('2d'); D.body.appendChild(c); }
-    trace = make(ASK[who]); const z = trace; c.width = Math.ceil(z.w * z.px); c.height = Math.ceil(z.h * z.px); Object.assign(c.style, { left: z.x + 'px', top: z.y + 'px', width: z.w + 'px', height: z.h + 'px', opacity: '0', display: 'block' }); t = 0; k = 1; dark = V.S.dark;
+    trace = make(ASK[who]); const z = trace; c.width = Math.ceil(z.w * z.px); c.height = Math.ceil(z.h * z.px); Object.assign(c.style, { left: z.x + 'px', top: z.y + 'px', width: z.w + 'px', height: z.h + 'px', opacity: '0', display: 'block' }); t = 0; k = 1; dark = V.S.page;
   }
   function end() { t = -1; trace = null; V.S.ghost = null; if (c) { c.style.display = 'none'; c.width = c.height = 1; } }
 
@@ -113,7 +113,7 @@
     }
     if (t < 0) return;
     if (k < 1) k = Math.max(0, k - dt / 0.5); t += Math.min(dt, 0.05);   /* a frame that comes late waits, it does not skip */
-    if (k <= 0) { end(); rest = 0; return; } if (dark !== S.dark && trace && who) { const n = make(ASK[who]); if (n.w === trace.w && n.h === trace.h) trace = n; dark = S.dark; }
+    if (k <= 0) { end(); rest = 0; return; } if (dark !== S.page && trace && who) { const n = make(ASK[who]); if (n.w === trace.w && n.h === trace.h) trace = n; dark = S.page; }
     if (!draw(trace, t, k)) { end(); rest = wait.again; }
   }
   /* a press that leads nowhere */

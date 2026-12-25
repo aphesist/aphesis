@@ -93,6 +93,11 @@
 /* a world has been chosen: the ring of φs makes room for the doors at once */
 .v-chosen #v-hands button{transition-duration:.24s}
 :root.v-chosen #aph-ring a,.v-chosen #aph-host{transition-duration:.28s!important}
+/* the eye opens or shuts: what is written goes out with the light it was written for, and comes back in the other (core.js, themeShift) */
+.v-wink :is(#aph-host,#aph-ring,#aph-passage,#aph-controls,#aph-np,#v-hands,#v-say,#v-trace){animation:v-wink .23s ease-in both}
+.v-wake :is(#aph-host,#aph-ring,#aph-passage,#aph-controls,#aph-np,#v-hands,#v-say,#v-trace){animation:v-wake .46s ease-out both}
+@keyframes v-wink{to{opacity:0}}
+@keyframes v-wake{from{opacity:0}}
 /* what is on the page steps back before its world goes, where it cannot be on that world's picture (core.js, still) */
 .v-bare :is(#aph-ring,#aph-host,#aph-passage,#aph-controls,#aph-np,#aph-seal,#aph-ray,#v-front){opacity:0!important;transition:opacity .3s ease!important}
 /* what the next world does not show is gone with the last one: it does not fade over its picture */

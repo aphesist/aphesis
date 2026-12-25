@@ -239,7 +239,7 @@ function* World(V, box) {
 }
 
 V.define('shade', { marks: ['shade', 'dusk', 'slid', 'shut'],
-  css: CSS, icons: SIGNS, sound: SOUND, nightMs: 2600,
+  css: CSS, icons: SIGNS, sound: SOUND, nightMs: 2600, turn: 0.62,
   brush: cut.brush, stipple: cut.stipple, senses: { eye: HOLES, ear: EARS }, handIcon: () => '<path fill-rule="evenodd" d="' + HANDS + '"/>',
   takes: (kind) => !document.documentElement.classList.contains('v-flat') && TAKEN.includes(kind), pictureMs: { leaf: [2600, 1300], chamber: [3000, 1800] },
   passages: (own) => SAID.concat(own), hint: { ink: '--sh-hand', rim: '--sh-round', wide: 6.5 }, veil: FALLS, world: World,

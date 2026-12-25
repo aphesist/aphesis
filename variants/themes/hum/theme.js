@@ -8,7 +8,7 @@ const ROOMS = new Set(['book', 'experimental', 'descent', 'archive', 'wall', 'mu
 const lamp = (S, c) => { const h = [c.x + c.s / 2, c.y + c.s / 2, S.h * 0.62], to = S.sec === 'gate' ? [...gateLamp().slice(0, 2), S.h * 0.8] : UP(S) ? { book: [S.w * 0.5, S.h * 0.67, S.h * 0.55], archive: [S.w * 0.5, S.h * 0.4, S.h * 0.5], wall: [S.w * 0.5, S.h * 0.4, S.h * 0.6], forum: [S.w * 0.5, S.h * 0.4, S.h * 0.9], music: [S.w * 0.5, S.h * 0.2, S.h * 0.8] }[S.sec] : { book: [S.w * 0.745, S.h * 0.5, S.h * 0.78], archive: [S.w * 0.5, S.h * 0.367, S.h * 0.6], forum: [S.w * 0.5, S.h * 0.4, S.h * 1.05], music: [S.w * 0.55, S.h * 0.2, S.h * 0.95] }[S.sec]; return to ? h.map((v, i) => lerp(v, to[i], S.secK)) : h; };
 
 V.define('hum', {
-  css: CSS, icons: ICONS, seal: SEAL, sound: SOUND, nightMs: 2300, veil: REWIRE, hint: { ink: '--live2', rim: '--bg', wide: 6.5 }, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'],
+  css: CSS, icons: ICONS, seal: SEAL, sound: SOUND, nightMs: 2300, turn: [0.3, 0.5], veil: REWIRE, hint: { ink: '--live2', rim: '--bg', wide: 6.5 }, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'],
   /* the door of the descent: a socket. The black is on the wall, this is only its red, printed a little off */
   door(st) {
     const L = (l, w) => Pen.band(l, w, 0.1), R = (x, y, X, Y, w) => L([[x, y], [X, y], [X, Y], [x, Y], [x, y]], w), o = (x, y, r, w) => L(Array.from({ length: 19 }, (_, i) => [x + Math.cos(i / 18 * 6.283) * r, y + Math.sin(i / 18 * 6.283) * r]), w); let sq = '';
