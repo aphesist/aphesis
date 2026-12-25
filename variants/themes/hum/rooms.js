@@ -153,7 +153,7 @@ function* aisle(b, wide) {
     lamps.forEach((o) => {
       const d = z0 - o.P[2]; if (d < 4 || d > 62) return; const q = lit === null ? null : e.see(o.P), on = q && Math.abs(q[1] - lit) < 34 && (d > 46 - (t - litAt) * 70);
       if (on) { g.box(o.P[0] - o.sd * 0.1, o.P[1], o.P[2], 0.3, o.r * 3.4, o.r * 3.4, 8); return; }
-      const v = U.hash(Math.floor(t * (1.5 + o.s % 3) + o.s), o.s); const e = v < (dk ? 0.62 : 0.3) ? 2 : 0; g.box(...o.P, 0.1 * e, o.r * e, o.r * e, o.s % 9 < 1 ? 8 : 27);
+      const v = U.hash(Math.floor(t * (1.5 + o.s % 3) + o.s), o.s); const k = v < (dk ? 0.62 : 0.3) ? 2 : 0; g.box(...o.P, 0.1 * k, o.r * k, o.r * k, o.s % 9 < 1 ? 8 : 27);
     });
     reels.forEach((o) => { const d = z0 - o.z; if (d < 5 || d > 50) return; const a0 = STILL ? o.s : o.s + Math.floor(t * 9) / 9 * o.v * (Math.sin(t * 0.5 + o.s) > -0.2 ? 1.6 : 0); for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094; o.g.on(o.x, o.y, 0.26, RZ(a)); on(g, o.g.P(o.x, o.y, 0.26), b.turn(o.g.q, RZ(a))).box(0, o.R * 0.55, 0, 0.42, o.R * 0.9, 0.06, 0); } });
   };
