@@ -34,7 +34,7 @@
     w: innerWidth, h: innerHeight, oy: 0, vh: innerHeight, dpr: 1, px: 1, ease: 1, t: 0, dt: 0, n: 0, center: { x: 0, y: 0, s: 100 },
     route: '', sec: '', secK: 0, seal: { x: 0, y: 0, s: 100 }, u: 0,
     doors: [], focus: -1, focusK: 0, ptr: { x: innerWidth / 2, y: innerHeight / 2, sx: innerWidth / 2, sy: innerHeight / 2, down: false, at: -1e9, seen: false },
-    dark: false, night: 0, zones: [], phone: false, tall: false,
+    dark: false, page: false, night: 0, zones: [], phone: false, tall: false,
   };
   const V = window.APHV = {
     A, base: B, S, defs: {}, T: null, id: 'fog', world: null, shell: null,
@@ -42,9 +42,10 @@
        moves, whatever the system's motion setting: the owner's rule. A world asks here, never the browser, so this is the
        one line that would change it; ?calm shows it */
     list: window.APH_VARIANTS || [], q: Q, hold: Q.has('hold'), calm: Q.has('calm'), getContext0,
-    /* going: the world that is being made ready to be put on; moving: the change itself, while it runs; waiting: how much long work
+    /* going: the world that is being made ready to be put on; moving: the change itself, while it runs; fresh: since the next page began to be made behind
+       the last one's picture, until that has gone; asking: how many pictures have been asked for and are not there; waiting: how much long work
        waits for an answer from outside (a file, a font) */
-    going: '', moving: null, waiting: 0,
+    going: '', moving: null, waiting: 0, fresh: false, asking: 0,
   };
   document.documentElement.classList.toggle('v-calm', V.calm);
 
@@ -71,7 +72,7 @@
       return fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('image')))).then((b) => createImageBitmap(b, { premultiplyAlpha: o.pre ? 'premultiply' : 'none', ...(o.flip ? { imageOrientation: 'flipY' } : null) })).catch(() => U.image(src));
     },
     /* a value that travels to its target in minimum-jerk segments: nothing in a world ever jumps */
-    mover(v, ms) { let from = v, to = v, t = 1, cur = v; return { get v() { return cur; }, set(x) { from = to = cur = x; t = 1; }, at(target, dt, m) { if (V.hold) return (from = to = cur = target); if (Math.abs(target - to) > 1e-4) { from = cur; to = target; t = 0; } t = Math.min(1, t + dt * 1000 / (m || ms)); cur = from + (to - from) * MJ(t); return cur; } }; },
+    mover(v, ms) { let from = v, to = v, t = 1, cur = v; return { get v() { return cur; }, set(x) { from = to = cur = x; t = 1; }, at(target, dt, m) { if (V.hold || V.fresh) return (from = to = cur = target); if (Math.abs(target - to) > 1e-4) { from = cur; to = target; t = 0; } t = Math.min(1, t + dt * 1000 / (m || ms)); cur = from + (to - from) * MJ(t); return cur; } }; },
     /* held frames: true when it is time for the next drawing at `fps` */
     held(fps) { let next = 0; return (now) => { if (now < next) return false; next = Math.max(next + 1000 / fps, now - 20); return true; }; },
     svg(vb, body, extra) { return '<svg viewBox="' + vb + '" aria-hidden="true" focusable="false" style="overflow:visible"' + (extra || '') + '>' + body + '</svg>'; },
@@ -86,7 +87,9 @@
      What is yielded may be a promise (it goes on with the answer, which is what that `yield` returns), a function (asked once a
      frame until it says yes: G.compiled), 0 (go on in the next frame), or null (the same, after a step that was heavy: nobody rests
      while the page is only opening and has nothing to show yet).
-       V.work(gen, { calm, now, as }) -> { done, stop() }      calm: only while nothing on the page moves; now: somebody waits for it */
+       V.work(gen, { calm, soon, now, as }) -> { done, stop() }
+     calm: only while nothing on the page moves, and with a rest after every step that was heavy (0 or null, see `rested`);
+     soon: the same steps, while things move too, and without that rest; now: somebody waits for it */
   const jobs = [], BEAT = V.beat = { ms: 16.7, l: [], n: 0 };   /* BEAT.ms: how long the screen's own frame is */
   const quit = (j) => { j.dead = true; const i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1); if (j.wait) { j.wait = null; V.waiting--; } };
   V.work = function (gen, o) {
@@ -95,7 +98,8 @@
     j.stop = () => { if (j.dead) return; quit(j); try { gen.return(); } catch (_) { /* it was running */ } j.ok(undefined); };
     jobs.push(j); return j;
   };
-  function goOn(j, until) {
+  function goOn(j, until) { V.quiet = !!j.o.calm && !V.hold; try { return on(j, until); } finally { V.quiet = false; } }   /* V.quiet: what is asked for now is asked for later */
+  function on(j, until) {
     while (!j.dead && !j.wait) {
       if (j.ask) { let y; try { y = j.ask(); } catch (e) { y = true; j.fail = e; } if (!y) return; j.ask = null; }
       let r; const f = () => { if (j.fail) { const e = j.fail; j.fail = null; return j.gen.throw(e); } const v = j.send; j.send = undefined; return j.gen.next(v); };
@@ -104,14 +108,30 @@
       const v = r.value;
       if (v && typeof v.then === 'function') { j.wait = v; V.waiting++; const got = (g) => (x) => { if (j.wait !== v) return; j.wait = null; V.waiting--; g(x); }; v.then(got((x) => { j.send = x; }), got((e) => { j.fail = e; })); return; }
       if (typeof v === 'function') { j.ask = v; continue; }
-      if (v === 0 || (v === null && !(j.o.now && V.rush)) || performance.now() >= until) return;
+      if (v === 0 || (v === null && !(j.o.now && V.rush)) || performance.now() >= until) return v === 0 || v === null;
     }
   }
   /* what a section works out, given as a generator: in a world a little of it in each frame, also on the way in; elsewhere at once. A promise of what it gives, or that itself */
   V.slowly = (gen) => { if (V.T) return V.work(gen, { now: true }).done; let r; do r = gen.next(); while (!r.done); return r.value; };
-  let stirred = 0, came = 0; const apart = [0, 0, 0];   /* when something on the page last moved; when the last frame came, and how far apart the last three were */
+  let stirred = 0, came = 0, rolled = 0; const apart = [0, 0, 0];   /* when something on the page last moved; when the last frame came, and how far apart the last three were; how far the page was scrolled */
+  /* What is left for later must not be felt. A step of it (the first drawing of a shader, a large texture) costs the graphics card far more
+     than it costs the page, and it is some frames later that the page stumbles over it. So after such a step nothing more is begun until every
+     card has said that it is done with it; and by what the frames were late in the meantime it is known what it has cost: then there is rest,
+     sixteen times as long */
+  const easy = V.easy = { marks: [], at: 0, late: 0, rest: 0, few: 0, usual: 16.7, l: new Array(15).fill(16.7), n: 0 };
+  function heavy(now) {
+    easy.at = now; easy.late = 0; easy.few = 2; easy.usual = easy.l.slice().sort((a, b) => a - b)[7];
+    for (const G of V.contexts || []) if (G.gl.fenceSync && !G.gl.isContextLost()) { easy.marks.push([G.gl, G.gl.fenceSync(G.gl.SYNC_GPU_COMMANDS_COMPLETE, 0)]); G.gl.flush(); }
+  }
+  function rested(now, d) {
+    const q = easy; if (!q.at) { q.l[q.n++ % 15] = d; return now >= q.rest; } q.late += Math.max(0, d - q.usual * 1.5);
+    if (now - q.at < 4000 && q.marks.some(([gl, s]) => !gl.isContextLost() && gl.getSyncParameter(s, gl.SYNC_STATUS) !== gl.SIGNALED)) return false;
+    if (q.few-- > 0) return false;
+    q.marks.forEach(([gl, s]) => gl.deleteSync(s)); q.marks = []; q.at = 0; q.rest = now + Math.min(2600, q.late * 16); return now >= q.rest;
+  }
   function slices(now) {
-    apart.push(now - came); apart.shift(); came = now;
+    const d = now - came; apart.push(d); apart.shift(); came = now; const free = rested(now, d);
+    if (S.scroll !== rolled) { rolled = S.scroll; stirred = now; } if (now - S.ptr.at < 260) stirred = Math.max(stirred, now - 440);   /* (a hand that moves would feel it too) */
     if (V.moving || V.turning || (S.secK > 0 && S.secK < 1) || V.pictures.some((q) => q.going) || (V.chooser && V.chooser.on)) stirred = now;
     if (!jobs.length) return;
     /* what is left of this frame, but never more than a part of it, and always a little: a frame that is late already must not stop the
@@ -120,9 +140,9 @@
        time to spare between them: a third of that, or what somebody waits for would take many seconds */
     const t0 = performance.now(), ms = clamp(BEAT.ms * 0.4, 2.2, 7), end = now + BEAT.ms * 0.8, lag = Math.min(...apart), more = lag > 40 ? Math.min(40, lag * 0.3) : 0;
     for (const j of jobs.slice()) {
-      if (j.o.calm && !V.hold && now - stirred < 700) continue;
+      if (!V.hold && (j.o.calm ? now - stirred < 700 || !free || easy.at : j.o.soon && easy.at)) continue;
       const w = j.o.now, until = V.hold ? t0 + 1e5 : w && V.rush ? t0 + 40 : Math.max(t0 + (w ? Math.max(3, more) : Math.max(1.5, more / 2)), Math.min(t0 + ms * (w ? 1.7 : 1), end));
-      if (performance.now() >= until) break; goOn(j, until);
+      if (performance.now() >= until) break; if (goOn(j, until) && (j.o.calm || j.o.soon) && !V.hold) heavy(now);
     }
   }
 
@@ -153,29 +173,47 @@
   };
   A.ICONS = Object.create(ICONS0, { threshold: { get() { return (st) => (V.T && V.T.door ? V.T.door(st || 0) : ICONS0.threshold(st)); } } });
   A.Simulacrum = Object.assign(function (cv, o) { return V.takes(cv) ? V.taken(cv, o || {}) : V.T && V.T.plate ? V.plate(cv, o || {}, V.T.plate) : B.Simulacrum(cv, o); }, B.Simulacrum);
+  /* The fog rests while a world is on show. A browser that has given out as many contexts as it will (Safari: sixteen, and it counts for a long time those that were given back) takes one away from whoever has not
+     drawn for the longest, and never gives it back: that is the fog. So it is made anew when it is wanted again and its context is gone */
   let fog0 = null;
   A.Fog = function (cv, o) {
-    const f = B.Fog(cv, o); if (!fog0) fog0 = f;
-    if (V.T) f.stop();
-    return {
-      zones(z) { S.zones = z; if (!V.T) f.zones(z); }, set(k) { f.set(k); }, stop: f.stop, start() { if (!V.T) f.start(); }, destroy: f.destroy,
+    let f = B.Fog(cv, o); const said = Object.assign({}, o);
+    const start = () => {
+      const g = getContext0.call(cv, 'webgl');
+      if (g && g.isContextLost()) { const c = cv.cloneNode(false); cv.replaceWith(c); cv = c; f.destroy(); f = V.shell ? V.shell.unowned(() => B.Fog(cv, said)) : B.Fog(cv, said); if (S.zones) f.zones(S.zones); }
+      f.start();
     };
+    if (!fog0) fog0 = { start, stop() { f.stop(); } }; if (V.T) f.stop();
+    return { zones(z) { S.zones = z; if (!V.T) f.zones(z); }, set(k) { Object.assign(said, k); f.set(k); }, stop() { f.stop(); }, start() { if (!V.T) start(); }, destroy() { f.destroy(); } };
   };
-  let shifting = false;
+  /* The eye. The ground of a world takes its time to turn (S.night), and the words on it cannot go along: their colours are the stylesheet's and change at one stroke. Changed at the
+     click they would lie for one or two seconds light on light or dark on dark. So they stay as they are until the ground under them has come far enough (a world says at what S.night
+     that is: `turn`, or [as the eye shuts, as it opens]; 0.5 where it says nothing), go out just before that, and come back in their other colours. The eye itself shuts under the finger.
+     S.dark is where it is going, S.page what the page's own colours are. Where nothing moves, or there are no graphics, all of it changes at once */
+  let shifting = false, aim = null, lid = null; const OUT = 230, BACK = 460;
+  const lids = (d) => [['aph-iopen', !d, 'scaleY(.08)'], ['aph-iris', !d, 'scaleY(.05)'], ['aph-iclosed', d, 'scaleY(.2) translateY(-6px)']].forEach(([id, on, t]) => { const e = $(id); if (e) { e.style.opacity = on ? 1 : 0; e.style.transform = on ? 'none' : t; } });
   A.themeShift = function (apply, o) {
-    if (!V.T) return B.themeShift(apply, o);
     if (shifting || V.moving) return false;
+    if (!V.T) return B.themeShift(apply, o);
     shifting = V.turning = true; o = o || {};
-    const done = () => { shifting = V.turning = false; if (o.done) o.done(); };
-    ROOT.classList.add('v-turning');
-    apply(); S.dark = isDark();
+    const T = V.T, ms = T.nightMs || 2200, to = !isDark(), q = lid = { t: 0, ms, at: 0, out: false }, f = typeof T.turn === 'function' ? T.turn(S) : T.turn, n = f === undefined ? 0.5 : Array.isArray(f) ? f[to ? 0 : 1] : f, way = to ? n : 1 - n, slow = !V.calm && !ROOT.classList.contains('v-flat');
+    q.turn = () => { if (aim === null) return; aim = null; apply(); S.dark = isDark(); if (q.out) { ROOT.classList.remove('v-wink'); ROOT.classList.add('v-wake'); } };
+    q.end = () => { if (lid !== q) return; q.turn(); lid = null; clearTimeout(q.late); ROOT.classList.remove('v-turning', 'v-wink', 'v-wake'); shifting = V.turning = false; if (o.done) o.done(); };
+    ROOT.classList.add('v-turning'); aim = S.dark = to; lids(to);
+    if (slow) { let a = 0, b = 1; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (MJ(m) < way) a = m; else b = m; } q.at = Math.max(1, a * ms); } else { q.turn(); S.night = to ? 1 : 0; night.set(S.night); }
     if (A.Sound) try { A.Sound.event('shift'); } catch (_) { /* silent */ }
-    if (V.world && V.world.eye) V.world.eye(S.dark, o.origin);
-    setTimeout(() => { ROOT.classList.remove('v-turning'); done(); }, V.T.nightMs || 2200);
+    if (V.world && V.world.eye) try { V.world.eye(S.dark, o.origin); } catch (err) { failed(err); }
+    const late = () => { if (!slow || performance.now() - came > 1500) q.end(); else q.late = setTimeout(late, 1500); }; q.late = setTimeout(late, slow ? ms + 1500 : 60);   /* (a page that nobody sees has no frames to go by) */
     return true;
   };
+  /* once a frame, by the clock the ground goes by */
+  function winks(dt) {
+    const q = lid; if (!q || !q.at) return; q.t += dt * 1000;
+    if (!q.out && q.t >= q.at - OUT) { q.out = true; ROOT.classList.add('v-wink'); }
+    if (q.t >= q.at) q.turn(); if (q.t >= q.at + BACK) ROOT.classList.remove('v-wake'); if (q.t >= q.ms) q.end();
+  }
   const sysDark = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => (ROOT.dataset.theme ? ROOT.dataset.theme === 'dark' : sysDark.matches);
+  const isDark = () => (aim !== null ? aim : ROOT.dataset.theme ? ROOT.dataset.theme === 'dark' : sysDark.matches);
   V.isDark = isDark;
 
   /* ---------- the eye, the ear and the hand, drawn by the hand of the world ---------- */
@@ -348,7 +386,7 @@
   /* one that nobody put on after all */
   function unmake(id) { const e = shelf[id]; if (!e) return; delete shelf[id]; e.job.stop(); if (e.press) e.press.end(); if (e.looks && e.looks.sheet) e.looks.sheet.remove(); as(e, () => fell(e.world, e.box)); if (!e.world) e.gls.forEach((g) => g.end()); }
   /* a world is made ready as soon as one reaches for it; no more than one is kept that is not on show */
-  V.prepare = function (id) { if (id === 'fog' || id === V.id || V.moving || V.going || !V.defs[id]) return; Object.keys(shelf).forEach((k) => { if (k !== id) unmake(k); }); make(id); };
+  V.prepare = function (id) { if (id === 'fog' || id === V.id || V.moving || V.going || !standing || !V.defs[id]) return; Object.keys(shelf).forEach((k) => { if (k !== id && k !== V.id) unmake(k); }); make(id); };
 
   function dress(l) {
     const T = V.T;
@@ -367,10 +405,17 @@
     V.ellipse.w = 0; wordsAt = marksAt = -1e9;
     if (A.themeColor) A.themeColor();
   }
+  /* the site's own ground asks for its colours when the eye is opened or shut, and knows of no other worlds: it would keep those of the one it was first made in, or in which
+     somebody has shut the eye. So it is told as if the eye had moved, and takes them at once */
+  function ownColours() {
+    const had = ROOT.getAttribute('data-theme'), st = ROOT.style; st.setProperty('--duration-theme', '0s'); ROOT.setAttribute('data-theme', had === null ? (isDark() ? 'dark' : 'light') : had); if (had === null) ROOT.removeAttribute('data-theme');
+    setTimeout(() => st.removeProperty('--duration-theme'), 300);
+  }
   /* the world that is ready takes the stage. What it can only do later (the other screens' shaders, their textures) is in its
      `later`, a generator that goes on while nothing moves */
+  let shown = null;   /* the box of the one on show (there may be nothing but that, where there are no graphics) */
   function stand(e) {
-    delete shelf[e.id]; if (fog0) fog0.stop(); standing = true;
+    delete shelf[e.id]; if (fog0) fog0.stop(); standing = true; shown = e.box;
     V.front.replaceWith(e.front); V.front = e.front; e.front.id = 'v-front';
     S.night = isDark() ? 1 : 0; night.set(S.night); V.world = e.world; V.press = e.press || null; e.box.style.visibility = '';
     const w = V.world; if (!w) return heard();
@@ -378,17 +423,28 @@
     if (w.later) { const g = w.later(S); if (g && g.next) w.job = V.work(g, { calm: true }); }
     heard();
   }
-  function fell(w, box) { if (w && w === V.world && V.press) { V.press.end(); V.press = null; } if (w && w.job) w.job.stop(); try { if (w && w.destroy) w.destroy(); } catch (err) { console.error(err); } if (box) box.remove(); }
+  /* The room whose door one reaches for comes before all the rest that is left for later: a world that has `near(id, S)` gives, as a generator, what
+     that room still lacks to be entered. Once one has set out for it somebody waits */
+  const wanted = { id: '', at: 0, asked: false, job: null, world: null };
+  function reached(now) {
+    const w = V.world, q = wanted, to = S.route, id = to || (S.focus >= 0 && S.doors[S.focus] ? S.doors[S.focus].id : ''); if (!w || !w.near || V.moving) return;
+    if (q.world !== w) { q.world = w; q.id = ''; q.job = null; } if (id !== q.id) { q.id = id; q.at = now; q.asked = false; q.job = null; }
+    if (to && q.job && !q.job.dead) q.job.o = { now: true };
+    if (!id || q.asked || (!to && now - q.at < 90)) return; q.asked = true; const g = w.near(id, S); q.job = g && g.next ? V.work(g, to ? { now: true } : { soon: true }) : null;
+  }
+  function fell(w, box) { if (w && w === V.world && V.press) { V.press.end(); V.press = null; } if (w && w.job) w.job.stop(); if (w && wanted.world === w && wanted.job) wanted.job.stop(); try { if (w && w.destroy) w.destroy(); } catch (err) { console.error(err); } if (box) box.remove(); }
   /* the ring's canvas is as large as the page, and is only there while something is drawn on it */
   let lined = false; const lineFits = () => { const w = Math.round(S.w * S.px), h = Math.round(S.h * S.px); if (V.line.width !== w || V.line.height !== h) { V.line.width = w; V.line.height = h; } };
   function showLine() { if (lined) return; lined = true; lineFits(); V.line.style.display = 'block'; }
   function clearLine() { lined = false; V.line.style.display = 'none'; V.line.width = V.line.height = 1; }
   function set(id) { V.T = V.defs[id] || null; V.id = V.T ? id : 'fog'; }
+  /* what a world writes on the root (data-<name>) it names in its definition, `marks: [name, ...]`: it is not taken for a section's own when that is left (build.py) */
+  V.own = (k) => k === 'variant' || Object.values(V.defs).some((T) => T && T.marks && T.marks.includes(k));
   /* said on the window when a world has been put on (its sound listens): { id } */
   const tell = () => { try { dispatchEvent(new CustomEvent('aph:world', { detail: { id: V.id } })); } catch (_) { /* nobody listens */ } };
   /* the world of an opening page (or one that is made again): the page is there at once, and the world comes when it can stand */
   function raise(soft) {
-    if (!V.T) { if (fog0) fog0.start(); return; }
+    if (!V.T) { if (fog0) fog0.start(); standing = true; heard(); return; }
     if (fog0) fog0.stop(); standing = false; const id = V.id, e = make(id, true, true);
     e.job.done.then(() => { if (shelf[id] !== e || V.id !== id) return; stand(e); if (soft && !V.hold) { e.box.classList.add('v-come'); setTimeout(() => e.box.classList.remove('v-come'), 1300); } },
       (err) => { console.error(err); if (shelf[id] === e) { e.world = null; stand(e); } });
@@ -399,7 +455,12 @@
   V.late = (f) => { if (standing) return false; early.push(f); if (!patience) patience = setTimeout(() => { standing = true; heard(); }, 6000); return true; };
 
   /* a world whose context was taken by the browser and given back is raised again */
-  V.restart = function (e) { if (e && e.world !== V.world) { if (shelf[e.id] === e) unmake(e.id); return; } if (!V.world || V.moving) return; const w = V.world; fell(w, w.box); V.world = null; V.front.replaceChildren(); clearLine(); raise(true); };
+  let anew = false;   /* (while one world goes and the other comes nothing is touched: it is seen to afterwards) */
+  V.restart = function (e) { if (e && e.world !== V.world) { if (shelf[e.id] === e) unmake(e.id); return; } if (V.moving) { anew = true; return; } if (!V.world) return; off(); raise(true); };
+  function off() { fell(V.world, shown); shown = V.world = null; V.front.replaceChildren(); clearLine(); }
+  /* A world that fails does not take the page along: what is wrong is said once, and one that fails frame after frame is taken off. The page stands on its plain ground then, as where there are no graphics */
+  let faults = 0;
+  function failed(err) { if (faults < 1) console.error(err); if (++faults < 40 || !V.world) return; faults = 0; off(); shown = D.createElement('div'); ROOT.classList.add('v-flat'); }
 
   /* ---------- the shell hands itself over (build.py puts the call at its end) ---------- */
   let wordsAt = -1e9, words = [], wordsOf = '', marksAt = -1e9, marks = [], ellAt = -1e9, ell = null, ellOf = -1;
@@ -435,14 +496,15 @@
   /* a machine that cannot keep up gets fewer pixels, not fewer frames: when the screen's frames come late for two spells
      in a row, the world is drawn at less than the screen's own density (S.dpr below S.px), in three steps. It stays there
      until another world is put on. Off in the pictures taken for checking (?hold, ?scale) */
-  const pace = { at: 0, n: 0, sum: 0, late: 0, bad: 0, from: 0 };
+  const pace = { at: 0, n: 0, sum: 0, late: 0, bad: 0, from: 0, of: {} };   /* of: how large each world has been drawn here since it was found to be too much */
   function keepUp(now) {
     const d = now - pace.at; pace.at = now; if (d > 1 && d < 60) { BEAT.l[BEAT.n++ % 90] = d; if (BEAT.n % 45 === 0) { const l = BEAT.l.slice().sort((a, b) => a - b); BEAT.ms = clamp(l[l.length >> 2], 4, 34); } }
     if (!V.world || V.moving || V.going || D.hidden || V.hold || Q.has('scale') || d > 400 || d <= 0) { pace.n = pace.sum = pace.late = 0; return; }
-    if (now < pace.from) return; pace.n++; pace.sum += d; if (d > BEAT.ms * 1.7) pace.late++; if (pace.sum < 1500) return;
+    if (now < pace.from || easy.at) return; pace.n++;   /* (a frame that had to carry something of what is left for later says nothing about the drawing) */
+    pace.sum += d; if (d > BEAT.ms * 1.7) pace.late++; if (pace.sum < 1500) return;
     /* late: slower than thirty a second, or every third frame lost and fewer than fifty left (a screen of 144 may well lose some) */
     const mean = pace.sum / pace.n; pace.bad = mean > 34 || (pace.late / pace.n > 0.34 && mean > 19) ? pace.bad + 1 : 0; pace.n = pace.sum = pace.late = 0;
-    if (pace.bad > 1 && S.ease > 0.5) { S.ease = S.ease > 0.9 ? 0.78 : S.ease > 0.7 ? 0.6 : 0.46; pace.bad = 0; pace.from = now + 1200; size(); }
+    if (pace.bad > 1 && S.ease > 0.5) { S.ease = S.ease > 0.9 ? 0.78 : S.ease > 0.7 ? 0.6 : 0.46; pace.of[V.id] = S.ease; pace.bad = 0; pace.from = now + 1200; size(); }
   }
 
   /* everything that is measured on the page is measured here, once a frame and before anything is written (the shell calls it before
@@ -457,7 +519,7 @@
     if (now - asked.marks < 1000) { if (now - marksAt > 240) readMarks(now); readDoor(now); }
     V.gate.read(now);
     if (now - ellAt > 1000 || !V.ellipse.w) { ellAt = now; V.ellipse.w = Math.min(...S.doors.map((d) => { d.box = [d.a.offsetWidth, d.a.offsetHeight]; return d.box[0] || 64; })); }
-    if (V.world && V.world.read) V.world.read(S, now);   /* what a world has to ask the page itself */
+    if (V.world && V.world.read) try { V.world.read(S, now); } catch (err) { failed(err); }   /* what a world has to ask the page itself */
   };
 
   /* the ring turns once in nine minutes: its doors go three or four pixels a second, and are placed to a tenth of one. Thirty times a
@@ -472,25 +534,42 @@
     if (litAt < 0) litAt = now; const l = (now - litAt) % 1060 < 530; if (l !== lit) { lit = l; caret.style.opacity = l ? '' : '0'; }
   }
 
+  /* What a frame is worth. The shell gives at most 0.05 s to one, so that a late frame is a pause and never a leap. But where every frame is as
+     late as that, a world would go on in slow motion, and the words, which come by the page's own clock, would stand on a place that is not there
+     yet. So a frame counts for as much as the last ones have taken, up to 0.25 s, and what has been lost is made good little by little */
+  const pulse = { at: 0, usual: 0.017, owed: 0 }; D.addEventListener('visibilitychange', () => { pulse.at = 0; });
+  function worth(now, dt) {
+    const d = pulse.at ? (now - pulse.at) / 1000 : 0; pulse.at = now; if (!(d > 0) || d > 4 || V.hold) { pulse.owed = 0; return clamp(dt, 0, 0.05); }   /* a first frame may carry a time before the last */
+    pulse.usual += (Math.min(d, 0.25) - pulse.usual) * 0.2; const due = Math.min(d, Math.max(0.05, pulse.usual * 1.5), 0.25);
+    pulse.owed = Math.min(1.5, pulse.owed + d - due); const more = Math.min(pulse.owed, due * 0.4, 0.25 - due); pulse.owed -= more; return due + more;
+  }
+  /* and the words of a section that are ready before the world has set out for it wait until it has: `t`, how long it has been under way by its own clock */
+  const trek = { to: '', t: 1e9, from: 0, late: false };
+  function wait(now, dt) {
+    if (S.route !== trek.to) { trek.to = S.route; trek.from = now; trek.t = V.T && V.world && !V.going && !V.moving && !V.fresh ? 0 : 1e9; } else trek.t += dt;
+    const late = trek.t < 0.7 && now - trek.from > trek.t * 1000 + 200 && now - trek.from < 6000; if (late !== trek.late) { trek.late = late; V.shell.host.style.animationPlayState = late ? 'paused' : ''; }
+  }
+
   /* once a frame, after the shell has placed the doors */
   V.frame = function (now, dt) {
-    const sh = V.shell; if (!sh) return; keepUp(now); dt = clamp(dt, 0, 0.25);   /* a first frame may carry a time before the last */
+    const sh = V.shell; if (!sh) return; keepUp(now); dt = worth(now, dt);
     S.dt = dt; S.t += dt; S.n++; S.now = now;
-    S.route = sh.route || ''; S.sec = S.route || S.sec; S.u = sh.u; S.seal = down(sh.sealBox); S.spin = sh.spin;
+    S.route = sh.route || ''; S.sec = S.route || S.sec; S.u = sh.u; S.seal = down(sh.sealBox); S.spin = sh.spin; wait(now, dt);
     S.secK = secM.at(S.route ? 1 : 0, dt); if (!S.route && S.secK < 1e-3) S.sec = '';
-    S.dark = isDark(); S.night = night.at(S.dark ? 1 : 0, dt, V.T && V.T.nightMs);
+    winks(dt); { const d = isDark(); if (d !== S.dark && !lid && V.T) night.set(d ? 1 : 0); S.dark = d; S.page = aim === null ? d : !d; }   /* (what the system decides changes at one stroke) */
+    S.night = night.at(S.dark ? 1 : 0, dt, V.T && V.T.nightMs);
     const p = S.ptr, k = Math.min(1, dt * 4); p.sx += (p.x - p.sx) * k; p.sy += (p.y - p.sy) * k;
     let f = -1; const vis = ringEl.classList.contains('visible');
     S.doors.forEach((d, i) => { d.x = d.a._x || 0; d.y = (d.a._y || 0) + S.oy; d.on = vis && d.a.classList.contains('on'); if (d.on) f = i; });
-    if (f >= 0) S.focus = f; S.focusK = focM.at(f >= 0 ? 1 : 0, dt); if (f < 0 && S.focusK < 1e-3) S.focus = -1; if (A.Sound && A.Sound.reach) A.Sound.reach(S.focus);
+    if (f >= 0) S.focus = f; S.focusK = focM.at(f >= 0 ? 1 : 0, dt); if (f < 0 && S.focusK < 1e-3) S.focus = -1; if (A.Sound && A.Sound.reach) A.Sound.reach(S.focus); reached(now);
     S.ring = vis;   /* S.scroll, S.scrollK (how far down the section has been read: pixels, and 0..1) and S.scrolls (whether there is more of it than fits) come from V.read */
     crisp(f >= 0 && vis && V.T);
     /* the pictures the world makes itself (plate.js), and the chamber they belong to */
-    S.chamber = S.route === 'descent' ? D.documentElement.dataset.chamber || '' : ''; const cr = S.chamber && host$('.chamber-root')[0]; S.gesture = cr ? +(cr.dataset.shown || cr.dataset.progress || 0) || 0 : 0;
+    S.chamber = S.route === 'descent' ? D.documentElement.dataset.chamber || '' : ''; const cr = S.chamber && host$('.chamber-root')[0]; S.gesture = cr ? +(cr.dataset.shown || cr.dataset.progress || 0) || 0 : 0; V.hint.step(dt);
     for (const q of V.pictures.slice()) q.step(dt);
-    if (V.perf) V.perf.before(); if (V.T && V.world && V.world.frame) V.world.frame(S, dt, now); if (V.perf) V.perf.after();
+    if (V.perf) V.perf.before(); if (V.T && V.world && V.world.frame) try { V.world.frame(S, dt, now); if (faults > 0) faults -= 0.5; } catch (err) { failed(err); } if (V.perf) V.perf.after();
     for (const q of V.pictures.slice()) q.drawn(); if (V.pictures.some((q) => q.gone)) V.pictures = V.pictures.filter((q) => !q.gone);
-    if (V.moving) V.moving(now, dt);
+    if (V.moving) { V.moving(now, dt); if (turned) sh.spin = turned; }   /* (the ring stands still for that long: its doors are on the picture too) */
     if (V.turnHand) V.turnHand(S, dt);
     blink(now); slices(now);
   };
@@ -561,7 +640,7 @@
       wrong: () => (line() || { dataset: {} }).dataset.tremble === '1',
       there: () => got().there, blink: () => (eye() || { dataset: {} }).dataset.blink || 'drawing', wide: () => (eye() || { dataset: {} }).dataset.gaze || '',
       /* how far its lids are drawn back, the upper and the lower: 0 shut, 1 open. It is shut when one comes to it, and opens */
-      lids() { if (!V.gate.there()) since = 0; else if (!since) since = S.t + 1e-3; return V.hold ? HOW.open : V.gate.step() === 'opening' ? HOW.wide : S.t - since < 0.7 ? HOW.closed : HOW[V.gate.blink()] || HOW.open; },
+      lids() { if (!V.gate.there()) since = 0; else if (!since) since = V.fresh ? -9 : S.t + 1e-3; return V.hold ? HOW.open : V.gate.step() === 'opening' ? HOW.wide : S.t - since < 0.7 ? HOW.closed : HOW[V.gate.blink()] || HOW.open; },
       /* where it looks, -1..1 to the right and down: the site's own glances, and the pointer */
       gaze() { const q = WAY[(eye() || { dataset: {} }).dataset.gaze] || [0, 0], p = V.gate.at(), on = S.ptr.seen && !S.phone; return [q[0], q[1], on ? U.clamp((S.ptr.x - p.cx) / (S.w * 0.5), -1, 1) : 0, on ? U.clamp((S.ptr.y - p.cy) / (S.h * 0.5), -1, 1) : 0]; },
     };
@@ -579,7 +658,10 @@
     if (loading[id]) return loading[id];
     return (loading[id] = new Promise((ok, no) => { const s = D.createElement('script'); s.src = V.script(id); s.onload = () => ok(); s.onerror = () => { delete loading[id]; no(new Error('variant ' + id)); }; D.head.appendChild(s); }));
   };
-  function still(T) {
+  /* what the last world leaves behind is one picture: its ground, and on it all that stands on the page (portrait.js), so that the doors, the φ and
+     the words go when the next world has reached them. Where the browser gives no picture of those they step back first, and the ground is left */
+  function* still(T) {
+    const said = V.portrait ? yield V.portrait.take() : null; if (!said) { const t = performance.now(); ROOT.classList.add('v-bare'); yield () => performance.now() - t > 340; }
     const c = V.curtain, w = Math.round(S.w * S.px), h = Math.round(S.h * S.px); c.width = w; c.height = h;
     const x = U.ctx(c); x.imageSmoothingEnabled = false;
     x.fillStyle = getComputedStyle(D.body).backgroundColor; x.fillRect(0, 0, w, h);
@@ -587,34 +669,57 @@
       if (!V.T) x.drawImage($('aph-fog'), 0, 0, w, h);
       else if (V.world && V.world.still) V.world.still(x, w, h, S);
       if (V.T && lined) x.drawImage(V.line, 0, 0, w, h);
-      /* the φ stays where it is and only changes its clothes; but a world that makes it out of its own matter, and comes over the last one, finds that one's φ on the picture */
-      const g = T.veil && T.veil.seal && $('aph-seal').querySelector('svg'), q = S.seal; if (g && getComputedStyle(g).opacity > 0.5) {
-        const k = q.s / 1090 * S.px; x.save(); x.setTransform(k, 0, 0, k, q.x * S.px + 45 * k, q.y * S.px + 90 * k); x.fillStyle = getComputedStyle(ROOT).getPropertyValue('--seal'); x.fill(new Path2D(S.u > 0.5 ? PH.shut : PH.open)); x.restore();
-      }
+      if (said) { if (V.world && V.world.fore) V.world.fore(x, w, h, S); said.lay(x, w, h); }
     } catch (err) { console.error(err); }
     return x;
   }
+  V.still = still;
+  /* what a section has been given from outside stays at hand. When the world changes it is made again, and must stand there with the same words
+     at once: it is not sent to ask for them a second time */
+  const fetch0 = window.fetch, given = new Map(); let flying = 0;
+  window.fetch = function (input, init) {
+    const m = ((init && init.method) || (input instanceof Request ? input.method : 'GET')).toUpperCase(), u = typeof input === 'string' ? input : (input && input.url) || String(input);
+    if (m !== 'GET') { given.clear(); return fetch0.apply(this, arguments); }
+    const had = V.fresh && given.get(u); if (had) return Promise.resolve(had.clone()); const p = fetch0.apply(this, arguments); if (V.fresh) { flying++; p.catch(() => {}).then(() => { flying--; }); }
+    return p.then((r) => { if (r.ok && /json/.test(r.headers.get('content-type') || '') && +(r.headers.get('content-length') || 0) < 4e6) { given.delete(u); given.set(u, r.clone()); if (given.size > 16) given.delete(given.keys().next().value); } return r; });
+  };
+  /* One world at a time. What is wished for while another is on its way is seen to as soon as that one is made, or has come: the last wish holds, and the world one is
+     in, wished for again, calls off the one that is being made */
+  let wish = null;
+  /* What has to be over before a world goes: an eye that is opening or closing (in the fog that is a wave of five seconds: it hurries when somebody waits for a world, build.py), and the ring
+     of φs. One that has been opened once more meanwhile may be there for another wish: it is left open as long as a hand moves in it */
+  const clear = () => {
+    const c = V.chooser, now = performance.now(); if (c && c.on && now - Math.max(c.since, S.ptr.at) > 2500) c.close();
+    return !shifting && !ROOT.classList.contains('aph-shifting') && !ROOT.classList.contains('aph-still') && !(c && (c.on || now - c.shut < 330));
+  };
+  /* the page is in the clothes of a world that nobody makes any more: it was given up for one that did not come after all */
+  const again = () => { if (V.T && !shown && !shelf[V.id] && !V.going && !V.moving) raise(true); };
   V.go = function (id, o) {
     o = o || {};
-    if (id === V.id || V.moving || V.going || !(id === 'fog' || V.list.some((v) => v.id === id))) return Promise.resolve(false);
-    V.going = id; ROOT.classList.add('v-wait');
+    if (!(id === 'fog' || V.list.some((v) => v.id === id))) return Promise.resolve(false);
+    if (V.going || V.moving) { wish = id === (V.going || V.id) ? null : [id, o]; return Promise.resolve(false); }
+    if (id === V.id) return Promise.resolve(false);
+    V.going = id; ROOT.classList.add('v-wait'); Object.keys(shelf).forEach((k) => { if (k !== id) unmake(k); });
     /* the world on show goes on as if nothing were the matter until the next one can stand */
     return V.load(id).then(() => (V.defs[id] && V.defs[id].ready ? V.defs[id].ready() : null)).then(() => (id === 'fog' ? null : make(id, true).job.done))
-      .then(() => V.work(change(id, o), { now: true }).done).catch((err) => { console.error(err); unmake(id); V.going = ''; V.moving = null; V.curtain.style.display = 'none'; ROOT.classList.remove('v-wait', 'v-moving'); return false; });
+      .then(() => V.work(change(id, o), { now: true }).done)
+      .catch((err) => { console.error(err); unmake(id); V.going = ''; V.moving = null; V.fresh = false; V.curtain.style.display = 'none'; ROOT.classList.remove('v-wait', 'v-moving', 'v-chosen', 'v-bare'); if (!V.T && fog0) fog0.start(); return false; })
+      .then((went) => { const w = wish; wish = null; if (w) V.go(...w); again(); return went; });
   };
   function* change(id, o) {
-    yield () => !shifting;   /* an eye that is opening or closing finishes first */
-    const T = V.defs[id] || {}, x = still(T), old = V.world, from = V.T, e = shelf[id];
-    ROOT.classList.remove('v-wait'); ROOT.classList.add('v-moving'); V.going = ''; V.moving = () => {};
+    yield clear; if (wish) { V.going = ''; ROOT.classList.remove('v-wait'); return false; }
+    if (id !== 'fog' && !shelf[id]) yield make(id, true).job.done;   /* (it waited, and the browser has taken its context) */
+    const T = V.defs[id] || {}, x = yield* still(T), old = V.world, from = V.T, e = shelf[id], sh = V.shell, back = sh.route ? kept() : null;
+    ROOT.classList.remove('v-wait', 'v-chosen'); ROOT.classList.add('v-moving'); V.going = ''; V.moving = () => {}; { const n = sh.route && ROOT.dataset.sec, f = keepers.get(n); told = f ? { name: n, what: f() } : null; } V.fresh = true; turned = sh.spin;
     V.curtain.style.display = 'block'; yield 0;
     /* behind its picture the old world goes, and the next one is dressed and stands: each in a frame of its own */
-    if (old) fell(old, old.box); set(id); V.world = null; V.front.replaceChildren(); clearLine();
-    S.ease = 1; pace.bad = 0; pace.from = performance.now() + 4000; size();
-    dress(e && e.looks); remember(id);
+    fell(old, shown); set(id); shown = V.world = null; V.front.replaceChildren(); clearLine(); ROOT.classList.remove('v-bare'); Object.keys(shelf).forEach((k) => { if (k !== id) unmake(k); });
+    S.ease = pace.of[id] || 1; pace.bad = 0; pace.from = performance.now() + 4000; size();
+    dress(e && shelf[id] === e ? e.looks : null); remember(id);
     try { history.replaceState(history.state, '', address(id)); } catch (_) { /* a sandbox may refuse */ }
     yield 0;
-    if (V.T) stand(e); else { S.night = isDark() ? 1 : 0; night.set(S.night); if (fog0) fog0.start(); } tell();
-    V.shell.remount(); if (!V.shell.route) V.shell.newPassage();
+    if (!V.T) { S.night = isDark() ? 1 : 0; night.set(S.night); ownColours(); raise(); } else if (shelf[id] === e) stand(e); else raise(true); tell();
+    lineK = sh.route ? 0 : 1; sh.remount(true); if (!sh.route) sh.newPassage(); yield* whole(back);
     const c = S.center, a = { k: 0, t: 0, n: 0, box: c, dpr: S.px, w: S.w, h: S.h, W: x.canvas.width, H: x.canvas.height, holes: PH.holes(), dark: S.dark, S, from, still: x.canvas, old: null };
     const run = T.veil ? yield* V.veil.start(id, T.veil, a) : null;
     if (!run) {
@@ -626,17 +731,45 @@
     if (A.Sound) try { A.Sound.event('shift'); } catch (_) { /* silent */ }
     const dur = o.dur || (run ? T.veil.ms : T.arriveMs) || 2600; let t0 = 0, last = -1, ok; const there = new Promise((r) => { ok = r; });
     V.moving = (now) => {
-      if (!t0) t0 = now;
-      const k = o.hold === undefined ? clamp((now - t0) / dur) : o.hold;
-      if (run) { if (k < 1) run.draw(k, k * dur); else run.end(); }
-      else {
-        const step = T.arriveFps ? Math.floor((now - t0) / 1000 * T.arriveFps) : last + 1; if (step === last && k < 1) return; last = a.n = step; a.k = k;
-        x.globalCompositeOperation = 'destination-out'; (T.arrive || arrive)(x, a); x.globalCompositeOperation = 'source-over';
-        if (k >= 1) { V.curtain.style.display = 'none'; V.curtain.width = V.curtain.height = a.old.width = a.old.height = 1; }
-      }
-      if (k >= 1) { ROOT.classList.remove('v-moving'); V.moving = null; ok(true); }
+      if (!t0) t0 = now; finish(); if (back) back();
+      let k = o.hold === undefined ? clamp((now - t0) / dur) : o.hold;
+      try {
+        if (run) { if (k < 1) run.draw(k, k * dur); else run.end(); }
+        else {
+          const step = T.arriveFps ? Math.floor((now - t0) / 1000 * T.arriveFps) : last + 1; if (step === last && k < 1) return; last = a.n = step; a.k = k;
+          x.globalCompositeOperation = 'destination-out'; (T.arrive || arrive)(x, a); x.globalCompositeOperation = 'source-over';
+        }
+      } catch (err) { console.error(err); if (run && k < 1) try { run.end(); } catch (_) { /* it had not begun */ } k = 1; }   /* an arrival that fails is over */
+      if (k < 1) return; if (!run) { V.curtain.style.display = 'none'; V.curtain.width = V.curtain.height = a.old.width = a.old.height = 1; }
+      ROOT.classList.remove('v-moving'); V.moving = null; V.fresh = false; stirred = now + 600; pace.from = now + 3000; ok(true); if (anew) { anew = false; V.restart(); }
     };
     return there;
+  }
+  /* Behind its cover the next page gets ready to be seen, and comes in with nothing of its own: whatever would still be fading or sliding into its
+     place is there already (all but what the world itself has set going for its arrival: an animation with the id 'v-own'). It is uncovered when its section stands, with its letters and its pictures, or after nine tenths of a second */
+  /* What a section has come to and its address does not say (a chamber, the lines on the wall) goes with it: it leaves word of it here, as a function, and is
+     given what the one it takes the place of has said; null on any other way in */
+  const keepers = new Map(); let told = null;
+  V.keep = (name, f) => { const was = V.fresh && told && told.name === name ? told.what : null; keepers.set(name, f); return was; };
+  let turned = 0; const finish = () => { if (D.getAnimations) for (const a of D.getAnimations()) try { if (a.id === 'v-own') continue; const t = a.effect && a.effect.getComputedTiming(); if (t && isFinite(t.endTime) && a.playState !== 'finished') a.finish(); } catch (_) { /* it has no end */ } };
+  function* whole(back) {
+    const sh = V.shell, t = performance.now(), within = !!told && told.name === 'experimental' && told.what; let calm = 0;
+    yield () => {
+      finish(); if (back) back(); const there = (!sh.route || (sh.mounted === sh.route && sh.host.dataset.wait === undefined)) && (!D.fonts || D.fonts.status === 'loaded') && !flying && !V.asking && V.pictures.every((p) => p.going <= 0) && (!within || ROOT.dataset.step === 'chamber');
+      calm = there ? calm + 1 : 0; return calm > 4 || performance.now() - t > (within ? 2400 : 900);
+    };
+    if (back) back(true);
+  }
+  /* how far down one had read, and what one was writing, for the section that is made again. Its lines may be higher now: it is the same part of the whole. Asked again until it is there */
+  function kept() {
+    const name = ROOT.dataset.sec, sel = SCROLL[name], at = sel ? host$(sel).map((e) => e.scrollTop / Math.max(1, e.scrollHeight - e.clientHeight)) : [], said = name === 'gate' ? [] : host$('textarea,input[type="text"],input[type="search"],input:not([type])').map((e) => e.value);
+    if (!at.some((v) => v > 0) && !said.some(Boolean)) return null; let n = 0; const done = [], put = [];
+    return (again) => {
+      if (n++ > 200 || ROOT.dataset.sec !== name) return;
+      if (sel) host$(sel).forEach((e, i) => { const m = e.scrollHeight - e.clientHeight; if (at[i] > 0 && !done[i] && m > 4) { const y = Math.round(at[i] * m); if (Math.abs(e.scrollTop - y) > 1) e.scrollTop = y; else if (!V.fresh || n > 60) done[i] = true; } });
+      /* (said once more when the section stands: it may have begun to listen only after its list had come) */
+      host$('textarea,input[type="text"],input[type="search"],input:not([type])').forEach((e, i) => { if (!said[i] || (put[i] && !again)) return; if (!e.value || (again && e.value === said[i])) { e.value = said[i]; e.dispatchEvent(new Event('input', { bubbles: true })); } put[i] = true; });
+    };
   }
   /* the site's own way through, for the world of fog and for any that brings none: the last picture turns to mist and thins,
      first in the φ's two counters and then outward, in drifts */
@@ -692,7 +825,7 @@
   V.lines = function (draw) {
     const x = V.lineCtx, e = V.ellipse(), k = S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0;
     /* a world that draws in held frames calls this less often than there are frames */
-    const dt = Math.max(S.dt, Math.min(0.3, S.t - (V.lines.t || S.t))); V.lines.t = S.t; lineK += (k - lineK) * (1 - Math.exp(-dt * 3.2));
+    const dt = Math.max(S.dt, Math.min(0.3, S.t - (V.lines.t || S.t))); V.lines.t = S.t; lineK += (k - lineK) * (1 - Math.exp(-dt * (V.going ? 12 : 3.2)));
     if (lineK < 0.004) { if (lined) clearLine(); lineK = k ? lineK : 0; return; } showLine();
     x.setTransform(S.px, 0, 0, S.px, 0, 0); const m = 60; x.clearRect(e.cx - e.Rx - m, e.cy + S.oy - e.Ry - m, 2 * (e.Rx + m), 2 * (e.Ry + m)); x.globalAlpha = lineK; draw(x, e, lineK); x.globalAlpha = 1;
   };
@@ -709,20 +842,21 @@
       const a = D.createElement('button'); a.type = 'button'; a.dataset.v = v.id; a.dataset.cursor = '.9'; a.setAttribute('aria-label', v.name + ', ' + v.gl);
       a.innerHTML = '<span class="ph"><svg viewBox="-45 -90 1090 1090" aria-hidden="true"><use href="#v-phi-open"/></svg>' + (v.chip ? '<i style="background-image:url(' + v.chip + ')"></i>' : '') + '</span><span class="tx"><span class="nm">' + v.name + '</span><span class="gl" lang="' + (v.lang || 'la') + '">' + v.gl + '</span></span>';
       nav.appendChild(a);
-      a.addEventListener('click', () => { close(); setTimeout(() => V.go(v.id), 260); });
+      a.addEventListener('click', () => { if (v.id !== V.id) ROOT.classList.add('v-chosen'); close(); V.go(v.id).then(() => ROOT.classList.remove('v-chosen')); });
     });
     const df = D.createElementNS(NS, 'svg'); df.setAttribute('width', 0); df.setAttribute('height', 0); df.style.position = 'absolute'; df.innerHTML = '<defs><path id="v-phi-open" d="' + PH.open + '"/></defs>'; D.body.appendChild(df);
     ringEl.parentNode.insertBefore(nav, ringEl.nextSibling);
     let on = false, turn = 0; const items = [...nav.children];
-    function open() { on = true; nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); fetchAll(); }
+    function open() { on = true; V.chooser.since = performance.now(); nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); fetchAll(); if (V.portrait) V.portrait.make(); }
     /* the worlds are fetched while one chooses, one after the other, unless the visitor saves data: then only the one that is chosen.
        The one a pointer rests on, or that has the focus, is made ready */
-    let got = false, near = 0; function fetchAll() { if (got || thrift()) return; got = true; all.reduce((p, v) => p.then(() => V.load(v.id)).catch(() => {}), Promise.resolve()); }
+    let got = false, near = 0; function fetchAll() { if (got || thrift()) return; got = true; all.reduce((p, v) => p.then(() => (V.defs[v.id] ? 0 : quiet())).then(() => V.load(v.id)).catch(() => {}), Promise.resolve()); }
+    const quiet = () => new Promise((ok) => { (function look() { if (on || !(V.going || V.moving || performance.now() - stirred < 700)) ok(); else setTimeout(look, 300); })(); });
     const reach = (e) => { const a = e.target.closest && e.target.closest('button'); clearTimeout(near); if (!a || !on || thrift()) return; near = setTimeout(() => { if (on) V.load(a.dataset.v).then(() => { if (on) V.prepare(a.dataset.v); }).catch(() => {}); }, 140); };
     nav.addEventListener('pointerover', reach); nav.addEventListener('focusin', reach); b.addEventListener('pointerenter', () => { if (matchMedia('(hover: hover)').matches) setTimeout(() => { if (b.matches(':hover')) fetchAll(); }, 120); });
     function thrift() { const c = navigator.connection; return !!c && (c.saveData === true || /2g/.test(c.effectiveType || '')); }
-    function close() { on = false; nav.setAttribute('inert', ''); nav.classList.remove('on'); ROOT.classList.remove('v-choosing'); b.setAttribute('aria-expanded', 'false'); }
-    V.chooser = { open, close, get on() { return on; } };
+    function close() { if (on) V.chooser.shut = performance.now(); on = false; nav.setAttribute('inert', ''); nav.classList.remove('on'); ROOT.classList.remove('v-choosing'); b.setAttribute('aria-expanded', 'false'); }
+    V.chooser = { open, close, since: 0, shut: -1e9, get on() { return on; }, get turn() { return turn; }, set turn(v) { turn = v; } };
     /* opened with a key, the φ one stands in has the focus, and the arrows go round */
     b.addEventListener('click', (e) => { if (on) return close(); open(); if (!e.detail) (items.find((a) => a.dataset.v === V.id) || items[0]).focus(); });
     nav.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], i = items.indexOf(D.activeElement); if (d && i >= 0) { e.preventDefault(); e.stopPropagation(); items[(i + d + items.length) % items.length].focus(); } });

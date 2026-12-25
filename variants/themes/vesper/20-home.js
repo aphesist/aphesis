@@ -3,7 +3,7 @@
    the screen, the ruin to the right one, the sky fills what there is; the water is painted here, by strokes. */
 const LAKE = `
 uniform sampler2D uSky,uMoon,uNear,uBoat;
-uniform float uHz,uNl;          // the horizon on the stage, the scale of what stands near
+uniform float uHz,uNl,uFt;      // the horizon on the stage, the scale of what stands near, and how far below its middle a door has its foot
 uniform vec2 uNx;               // where the headland and the ruin stand
 uniform vec4 uBt;               // the boat: where on the lake (design), its scale, which way
 uniform float uFind;           // how far the candle finds
@@ -135,19 +135,19 @@ float ivy(vec2 p,vec2 o,float k,out float berry){
     float b=1.-ss(1.6,2.8,length(vec2(ax-X-n*.5,di*sd-Y+u2*9.)));berry=max(berry,b*gr2);}
   return g;
 }
-/* a lancet of light that stands in the water and nowhere else */
+/* What the door lets out onto the water: a stair, and at its end somebody with a lamp. Every step is a few strokes of the lake's own brush, narrower than the last
+   and nearer to it; it begins at the foot of the door, wherever the ring has carried that, and never above the water */
 vec4 below(vec2 p,vec2 o,float k){
-  float side=ss(120.,300.,abs(o.x-uC.x)/uU),y0=uHz+(o.x<uC.x?mix(46.,54.,side)*uNl:mix(46.,128.,side)*uNl);vec2 q=(p-vec2(o.x,y0))/uU;
-  float d=max(q.y,0.)+20.,n=dab(des(p),d,3.1,26.,11.,.9)*.7+dab(des(p),d,1.5,70.,5.,.5)*.5;q.x+=n*(2.4+d*.055);q.y+=n*4.6;
-  if(q.y<-6.||q.y>190.||abs(q.x)>120.)return vec4(0);
-  float w=38.,h=140.,t=h-w*1.62;vec2 a=vec2(abs(q.x),q.y);float dr=a.y>t?length(a-vec2(-w*.80,t))-w*1.80:a.x-w;dr=max(dr,-a.y);
-  float in0=1.-ss(-1.5,1.5,dr);if(in0<=0.)return vec4(vec3(1.,.60,.24),k*.15*exp(-max(dr,0.)*.045)*ss(-6.,10.,q.y));
-  // the jamb; within it steps that go down and away, and the light at their end
-  float ja=1.-ss(5.,6.5,-dr);float z=clamp(q.y/92.,0.,1.),e=pow(z,.68)*7.,st=floor(e),ed=1.-ss(0.,.22,fract(e));float half0=mix(36.,13.,(st+.5)/7.);
-  vec3 c=mix(vec3(.085,.035,.018),vec3(.40,.17,.055),z);if(a.x<half0*.88&&q.y<92.)c=vec3(.60,.29,.10)*(.45+.75*z)*(1.+.9*ed);
-  c+=vec3(1.,.70,.32)*exp(-pow((q.y-98.)/18.,2.)-pow(q.x/10.,2.))*1.5+vec3(1.,.55,.2)*exp(-length(q-vec2(0.,96.))*.030)*.34;
-  c=mix(c,vec3(.95,.62,.26)*(.55+.45*z),ja);
-  return vec4(min(c,1.),in0*k*(.80+.34*n));
+  float side=ss(120.,300.,abs(o.x-uC.x)/uU),y0=max(uHz+(o.x<uC.x?mix(46.,54.,side):mix(46.,128.,side))*uNl,o.y+uFt+9.*uU),H=min(172.,(uS.y-y0)/uU-6.);
+  vec2 q=(p-vec2(o.x,y0))/uU,l=des(p);if(H<36.||q.y<-10.||q.y>H+26.||abs(q.x)>112.)return vec4(0);
+  float d=max(l.y-612.,0.),a=dab(l,d,3.4,30.,11.,1.1),b=dab(l,d,2.1,54.,5.,.7),n=a*.62+b*.5,Q=q.y+n*4.;
+  const float N=9.;float z=clamp(Q/H,0.,1.),s=pow(z,1.22)*N,i=min(floor(s),N-1.),f=s-i,e=(i+.5)/N,w=mix(43.,8.,pow(e,.82)),on=ss(e*.72,e*.72+.28,k);
+  // the tread is lit, what rises to the next one is not; at its ends whole strokes stay away
+  float t=ss(-.02,.10,f)*(1.-ss(.36,.66,f+a*.34)),x=abs(q.x+b*7.),m=t*(1.-ss(w*.74,w*1.06,x+(a-.12)*w*.62));
+  m*=on*(.62+.38*e)*(.86+.5*n)*step(Q,H);
+  float lamp=length(vec2(q.x+n*5.,(q.y-H*.985)*1.35)),g=ss(.72,1.,k)*(exp(-lamp*.085)*.62+exp(-lamp*.026)*.20),g0=on*exp(-pow(x/(w*1.25),2.))*.20*(1.-.55*z)*ss(-10.,8.,Q);
+  vec3 c=mix(vec3(1.,.82,.50),vec3(.98,.58,.21),ss(0.,.85,e))*(.80+.36*n);g*=.80+.75*n;
+  float A=1.-(1.-m*.88)*(1.-g)*(1.-g0);return A<.004?vec4(0):vec4((c*m*.88+vec3(1.,.80,.47)*g+vec3(.86,.46,.16)*g0)/(m*.88+g+g0),A);
 }
 /* glass we do not see: it turns, and its colours fall on what is painted here. c is the glass, a how much gets through */
 vec3 pane(float id){float r=h11(id*7.31+3.);vec3 c=r<.46?vec3(.030,.12,.66):r<.60?vec3(.07,.34,.70):r<.74?vec3(.05,.42,.25):r<.90?vec3(.93,.60,.13):r<.96?vec3(.92,.90,.80):vec3(.62,.04,.05);return c*(.72+.5*h11(id*3.3+9.));}   // chartres: blue first, then green and amber, and hardly any ruby
@@ -254,7 +254,7 @@ function Lake(R, st, r) {
   /* what each of the seven touches */
   const STIRRED = [
     (o, e, add) => { const a = Math.atan2((o.y - e.cy - S.oy) / e.Ry, (o.x - e.cx) / e.Rx), w = 232 / Math.hypot(Math.sin(a) * e.Rx, Math.cos(a) * e.Ry); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = -6; i <= 6; i++) { const x = e.cx + e.Rx * Math.cos(a + w * i / 6), y = e.cy + S.oy + e.Ry * Math.sin(a + w * i / 6); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } add(x0 - 46, y0 - 46, x1 + 46, y1 + 46); },
-    (o, e, add) => { add(o.x - u(136), values().uHz, o.x + u(136), values().uHz + u(196) + values().uNl * 128); },
+    (o, e, add) => { const v = values(), y = Math.max(v.uHz + 46 * v.uNl, o.y + v.uFt + u(9)); add(o.x - u(113), y - u(12), o.x + u(113), Math.max(v.uHz + 128 * v.uNl, y) + u(200)); },
     (o, e, add) => { const x = o.x + (st.c.x - o.x) * 0.22, y = o.y + (st.c.y - o.y) * 0.22; add(Math.min(x - u(350), o.x - u(264)), Math.min(y - u(230), o.y - u(264)), Math.max(x + u(350), o.x + u(264)), Math.max(y + u(230), o.y + u(264))); },
     (o, e, add) => { add(o.x - u(332), o.y - u(273), o.x + u(332), o.y + u(273)); },
     (o, e, add) => { add(dx(215), dy(560), dx(1150), S.h); },
@@ -303,5 +303,6 @@ function lakeValues(st, S) {
   const x = U.lerp(1035, 372, e), y = 668 + 70 * Math.sin(Math.PI * Math.min(1, e * 1.02)) ** 0.9 * (0.82 + 0.18 * e) + 6 * e, sc = (y - 612) / 168 * 0.72;
   const f = [[0.05, 0.05, 0.07], [0.95, 0.92, 0.84], [0.97, 0.74, 0.22], [0.10, 0.24, 0.78]], at = k < 0.08 ? 0 : k < 0.22 ? 1 : k < 0.36 ? 2 : 3;
   const ms = Math.max(u, S.w / 1440, hz / 606), mp = tall ? [720 - 283 * u / ms, 612 + (S.h * 0.152 + S.oy - hz) / ms] : [437, 486];
-  return { uMp: mp, uHz: hz, uNl: nl, uNx: [L, W], uBt: [x, y, sc, back ? -1 : 1], uBc: [...f[at], back ? 0 : 0.92], uFind: 215 * (tall ? 0.9 : 1) };
+  const foot = S.doors[1] && S.doors[1].box ? S.doors[1].box[1] / 2 : 35;
+  return { uMp: mp, uHz: hz, uNl: nl, uFt: foot, uNx: [L, W], uBt: [x, y, sc, back ? -1 : 1], uBc: [...f[at], back ? 0 : 0.92], uFind: 215 * (tall ? 0.9 : 1) };
 }

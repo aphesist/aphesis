@@ -37,6 +37,9 @@ const SHAPES = {
   pin: { n: 18, lathe: [[0, 0.5], [0.15, 0.5], [0.22, 0.47], [0.22, 0.41], [0.14, 0.385], [0.14, 0.35], [0.3, 0.32], [0.46, 0.27], [0.5, 0.235], [0.5, 0.2], [0.42, 0.165], [0.2, 0.14], [0.19, 0.09], [0.32, 0.06], [0.46, 0.015], [0.5, -0.02], [0.5, -0.055], [0.42, -0.09], [0.2, -0.115], [0.19, -0.165], [0.32, -0.195], [0.46, -0.24], [0.5, -0.275], [0.5, -0.31], [0.42, -0.345], [0.17, -0.37], [0.15, -0.5], [0, -0.5]] },
   /* one skirt of a long string */
   skirt: { n: 36, lathe: [[0.13, 0.5], [0.15, 0.3], [0.24, 0.16], [0.38, 0.02], [0.47, -0.16], [0.5, -0.3], [0.485, -0.42], [0.45, -0.4], [0.42, -0.2], [0.36, -0.12], [0.33, -0.3], [0.3, -0.3], [0.26, -0.06], [0.2, -0.02], [0.18, -0.3], [0.13, -0.5]] },
+  /* one of the many a serpent is strung of, and its head from the snout to the neck: laid flat it is an upper jaw or a lower one */
+  rib: { n: 16, lathe: [[0.17, 0.5], [0.2, 0.3], [0.45, 0.1], [0.5, -0.04], [0.43, -0.16], [0.2, -0.22], [0.17, -0.5]] },
+  snout: { n: 18, lathe: [[0, 0.5], [0.13, 0.49], [0.23, 0.43], [0.3, 0.3], [0.37, 0.1], [0.46, -0.1], [0.5, -0.24], [0.44, -0.37], [0.3, -0.46], [0, -0.5]] },
   /* the lid of a tank, with its flange */
   lid: { n: 28, lathe: [[0, 0.5], [0.16, 0.48], [0.3, 0.36], [0.41, 0.12], [0.43, -0.02], [0.5, -0.05], [0.5, -0.42], [0.45, -0.5], [0, -0.5]] },
   ball: { n: 14, lathe: arcs(9, (t) => [0.5 * Math.sin(t * Math.PI), 0.5 * Math.cos(t * Math.PI)]) },
@@ -97,6 +100,9 @@ function Eye(p, w, h) {
   const E = {
     p, w, h, F, R, Up, k,
     at(x, y, d) { const X = (x - ox - w / 2) / (h / 2) * t * d, Y = -(y - oy - h / 2) / (h / 2) * t * d; return [e[0] + r[0] * X + v[0] * Y + f[0] * d, e[1] + r[1] * X + v[1] * Y + f[1] * d, e[2] + r[2] * X + v[2] * Y + f[2] * d]; },
+    /* The same way, as far as an upright wall that is d off where the camera looks. What is put up on one wall lies in the same order there while the
+       camera still looks up or down; by the depth alone a thin thing would be behind the board it is on, and gone, from a certain tilt on */
+    on(x, y, d) { const a = E.at(x, y, 1), m = F[2] * d / (a[2] - e[2]); return [0, 1, 2].map((i) => e[i] + (a[i] - e[i]) * m); },
     /* the same way, as far as a height (or as high as another place) */
     level(x, y, q) { const a = E.at(x, y, 1), m = ((q.length ? q[1] : q) - e[1]) / (a[1] - e[1]); return mix3(e, a, m); },
     see(q) { const c = sub3(q, e), d = dot3(c, F); return [w / 2 + ox + dot3(c, R) / d * k, h / 2 + oy - dot3(c, Up) / d * k, d]; },

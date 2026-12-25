@@ -361,6 +361,8 @@ function Metals(R, st, lamp) {
       /* and the shaders of that way, once each: a dot on the φ's own sheet, which is drawn anew after that */
       yield G.compiled; for (const p of [P.small, P.old]) { use(p); G.warm(p, phi.out); stale = true; yield null; } ribbon(buf, 0, size, 0.5, m); seen = '';
     },
+    /* for the picture of this world when it leaves: all of them once more, copied to where they hang */
+    copy(x, k, now) { this.frame(now, 0, true); x.drawImage(cv, front.x * k, front.y * k, front.w / front.d * k, front.h / front.d * k); },
     end() { over = true; cv.remove(); G.end(); },
     cv,
   };

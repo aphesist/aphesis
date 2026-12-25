@@ -61,9 +61,13 @@ HOOKS = [
     # the passages of the world on show are typed with the site's own
     ("function pick() { let i; do { i = Math.floor(Math.random() * PASSAGES.length); } while (PASSAGES.length > 1 && i === pIdx); pIdx = i; return PASSAGES[i]; }",
      "function pick() { const P = APHV.passages(PASSAGES); let i; do { i = Math.floor(Math.random() * P.length); } while (P.length > 1 && i === pIdx); pIdx = i; return P[i]; }"),
-    # a world's own classes on <html> are nobody's section's
-    ("const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark'];",
-     "const KEEP_CLASSES = ['aph-shifting', 'aph-still', 'aph-has-cursor', 'is-dark', 'v-on', 'v-wait', 'v-moving', 'v-turning', 'v-choosing'];"),
+    # what the core and the worlds say on <html> (classes that begin with v-, and the data a world names in its `marks`) is nobody's section's: a section that is left would take it along,
+    # and put it back as it was then when one returns
+    ("filter((c) => !ctx.rootClasses.has(c) && !KEEP_CLASSES.includes(c))", "filter((c) => !ctx.rootClasses.has(c) && !KEEP_CLASSES.includes(c) && !/^v-/.test(c))"),
+    ("if (!ctx.rootData.includes(k) && k !== 'theme' && k !== 'sec')", "if (!ctx.rootData.includes(k) && k !== 'theme' && k !== 'sec' && !APHV.own(k))"),
+    # and no more is what the core puts on the page (its ids begin with v-): the layer in front of the φ comes with its world, which may be while a section is open, and the section took it along when it was left.
+    # A section's own tooltip is not taken for one of its nodes: it is noted, so that it goes when the section is let go for another world
+    ("n !== host && !n.id?.startsWith('aph-')", "(!n.classList.contains('aph-tip') || n.classList.length < 2 || !(c.tips = c.tips || []).push(n)) && n !== host && !/^(aph|v)-/.test(n.id)"),
     # one frame for the page: the world is drawn after the doors are placed (and the next frame is asked for first, so that a world that fails cannot stop the page)
     ("  placeInscription();\n  requestAnimationFrame(loop);\n}",
      "  placeInscription();\n  requestAnimationFrame(loop);\n  APHV.frame(now, dt);\n}"),
@@ -87,19 +91,30 @@ HOOKS = [
 APHV.attach({
   links, ring, host, centerBox, cornerBox, newPassage,
   get route() { return route === null ? '' : ROUTE[route] || route; }, get u() { return u; }, get sealBox() { return sealBox; },
-  get spin() { return spin; }, set spin(v) { spin = v; }, get mounted() { return cur && cur.name; },
+  get spin() { return spin; }, set spin(v) { spin = v; }, get mounted() { return cur && (ROUTE[cur.name] || cur.name); },
   get gl() { return GL.some((g) => !g.c.isContextLost()); },
   phi: (k) => caminho(geometria(estadoT(k))),
   measure() { measured = false; },
+  /* whatever takes a graphics context here takes it for the page, and not for the section that is open (which gives back what is its own when it is let go) */
+  unowned(f) { const o = OWNER; OWNER = null; try { return f(); } finally { OWNER = o; } },
   /* once the owner's words have been read, or are given up: what the first section waits for as well */
   texts(f) { if (textsSettled) f(); else textsQueue.push(f); },
   /* another world: what is resting is let go (it is made anew when it is next entered), and the section on screen
-     leaves and comes back as itself, at the same address, drawn by the world that is there now */
-  remount() {
-    const let_go = (d) => { giveBack(d); delete DORMANT[d.name]; for (let i = GL.length - 1; i >= 0; i--) if (GL[i].owner === d) GL.splice(i, 1); };
+     leaves and comes back as itself, at the same address, drawn by the world that is there now. `unseen`: the page is
+     covered, and that happens at once */
+  remount(unseen) {
+    const let_go = (d) => {
+      /* (the music's view hangs on the player, which plays on: it would be kept, and written anew with every note, as often as the world has changed) */
+      const m = d.name === 'music' && window.AphesisMusic; if (m && m.view) try { m.view.unmount(); } catch (_) { /* gone */ }
+      d.sims.forEach((st) => { try { st.s.destroy(); } catch (_) { /* gone */ } }); giveBack(d); (d.tips || []).forEach((n) => n.remove()); if (DORMANT[d.name] === d) delete DORMANT[d.name];
+      for (let i = GL.length - 1; i >= 0; i--) if (GL[i].owner === d) GL.splice(i, 1);
+    };
     Object.values(DORMANT).forEach((d) => { if (d !== cur && d !== leaving && d.dormant) let_go(d); });
+    if (leaving) { const d = leaving; delete DORMANT[d.name]; setTimeout(() => let_go(d), 1100); }   /* one that is on its way out does not come back in its old clothes */
     const c = cur; if (!c) return;
-    leave(); delete DORMANT[c.name]; setTimeout(() => let_go(c), 1100); requestMount(c.name, 0);
+    if (!unseen) { leave(); delete DORMANT[c.name]; setTimeout(() => let_go(c), 1100); requestMount(c.name, 0); return; }
+    cur = null; c.active = false; c.leftAt = location.hash; c.pieces = []; c.sims.forEach((st) => { st.wasShown = st.want; st.wasRunning = st.running; try { st.s.hide(); } catch (_) { /* gone */ } });
+    rest(c); delete DORMANT[c.name]; let_go(c); requestMount(c.name, 0);
   },
 });
 
@@ -138,6 +153,56 @@ FASTER = [
         ("/* a still simulacrum into el, once its map has loaded; nothing shows before it is drawn */\n",
          "function keep(el, w, h, box) { if (APHV.T && w && h) el.innerHTML = place(w, h, box, stillOptions()); }\n/* a still simulacrum into el, once its map has loaded; nothing shows before it is drawn */\n"),
         ("else if (near) { pics.set(li, [t, seed]); near.observe(li); }", "else if (near) { keep(li.querySelector('.thumb'), t.image.w, t.image.h, [88, 88]); pics.set(li, [t, seed]); near.observe(li); }")]),
+]
+
+# What a section has come to and its address does not say: it goes with it into the next world (V.keep in core/core.js), and what comes in with a movement of its own is there already on a
+# page that is still covered (V.fresh). As above, a place that is not found any more is left as it is.
+STAYS = [
+    ('the descent: whoever is in a chamber when the world changes is in it afterwards, and not before the door again', [
+        ("  mark('door');\n  voice('door');\n  return { get state() { return state; }",
+         "  mark('door');\n  voice('door');\n  if (APHV.keep('experimental', () => /^(opening|gathering|chamber)$/.test(state))) Promise.resolve().then(open);\n  return { get state() { return state; }"),
+        ("    sound((S) => S.event('door'));\n", "    if (!APHV.fresh) sound((S) => S.event('door'));\n"),
+        ("if (dur <= 0) { fn(dur); stopMain = null; kick(); if (done) done(); return; }", "if (dur <= 0 || APHV.fresh) { fn(dur); stopMain = null; kick(); if (done) done(); return; }"),
+        ("stopTravel = travel(dur, (e) => { d = d0 + (target - d0) * e; fog.set({ density: d }); }, done);", "stopTravel = travel(APHV.fresh ? 0 : dur, (e) => { d = d0 + (target - d0) * e; fog.set({ density: d }); }, done);"),
+        ("caption.classList.add('on'); }, 400);", "caption.classList.add('on'); }, APHV.fresh ? 0 : 400);")]),
+    ('the wall: the lines that were on it are on it, as far on their way', [
+        ("  let pool = [], queue = [], items = [], field = rect(), last = performance.now(), nextSpawn = 0, seed = 1;\n",
+         "  let pool = [], queue = [], items = [], field = rect(), last = performance.now(), nextSpawn = 0, seed = 1;\n"
+         "  let were = APHV.keep('wall', () => items.filter((it) => !it.gone).map((it) => ({ id: it.msg.id, z: it.z, w: it.w, h: it.h, x: it.x0, y: it.y0, vx: it.vx, vy: it.vy, sweep: it.sweep, hold: it.hold, age: it.age, phase: it.phase })));\n"),
+        ("    let pos = null;\n    for (let i = 0; i < 24 && !pos; i++) {\n      const spanX",
+         "    const o = opts.was; let pos = o ? { x: Math.max(field.left, Math.min(field.left + field.width - w, o.x + (o.w - w) / 2)), y: o.y + (o.h - h) / 2, sweep: o.sweep } : null;\n    for (let i = 0; i < 24 && !pos; i++) {\n      const spanX"),
+        ("      held: 0, hover: false, focus: false, gone: false, s: seed++,\n    };\n",
+         "      held: 0, hover: false, focus: false, gone: false, s: seed++,\n    };\n    if (o) for (const k of ['vx', 'vy', 'hold', 'age', 'phase']) it[k] = o[k];\n"),
+        ("      queue = pool.filter((m) => m.mine).concat(pool.filter((m) => !m.mine).sort(() => rnd() - 0.5));\n    },\n",
+         "      queue = pool.filter((m) => m.mine).concat(pool.filter((m) => !m.mine).sort(() => rnd() - 0.5));\n"
+         "      if (were) for (const l of were) { const m = pool.find((q) => q.id === l.id); if (m) spawn(m, { z: l.z, hold: l.hold, was: l }); } were = null;\n    },\n")]),
+    ("the site's own pictures: on a page that is still covered they are there at once, and nothing is heard of it", [
+        ("cancel = tween(dur, function (e) { k = lerp(k0, target, e); }, done); }", "cancel = tween(window.APHV && APHV.fresh ? 60 : dur, function (e) { k = lerp(k0, target, e); }, done); }"),
+        ("function cue(k) { if (o.sound !== false) Sound.event(k); }", "function cue(k) { if (o.sound !== false && !(window.APHV && APHV.fresh)) Sound.event(k); }")]),
+]
+
+# Faults of the site itself, in its own theme as well, that are mended here for as long as they are not mended there. As above.
+MENDED = [
+    ('the φ on its way to the middle or to the corner, while the window changes its size or a phone is turned: it goes to where that is now, and not to where it was', [
+        ("let route = null, raf = null;\n", "let route = null, raf = null, goal = null, flying = false;\n"),
+        ("const de = { ...sealBox }, para = centerBox(), u0 = u;\n    tween(first ? 1 : 1600, (k) => { const e = MJ(k); placeSeal(", "const de = { ...sealBox }, u0 = u; goal = centerBox(); flying = true;\n    tween(first ? 1 : 1600, (k) => { const e = MJ(k), para = goal; flying = k < 1; placeSeal("),
+        ("const de = { ...sealBox }, para = cornerBox(), u0 = u;\n      tween(first ? 1 : 1800, (k) => { const e = MJ(k); placeSeal(", "const de = { ...sealBox }, u0 = u; goal = cornerBox(); flying = true;\n      tween(first ? 1 : 1800, (k) => { const e = MJ(k), para = goal; flying = k < 1; placeSeal("),
+        ("addEventListener('resize', () => { if (route === '') placeSeal(centerBox()); else placeSeal(cornerBox()); });", "addEventListener('resize', () => { goal = route === '' ? centerBox() : cornerBox(); if (!flying) placeSeal(goal); });")]),
+    ('the eye in the fog is a wave of five seconds, in which the words are white and take the opposite of the ground they lie on: a world that is chosen meanwhile waits for its end, and the wave hurries there', [
+        ("t += Math.min(100, Math.max(0, now - last)); last = now;\n      var k = clamp(t / dur); SHIFT.p = MJ(k);",
+         "t += Math.min(100, Math.max(0, now - last)) * (window.APHV && APHV.going ? 6 : 1); last = now;\n      var k = clamp(t / dur); SHIFT.p = MJ(k);")]),
+    ('what its own entrance holds on the page (the title of the book; in some worlds much more), in browsers that let nothing fade that an animation still has: it is set down as it stands, and goes with the rest of its section, not from one frame to the next', [
+        ("PROPS = ['transition', 'opacity', 'filter', 'translate'];", "PROPS = ['transition', 'opacity', 'filter', 'translate', 'transform', 'animation'];"),
+        ("  const dur = '.72s ' + EASE;\n",
+         "  const own = ['opacity', 'filter', 'transform'], held = ctx.pieces.map(({ el, was }) => {\n"
+         "    const l = el.getAnimations ? el.getAnimations().filter((a) => a.animationName) : [], c = getComputedStyle(el); if (!l.length || !l.every((a) => isFinite(a.effect.getComputedTiming().activeDuration))) return null;\n"
+         "    const of = [...new Set(l.flatMap((a) => a.effect.getKeyframes().flatMap(Object.keys)))].filter((p) => !/^(offset|computedOffset|easing|composite)$/.test(p)); return { el, was, c, now: own.map((p) => c[p]), of: of.map((p) => [p, c[p]]) };\n"
+         "  }).filter(Boolean), set = (el, p, [v, pr]) => (v ? el.style.setProperty(p, v, pr) : el.style.removeProperty(p));\n"
+         "  held.forEach(({ el, now }) => { own.forEach((p, i) => el.style.setProperty(p, now[i], 'important')); el.style.setProperty('animation', 'none', 'important'); });\n"
+         "  held.filter(({ c, of }) => of.some(([p, v]) => c[p] !== v)).forEach(({ el, was }) => [...own, 'animation'].forEach((p) => set(el, p, was[PROPS.indexOf(p)])));\n"
+         "  const dur = '.72s ' + EASE;\n")]),
+    ('the book, when it is left before its entries and pictures have arrived: they were laid into a page that was no longer there, and the book was empty for the rest of the visit. They wait until one is back in it (the timers of a section that rests stand still)', [
+        ("}).then((images) => {\n  if (!images) { closed(); return; }", "}).then((images) => new Promise((ok) => setTimeout(ok, 0, images))).then((images) => {\n  if (!images) { closed(); return; }")]),
 ]
 
 
@@ -346,7 +411,7 @@ def main():
     page, commit = (open(a.page, encoding='utf-8').read(), '') if a.page else site_page(extra)
     for i, (old, new) in enumerate(HOOKS):
         page = one(page, old, new, f'hook {i + 1}')
-    for what, pairs in FASTER:
+    for what, pairs in FASTER + STAYS + MENDED:
         if all(page.count(old) == 1 for old, _ in pairs):
             for old, new in pairs:
                 page = page.replace(old, new)
@@ -355,7 +420,7 @@ def main():
     page = one(page, '</style>\n<style data-sec="book"', '</style>\n<style data-variants>\n' + read('core', 'core.css') + '</style>\n<style data-sec="book"', 'the end of the shell\'s stylesheet')
     chips = [dict(id=w['id'], at=at.get(w['id'], ''), name=w['name'], gl=w['gl'], lang=w.get('lang', 'la'), chip=uri(os.path.join(D, 'themes', w['id'], 'chip.webp')) if os.path.exists(os.path.join(D, 'themes', w['id'], 'chip.webp')) else '') for w in have]
     head = 'window.APH_VARIANTS=' + json.dumps(chips, ensure_ascii=False) + ';'
-    core = '<script>\n' + head + '\n' + lean(read('core', 'core.js') + read('core', 'plate.js') + read('core', 'sound.js')) + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
+    core = '<script>\n' + head + '\n' + lean(read('core', 'core.js') + read('core', 'plate.js') + read('core', 'portrait.js') + read('core', 'hint.js') + read('core', 'sound.js')) + '</script>\n<script>if(APHV.pending)document.write(\'<script src="\'+APHV.script(APHV.pending)+\'"><\\/script>\')</script>\n'
     if a.sample:
         import sample
         core = '<script>\n' + sample.script(git) + '</script>\n' + core

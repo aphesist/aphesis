@@ -27,7 +27,7 @@ o=vec4(vec3(.80,.86,1.)*(im*in1*1.25+h*1.1+.012+.05*pow(1.-c,3.))*b.y*(.55+.45*c
 in vec2 p; out vec4 o; uniform sampler2D X0; uniform vec4 W,D; uniform float UN,CLO;
 void main(){float iw=Q0.y-Q0.z,cy=W.y+W.w*.5,x=p.x-Q0.x,rr=rb(vec2(x,p.y-cy),vec2(iw,W.w*.5),9.*UN),lp=lamp(p),m=smoothstep(1.,-1.,rr);
  vec2 z=vec2(x,p.y-cy)/iw,iu=(vec2(mod(D.z,8.),mod(D.z,2.)>.5?0.:1.)+clamp(vec2(.5+z.x*.5,.5+z.y*.62),.03,.97))/vec2(8.,5.);float im=textureLod(X0,vec2(iu.x,1.-iu.y),2.).r,un1=.82+.36*fb(p*.006/UN+D.z*9.),vg=1.-.22*dot(z,z);
- vec3 den=D.x<.5?vec3(.030,.031,.036)+vec3(.10,.11,.13)*im*(.35+D.y):D.x<1.5?vec3(1.18,1.22,1.27)*(1.-(.10+.30*D.y)*im):D.x<2.5?flight(.92)*vec3(1.05,.98,1.5)*(1.-(.10+.30*D.y)*im):(CLO>.5?vec3(.135,.036,.060):vec3(.300,.082,.105))*(1.+(.3+.8*D.y)*im);
+ vec3 den=D.x<.5?vec3(.030,.031,.036)+vec3(.10,.11,.13)*im*(.35+D.y):D.x<1.5?vec3(1.18,1.22,1.27)*(1.-(.10+.30*D.y)*im):D.x<2.5?flight(.92)*vec3(1.05,.98,1.5)*(1.-(.10+.30*D.y)*im):(CLO>.5?vec3(.082,.022,.036):vec3(.300,.082,.105))*(1.+(.3+.8*D.y)*im);
  o=vec4((den*un1*vg*(D.x<.5?1.:(.62+.42*lp))*(1.+.16*D.y)*m+vec3(.5,.55,.65)*lp*.10*exp(-abs(rr)/(3.*UN))*step(0.,rr))*ends(p),m);}`],
   }),
   /* where the lamp is, and how the film goes into the dark at both ends of a narrow page */
@@ -66,15 +66,17 @@ f.light=f.light*.8+LAY0.rgb;f.base*=.7;
 float in0=smoothstep(H+1.,H-1.,ax),sh=smoothstep(H+70.*UN,H,ax);f.light*=1.-.75*sh;f.ghost*=1.-in0;
 if(in0>0.){f.light=mix(f.light,LAY1.rgb+li*post,in0);f.base*=1.-in0;f.wear=mix(1.,1.25-.45*post,in0);f.grain=mix(1.,.75,in0);}
 }`,
-  look(S) {
-    const post = V.find('.view.post:not(.leaving)').some((e) => e.offsetHeight > 2), col = V.words()[0], all = V.find('.view:not(.leaving) li.entry'), stage = (el) => el.dataset.stage || (el.querySelector('[data-stage]') || { dataset: {} }).dataset.stage;
+  look(S, st) {
+    const post = V.find('.view.post:not(.leaving)').some((e) => e.offsetHeight > 2); if (post !== this.page.post && this.at !== undefined) st.leaves(0.7); const col = said('archive')[0], all = V.find('.view:not(.leaving) li.entry'), stage = (el) => el.dataset.stage || (el.querySelector('[data-stage]') || { dataset: {} }).dataset.stage;
     const fr = (post ? V.find('.view.post:not(.leaving) .post-head') : all).map((el, i) => Object.assign(rectOf(el), { i })).filter((r) => r.width > 2 && r.height > 2 && seen(r)).slice(0, 14);
     fr.forEach((r) => { r.n = all.length - r.i; r.stage = Math.max(0, STAGES.indexOf(stage(r.el))); const t = !post && r.el.querySelector('time'); r.day = (t && t.textContent.trim()) || ''; });
     this.page = { post, fr, x: col ? col.left + col.width / 2 : S.w / 2, w: col ? col.width : 0, by: V.marks().filter((q) => q.k > 0.02 && q.left < S.w / 2 && q.top > S.vh / 2).reduce((m, q) => Math.max(m, q.left + q.width), 0) };
   },
   cue(S, st, f) {
-    const { post, fr, x, w, by } = this.page, ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), pb = ph ? 41 : 92 * un, H = ph ? S.w / 2 + 31 : Math.min((w || 528 * un) / 2 + 46 * un + pb, S.w / 2 + 6), low = S.oy + S.vh - 84;   /* on a narrow page the film is wider than the page, and its holes run along the edges */
+    const { post, fr, x, w, by } = this.page, ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), pb = ph ? 41 : 92 * un, H = ph ? S.w / 2 + 31 : Math.min((w || 495) / 2 + 46 * un + pb, S.w / 2 + 6), low = S.oy + S.vh - 84;   /* on a narrow page the film is wider than the page, and its holes run along the edges. The strip is there before the column it carries, and as wide as for that one: 495 on every wide page */
     this.pull = this.at === undefined ? 0 : toward(this.pull || 0, (S.scroll - this.at) / Math.max(f, 0.05), 0.75, f); this.at = S.scroll;
+    /* it comes at such a speed that its holes are one line of light, and runs down until each of them stands */
+    const run = HOLD ? 0 : 40 * (1 - U.smooth(0.4, 0.95, st.since));
     /* what is printed on the edge beside each frame: its number, its day, and the half number where there is room for it. It
        stops above the signs in the corner */
     if (!post) fr.forEach((r) => {
@@ -83,8 +85,8 @@ if(in0>0.){f.light=mix(f.light,LAY1.rgb+li*post,in0);f.base*=1.-in0;f.wear=mix(1
     });
     const figs = V.pictures.filter((q) => q.kind === 'figure'), goes = Math.abs(this.pull) > 0.5;
     return {
-      unit: un, things: [], keep: 0.8, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), dust: 0.8, streak: 0.5, post, titleTrail: 0.9, flows: goes, live: goes && (figs.length ? 'light' : true),
-      frames: fr.map((r) => (post ? { left: r.left, top: r.top - 26 * un, width: r.width, height: r.height + 60 * un, data: [r.stage, 0, 3] } : { left: r.left, top: r.top, width: r.width, height: r.height, data: [r.stage, r.el.matches(':hover,:focus-within') ? 1 : 0, r.i] })), strip: [x, H, pb, st.since < 0.4 && !HOLD ? 40 : this.pull],
+      unit: un, things: [], keep: 0.8, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), dust: 0.8, streak: 0.5, post, titleTrail: 0.76, words: [{ left: x - H + pb, top: S.oy - 40, width: 2 * (H - pb), height: S.vh + 90, soft: 40 }], flows: goes, live: goes && (figs.length ? 'light' : true),
+      frames: fr.map((r) => (post ? { left: r.left, top: r.top - 26 * un, width: r.width, height: r.height + 60 * un, data: [r.stage, 0, 3] } : { left: r.left, top: r.top, width: r.width, height: r.height, data: [r.stage, r.el.matches(':hover,:focus-within') ? 1 : 0, r.i] })), strip: [x, H, pb, Math.abs(this.pull) > run ? this.pull : run],
       draw: figs.length > 0 && ((api) => figs.forEach((q) => api.picture(q, [q.box.x + q.box.w / 2, q.box.y + q.box.h / 2, q.box.w, q.box.h], { edge: 0.09, amount: 1.1 }))),
     };
   },

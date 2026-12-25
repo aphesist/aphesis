@@ -4,7 +4,8 @@
 #v-stage,#v-line,#v-curtain,#aph-veil,#v-front{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
 #v-stage{z-index:var(--z-fog);overflow:hidden}
 #v-line{z-index:var(--z-ray)}
-#v-curtain,#aph-veil{z-index:var(--z-main);display:none}
+/* the picture of the world that leaves hangs before everything on the page: what is new is uncovered with its world */
+#v-curtain,#aph-veil{z-index:calc(var(--z-tip) - 1);display:none}
 #v-front{z-index:var(--z-seal)}
 @supports (-webkit-touch-callout:none){
   html:root #v-stage,html:root #v-line,html:root #v-curtain,html:root #aph-veil,html:root #v-front{position:absolute;top:0;height:calc(100% + var(--run) + var(--runb))}
@@ -44,6 +45,7 @@
 :root:not([data-variant="fog"]) #aph-ring.aph-blend.visible:not(.phone) a:not(.on,.named,:focus-visible)>.tx{opacity:0}
 :root:not([data-variant="fog"]) #aph-ring.focus a:not(.on){opacity:var(--v-dim,.42)}
 :root:not([data-variant="fog"]) #aph-passage{text-shadow:none}
+:root:not([data-variant="fog"]) #aph-passage .pre{opacity:1}
 /* the book's text is centred by its own margins where there is room, and where there is none it begins at its first line
    (centred by the leaf, it would run out above, where nobody can scroll to) */
 :root:not([data-variant="fog"])[data-sec="book"] #leaf{justify-content:flex-start}
@@ -73,14 +75,73 @@
 #v-hands .ph svg:not(:only-child){display:none}
 #v-hands .tx{position:absolute;top:50%;right:calc(100% + 12px);transform:translateY(-50%);white-space:nowrap;text-align:right;opacity:0;transition:opacity .3s ease;pointer-events:none;color:var(--ink)}
 #v-hands .left .tx{right:auto;left:calc(100% + 12px);text-align:left}
+/* and so is its name: the letters keep a rim of the ground (--v-rim wide, of the colour --v-rim-c), whatever they come to stand on */
+#v-hands .tx,#v-say{--v-rim:3px;--v-rim-c:var(--bg);text-shadow:var(--v-rim) 0 0 var(--v-rim-c),calc(0.866*var(--v-rim)) calc(0.5*var(--v-rim)) 0 var(--v-rim-c),calc(0.5*var(--v-rim)) calc(0.866*var(--v-rim)) 0 var(--v-rim-c),0 var(--v-rim) 0 var(--v-rim-c),calc(-0.5*var(--v-rim)) calc(0.866*var(--v-rim)) 0 var(--v-rim-c),calc(-0.866*var(--v-rim)) calc(0.5*var(--v-rim)) 0 var(--v-rim-c),calc(-1*var(--v-rim)) 0 0 var(--v-rim-c),calc(-0.866*var(--v-rim)) calc(-0.5*var(--v-rim)) 0 var(--v-rim-c),calc(-0.5*var(--v-rim)) calc(-0.866*var(--v-rim)) 0 var(--v-rim-c),0 calc(-1*var(--v-rim)) 0 var(--v-rim-c),calc(0.5*var(--v-rim)) calc(-0.866*var(--v-rim)) 0 var(--v-rim-c),calc(0.866*var(--v-rim)) calc(-0.5*var(--v-rim)) 0 var(--v-rim-c),0 0 9px var(--v-rim-c)}
 #v-hands .nm{display:block;font:400 14px/1 var(--font-text);letter-spacing:.14em;text-transform:lowercase}
-#v-hands .gl{display:block;margin-top:7px;font:400 18px/1 var(--font-gloss,var(--font-display));color:var(--ink-soft)}
+#v-hands .gl{display:block;margin-top:8px;font:400 18px/1 var(--font-gloss,var(--font-display));color:var(--ink-soft)}
 #v-hands button:hover .tx,#v-hands button:focus-visible .tx,#v-hands button[aria-pressed="true"] .tx{opacity:1}
+/* in a low window a name reaches over the next φ: then it is that one that lies underneath */
+#v-hands button:hover,#v-hands button:focus-visible{z-index:1}
 #v-hands button:focus-visible{outline:none}
 #v-hands button:focus-visible .ph{outline:1px solid var(--accent);outline-offset:6px}
 @media (max-width:600px){#v-hands .ph{width:48px;height:60px}#v-hands .ph svg{width:60px;height:60px}#v-hands .tx{display:none}}
 .v-choosing #aph-ring a{opacity:0!important;visibility:hidden!important;pointer-events:none}
 .v-choosing #aph-host{opacity:.12;pointer-events:none;transition:opacity .5s ease}
+/* a section that is left goes whole. The shell lets its words go one by one, but what a world has put behind them (a case, a sheet of paper), and a line that is
+   written anew meanwhile, would stand there alone until all of it is taken away. --v-leave: how it goes, where a world has its own way */
+:root[data-variant]:not([data-variant="fog"]) #aph-host[inert]{opacity:0;transition:opacity var(--v-leave,.5s cubic-bezier(.4,0,.7,1) .04s)}
+/* in the archive, from the list to a post and back, the page lets go of the words only: the paper a world has laid under them goes with them */
+:root[data-variant]:not([data-variant="fog"]) #aph-host .view.leaving{opacity:0;transition:opacity .36s cubic-bezier(.4,0,.7,1) .04s}
+/* and one that is entered comes whole, when the place it is in is there. Some of its words condense one by one, but the rest of it (a title, a list, a case, a row of
+   keys) would stand on the place one is leaving from one frame to the next. --v-enter: how long it takes, how, and after how long; --v-enters: what it does */
+:root[data-variant]:not([data-variant="fog"]) #aph-host[data-sec]:not([inert]){animation:var(--v-enters,v-enter) var(--v-enter,.6s cubic-bezier(.3,0,.3,1) .15s) backwards}
+@keyframes v-enter{0%{opacity:0}}
+/* the wall measures the line one writes on a strip without line breaks: on a telephone the page would become as wide as that strip */
+#aph-host #wall{overflow-x:clip}
+/* on a phone a passage takes up to three lines, and in some worlds four (--v-foot: how much higher it stands there): what is scrolled goes out above it, in the music
+   as it does in the archive */
+@media (max-width:899px) and (min-height:521px){:root[data-variant]:not([data-variant="fog"]){--aph-band-bottom:calc(env(safe-area-inset-bottom,0px) + 118px + var(--v-foot,0px));--aph-band-bottom-clear:calc(env(safe-area-inset-bottom,0px) + 66px + var(--v-foot,0px))}}
+@media (max-width:640px) and (min-height:521px){
+  :root[data-variant]:not([data-variant="fog"])[data-sec="archive"]:not(.aph-shifting) #scroller{--v-fade:linear-gradient(transparent 92px,#000 140px,#000 calc(100% - 118px - var(--v-foot,0px)),transparent calc(100% - 66px - var(--v-foot,0px)));-webkit-mask-image:var(--v-fade);mask-image:var(--v-fade)}
+  :root[data-variant]:not([data-variant="fog"])[data-sec="archive"] .col{padding-bottom:calc(var(--space-7) + var(--v-foot,0px))}
+}
+/* what is playing folds to its sign and its line where its words would lie on others: beside the names of the book and of the wall on a narrow page, and
+   on a low one beside the doors as well (shade keeps that line free on a tall page: its theme.css) */
+@media (max-width:899px),(max-height:520px){
+  :where(:root:is([data-sec="book"],[data-sec="wall"]):not([data-variant="shade"])) #aph-np.on{width:56px;grid-template-columns:1fr;column-gap:0;--v-fold:v-fold .46s ease-out;animation:var(--v-fold)}
+  :root:is([data-sec="book"],[data-sec="wall"]):not([data-variant="shade"]) #aph-np :is(.np-name,.np-time){display:none}
+  :where(:root:is([data-sec="book"],[data-sec="wall"])) #aph-np .np-play{justify-self:end}
+}
+@media (max-height:520px){
+  :where(:root:is(:not([data-sec]),[data-sec="book"],[data-sec="wall"])) #aph-np.on{width:56px;grid-template-columns:1fr;column-gap:0;--v-fold:v-fold .46s ease-out;animation:var(--v-fold)}
+  :root:is(:not([data-sec]),[data-sec="book"],[data-sec="wall"]) #aph-np :is(.np-name,.np-time){display:none}
+  :where(:root:not([data-sec])) #aph-np .np-play{justify-self:end}
+}
+@keyframes v-fold{from{opacity:0}}
 .v-moving #aph-ring,.v-moving #v-hands,.v-moving #aph-controls{pointer-events:none}
+/* a world has been chosen: the ring of φs makes room for the doors at once */
+.v-chosen #v-hands button{transition-duration:.24s}
+:root.v-chosen #aph-ring a,.v-chosen #aph-host{transition-duration:.28s!important}
+/* the eye opens or shuts: what is written goes out with the light it was written for, and comes back in the other (core.js, themeShift) */
+.v-wink :is(#aph-host,#aph-ring,#aph-passage,#aph-controls,#v-hands,#v-say,#v-trace){animation:v-wink .23s ease-in both}
+.v-wake :is(#aph-host,#aph-ring,#aph-passage,#aph-controls,#v-hands,#v-say,#v-trace){animation:v-wake .46s ease-out both}
+/* (with the bar's own at its place before it: taken off and put on again it would begin once more) */
+.v-wink #aph-np{animation:var(--v-fold,none),v-wink .23s ease-in both}
+.v-wake #aph-np{animation:var(--v-fold,none),v-wake .46s ease-out both}
+@keyframes v-wink{to{opacity:0}}
+@keyframes v-wake{from{opacity:0}}
+/* what is on the page steps back before its world goes, where it cannot be on that world's picture (core.js, still) */
+.v-bare :is(#aph-ring,#aph-host,#aph-passage,#aph-controls,#aph-np,#aph-seal,#aph-ray,#v-front){opacity:0!important;transition:opacity .3s ease!important}
 /* what the next world does not show is gone with the last one: it does not fade over its picture */
 :root.v-moving:not([data-variant="fog"]) #aph-ring a .tx{transition:none}
+
+/* the hint of a chamber (hint.js): a trace of the gesture on the picture, and under the picture what is said */
+#v-trace{position:fixed;z-index:var(--z-seal);pointer-events:none;display:none}
+#v-say{position:fixed;z-index:var(--z-seal);left:50%;bottom:calc(max(7.5vh,56px) + env(safe-area-inset-bottom,0px));width:max-content;max-width:min(620px,calc(100vw - 40px));transform:translateX(-50%);text-align:center;text-wrap:balance;pointer-events:none;color:var(--ink);text-transform:lowercase}
+#v-say p{margin:0;opacity:0;transition:opacity .6s ease}
+#v-say.one .q,#v-say.two .do{opacity:1;transition-duration:1.8s}
+#v-say b{font-weight:inherit}
+#v-say .q{font:400 16px/1.5 var(--font-text)}
+#v-say .q i{display:block;font:400 21px/1.3 var(--font-gloss,var(--font-display));font-style:normal;color:var(--accent-text)}
+#v-say .do{margin-top:9px;font:400 13px/1.5 var(--font-text);letter-spacing:.12em;color:var(--ink)}
+@media (max-width:600px){#v-say{bottom:calc(104px + env(safe-area-inset-bottom,0px))}#v-say .q{font-size:15px}#v-say .q i{font-size:19px}}

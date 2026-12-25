@@ -131,9 +131,10 @@ function Harp(R, st, r) {
   /* where everything stands: to the nearest pixel, for on a phone the cover takes all of it up and down with the words */
   function plan() {
     const ph = S.phone || S.w < 900, cv = Math.max(S.h / 900, 0.8), c = page.cover, d = page.deck, q = page.queue, l = page.line, px = S.h / R.h; if (c && c.width > 20) disc = [c.left + c.width / 2, c.top + c.height / 2 + S.oy, Math.min(c.width, c.height) * 0.405];
-    const D = disc ? disc.slice() : [S.w * 0.78, S.h * 0.3, 128 * cv]; if (ph && scroll) D[1] = was.y0 + Math.round((D[1] - was.y0) / px) * px; else was.y0 = D[1];
+    /* (until the cover and the player are on the page they stand where it will have them: in the column beside the list, and on a narrow page over it. This picture is on its way before they are there) */
+    const mid = Math.min(S.w / 2 + 425, S.w - 217), wide = U.clamp(S.vh - 580, 200, 330), D = disc ? disc.slice() : ph ? [76, 336.5 + S.oy, 112 * 0.405] : [mid, 96 + wide / 2 + S.oy, wide * 0.405]; if (ph && scroll) D[1] = was.y0 + Math.round((D[1] - was.y0) / px) * px; else was.y0 = D[1];
     /* the strings: the first, how far apart, how many there is room for. The pillar stands beyond the end of the player, and off the page if it must */
-    const sc = ph ? 0.62 : cv, ax = ph ? S.w + 22 : Math.max(S.w - 56 * cv, d && d.width > 20 ? d.right + 12 + 47.5 * cv : 0), gap = ph ? Math.max(14.5, (S.w - 20) / 47) : 29 * cv, n = Math.min(47, Math.floor((ax - 60 * sc) / gap)), x0 = ax - 62 * sc - n * gap;
+    const sc = ph ? 0.62 : cv, ax = ph ? S.w + 22 : Math.max(S.w - 56 * cv, (d && d.width > 20 ? d.right : mid + 165) + 12 + 47.5 * cv), gap = ph ? Math.max(14.5, (S.w - 20) / 47) : 29 * cv, n = Math.min(47, Math.floor((ax - 60 * sc) / gap)), x0 = ax - 62 * sc - n * gap;
     const cb = c && c.width > 20 ? c.bottom + 8 + S.oy : 0, cx = ph ? (S.w - D[0]) / 318 : Math.max(D[0] / 1112, S.w / 1440, Math.min((S.w - D[0]) / 318, 1.35)), hz = D[1] + D[2] + 47 * cx;
     return vals = { uSun: [D[0], D[1], D[2], loud], uMu: [far, far < 1 ? far : was.cur ? 1 : 0.3, gild, hz], uHp: [x0, gap, ax, sc], uDk: d && cb ? [d.left, cb, d.right, Math.max(cb, Math.min(q ? q.bottom + S.oy : d.bottom + S.oy, S.h - 60))] : [0, 1e5, 0, -1e5], uCa: l ? [l.left, l.top + S.oy, l.width, l.height] : [0, 0, 0, 0], uSc: [cx, (hz - D[1]) / 175, Math.max((S.h + S.oy - hz) / 461, ph ? 0.9 : 0.5), n] };
   }

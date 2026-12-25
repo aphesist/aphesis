@@ -67,10 +67,11 @@ const bare = (p) => !!p.img && p.img.width === 384 && p.img.height === 384;
 /* the words that are on the page now, each line of them by itself; and a small picture of them for the mirror */
 function wordsOf(E, sel) {
   const { G, S, U } = E, gl = G.gl, cv = U.canvas(8, 8), x = U.ctx(cv), tex = G.tex(8, 8, {}), range = document.createRange(); let at = -1e9, key = '', of = '', lines = [], other = true, n = 0, root = null;
-  /* whether they may have moved: what is written, how it is dressed and how far a column is scrolled */
+  /* whether they may have moved: what is written, how it is dressed and how far a column is scrolled. As long as they are not on the page at all (coming straight from another section) they are
+     looked for again, or the metal would lie over them for a second and a half and then make room for all of them at once */
   const see = () => { other = true; }, seen = new MutationObserver(see);
   function read(now) {
-    if (now - at < 260 || !(other || S.secK < 1 || now - at > 1500)) return; at = now; other = false; const e = V.find(sel)[0]; if (e !== root) { end(); root = e; if (root) { seen.observe(root, { subtree: true, childList: true, characterData: true, attributes: true }); root.addEventListener('scroll', see, { capture: true, passive: true }); } } lines = []; n++; if (!root) return;
+    if (now - at < 260 || !(other || !root || !root.isConnected || S.secK < 1 || now - at > 1500)) return; at = now; other = false; const e = V.find(sel)[0]; if (e !== root) { end(); root = e; if (root) { seen.observe(root, { subtree: true, childList: true, characterData: true, attributes: true }); root.addEventListener('scroll', see, { capture: true, passive: true }); } } lines = []; n++; if (!root) return;
     const panes = [...root.querySelectorAll('.m-pane,.m-queue ol')].filter((e) => getComputedStyle(e).overflowY !== 'visible').map((e) => ({ e, r: e.getBoundingClientRect() })), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let t; (t = walk.nextNode()) && lines.length < 260;) {
       if (!t.data.trim()) continue; const el = t.parentElement; if (!el || el.closest('.sr,[hidden]')) continue; range.selectNodeContents(t);
@@ -98,7 +99,7 @@ function wordsOf(E, sel) {
 function music(E) {
   const { G, S, U } = E, gl = G.gl, prog = G.prog(FULL, QUICK), N = 2048, tex = G.tex(N, 4, { nearest: true, internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT }), sent = new Float32Array(16 * N), ear = hearing(), words = wordsOf(E, '.music');
   const STEP = 2.12, SPEED = 1.75, HIST = 40, hist = new Float32Array(HIST), struck = [];
-  let was = 0, tick = -1, loud = 0, on = false, head = 0, late = 0, even = 0, name = '', bits = [], before = [], T = 0, front = 9, full = 0, swell = 0.55, at = null, side = 0, sideT = 0, room = -1, want = 1, low = 0, cover = null, done = '';
+  let was = 0, tick = -1, loud = 0, on = false, head = 0, late = 0, even = 0, name = '', bits = [], before = [], T = 0, front = 9, full = 0, swell = 0.55, at = null, side = 0, sideT = 0, room = -1, want = 1, low = 0, cover = null, done = '', down = 1;
   const [R0, W0, R1, Y1, W1] = Array.from({ length: 5 }, () => new Float32Array(N)), player = () => window.AphesisMusic && window.AphesisMusic.player, covers = () => V.pictures.filter((p) => p.kind === 'cover');
   /* where the line lies. Its thickness grows by the same share for every step along the page, as a horn does; W is how far
      a place is from the φ, counted in the thickness there, so that drops keep their distance and their speed. It hangs a
@@ -141,7 +142,7 @@ function music(E) {
     /* the columns of words keep the page clean round them as far down as the metal; a line of words that lies over the metal
        is cut out of it, by itself */
     quiet(add) {
-      if (!at || S.route !== 'music') return; const top = (x) => at.y1(x) - at.R1(x) * 1.02;
+      if (!at) return; const top = (x) => at.y1(x) - at.R1(x) * 1.02;
       const block = (l, t, w, b) => { if (at.nar) { t = Math.max(t, 84); b = Math.min(b, S.h - at.lie - 14); } const h = Math.min(b, Math.min(top(l), top(l + w)) - 19) - t; if (h > 6 && w > 6) add({ left: l, top: t, width: w, height: h }, U.clamp(S.secK * 1.6), 2, 15, 4); };
       V.words().forEach((r) => {
         /* the player's picture is made of the place itself: only the words under it and beside it are kept clear */
@@ -159,9 +160,10 @@ function music(E) {
       if (!E.frozen && !V.hold && on) T += SPEED * dt; if (!E.frozen && !V.hold) swell = (swell + dt / 17) % 1; if (V.hold) T = 0.35;
       while (struck.length && E.now - struck[0].t > 2600) struck.shift();
       const f = E.fine, W = at.W, sw = at.all - 1.5 - 13 * (1 - swell) * 1.15, sa = 0.27 * U.smooth(0, 0.22, swell) * (1 - full), alone = V.pictures.find((p) => p.kind === 'cover' && bare(p)); let drop = 0;
-      /* the drop by itself: it swells on the line, falls to its place, and goes back when a picture comes */
+      /* the drop by itself: it swells on the line, falls to its place, and goes back when a picture comes. Whoever leaves the room leaves it where it is, and there it falls apart: on its way back
+         it would go under the words */
       const put = () => {
-        const b = alone.box, k = there(alone), R = drop = Math.min(b.w, b.h) * 0.40 * Math.cbrt(U.smooth(0, 0.45, k)), X = b.x + b.w / 2, y = U.lerp(at.y + R * 0.9, b.y + b.h / 2, U.smooth(0.3, 1, k)), a = 0.018 + (on ? 0.15 * loud : 0), s1 = Math.sin(E.t * 7.1), s2 = Math.sin(E.t * 4.7 + 1);
+        if (S.route === 'music') down = there(alone); const b = alone.box, k = down, R = drop = Math.min(b.w, b.h) * 0.40 * Math.cbrt(U.smooth(0, 0.45, k)), X = b.x + b.w / 2, y = U.lerp(at.y + R * 0.9, b.y + b.h / 2, U.smooth(0.3, 1, k)), a = 0.018 + (on ? 0.15 * loud : 0), s1 = Math.sin(E.t * 7.1), s2 = Math.sin(E.t * 4.7 + 1);
         for (let i = Math.max(0, Math.floor((X - R) / f)), e = Math.min(W - 1, Math.ceil((X + R) / f)); i <= e; i++) { const q = ((i + 0.5) * f - X) / R; if (q * q >= 1) continue; const c = (2 * N + i) * 4; sent[c] = R * Math.sqrt(1 - q * q) * (1 + a * (s1 * (0.5 - 1.5 * q * q) + 0.7 * s2 * q * (1 - q * q) * 2.6)); sent[c + 1] = y; sent[c + 2] = R; sent[c + 3] = 1; }
       };
       sent.fill(0, 8 * N, 12 * N); if (alone) put(); const same = [at.of, name, T, full, front, sa > 0.001 ? sw : '', full > 0.02 && even < HIST ? [head, late] : '', struck.length ? E.now : ''].join();
@@ -179,7 +181,7 @@ function music(E) {
       const u = (prog.use(), prog.u); gl.disable(gl.DEPTH_TEST); G.bind(u.RT, 0, tex); words.bind(u.ENV, 1); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, f); gl.uniform1f(u.LOW, 1 << E.low); gl.uniform1f(u.TT, V.hold ? 0 : E.t); gl.uniform1f(u.TK, drop); gl.uniform1f(u.CALM, 1 - full); gl.uniform1f(u.LAST, W - 1); G.full(); gl.enable(gl.DEPTH_TEST);
     },
     marks(m) {
-      const c = E.cell, P = player(), a = P && P.audio, d = a && isFinite(a.duration) ? a.duration : 0; if (S.route !== 'music' || !d || !P.current || !at) return;
+      const c = E.cell, P = player(), a = P && P.audio, d = a && isFinite(a.duration) ? a.duration : 0; if (!d || !P.current || !at) return;
       m.lit((at.x0 + 10 + (S.w - at.x0 - 22) * U.clamp(a.currentTime / d)) / c, at.y / c, S.phone ? 5 : 7);
     },
     end() { ear.end(); words.end(); },

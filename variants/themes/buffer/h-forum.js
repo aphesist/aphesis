@@ -70,7 +70,7 @@ function forum(E) {
       if (pic) E.relief(pic, { yaw: 0.06 * Math.sin(Math.floor(E.t) * 0.5) + (E.lean[0] / w - 0.5) * 0.08, pitch: -0.02, depth: 0.22, z: 40, reach: 0.95, outward: 2.6, pad: 0.5, over: 1, loose: 1 });
     },
     marks(m) {
-      const c = E.cell; if (S.route !== 'forum') return;
+      const c = E.cell;
       wires.forEach((w) => { const x = w.x / c + 7, X = x + 9 + w.i * 5, y0 = Math.round(w.y0 / c), y1 = Math.round(w.y1 / c), s = Math.sign(y1 - y0) || 1, b = Math.min(6, Math.floor(Math.abs(y1 - y0) / 2)), col = w.on ? 'blue' : 'black', t = w.on ? 2 : 1; m.line(col, x, y0, X - b, y0, t); m.line(col, X - b, y0, X, y0 + b * s, t); m.line(col, X, y0 + b * s, X, y1 - b * s, t); m.line(col, X, y1 - b * s, X - b, y1, t); m.line(col, X - b, y1, x, y1, t); m.r(col, x - 3, y1 - 2, 5, 5); m.r('paper', x - 2, y1 - 1, 3, 3); m.r(col, x - 2, y0 - 1, 3, 3);
         if (w.on) { const L = (X - x) * 2 + Math.abs(y1 - y0), f = (E.run * 5) % Math.max(1, L); let d = f, a = X - x, px, py; if (d < a) { px = x + d; py = y0; } else if (d < a + Math.abs(y1 - y0)) { px = X; py = y0 + (d - a) * s; } else { px = X - (d - a - Math.abs(y1 - y0)); py = y1; } m.lit(px, py, 3); } });
       rows.forEach((r) => { const on = sel === r.i, x = Math.round(r.r / c) - 5, y = Math.round(r.y / c) - 3; for (let j = 0; j < r.n; j++) { const X = x - j * 7; if (X * c < r.l) break; m.r(on ? 'blue' : 'black', X, y, 5, 5); m.r(on ? 'lit' : 'paper', X + 1, y + 1, 3, 3); } });

@@ -37,7 +37,7 @@ void main(){
 `;
 /* and what is seen of it, with the candles: that is put together wherever it moves */
 const CANDLES = HEAD + `
-uniform sampler2D uA0,uA1,uA2,uA3,uCa;uniform vec4 uCd;   // candles: how high each still is; how many, the first, the last, how near each other
+uniform sampler2D uA0,uA1,uA2,uA3,uCa;uniform vec4 uCd;uniform float uBu;   // candles: how high each still is; how many, the first, the last, how near each other; how many burn
 layout(location=0) out vec4 oC;layout(location=1) out vec4 oM;
 void main(){
   ivec2 at=ivec2(gl_FragCoord.xy);vec2 p=vec2(gl_FragCoord.x,uR.y-gl_FragCoord.y)*(uS.x/uR.x);vec4 a0=texelFetch(uA0,at,0),a1=texelFetch(uA1,at,0),a2=texelFetch(uA2,at,0),a3=texelFetch(uA3,at,0);
@@ -52,18 +52,19 @@ void main(){
   float rl=uS.y-9.*uU;float nc=uCd.x;
   if(nc>.5&&p.y>uS.y-250.*uU){
     float k0=floor((p.x-uCd.y)/uCd.w+.5),s=0.;
-    for(int j=-4;j<=4;j++){float k=k0+float(j);if(k<0.||k>nc-.5)continue;float hh=texelFetch(uCa,ivec2(int(k),0),0).r;if(hh<=0.)continue;vec2 q=vec2(uCd.y+k*uCd.w+(h11(k*3.3)-.5)*uCd.w*.42,rl-hh*uU-7.*uU);float fl=.93+.07*sin(uT*5.+k*2.4)+.05*sin(uT*11.+k);float d=length((p-q)*vec2(1.,.78))/uU;s+=fl*(exp(-d/26.)*.55+exp(-d/92.)*.20*ss(uS.y-250.*uU,uS.y-150.*uU,p.y));
-      vec2 z=(p-q)/uU;if(z.y<-9.||abs(z.x)>14.)continue;float a=.10*sin(uT*3.1+k*1.7);z.x+=z.y*a*.35;float w=3.1*sqrt(max(0.,1.-pow(abs(z.y-1.)/8.6,1.6)))*(z.y<1.?mix(.35,1.,ss(-8.,2.,z.y)):1.);float F=ss(w+.6,w-.8,abs(z.x))*step(-7.8,z.y)*step(z.y,8.8);
+    for(int j=-4;j<=4;j++){float k=k0+float(j);if(k<0.||k>nc-.5)continue;float hh=texelFetch(uCa,ivec2(int(k),0),0).r;if(hh<=0.)continue;float li=ss(0.,9.,hh);vec2 q=vec2(uCd.y+k*uCd.w+(h11(k*3.3)-.5)*uCd.w*.42,rl-hh*uU-7.*uU);float fl=(.93+.07*sin(uT*5.+k*2.4)+.05*sin(uT*11.+k))*li;float d=length((p-q)*vec2(1.,.78))/uU;s+=fl*(exp(-d/26.)*.55+exp(-d/92.)*.20*ss(uS.y-250.*uU,uS.y-150.*uU,p.y));
+      vec2 z=(p-q)/uU;if(z.y<-9.||abs(z.x)>14.)continue;float a=.10*sin(uT*3.1+k*1.7);z.x+=z.y*a*.35;vec2 f=li<1.?(z-vec2(0.,7.))/max(li,.05)+vec2(0.,7.):z;   // one that has just been lit, or goes out, has a small flame on its wick
+      float w=3.1*sqrt(max(0.,1.-pow(abs(f.y-1.)/8.6,1.6)))*(f.y<1.?mix(.35,1.,ss(-8.,2.,f.y)):1.);float F=ss(w+.6,w-.8,abs(f.x))*step(-7.8,f.y)*step(f.y,8.8);
       // the wax, thin at the top and lit from inside; it has run
       float wx=5.4+1.2*h11(k+5.),yb=z.y-6.5,run=1.5*ss(.45,.8,vn(vec2(z.x*.5+k*9.,k)))*ss(20.,6.,yb);float B=ss(wx+run*.5+.5,wx+run*.5-.5,abs(z.x))*step(-run*.6,yb)*step(p.y,rl+1.);vec3 wc=vec3(.80,.60,.34)*(.30+.55*exp(-max(yb,0.)/9.)+.12*ss(wx,0.,abs(z.x-1.2)));
       C=mix(C,wc,B);au*=1.-B;em=mix(em,.30*exp(-max(yb,0.)/8.),B);h=mix(h,.5+.05*(1.-pow(abs(z.x)/wx,2.)),B);
       float sp=ss(1.3,.5,abs(z.x))*step(5.5,z.y)*step(yb,1.2);C=mix(C,vec3(.03,.015,.008),sp*(1.-B*.5));
-      vec3 fc=mix(vec3(1.,.50,.10),vec3(1.,.90,.62),ss(1.,.1,length(z*vec2(.42,.15)-vec2(0.,.12))));fc=mix(fc,vec3(.16,.28,.80),ss(4.,8.5,z.y)*.6);C=mix(C,fc,F);em=max(em,F*.95);au*=1.-F;}
-    vec3 gl=vec3(1.,.56,.19)*s;float bar=ss(2.7*uU,1.9*uU,abs(p.y-rl-2.*uU))*step(uCd.y-26.*uU,p.x)*step(p.x,uCd.z+26.*uU);C=mix(C,vec3(.030,.022,.017)+gl*.10,bar);au*=1.-bar;h=mix(h,.53,bar);
+      vec3 fc=mix(vec3(1.,.50,.10),vec3(1.,.90,.62),ss(1.,.1,length(f*vec2(.42,.15)-vec2(0.,.12))));fc=mix(fc,vec3(.16,.28,.80),ss(4.,8.5,f.y)*.6);C=mix(C,fc,F);em=max(em,F*.95);au*=1.-F;}
+    vec3 gl=vec3(1.,.56,.19)*s;float ra=26.*uU*min(1.,uBu),bar=ss(2.7*uU,1.9*uU,abs(p.y-rl-2.*uU))*step(uCd.y-ra,p.x)*step(p.x,uCd.z+ra);C=mix(C,vec3(.030,.022,.017)+gl*.10,bar);au*=1.-bar;h=mix(h,.53,bar);
     C+=(mix(C*.85,Cg*2.1,uN)*gl+gl*.012)*(1.-.50*wb*uN);
   }
   // by night the candles are the only warm thing, and what they reach is gold again
-  if(uN>0.&&nc>.5){float d=length((p-vec2(clamp(p.x,uCd.y,uCd.z),rl-34.*uU))*vec2(.80,1.))/uU,k=min(1.,nc/4.)*(.96+.025*sin(uT*4.3)+.015*sin(uT*9.7));C+=Cg*vec3(1.,.52,.19)*(exp(-d/84.)*.30+exp(-d/320.)*.12)*k*uN*(1.-.72*wb);}
+  if(uN>0.&&nc>.5){float d=length((p-vec2(clamp(p.x,uCd.y,uCd.z),rl-34.*uU))*vec2(.80,1.))/uU,k=min(1.,uBu/4.)*(.96+.025*sin(uT*4.3)+.015*sin(uT*9.7));C+=Cg*vec3(1.,.52,.19)*(exp(-d/84.)*.30+exp(-d/320.)*.12)*k*uN*(1.-.72*wb);}
   oC=vec4(pow(clamp(C,0.,1.),vec3(1./2.2)),au*.96);
   vec2 co=(p/uS-.5)*vec2(1.,1.06);em=max(em,.06*wd*(1.-uN)*ss(.30,.9,dot(co,co)*2.));   // the leaf keeps its light under what is written in a corner
   oM=vec4(h,mix(.42,.30,gs)*(1.-wd*.5),.5+.5*clamp(em,0.,1.),mix(.34,.60,gs)*(1.-.6*wd));
@@ -81,11 +82,12 @@ ROOMS.wall = {
 /* the lines that are written on it, and where: asked of the page a few times a second */
 const LINES = { l: [], n: 0 };
 function Wall(R, st, r) {
-  const S = V.S, gl = R.gl, seen = R.prog('candles', CANDLES), high = new Float32Array(40), row = [0, 0, 0, 1], was = { n: -1, trail: -1 }; let base = null, more = null, both = null, askedAt = -1e9, litAt = -1e9, tex = null;
-  /* a candle for every line on the wall; one that is new burns up from nothing */
+  const S = V.S, gl = R.gl, seen = R.prog('candles', CANDLES), high = new Float32Array(40), row = [0, 0, 0, 1], was = { n: -1, trail: -1 }; let lit = 0, base = null, more = null, both = null, askedAt = -1e9, litAt = -1e9, tex = null;
+  /* a candle for every line on the wall: one that is new burns up from nothing, one whose line is gone burns down, and the others go along the rail to make room */
   function burn(dt) {
-    const P = S.phone, n = Math.min(40, LINES.n), x0 = P ? S.w * 0.34 : S.w * 0.17, x1 = P ? S.w * 0.72 : S.w * 0.83, w = Math.min((x1 - x0) / Math.max(1, n - 1), P ? 26 : 78), a = (S.w - w * (n - 1)) / 2, k = 1 - Math.exp(-dt * 1.21); let on = row[0] !== n || row[1] !== a || row[3] !== w; row[0] = n; row[1] = a; row[2] = a + w * (n - 1); row[3] = w;
-    for (let i = 0; i < 40; i++) { const to = i < n ? (P ? 12 : 17) + (P ? 12 : 26) * U.hash(i * 7.3, 2) : 0, d = to - high[i]; if (!d) continue; on = true; high[i] = V.hold || STILL || Math.abs(d) < 0.05 ? to : high[i] + d * k; }
+    const P = S.phone, n = Math.min(40, LINES.n), x0 = P ? S.w * 0.34 : S.w * 0.17, x1 = P ? S.w * 0.72 : S.w * 0.83, w = Math.min((x1 - x0) / Math.max(1, n - 1), P ? 26 : 78), a = (S.w - w * (n - 1)) / 2, still = V.hold || STILL, by = (v) => 1 - Math.exp(-dt * v), k = by(1.21), go = still || !row[0] ? 1 : by(3.2); let on = false;
+    if (n) [a, a + w * (n - 1), w].forEach((to, i) => { const d = to - row[i + 1]; if (!d) return; on = true; row[i + 1] = go === 1 || Math.abs(d) < 0.1 ? to : row[i + 1] + d * go; }); row[0] = lit = 0;
+    for (let i = 0; i < 40; i++) { const to = i < n ? (P ? 12 : 17) + (P ? 12 : 26) * U.hash(i * 7.3, 2) : 0, d = to - high[i]; if (d) { on = true; high[i] = still || Math.abs(d) < 0.05 ? to : high[i] + d * k; } if (high[i] > 0) { row[0] = i + 1; lit += U.smooth(0, 9, high[i]); } }
     if (on || !tex) { gl.activeTexture(gl.TEXTURE0); if (!tex) tex = R.G.tex(40, 1, { nearest: true, internal: gl.R32F, format: gl.RED, type: gl.FLOAT, data: high }); else { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 40, 1, gl.RED, gl.FLOAT, high); } } return on;
   }
   const foot = (add) => add(0, S.h - (S.night > 0 ? 300 : 250) * st.u, S.w, S.h);
@@ -104,7 +106,7 @@ function Wall(R, st, r) {
     lay(t, l, T, anew, n) {
       if (!base) { base = R.take('pair'); more = R.take('pair'); both = R.G.fbo([base.a, base.b, more.a, more.b]); anew = 3; } if (!tex) burn(0);
       if (anew > 1) { const p = R.on(r.p, both, T, n); R.pics(p, r.tex); R.patches(p, l); }
-      const p = R.on(seen, t.f, T, n); R.bind(p, 'uA0', 0, base.a); R.bind(p, 'uA1', 1, more.a); R.bind(p, 'uA2', 2, base.b); R.bind(p, 'uA3', 3, more.b); R.bind(p, 'uCa', 4, tex); R.set(p, { uCd: row }); R.patches(p, l);
+      const p = R.on(seen, t.f, T, n); R.bind(p, 'uA0', 0, base.a); R.bind(p, 'uA1', 1, more.a); R.bind(p, 'uA2', 2, base.b); R.bind(p, 'uA3', 3, more.b); R.bind(p, 'uCa', 4, tex); R.set(p, { uCd: row, uBu: lit }); R.patches(p, l);
     },
   };
 }

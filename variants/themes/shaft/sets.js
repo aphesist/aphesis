@@ -25,6 +25,12 @@ function bank(b, x, z, w, y0, y1, face) {
 /* somebody, standing */
 function figure(b, x, y, z, h) { const k = h / 1.8; b.box(x, y + 1.05 * k, z, 0.42 * k, 0.72 * k, 0.26 * k, 1, undefined, 0.4); b.box(x, y + 1.62 * k, z, 0.22 * k, 0.26 * k, 0.22 * k, 1, undefined, 0.4); [-1, 1].forEach((s) => { b.box(x + s * 0.11 * k, y + 0.36 * k, z, 0.15 * k, 0.74 * k, 0.17 * k, 1, undefined, 0.4); b.box(x + s * 0.27 * k, y + 0.98 * k, z, 0.1 * k, 0.7 * k, 0.12 * k, 1, undefined, 0.4); }); }
 
+/* where on the page a place in the well is seen, from the pose p */
+function onPage(b, p, st, at) {
+  const c = b.at(p, st.w / 2, st.h / 2, 1), v = at.map((x, i) => x - p.eye[i]), dot = (m, n) => m[0] * n[0] + m[1] * n[1] + m[2] * n[2], deep = dot(v, c.map((x, i) => x - p.eye[i]));
+  return [[st.w, st.h / 2], [st.w / 2, st.h]].map(([sx, sy], i) => { const e = b.at(p, sx, sy, 1).map((x, j) => x - c[j]); return (dot(v, e) / dot(e, e) / deep + 1) / 2 * [st.w, st.h][i]; });
+}
+
 /* (built in pieces of a few ms: at each `yield` the page goes on) */
 function* shaft(b, wide) {
   const r = b.R, T = Math.PI * 2, X = wide ? 1 : 0.5;
@@ -73,9 +79,10 @@ function* shaft(b, wide) {
   /* ---- 6: the bottom that is not one: rings, closing */
   { for (let l = 0; l < 40; l++) { const y = -806 - l * 7.4, n = l < 14 ? 36 : 20, rr = 30 - l * 0.12; for (let i = 0; i < n; i++) { const a = (i + (l % 2) * 0.5) / n * T, q = b.yaw(-a + Math.PI / 2), w = T * rr / n; b.box(Math.cos(a) * (rr + 1.4), y - 3.6, Math.sin(a) * (rr + 1.4), w * 1.04, 7.3, 3, b.chance(0.3) ? 0 : b.chance(0.3) ? 7 : 1, q); if (l % 3 === 0) b.box(Math.cos(a) * (rr - 1.6), y, Math.sin(a) * (rr - 1.6), w * 1.04, 0.5, 4.4, 0, q); else if (b.chance(0.4)) b.box(Math.cos(a) * (rr - 0.4), y - r(1, 5), Math.sin(a) * (rr - 0.4), w * r(0.3, 0.8), r(1, 4), r(0.8, 2), b.chance(0.4) ? 0 : 1, q); } }
     for (let i = 0; i < 11; i++) { const a = i / 11 * T + r(-0.1, 0.1); b.cyl(Math.cos(a) * 27.6, -960, Math.sin(a) * 27.6, r(0.4, 1.2), 320, i % 3 ? 2 : 1); } } yield;
-  /* what falls, falls slowly: a few pieces, and at the top somebody among them */
+  /* What falls, falls slowly: a few pieces. They are in the well and not on the page: whoever falls faster falls past them, as past the walls. There are as many of them at every depth: each comes
+     back 64 m further up or down, out of sight, over or under the middle of what one sees where it is. None is seen behind words */
   const bits = Array.from({ length: 22 }, () => ({ x: r(-16, 15) * X, z: -r(26, 52), y: r(0, 1), v: r(0.3, 1), s: r(0.12, 0.7), a: r(0, 6), w: r(-0.3, 0.3), l: r(1, 5) }));
-  const live = (q, t, st, p) => { const base = p.eye[1]; bits.forEach((p, i) => { const y = base + 30 - ((p.y * 60 + t * p.v * 0.7) % 60), a = p.a + t * p.w * 0.4; q.box(p.x, y, p.z, p.s, p.s * p.l, p.s * 0.6, 1, [0, 0, Math.sin(a / 2), Math.cos(a / 2)], 0.3 + i * 0.01); }); };
+  const live = (q, t, st, p) => { const d = p.look.map((v, i) => v - p.eye[i]), k = d[1] / Math.min(d[2], -20), wrap = (v) => v - Math.floor(v / 64 + 0.5) * 64; bits.forEach((b, i) => { const m = p.eye[1] + k * (b.z - p.eye[2]), a = b.a + t * b.w * 0.4, y = m + wrap(b.y * 64 - t * b.v * 0.7 - m); if (Paper.covers(onPage(q, p, st, [b.x, y, b.z]))) return; q.box(b.x, y, b.z, b.s, b.s * b.l, b.s * 0.6, 1, [0, 0, Math.sin(a / 2), Math.cos(a / 2)], 0.3 + i * 0.01); }); };
   return { bounds: { c: [0, 0, -40], r: 74 }, follow: 40, far: 86, haze: 5, sun: [-0.62, 0.56, 0.55], lamp: [-6, 10, -6], live };
 }
 const SETS = { home: shaft }; ['book', 'archive', 'wall', 'forum', 'music', 'descent', 'gate'].forEach((k) => { SETS[k] = shaft; });
@@ -87,29 +94,29 @@ SETS.front = function* (b, wide) {
   for (let l = -3; l < 34; l++) {
     const y = -836 - l * 7.4, n = 36, ledge = l % 3 === 0;
     for (let i = 0; i < n; i++) {
-      const q = at(i, l), a = (i + (l % 2) * 0.5) / n * T, tw = b.yaw(-a + Math.PI / 2), rr = 30, w = T * rr / n, m = q() < 0.3 ? 0 : q() < 0.3 ? 7 : 1, x = Math.cos(a), z = Math.sin(a);
+      const q = at(i, l), a = (i + (l % 2) * 0.5) / n * T, tw = b.yaw(-a + Math.PI / 2), rr = 30, w = T * rr / n, m = q() < 0.4 ? 0 : 5, x = Math.cos(a), z = Math.sin(a);
       b.box(x * (rr + 1.4), y - 3.6, z * (rr + 1.4), w * 1.04, 7.3, 3, m, tw, q());
-      if (ledge) b.box(x * (rr - 1.6), y, z * (rr - 1.6), w * 1.02, 0.5, 4.4, q() < 0.62 ? 0 : 1, tw, q());
-      if (q() < 0.34) { const o = q() * 3.4 + 0.8, h = q() * 3.6 + 1.2; b.box(x * (rr - o / 2), y - 1.4 - q() * 3, z * (rr - o / 2), w * (0.3 + q() * 0.6), h, o, q() < 0.5 ? 0 : 1, tw, q()); }
+      if (ledge) b.box(x * (rr - 1.6), y, z * (rr - 1.6), w * 1.02, 0.5, 4.4, q() < 0.62 ? 0 : 5, tw, q());
+      if (q() < 0.34) { const o = q() * 3.4 + 0.8, h = q() * 3.6 + 1.2; b.box(x * (rr - o / 2), y - 1.4 - q() * 3, z * (rr - o / 2), w * (0.3 + q() * 0.6), h, o, q() < 0.5 ? 0 : 5, tw, q()); }
       if (ledge && q() < 0.3) { b.box(x * (rr - 3.7), y + 0.9, z * (rr - 3.7), w * 0.9, 0.08, 0.08, 1, tw, 0.4); b.box(x * (rr - 3.7), y + 0.5, z * (rr - 3.7), w * 0.9, 0.06, 0.06, 1, tw, 0.4); }
     }
     if (l % 5 === 4) yield;
   }
-  for (let i = 0; i < 13; i++) { const a = i / 13 * T + r(-0.12, 0.12); b.cyl(Math.cos(a) * 27.6, -946, Math.sin(a) * 27.6, r(0.4, 1.3), 270, i % 3 ? 2 : 1); }
+  for (let i = 0; i < 13; i++) { const a = i / 13 * T + r(-0.12, 0.12); b.cyl(Math.cos(a) * 27.6, -946, Math.sin(a) * 27.6, r(0.4, 1.3), 270, i % 3 ? 2 : 5); }
   /* what goes the whole way down: a few cables, and the plumb line, which from here is a line to the middle */
   for (let i = 0; i < 7; i++) { const a = r(0, T), k = r(9, 17); b.cyl(Math.cos(a) * k, -1036, Math.sin(a) * k, r(0.03, 0.08), 460, 1); }
   b.cyl(4.6, -1200, -3.1, 0.036, 900, 10);
-  return { bounds: { c: [0, -870, 0], r: 60 }, follow: 34, far: 104, haze: 5, sun: [-0.5, 0.78, 0.3], lamp: [-6, 6, -6], live(q, t, S, p) { Well.down(q, S, p); Well.coil(q, S, p); } };
+  return { bounds: { c: [0, -870, 0], r: 60 }, follow: 34, far: 104, haze: 5, sun: [-0.5, 0.78, 0.3], lamp: [-6, 6, -6], live(q, t, S, p) { Well.down(q, S, p); } };
 };
 
-const POSES = (name, wide, st) => {
-  const s = (st && st.scroll || 0) * 0.012, set = 'home', D = DEPTH, P = {
+const POSES = (name, wide) => {
+  const s = Paper.sunk, set = 'home', D = DEPTH, P = {
     front: { ...Well.pose(wide), set: 'front' }, home: { eye: [0, 0, 0], look: [0, -3, -60], fov: wide ? 0.86 : 0.98, roll: 0.3 },
     book: { eye: [0, D.book - s, 0], look: [0, D.book - 5 - s, -60], fov: wide ? 0.84 : 0.98, roll: 0.06 },
     archive: { eye: [0, D.archive + 20 - s, 2], look: [0, D.archive - 24 - s, -42], fov: wide ? 0.86 : 0.94, roll: -0.09 },
     wall: { eye: [0, D.wall, 0], look: [0, D.wall + 1, -60], fov: wide ? 0.8 : 0.96, roll: -0.035 },
     forum: { eye: [0, D.forum - s, 4], look: [0, D.forum - 1 - s, -60], fov: wide ? 0.86 : 0.98, roll: -0.05 },
-    music: { eye: [0, D.music + 1 - s * 0.4, 2], look: [0, D.music + 3 - s * 0.4, -60], fov: wide ? 0.86 : 0.98, roll: 0.08 },
+    music: { eye: [0, D.music + 1 - s, 2], look: [0, D.music + 3 - s, -60], fov: wide ? 0.86 : 0.98, roll: 0.08 },
     descent: { eye: [3, -792, 2], look: [0, -1000, 0], fov: wide ? 0.98 : 1.16, roll: 0.2 }, gate: name === 'gate' ? Pool.pose() : null,
     'book~': { eye: [-6, D.book + 6, -8], look: [-14, D.book - 6, -50], fov: 0.8, roll: 0.1 }, 'archive~': { eye: [0, D.archive + 14, 0], look: [6, D.archive - 14, -40], fov: 0.9, roll: -0.1 },
     'wall~': { eye: [14, D.wall + 6, -10], look: [20, D.wall + 6, -60], fov: 0.8 }, 'forum~': { eye: [0, D.forum + 4, -8], look: [6, D.forum + 2, -60], fov: 0.7 }, 'music~': { eye: [8, D.music + 6, -4], look: [27, D.music + 6, -50], fov: 0.9 },

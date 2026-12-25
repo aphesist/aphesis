@@ -10,6 +10,8 @@ const sight = (o) => (S) => { const k = Math.max(1, (1.6 / WIDE(S)) * (o.keep ==
 /* on a page that is higher than wide the words hang below what is under the sheet, and not between: it has the page down to `LEAD.top` to itself, the name of the room stands at its foot, and all of it goes away upwards with the
    words (`LEAD.y`). `wide` and `high`: how much of the house that is, `mid`: at what part of that height the eye looks */
 const LEAD = { top: 380, y: 0 };
+/* and what goes with the words fades where they do, before it reaches the φ and the corners below (`--sh-band` in theme.css) */
+const BAND = (S) => ({ x: 0, y: 84, w: S.w, h: S.h - 84 - (S.w > 600 ? 62 : 84) });
 const upper = (o) => Object.assign((S) => { const p = Math.min(S.w / o.wide, LEAD.top / o.high), d = Math.hypot(...vec.sub(o.at, o.eye)); return lens(o.eye, o.at, Math.atan(S.h / 2 / p / d) * 360 / Math.PI, WIDE(S), 0.1, 60, [(o.across === undefined ? 0.5 : o.across) * 2 - 1, 1 - (LEAD.top * o.mid - LEAD.y) / S.h * 2]); },
   /* where on the page something is that lies so far across and below the point that is looked at */
   { at: (S, x, y) => { const p = Math.min(S.w / o.wide, LEAD.top / o.high); return [S.w * o.across + x * p, LEAD.top * o.mid - LEAD.y + y * p]; } });
@@ -22,8 +24,9 @@ const hang = (S) => { const p = Math.max(S.h / 3.53, S.w / 6.1); HANG.px = p; co
 /* a place on the page as a place on the cloth at home, and the other way */
 const onCloth = (S, x, y) => [(x - S.w / 2) / HANG.px + HANG.x, HANG.z + (S.h / 2 - y) / HANG.px];
 
-/* how far the calm reaches round a block of words: [as calm as can be up to here, none beyond here] in points of the page. The marks of the shell have a `name`, the blocks of a section a `k` */
-const CALM = (r) => (r.name ? [2, 58] : [6, 92]);
+/* how far the calm reaches round a block of words: [as calm as can be up to here, none beyond here] in points of the page. The marks of the shell have a `name`, the blocks of a section a `k`. (What is calm is
+   written down for every sixteenth point only: so it goes that far beyond the last letter) */
+const CALM = (r) => (r.name ? [2, 58] : [16, 98]);
 /* what a sheet does by itself, as how far it is from its first shape to its next ones */
 const BREATH = (t) => { const u = t / 5.6 % 1; return u < 0.34 ? U.smooth(0, 0.34, u) : u < 0.44 ? 1 : 1 - U.smooth(0.44, 0.94, u); };
 
@@ -51,8 +54,8 @@ const face = (S, T, dt, calm) => {
 const sunk = (e, at, s) => lens(vec.add(at, vec.sub(e.eye, at), Math.exp(-1.95 * s)), at, Math.atan(1 / e.k) * 360 / Math.PI, e.asp, 0.05, 60, [e.sx, e.sy]);
 
 /* a lamp that is held to the cloth, right before the place of the page that is pointed at: as near to it as the picture that lies there is small */
-const HELD = { far: 1.15 }, beside = (S, x, y) => { const e = FLAT(S), d = e.ray(x, y), t = -e.eye[1] / d[1]; return [e.eye[0] + d[0] * t, -HELD.far, e.eye[2] + d[2] * t]; };
-HELD.to = (S, b) => { HELD.far = U.clamp(0.42 * Math.sqrt(b.w * b.h) * 18 / (S.h * FLAT(S).k), 0.62, 1.15); };
+const HELD = { far: 1.15, k: 1 }, beside = (S, x, y) => { const e = FLAT(S), d = e.ray(x, y), t = -e.eye[1] / d[1]; return [e.eye[0] + d[0] * t, -HELD.far, e.eye[2] + d[2] * t]; };
+HELD.to = (S, b) => { HELD.k = 1; HELD.far = U.clamp(0.42 * Math.sqrt(b.w * b.h) * 18 / (S.h * FLAT(S).k), 0.62, 1.15); };
 
 /* the sheet of the book: which leaf it is, and how far the wave has gone */
 const LEAFED = { v: 0, id: '', at: 0, t: 9 };
@@ -64,7 +67,7 @@ const drawn = (S, T, dt, calm) => {
   const rest = 1 + Math.min(2, (+document.documentElement.dataset.next || 0) / 3 | 0);
   const c = S.center, d = Math.hypot(S.ptr.x - c.x, S.ptr.y - c.y) / Math.max(1, c.s), n = !S.phone && S.ptr.seen ? U.smooth(2.4, 0.5, d) : 0; DRAWN.near += (n - DRAWN.near) * (1 - Math.pow(n > DRAWN.near ? 0.08 : 0.5, dt)); if (calm) return DRAWN.v = rest;
   DRAWN.next -= dt; if (DRAWN.next <= 0) { DRAWN.next = 6 + 9 * ((T * 7.31) % 1); DRAWN.pull = 1; } DRAWN.pull *= Math.pow(0.30, dt);
-  const to = DRAWN.down ? 4 : Math.min(4, rest + DRAWN.near + 0.42 * DRAWN.pull); DRAWN.v += (to - DRAWN.v) * (1 - Math.pow(DRAWN.down ? 0.02 : to > DRAWN.v ? 0.05 : 0.4, dt)); if (Math.abs(to - DRAWN.v) < 0.012) DRAWN.v = to; return DRAWN.v;
+  const to = DRAWN.down ? 4 : Math.min(4, rest + DRAWN.near + 0.42 * DRAWN.pull); DRAWN.v += (to - DRAWN.v) * (1 - Math.pow(DRAWN.down ? 0.02 : to > DRAWN.v ? 0.05 : 0.4, dt * (DRAWN.down || 1)));   /* (`down`: how firmly it is being pulled in. That begins softly, or all of it would go in the first moment) */ if (Math.abs(to - DRAWN.v) < 0.012) DRAWN.v = to; return DRAWN.v;
 };
 
 /* the two in the forum: how far the sheet between them has been drawn to the left one (0), to the right one (2) or to nobody (1). One of them draws at it, as one does who is about to say something, and lets it go again; and after a while
@@ -117,26 +120,28 @@ const ROOMS = {
   /* on a tall page one stands at the end of them and looks along their faces, against the light */
   wallp: { sheet: 'wallp', stages: ['wallp', 'wallpb'], row: ROW, stage: saying, eye: upper({ eye: [-4.6294, -2.2973, 0.6093], at: [-1.17, -0.3, 0.4], wide: 1.6957, high: 1.8304, across: 0.359, mid: 0.4513 }), follow: 1, ends: [72, 84], look: [1.3, -0.10], pale: [0.06, -0.36, 0.85],
     lamp: (S, x, y) => [-2.6 + 5.2 * x, -1.05, 0.95 - 1.6 * U.clamp(y, 0, 0.5)], aim: (l) => [l[0] - 0.15, 1, l[2] - 0.3] },
-  /* two people face to face under one sheet, and both have it in their mouths. What is said lies on it, between them */
-  forum: { sheet: 'forum', stages: ['forumb', 'forum', 'forumc'], eye: apart, stage: talking, calm: (r, d, n) => (r.name ? CALM(r) : [4 - 4 * n, 44 + 42 * n]),
+  /* two people face to face under one sheet, and both have it in their mouths. What is said lies on it, between them (`trace`: how much of it is left to see where one scrolls, by day) */
+  forum: { sheet: 'forum', trace: 0.08, stages: ['forumb', 'forum', 'forumc'], eye: apart, stage: talking, calm: (r, d, n) => (r.name ? CALM(r) : [16 - 8 * n, 56 + 34 * n]),
     lamp: (S, x, y) => [(x - 0.5) * 1.1, -0.62, 0.45 + (0.5 - y) * 0.5], aim: (l) => [l[0], 1, l[2] - 0.35] },
   /* on a tall page one stands behind the shoulder of the one and has the face of the other before one */
   forump: { sheet: 'forump', stages: ['forumpb', 'forump', 'forumpc'], eye: upper({ eye: [7.0748, -5.7275, 0.8778], at: [0, -0.2, 0.25], wide: 2.364, high: 2.552, across: 0.53, mid: 0.435 }), follow: 1, ends: [50, 96], stage: talking,
     lamp: (S, x, y) => [-0.62 + 0.7 * x, -0.72, 0.62 - 0.4 * y], aim: (l) => [l[0] - 0.4, 1, l[2] - 0.3] },
-  /* two grand pianos, one on top of the other, and nobody has seen them for years. What plays is under the sheet, and it breathes while it plays. All of it stands at the right edge of the page, however wide that is */
-  music: { sheet: 'music', eye: either((S) => { const a = WIDE(S), k = Math.max(1, 1.6 / a * 0.9); return lens([0.7, -5, 3.1], [0.7, 0, 3.1], 2 * Math.atan(Math.tan(35.238 * Math.PI / 360) * k) * 180 / Math.PI, a, 0.1, 60, [1.9277 * 1.6 / a - 1, 1.4044 / k]); }, upper({ eye: [2.7, -4.2, 2.4], at: [1.2591, -1.5687, 2.4], wide: 1.1607, high: 1.253, across: 0.8318, mid: -0.151 })), follow: 1, ends: [40, 100], floor: 1, plays: [1.0, 0.7, 0.1], calm: (r) => (r.k === 'deck' ? [1, 26] : CALM(r)),
+  /* two grand pianos, one on top of the other, and nobody has seen them for years. What plays is under the sheet, and it breathes while it plays. All of it stands at the right edge of the page, however wide that is, and the upper hem of the sheet is beyond the page */
+  music: { sheet: 'music', eye: either((S) => { const a = WIDE(S), k = Math.max(1, 1.6 / a * 0.9); return lens([0.7, -5, 3.1], [0.7, 0, 3.1], 2 * Math.atan(Math.tan(35.238 * Math.PI / 360) * k) * 180 / Math.PI, a, 0.1, 60, [1.9277 * 1.6 / a - 1, 1.4044 / k]); }, upper({ eye: [2.7, -4.2, 2.4], at: [1.2591, -1.5687, 2.4], wide: 1.1607, high: 1.18, across: 0.8318, mid: -0.222 })), follow: 1, ends: [40, 100], floor: 1, plays: [1.0, 0.7, 0.1], calm: (r) => (r.k === 'deck' ? [12, 38] : CALM(r)),
     lamp: (S, x, y) => (TALL(S) ? [0.95 - 1.1 * (1 - x), -0.8, 1.42 + (0.5 - y) * 0.3] : [-0.75 + 1.7 * x, -1.8 + 0.9 * x, 1.7 - 0.25 * x + (0.5 - y) * 0.7]), aim: (l) => [l[0] + 0.3, l[1] + 3, l[2] - 1.6] },
-  /* a hole in the floor, and the sheet that lay over it is being drawn into it. It gives a little whenever it is pulled, and more of it goes when somebody comes near; who goes down goes with it */
+  /* a hole in the floor, and the sheet that lay over it is being drawn into it. It gives a little whenever it is pulled, and more of it goes when somebody comes near; who goes down goes with it. By night the lamp is held to one side: each fold
+     that runs into the hole has a light flank and a dark one, the far rim is lit, and the hole itself is not (and the lamp looks midway between the edges of the page: what it does
+     not see has no shadow) */
   descent: { sheet: 'descent1', stages: ['descent0', 'descent0h', 'descent1', 'descent1h', 'descent2'], hole: [0, 0, 0.468, 0.11], back: 0, floor: 1, eye: either(sight({ eye: [0, -1.910, 10.813], at: [0, 0, -0.02], fov: 16.23 }), sight({ eye: [0, -1.910, 10.813], at: [0, 0, -0.02], fov: 16.23, keep: 0.37 })),
-    lamp: (S, x, y) => { const u = (x - 0.5) * 2, v = (0.5 - y) * 2, r = Math.hypot(u, v) || 1e-3, k = Math.max(0.72, r) / r; return [u * k * 1.5, v * k * 1.05 + 0.1, 0.72]; }, aim: (l) => [l[0] * 0.5, l[1] * 0.5, -1.2], stage: (S, T, dt, calm) => drawn(S, T, dt, calm), calm: (r) => (r.name ? [0, 26] : CALM(r)) },
+    lamp: (S, x, y) => [-2.3 + 1.6 * x, 1.4 - y, 1.05], aim: (l) => [l[0] + 0.04 + 0.12 * l[0] ** 2, l[1] - 0.04 - 0.28 * l[1] ** 2, l[2] - 1], power: 3.8, stage: (S, T, dt, calm) => drawn(S, T, dt, calm), calm: (r, dusk) => (r.name ? (dusk ? null : [0, 26]) : CALM(r)) },
   /* a picture that has the whole page: a chamber of the descent, or one that is opened in the forum */
-  shown: { sheet: 'taut', eye: FLAT, lamp: beside, aim: (l) => [l[0], 3, l[2] - 0.1], get power() { return 1.05 * (HELD.far * HELD.far + 0.18) / 1.5; } },
+  shown: { sheet: 'taut', eye: FLAT, lamp: beside, aim: (l) => [l[0], 3, l[2] - 0.1], get power() { return 1.05 * HELD.k * (HELD.far * HELD.far + 0.18) / 1.5; }, calm: (r, dusk) => (dusk && r.name ? (r.name === 'seal' ? [0, 34] : null) : r.k === 'note' ? [14, 180] : CALM(r)) },
   /* the site's eye is the head under the sheet: it stands where that eye is and is as large, it draws the cloth in when the lids open, and it turns towards whoever is there. Each letter is a breath */
   gate: { sheet: 'gate', stages: ['gate', 'gateb', 'gatec'], eye: () => VEILED.lens, floor: 0,
     /* a lamp straight before it would take its face away: when the light goes from one side of it to the other it goes over the crown */
-    lamp: (S, x, y) => { const u = (x - 0.5) * 2.6; return [u, -1.42 + 0.3 * VEILED.near, 0.62 + (0.5 - y) * 0.7 + 1.05 * Math.exp(-u * u * 7)]; }, aim: () => [0, -0.2, 0.3], calm: (r, dusk) => (r.name ? (dusk && r.name !== 'seal' ? null : [0, 14]) : r.k === 'eye' || r.k === 'line' ? null : [4, 90]), stage: face },
-  /* and when it is pulled away there is nobody. The desk lies on what is left */
-  desk: { sheet: 'taut', eye: FLAT, lamp: [-1.6, -1.5, 3.0] },
+    lamp: (S, x, y) => { const u = (x - 0.5) * 2.6; return [u, -1.42 + 0.3 * VEILED.near, 0.62 + (0.5 - y) * 0.7 + 1.05 * Math.exp(-u * u * 7)]; }, aim: () => [0, -0.2, 0.3], calm: (r, dusk) => (r.name ? (dusk && r.name !== 'seal' ? null : [0, 30]) : r.k === 'eye' || r.k === 'line' ? null : [4, 90]), stage: face },
+  /* and when it is pulled away there is nobody. The desk lies on what is left, and by night the lamp stands on the other side of the page, not on the words */
+  desk: { sheet: 'taut', eye: FLAT, lamp: (S, x, y) => [(TALL(S) ? -1.6 : 1.3) + 0.5 * (x - 0.5), -1.5, 2.9 + 0.3 * (0.5 - y)], aim: (l) => [l[0], 3, l[2] - 0.1] },
 };
 
 /* whoever leaves the archive and comes back finds the tall one a pace nearer; and the next time it stands where it always stood */

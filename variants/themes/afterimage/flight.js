@@ -8,13 +8,13 @@
 const FLIGHT = [
   /* as light on the sheet      as a mark   as small text   the same two on the negative (what is dense there)   as ink on a light sheet */
   [[1.60, 1.58, 1.50], '#ffffff', '#ffffff', '#060405', '#060405', '#17181c'],
-  [[0.78, 1.08, 0.13], '#cbee3a', '#d6f266', '#260a4a', '#22083f', '#475700'],
-  [[0.04, 0.88, 0.50], '#19cf9d', '#57e0b8', '#46081c', '#3a0616', '#005c46'],
-  [[0.03, 0.30, 1.35], '#2f7bff', '#82b2ff', '#2f2200', '#271c00', '#0b46b4'],
-  [[0.34, 0.09, 1.30], '#8447ff', '#bb9aff', '#10300f', '#0d270c', '#5a24c0'],
-  [[0.60, 0.12, 0.30], '#b9587a', '#dd97ae', '#04302f', '#032726', '#8a2a4e'],
-  [[0.10, 0.03, 0.09], '#6d5068', '#b7a0b0', '#4c2410', '#2c1208', '#4c3347'],
-  [[0.15, 0.09, 1.02], '#5a4bf2', '#a59fff', '#10192c', '#0e1626', '#3527bd'],
+  [[0.78, 1.08, 0.13], '#cbee3a', '#d6f266', '#260a4a', '#1a0533', '#364200'],
+  [[0.04, 0.88, 0.50], '#19cf9d', '#57e0b8', '#46081c', '#29030e', '#004735'],
+  [[0.03, 0.30, 1.35], '#2f7bff', '#82b2ff', '#2f2200', '#181000', '#073690'],
+  [[0.34, 0.09, 1.30], '#8447ff', '#bb9aff', '#10300f', '#051504', '#491c9e'],
+  [[0.60, 0.12, 0.30], '#b9587a', '#dd97ae', '#04302f', '#011514', '#6e203d'],
+  [[0.10, 0.03, 0.09], '#6d5068', '#b7a0b0', '#4c2410', '#200c05', '#4c3347'],
+  [[0.15, 0.09, 1.02], '#5a4bf2', '#a59fff', '#10192c', '#0a111f', '#2f22ab'],
 ];
 /* seconds since the flash, and where on the scale that is; in between, by thirds: it goes in steps */
 const COOLING = [[0, 0], [0.7, 0], [3, 1], [6.5, 2], [12, 3], [19, 4], [26, 5], [31, 6], [36, 7]];
@@ -33,6 +33,8 @@ FILM.common += 'vec3 flight(float p){p=clamp(p,0.,7.);vec3 c=' + FLIGHT.map(([l]
 /* CALM is a sheet that stands still: every movement is already over, nothing blinks, nothing is cut to. HOLD is the same
    when time is held for a picture */
 const CALM = V.calm, HOLD = V.hold || CALM;
+/* and behind the cover of a change of worlds nothing begins: what a screen does when it is opened has been done there */
+const stands = () => HOLD || V.fresh;
 
 /* the letter's clock. `flash(p)` starts it, from white or from further on; `tick` moves the page's colours when a step is due. They are said on the
    body and not on the root: what changes there goes through every element of the page, whatever is said again further down. The ring has colours of

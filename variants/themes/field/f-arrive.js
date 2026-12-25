@@ -16,10 +16,10 @@ float edge(float d){ return d / max(length(vec2(dFdx(d), dFdy(d))), 1e-4); }   /
 `;
   const PAGE = V.VS, OLD = F3 + `in vec2 uv; uniform sampler2D uOld; void main(){ o = textureLod(uOld, vec2(uv.x, 1. - uv.y), 0.); }`;
   const CUT = F3 + `in vec2 uv; uniform sampler2D uTorn; uniform float uGone; void main(){ o = vec4(1. - (1. - textureLod(uTorn, uv, 0.).r) * (1. - uGone)); }`;
-  /* the φ: a dark shape at first, then it is overgrown (uWhen: when it has come to each place) */
+  /* the φ of the old world: the dark goes up in it from its foot, as damp does in a wall (uG.z), and close behind comes what grows there (uG.x), at each place in its own time (uWhen); uG.y: by night */
   const VS_PHI = V3 + `uniform vec3 uBox; out vec2 q; void main(){ q = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = at(uBox.xy + q * uBox.z); }`;
-  const FS_PHI = F3 + `in vec2 q; uniform sampler2D uMask, uPhi, uWhen; uniform vec3 uDeep; uniform vec2 uG; uniform mat3 uDim;
-void main(){ float w = texture(uWhen, q).r; vec3 c = texture(uPhi, q).rgb; c = mix(c, clamp(uDim * c, 0., 1.), uG.y); o = vec4(mix(uDeep, c, clamp((uG.x - w) / max(fwidth(w), 1e-4) + .5, 0., 1.)), 1.) * texture(uMask, q).a; }`;
+  const FS_PHI = F3 + `in vec2 q; uniform sampler2D uMask, uPhi, uWhen; uniform vec3 uDeep, uG; uniform mat3 uDim;
+void main(){ float w = texture(uWhen, q).r, damp = smoothstep(0., .34, uG.z * 1.44 - min(w, 1.1)); vec3 c = texture(uPhi, q).rgb; c = mix(c, clamp(uDim * c, 0., 1.), uG.y); o = vec4(mix(uDeep, c, clamp((uG.x - w) / max(fwidth(w), 1e-4) + .5, 0., 1.)), 1.) * texture(uMask, q).a * damp; }`;
   /* strokes with round ends: q along it and across, uC its colour */
   const FS_STROKE = F3 + `in vec2 q; flat in vec2 vL; uniform vec4 uC; void main(){ float a = clamp(vL.y + .5 - length(vec2(q.x - clamp(q.x, 0., vL.x), q.y)), 0., 1.) * uC.a; o = vec4(uC.rgb * a, a); }`;
   /* the moss: uL which tone it is, how many strokes each tuft has of it, and how wide they are */
@@ -31,21 +31,35 @@ void main(){
 }`;
   /* one blade, or the tear it has made: from its foot to its tip, w wide at each side, f of its length; ragged as torn paper is (uRag: a
      row for each blade, its two sides by turns). The ones before the φ (slit) stay as narrow as grass, so that it is always seen between
-     them. RISE: those on their way up, else those that stand. vE: how far it is to its two edges, and from its middle to the side in the light */
-  const VS_BLADE = V3 + `layout(location=0) in vec4 aB; layout(location=1) in vec4 aC; layout(location=2) in vec4 aD; uniform sampler2D uRag; uniform vec2 uLip; uniform vec3 uTone[12];
+     them. RISE: those on their way up, else those that stand. RIM: what is torn is cut out again afterwards, so of a wide one only the two
+     sides are painted, each as far in as the tear surely reaches (uIn). vE: how far it is to its two edges, and from its middle to the side in the light */
+  const VS_BLADE = V3 + `layout(location=0) in vec4 aB; layout(location=1) in vec4 aC; layout(location=2) in vec4 aD; uniform sampler2D uRag; uniform vec2 uLip; uniform vec3 uTone[12]; uniform float uIn;
 out vec3 vE; out vec2 vT; out float vY; flat out vec3 a0, a1, a2, b0, b1, b2; flat out vec3 vS;
+float wide(float v){ float i = 1. - v; return aD.y > .5 ? pow(max(sin(3.14159 * (.03 + .97 * v)), 0.), .85) : (.62 + .95 * v * i) * pow(i, .55) * 1.1; }
 void main(){
-  float k = P.w, u = P.z, g = (k - aC.z) / .115, slit = aD.y, w, rag, f; vS = vec3(0.);
+  float k = P.w, u = P.z, g = (k - aC.z) / .115, slit = aD.y, w, w0, rag, f; vS = vec3(0.);
 #ifdef RISE
-  bool there = g > 0. && g < 1.; f = g * g * (3. - 2. * g); w = aB.w; rag = 0.;
+  bool there = g > 0. && g < 1.; f = g * g * (3. - 2. * g); w = w0 = aB.w; rag = 0.;
 #else
-  bool there = g >= 1.; float t1 = clamp((k - aC.z - .115) / .20, 0., 1.); w = aB.w + aC.x * pow(t1, 1.7) + (4. + 7. * aC.w) * u * mix(1., .36, slit) * uLip.x; rag = (2. + 9. * t1) * u * mix(1., .14, slit); f = 1. + .02 * uLip.x;
+  bool there = g >= 1.; float t1 = clamp((k - aC.z - .115) / .20, 0., 1.); w0 = aB.w + aC.x * pow(t1, 1.7); w = w0 + (4. + 7. * aC.w) * u * mix(1., .36, slit) * uLip.x; rag = (2. + 9. * t1) * u * mix(1., .14, slit); f = 1. + .02 * uLip.x;
 #endif
   if (!there) { gl_Position = vec4(2., 2., 2., 1.); return; }
   float gx = (aB.x + aC.y * aB.z * .5) / P.x - mix(-.25, 1.25, (k - .30) / .42), gust = exp(-gx * gx * 9.) * smoothstep(.28, .36, k) * (1. - smoothstep(.66, .76, k)), t = aC.y + gust * .42 + sin(k * 26. + aC.w * 9.) * .018, L = aB.z * f, c = cos(t), s = sin(t);
-  int j = gl_VertexID >> 1; float v = float(j) / 16., i = 1. - v, side = float(gl_VertexID & 1) * 2. - 1., p = slit > .5 ? pow(max(sin(3.14159 * (.03 + .97 * v)), 0.), .85) : (.62 + .95 * v * i) * pow(i, .55) * 1.1;
+#ifdef RIM
+  bool right = gl_VertexID > 34; int n = right ? max(gl_VertexID, 36) - 36 : min(gl_VertexID, 33), j = n >> 1;
+#else
+  bool right = (gl_VertexID & 1) > 0; int j = gl_VertexID >> 1;
+#endif
+  float v = float(j) / 16., i = 1. - v, p = wide(v);
   vec2 m = i * i * aB.xy + 2. * i * v * (aB.xy + vec2(s * L * .28, -L * .6)) + v * v * (aB.xy + vec2(s, -c) * L), r = max(vec2(w * p) + (p > .02 ? rag * vec2(texelFetch(uRag, ivec2(j * 2, int(aD.w)), 0).r, texelFetch(uRag, ivec2(j * 2 + 1, int(aD.w)), 0).r) : vec2(0.)), 0.);
-  float e = side < 0. ? -r.x - 1.5 : r.y + 1.5; vec2 q = vec2(m.x + e, m.y); vE = vec3(e + r.x, r.y - e, aC.w > .5 ? e : -e); vY = (aB.y - q.y) / L;
+  float e = right ? r.y + 1.5 : -r.x - 1.5;
+#ifdef RIM
+  if (((n & 1) > 0) != right) {
+    float a = slit > .5 ? 0. : 1e5; for (int o = max(j - 1, 0); o <= min(j + 1, 16); o++) { float b = wide(float(o) / 16.); a = min(a, w0 * b + (b > .02 ? rag * texelFetch(uRag, ivec2(o * 2 + int(right), int(aD.w)), 0).r : 0.)); }
+    a = max(a - uIn - .05 * abs(s) * aB.z * uLip.x * v * v, 0.); e = right ? a : -a;
+  }
+#endif
+  vec2 q = vec2(m.x + e, m.y); vE = vec3(e + r.x, r.y - e, aC.w > .5 ? e : -e); vY = (aB.y - q.y) / L;
   /* the brush lies along the blade */
   vec2 d = q - aB.xy, z = max(vec2(.35, .6) * u, vec2((uLip.y >= 0. ? 14. * u : w) / 18., (uLip.y >= 0. ? aB.z : L) / 300.)); vT = vec2(c * d.x + s * d.y, s * d.x - c * d.y) / z;
   int sun = aD.z > .5 ? 1 : 0, o1 = uLip.y >= 0. ? int(uLip.y) : (aD.x > .5 ? 1 : 0) + sun, o2 = (aD.x > .5 ? 2 : 1) + sun; vS = vec3(o1, o2, sun > 0 ? .30 : .75);
@@ -90,8 +104,8 @@ void main(){ vec2 p = q / vR.x; float v = clamp((sqrt(max(4.41 + 1.4 * (p.y + .9
   /* the one that goes ahead */
   const VS_LAMP = V3 + `uniform vec3 uAt; out vec2 q; void main(){ q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; gl_Position = at(uAt.xy + q * uAt.z); }`;
   const FS_LAMP = F3 + `in vec2 q; void main(){ float r = length(q); vec4 a = vec4(246., 255., 214., 255.) / 255., b = vec4(206., 255., 140., 242.) / 255., c = vec4(150., 240., 90., 81.6) / 255., d = vec4(120., 220., 80., 0.) / 255., s = r < .07 ? mix(a, b, r / .07) : r < .2 ? mix(b, c, (r - .07) / .13) : mix(c, d, min((r - .2) / .8, 1.)); o = vec4(s.rgb * s.a, s.a); }`;
-  const RISE = (src) => src.replace('es\n', 'es\n#define RISE\n');
-  return { old: [PAGE, OLD], cut: [PAGE, CUT], phi: [VS_PHI, FS_PHI], moss: [VS_MOSS, FS_STROKE], torn: [VS_BLADE, FS_TORN], lip: [VS_BLADE, FS_LIP], air: [RISE(VS_BLADE), FS_AIR], paint: [RISE(VS_BLADE), FS_PAINT], hair: [VS_HAIR, FS_STROKE], sliver: [VS_SLIVER, FS_SLIVER], lamp: [VS_LAMP, FS_LAMP] };
+  const RISE = (src) => src.replace('es\n', 'es\n#define RISE\n'), RIM = (src) => src.replace('es\n', 'es\n#define RIM\n');
+  return { old: [PAGE, OLD], cut: [PAGE, CUT], phi: [VS_PHI, FS_PHI], moss: [VS_MOSS, FS_STROKE], torn: [VS_BLADE, FS_TORN], lip: [RIM(VS_BLADE), FS_LIP], air: [RISE(VS_BLADE), FS_AIR], paint: [RISE(VS_BLADE), FS_PAINT], hair: [VS_HAIR, FS_STROKE], sliver: [VS_SLIVER, FS_SLIVER], lamp: [VS_LAMP, FS_LAMP] };
 })();
 
 function* Overgrown(G) {
@@ -146,9 +160,9 @@ function* Overgrown(G) {
 
   function draw(a) {
     const r = run; if (!r) return; const { W, H, k } = a, { u, n } = r, on = (q) => { q.use(); gl.uniform4f(q.u.P, W, H, u, k); return q.u; }, over = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA), strips = (v, corners, many) => { gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, corners, many); }, quad = () => { gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-    const blades = (name, lip, paint) => { const s = on(kit[name]); G.bind(s.uRag, 0, r.rag); gl.uniform2f(s.uLip, lip, paint); if (name === 'lip' || name === 'paint') { G.bind(s.uBrush, 1, T.brush); gl.uniform3fv(s.uTone, r.tones); } if (name === 'air' || name === 'paint') { gl.uniform3fv(s.uRim, r.rim); if (name === 'air') gl.uniform3fv(s.uLight, r.light); else gl.uniform3fv(s.uDeep, r.deep); } strips(VA.blade, 34, r.blades); };
+    const blades = (name, lip, paint) => { const s = on(kit[name]); G.bind(s.uRag, 0, r.rag); gl.uniform2f(s.uLip, lip, paint); if (name === 'lip') gl.uniform1f(s.uIn, 1 + 2 * W / r.tw); if (name === 'lip' || name === 'paint') { G.bind(s.uBrush, 1, T.brush); gl.uniform3fv(s.uTone, r.tones); } if (name === 'air' || name === 'paint') { gl.uniform3fv(s.uRim, r.rim); if (name === 'air') gl.uniform3fv(s.uLight, r.light); else gl.uniform3fv(s.uDeep, r.deep); } strips(VA.blade, name === 'lip' ? 70 : 34, r.blades); };
     { const s = on(kit.old); G.bind(s.uOld, 0, a.old); G.full(); } gl.enable(gl.BLEND); over();
-    if (r.home) { const s = on(kit.phi); G.bind(s.uMask, 0, r.mask); G.bind(s.uPhi, 1, T.phi); G.bind(s.uWhen, 2, T.when); gl.uniform3fv(s.uBox, r.box); gl.uniform3fv(s.uDeep, r.deep); gl.uniform2f(s.uG, smooth(0, 0.16, k), n > 0.5 ? 1 : 0); gl.uniformMatrix3fv(s.uDim, false, dim); quad(); }
+    if (r.home) { const s = on(kit.phi); G.bind(s.uMask, 0, r.mask); G.bind(s.uPhi, 1, T.phi); G.bind(s.uWhen, 2, T.when); gl.uniform3fv(s.uBox, r.box); gl.uniform3fv(s.uDeep, r.deep); gl.uniform3f(s.uG, smooth(0.02, 0.20, k), n > 0.5 ? 1 : 0, smooth(0, 0.14, k)); gl.uniformMatrix3fv(s.uDim, false, dim); quad(); }
     if (r.moss) { const s = on(kit.moss); gl.bindVertexArray(VA.moss); [[r.deep, 5, 3.2], [r.mid, 5, 2.4], [r.light, 3, 1.5]].forEach(([c, nb, w], i) => { gl.uniform3f(s.uL, i, nb, w); gl.uniform4f(s.uC, c[0], c[1], c[2], 1); gl.vertexAttribDivisor(0, nb); gl.vertexAttribDivisor(1, nb); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, r.moss * nb); }); }
     /* the tears: what stands has opened the picture, and it opens further; along each side of a tear the blade is still there */
     blades('lip', 1, 0); blades('lip', 0.5, 2);

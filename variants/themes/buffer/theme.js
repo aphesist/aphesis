@@ -68,13 +68,16 @@ function* world(V, box) {
   const spell = (now) => { if (gone) bit(V.calm ? 0 : Math.max(0, 6 - Math.floor((now - gone) / 75))); else if (came) { const n = 1 + Math.floor((now - came) / 85); if (n < 7) bit(Math.max(1, n)); else whole(); } };
   const mend = () => { rooms.disconnect(); words.disconnect(); whole(); fell.forEach((v, e) => { delete e.dataset.fell; OWN.forEach((p, i) => e.style.setProperty(p, v[i], 'important')); }); fell.clear(); };
 
-  /* where the page is kept clear: round the marks of the site, the words of the room, and the doors */
-  function rects() {
-    const w = scenes.at(name()); memory.clear();
+  /* where the page is kept clear: round the marks of the site, the words of the room, and the doors. How it is done is said by the room whose words stand there: the one that is left keeps its
+     places until they have gone. Before new words the ground gives way square by square, and round the doors it does so in steps, as they come and go themselves */
+  let whose = root.dataset.sec || '', since = -1e9;
+  function rects(now) {
+    const sec = root.dataset.sec || '', key = sec === 'experimental' ? 'descent' : sec, w = scenes.at(scenes.has(key) ? key : name()); memory.clear(); if (sec !== whose) { whose = sec; since = now; }
+    const come = V.hold || E.frozen ? 1 : U.clamp((now - since) / 300), add = (r, k, near, far, pad) => memory.add(r, k * come, near, far, pad);
     V.marks().forEach((r) => { if (r.name === 'seal' && w.touch) return; memory.add(r, r.k === undefined ? 1 : r.k, r.name === 'seal' ? -8 : 0, r.name === 'seal' ? 26 : w.close || 34, r.name === 'passage' ? 6 : 2); });
     if (E.tag) memory.add(E.tag, 1, 0, w.close || 24, 5);
-    if (w.words !== 0) V.words().forEach((r) => memory.add(r, U.clamp(S.secK * 1.6), 2, w.words || 44, r.k === 'title' ? 0 : 6)); if (w.quiet) w.quiet(memory.add);
-    const c = E.fine, vis = S.ring && !S.route ? 1 : 0; S.doors.slice(0, 7).forEach((o, i) => memory.door(i, o.x / c, o.y / c, vis ? Math.max(0, (S.phone ? 42 : 66) * (1 + 0.35 * (i === S.focus ? S.focusK : 0)) * (1 - S.u) / c) : 0));
+    if (w.words !== 0) V.words().forEach((r) => add(r, U.clamp(S.secK * 1.6), 2, w.words || 44, r.k === 'title' ? 0 : 6)); if (w.quiet) w.quiet(add);
+    const c = E.fine, vis = Math.ceil(E.doors.shown * 5) / 5; S.doors.slice(0, 7).forEach((o, i) => memory.door(i, o.x / c, o.y / c, Math.max(0, vis * (S.phone ? 42 : 66) * (1 + 0.35 * (i === S.focus ? S.focusK : 0)) * (1 - S.u) / c)));
   }
   /* a scene, as tone: at half its size where every square will be of two cells at least, at a quarter where they are of four. It is left as it is when it says that nothing in it has changed;
      and it is empty for as long as what draws it is still being made */
@@ -102,7 +105,7 @@ function* world(V, box) {
   /* the pointer, as a frame of pixels has always drawn it: by turning over what is under it. On paper it is black, on
      the ink it is lemon. At rest a point between four ticks; over what can be used the ticks open into the corners of a
      frame; at a door the frame leaves the hand and closes round the door itself */
-  const point = U.canvas(8, 8), px = U.ctx(point), fine = matchMedia('(pointer:fine)').matches; point.className = 'bf-point'; let over = 0, open = 0, pose = '', openT = 0, lies = '';
+  const point = U.canvas(8, 8), px = U.ctx(point), fine = matchMedia('(pointer:fine)').matches; point.className = 'bf-point'; point.dataset.live = ''; let over = 0, open = 0, pose = '', openT = 0, lies = '';
   const feel = (e) => { const t = e.target.closest && e.target.closest('a,button,[data-cursor],input,textarea,select,label'); over = !t || t.id === 'aph-seal' ? 0 : /^(INPUT|TEXTAREA)$/.test(t.tagName) ? 2 : 1; };
   function pointer(now) {
     const p = S.ptr, c = E.cell, on = fine && p.seen && p.x + p.y > 2 && root.classList.contains('aph-has-cursor'); if (!on) { if (pose) { pose = ''; point.style.visibility = 'hidden'; } return; }
@@ -141,6 +144,8 @@ function* world(V, box) {
     resize() { room(); dirty = true; },
     eye() { write(E.now || performance.now()); E.jolt = 0.8; dirty = true; },
     press(e) { if (S.u < 0.5 && !(e.target.closest && e.target.closest('a,button'))) E.jolt = Math.max(E.jolt, 0.35); },
+    /* where on the page a place of a chamber's picture is: for the hint */
+    spot(p, u, v) { return p.kind === 'chamber' ? scenes.at('descent').spot(p, u, v) : null; },
     read(S, now) { if (cur !== null) { const s = scenes.at(cur); if (s.read) s.read(now); E.doors.read(now); } },
     frame(S, dt, now) {
       pointer(now); spell(now); if (gl.isContextLost()) return;
@@ -163,19 +168,24 @@ function* world(V, box) {
       if (all) { if (mx < 1) fresh = scene(old, q); if (mx > 0) fresh = scene(cur, p) || fresh; }
       /* the marks of the one room go with its words; those of the other come when the squares are small again */
       M.begin(); const going = turn && mix < 0.35, n = !turn ? 7 : going ? 6 - Math.floor(mix * 20) : Math.floor((mix - 0.64) * 20), w = going ? scenes.at(old) : who;
-      if (n > 0 && w.marks) { w.marks(M); if (n < 7) M.thin(n); } E.after(M); if (!still) { hand(now, tick); if (S.ptr.at > now - 100) moved = now; } rects();
+      if (n > 0 && w.marks) { w.marks(M); if (n < 7) M.thin(n); } E.after(M); if (!still) { hand(now, tick); if (S.ptr.at > now - 100) moved = now; } rects(now);
       if (memory.draw({ a: mx < 1 ? q : p, b: p, mx: mx < 1 ? mx : 0, co, top: co > 0 || turn ? 6 : who.top || 6, low: E.low, n: S.night, jolt: jolt + (turn ? Math.sin(Math.PI * mix) * 0.2 : 0), age: still ? [3.4, 99] : [Math.max(0, (now - age0) / 1000), Math.min(99, (now - age1) / 1000)], sweep: SWEEP / 1000, glow: scenes.at(name()).often ? 1.7 : 0.5, held: tick, fresh, marks: M.end() }) && phi) phi.mirror(cv);
     },
     /* the held picture once more, and that is copied: nothing is drawn for a world that leaves */
     still(x, w) { x.imageSmoothingEnabled = false; memory.lay(); const k = E.fine * w / S.w; x.drawImage(cv, 0, 0, E.fw * k, E.fh * k); },
+    fore(x, w) { if (phi) phi.copy(x, w / S.w, performance.now(), V.calm ? 0 : performance.now() / 1000); },
     destroy() { if (LIVE === E) LIVE = null; scenes.end(); if (stood) { removeEventListener('pointermove', feel); mend(); point.remove(); delete root.dataset.bits; delete document.getElementById('aph-ring').dataset.bits; delete document.getElementById('aph-seal').dataset.bits; } if (phi) phi.end(); G.end(); cv.width = cv.height = 1; },
   };
 }
 /* without WebGL 2 there is paper, and the φ in ink */
 const plain = () => ({ frame() {}, resize() {}, destroy() {}, still() {} });
 
-V.define('buffer', {
-  css: CSS, icons: ICONS, sound: SOUND, nightMs: 2600, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], brush: pen.brush, stipple: pen.stipple,
+/* A section one comes to is written in line by line, every fourth of them first, as a picture was that came down a slow wire. (Its box has no height of its own: a
+   mask would hide it, but lines can be cut out of it wherever they are on the page) */
+const LACE = '@keyframes bf-lace{0%{opacity:0}' + [[20, '0'], [46, '02'], [72, '012']].map(([t, on]) => { const l = [[48, 900]]; for (let i = 47; i >= 0; i--) if (on.includes(i % 4)) l.unshift([i, i + 1]); return t + '%{opacity:1;clip-path:polygon(' + l.map(([a, b]) => { const y = [a, b].map((v) => (v * 100 / 48).toFixed(3) + 'vh'); return `-9vw ${y[0]},109vw ${y[0]},109vw ${y[1]},-9vw ${y[1]}`; }).join() + ')}'; }).join('') + '100%{opacity:1}}';
+
+V.define('buffer', { marks: ['bits'],
+  css: CSS + LACE, icons: ICONS, sound: SOUND, nightMs: 2600, turn: 0.07, takes: ['chamber', 'leaf', 'figure', 'cover', 'viewer'], brush: pen.brush, stipple: pen.stipple,
   senses: SENSES, handIcon: SENSES.hand, door: threshold, veil: { ms: 3000, make: overwrite },
   /* the φ of the shell is not seen while there is one of metal */
   seal: { boil: () => !(LIVE && LIVE.phi) },

@@ -16,11 +16,13 @@ function SCENES(E) {
     m.r('blue', x0 + Math.round((n - 1) * 2 * U.clamp(S.ptr.sx / S.w)), y0 + 9, 1, 3);
     const w = E.cw - Math.round(22 / c); S.doors.forEach((d, i) => { const h = 1 + Math.round(U.clamp(1 - (d.y - S.h * 0.1) / (S.h * 0.8)) * 9); m.r(i === S.focus && S.focusK > 0.3 ? 'black' : 'blue', w - (7 - i) * 2, y0 + 10 - h, 1, h); });
   }
+  /* on a narrow page what is playing has that line to itself */
+  const plays = () => { const p = S.w < 640 && document.getElementById('aph-np'); return !!p && p.classList.contains('on'); };
   /* the sentence in the corner as it is kept: its last eight letters, a row each */
   function letters(m) { const c = E.cell, z = S.phone ? 1 : 2, b = spokenBits(), n = b.length / 8, x0 = E.cw - Math.round((S.phone ? 16 : 22) / c) - 8 * z, y0 = Math.round((S.h - (S.phone ? 18 : 22)) / c) - 8 * z; E.tag = { left: x0 * c, top: y0 * c, width: 8 * z * c, height: 8 * z * c }; for (let r = 0; r < 8; r++) { const k = n - 8 + r; if (k < 0) continue; for (let i = 0; i < 8; i++) if (b[k * 8 + i]) m.r(k === n - 1 ? 'blue' : 'black', x0 + i * z, y0 + r * z, z, z); } }
   const ring = E.doors = doors(E);
   E.common = (s) => [E.step, E.hour, s.live && s.live() ? E.now : '', S.scroll, E.lean, V.pictures.length ? V.pictures.map(E.relief.key) : ''].join();
-  put.set('', { top: 5, draw: drape, progs: drape.progs, key() { const f = S.focus >= 0 && S.u < 0.5 ? S.doors[S.focus] : null; return [E.step, E.hour, E.lean, f && S.focusK, f && f.x, f && f.y].join(); }, runs: () => E.doors.runs, marks(m) { if (S.u < 0.5) corners(m); } });
+  put.set('', { top: 5, draw: drape, progs: drape.progs, key() { const f = S.focus >= 0 && S.u < 0.5 ? S.doors[S.focus] : null; return [E.step, E.hour, E.lean, f && S.focusK, f && f.x, f && f.y, plays()].join(); }, runs: () => E.doors.runs, marks(m) { if (S.u < 0.5 && !plays()) corners(m); } });
   /* on every page the doors that are on their way in or out, and the sentence */
   E.after = (m) => { ring.draw(); letters(m); };
   /* a place is made when it is first asked for, and all of them while nothing moves, once this world stands */

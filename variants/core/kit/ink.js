@@ -19,6 +19,10 @@
                    turned from a profile that runs from the top down along the outside (a unit high, half a unit in radius),
                    or { tris: [[[x, y, z], ...3], ...] }, loose triangles
        cfg.place   (S) => the name of another set than the section's own (a chamber of the descent has its own place), or nothing
+       cfg.cut     (a, b) => how far on the way from place a to place b (0 to 1) the one gives way to the other. Nothing, or nothing said: in the middle of it, all at once
+       cfg.part    how the one goes (GLSL, `vec4 part(vec2 p, float k)`: what lies over the page at p, times how much of what is behind it that hides; was(p): what
+                   was there; both in pixels, y down; k: from nothing to 1 in cfg.partMs; FROMX: where the φ is, across). What was on the page is held until the next place
+                   has been drawn, and then goes. Or `true`: cfg.post sees to it itself, and is given that picture (E.was) and how far it is gone (E.left, 0 to 1)
        cfg.busy    (S) => true while something moves in the place itself (its light, its water, much of what is in it): the ink is another
                    then, and all of it is drawn anew, at a quicker rate
        cfg.stir    (S, { D, W, H, view }) => true: on this frame the sheet is put on the page again, although nothing in the drawing has changed. For
@@ -81,6 +85,8 @@ function* Inking(box, cfg) {
   const G = V.gl(cv, { antialias: false }); if (!G) return null;
   const gl = G.gl, FLOATS = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   const { MJ, clamp, lerp } = U, own = !cfg.hand, drawn = typeof cfg.hand === 'string';
+  /* so many papers can lie on a page, and so many of them can be those of the section before (a music page has seven: with room for five the one under its deck was gone at once) */
+  const ROOM = own ? 24 : 14, KEPT = own ? 11 : 5;
 
   /* ---------- meshes: a unit box and a unit cylinder, with their faces' own coordinates ---------- */
   /* A box shows three of its six faces at most and a cylinder one of its two ends: only those of the one side are kept, and each is turned
@@ -217,7 +223,7 @@ void main(){float l=floor(clamp(-log2(gl_FragCoord.w*NEAR)/12.,0.,1.)*65534.),h=
 layout(location=0) out vec4 O;
 uniform sampler2D G0,G1,HM;uniform highp sampler2D GZ;uniform sampler2DShadow SM;
 uniform mat4 IVP,SVP,NVP;uniform vec3 EYE,SUN;uniform vec2 R,NF,OFF,RS;uniform float PX,D,T,TK,NIGHT,FL,FAR,WIN,WK,GREY,WEIGHT,SCRATCH,LEAVE,WASH,HAZE,RUN,PLAN,TRACE,FADE;
-uniform vec3 PAPER,PAPER2,INKC,ACC,NPAPER,NINK,NACC;uniform vec4 Z[14];uniform float ZK[14];uniform int ZN;uniform vec4 HB;uniform vec3 LAMP;
+uniform vec3 PAPER,PAPER2,INKC,ACC,NPAPER,NINK,NACC;uniform vec4 Z[${ROOM}];uniform float ZK[${ROOM}];uniform int ZN;uniform vec4 HB;uniform vec3 LAMP;
 uniform vec3 BA,BB,BC,NLIT;uniform vec4 BEAM;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -258,8 +264,8 @@ const vec2 RING[8]=vec2[8](vec2(.924909060,.380188415),vec2(.385173967,.92284398
      see GROUND) lies in it there; C says how far off it is (the nearest of what makes the line: an outline goes with the piece it
      goes round), how much of it the words have left, and from which of the sheet's cameras it was drawn (SLOT), with 16 more for each
      fifteenth of what is on the paper there by day beneath all ink: the shade of the gouache, or else the ground (`bare`). What stays on
-     the page has a camera of its own (STAYS), and so has its outline. One program each by day and by night (NIGHTLY), and with RUNS for
-     the moments in which the ink goes or comes */
+     the page has a camera of its own (STAYS), and so has its outline. One program each by day and by night (NIGHTLY); RUNS is a drawing with
+     the less ink on it the faster one is carried: nobody asks for it any more (see `runs`) */
   const INK = `layout(location=1) out vec4 C;uniform float SLOT;uniform vec2 LEAD;
 float raw(float z){return (NF.y+NF.x-2.*NF.x*NF.y/z)/(NF.y-NF.x)*.5+.5;}
 #ifdef PINS
@@ -272,7 +278,7 @@ void main(){bool pin=false;
  vec2 p=gl_FragCoord.xy+OFF,sp=vec2(p.x,R.y-p.y);
  /* where the page has words the drawing stops. LEAD: how much of them there is while it is on show, as a part of what there is now,
     and at the end of that. Where they are going there is ink for that end, and until then it is held back when it is shown */
- float words=1.-texelFetch(PAGE,ivec2(gl_FragCoord.xy),0).g,keep=max(0.,1.-words*LEAD.x),cut=smoothstep(.0,.55,1.-words*LEAD.y);bool blank=cut<=0.;
+ vec2 left=1.-texelFetch(PAGE,ivec2(gl_FragCoord.xy),0).gb;float words=left.x,keep=max(0.,1.-left.y*LEAD.x),cut=smoothstep(.0,.55,1.-words*LEAD.y);bool blank=cut<=0.;
  vec2 c=p+wobble(p,sp/D);
 #ifdef BENT
  vec3 bd=bend(sp/D,lin(texelFetch(GZ,lim(p),0).r));c+=vec2(bd.x,-bd.y)*D;
@@ -454,18 +460,26 @@ void main(){vec2 p=gl_FragCoord.xy,sp=vec2(p.x,R.y-p.y),wq=sp/D,uv=p/R;
   const MASK = `uniform sampler2D PH;uniform float BANDS,PART;
 void main(){vec2 p=gl_FragCoord.xy+OFF;if(floor(texelFetch(PH,ivec2(p),0).r*255.+.5)+7.*floor(gl_FragCoord.y/RS.y*BANDS)!=PART)discard;}`;
   /* the ground: .r the void behind everything, a screen of dots, thicker toward the edges and the bottom, none round the middle (or a
-     wash); .g how much of the drawing the words leave */
-  const GROUND = `uniform sampler2D NOISE,PH;
+     wash); .g how much of the drawing the words leave. The papers of the section before (ZO: from which on, up to which) and those
+     of the next add up: where both lie there is paper all the while. .b how much the tone of the ink gives way to them: while
+     a paper comes or goes what lies under it stays as black as it was, and only fades; a black that had to turn into hatching for it
+     would do so at once, with the next sheet */
+  const GROUND = `uniform sampler2D NOISE,PH;uniform ivec2 ZO;
 void main(){vec2 p=gl_FragCoord.xy+OFF,sp=vec2(p.x,R.y-p.y),uv=p/R;vec4 no=texelFetch(NOISE,ivec2(p),0);
- float keep=1.,rag=no.r*96.-48.;
- for(int i=0;i<14;i++){if(i>=ZN)break;vec4 z=Z[i];vec2 h=abs(z.zw),q=abs(sp-z.xy)-h;if(z.z>0.&&max(q.x,q.y)>110.*D)continue;float d=z.z<0.?(length((sp-z.xy)/h)-1.)*min(h.x,h.y):length(max(q,0.))+min(max(q.x,q.y),0.),s=min(1.,(h.x+h.y)/D/120.);keep=min(keep,mix(1.,smoothstep(-6.*s,58.*s,d/D+rag*s),ZK[i]));}
+ float keep=1.,went=1.,full=1.,rag=no.r*96.-48.;
+ for(int i=0;i<${ROOM};i++){if(i>=ZN)break;vec4 z=Z[i];vec2 h=abs(z.zw),q=abs(sp-z.xy)-h;if(z.z>0.&&max(q.x,q.y)>110.*D)continue;float d=z.z<0.?(length((sp-z.xy)/h)-1.)*min(h.x,h.y):length(max(q,0.))+min(max(q.x,q.y),0.),s=min(1.,(h.x+h.y)/D/120.),tear=rag,e=h.y-abs(sp.y-z.y);
+  /* what is scrolled takes its torn edge with it, above and below: at its sides it only goes past */
+  if(z.z>0.&&h.y>120.*D&&e<52.*D)tear=mix(texelFetch(NOISE,ivec2(p.x,R.y-1.-clamp(e+(sp.y>z.y?330.:170.)*D,0.,R.y-1.)),0).r*96.-48.,rag,smoothstep(8.,52.,e/D));
+  float a=smoothstep(-6.*s,58.*s,d/D+tear*s),k=ZK[i];full=min(full,mix(1.,a,k*mix(smoothstep(.0,.45,a),1.,smoothstep(.85,1.,k))));
+  a=mix(1.,a,k);if(i>=ZO.x&&i<ZO.y)went=min(went,a);else keep=min(keep,a);}
+ if(ZO.y>ZO.x)keep=max(0.,keep+went-1.);
 #ifdef WASHED
  float dots=clamp(WASH*(.12+.62*smoothstep(-.1,1.15,uv.x*.72+(1.-uv.y)*.4)+(no.g-.46)*.5),0.,1.)*mix(.3,1.,keep);
 #else
  vec4 ph=texelFetch(PH,ivec2(p),0);float dots=clamp(GREY*ph.g*1.3,0.,1.)*mix(.3,1.,keep),w2=.36/D;
  dots=mix(dots<.03?0.:1.-smoothstep(-w2,w2,ph.b-.025-sqrt(dots*.5)*.8),dots,.35);
 #endif
- O=vec4(dots,keep,0.,1.);}`;
+ O=vec4(dots,keep,full,1.);}`;
 
   /* A held drawing on the page. With WARP it is seen from another place than it was drawn from: what stands at q now is looked for in
      the drawing along the line on which it can be, from the nearest there is thereabouts (NEARBY) to the farthest, and the first thing
@@ -685,6 +699,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
     /* warp: 0 a drawing as it is, 1 seen from elsewhere than from its one camera, 2 than from its several, 3 a picture of the way */
     show: (warp, hole) => ask('show' + warp + hole, V.VS, text([warp ? 'WARP' : '', warp === 2 ? 'MANY' : warp === 3 ? 'SWIFT' : '', FLOATS ? 'FINE' : '', hole ? 'HOLE' : '', lays && !hole ? 'LAYS' : ''], hole ? THROUGH : '', FIND, lays && !hole ? cfg.lay : '', own ? SHOW : LAID)),
     sway: () => ask('sway', V.VS, text([], TREMBLE, SWAY)), go: (eye) => ask('go' + eye, V.VS, text([eye ? 'NIGHTLY' : ''], TREMBLE, GO)), shift: () => ask('shift', V.VS, text([FLOATS ? 'FINE' : ''], SHIFT)),
+    part: () => ask('part', V.VS, text([], 'uniform sampler2D WAS;uniform float K,FROMX;\nvec4 was(vec2 p){return vec4(textureLod(WAS,vec2(p.x,R.y-p.y)/R,0.).rgb,1.);}', cfg.part, 'void main(){O=part(vec2(gl_FragCoord.x,R.y-gl_FragCoord.y),K);}')),
     post: () => ask('post', V.VS, VERSION + 'precision highp float;out vec4 O;uniform sampler2D PIC;uniform vec2 R;uniform float D,T,NIGHT;\n' + HEAD.slice(HEAD.indexOf('float h1('), HEAD.indexOf('vec3 oct(')) + cfg.post + '\nvoid main(){vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);O=vec4(post(p),1.);}'),
   };
 
@@ -856,7 +871,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   }
   function View(b, bands) {
     const v = { b, bands, n: 7 * bands, gb: sites(b), front: null, back: null, job: null, mask: null, ground: null, past: false, owes: null, due: [], landed: false, fresh: false, calm: false, was: null, ahead: false };
-    if (own) { const g = G.tex(b.w, b.h, { nearest: true, internal: gl.RG8, format: gl.RG }); v.ground = { tex: g, fb: G.fbo(g), as: null, t: [g], f: [] }; v.ground.f.push(v.ground.fb); }
+    if (own) { const g = G.tex(b.w, b.h, { nearest: true }); v.ground = { tex: g, fb: G.fbo(g), as: null, t: [g], f: [] }; v.ground.f.push(v.ground.fb); }
     v.front = Sheet(v); return v;
   }
   /* A sheet: its drawing by day and by night (each made when it is first wanted; `lit` says which of them are right), how far off
@@ -875,7 +890,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   function eyeOf(s, e) {
     if (s.eyes[e]) return s.eyes[e]; const v = s.v, { w, h } = v.b, t = G.tex(w, h), f = own ? (v.n ? deepOf(G.fbo([t, s.dep]), maskOf(v)) : G.fbo([t, s.dep])) : v.depth ? deepOf(G.fbo(t), v.depth) : G.fbo(t, [w, h]); if (!own) f.depth = v.depth = v.depth || f.depth; gl.bindFramebuffer(gl.FRAMEBUFFER, null); s.t.push(t); s.f.push(f); return (s.eyes[e] = { t, f });
   }
-  const forget = (s, e) => { const q = s && s.eyes[e]; if (!q) return; gl.deleteTexture(q.t); gl.deleteFramebuffer(q.f); s.eyes[e] = null; s.lit &= ~(1 << e); s.t = s.t.filter((t) => t !== q.t); s.f = s.f.filter((f) => f !== q.f); };
+  const forget = (s, e) => { const q = s && s.eyes[e]; if (!q) return; gl.deleteTexture(q.t); gl.deleteFramebuffer(q.f); s.eyes[e] = null; s.lit &= ~(1 << e); if (!s.lit) s.cam = null; s.t = s.t.filter((t) => t !== q.t); s.f = s.f.filter((f) => f !== q.f); };
   /* whose turn it is, as a depth: each part of a drawing has its own, and what is drawn at that depth falls on that part alone, while the
      rest of the page costs nothing */
   const turnAt = (i) => (i * 2 + 1) / 48;
@@ -891,13 +906,14 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
      is made when one has arrived (`owed`) */
   let last = null, owed = false, sheetW = 0, sheetH = 0;
   const copy = (a, w, h, b, W, H) => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, w, h, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
-  const paste = () => copy(last.f[0], last.w, last.h, null, cv.width, cv.height), travels = () => !!from || rush > 0 || V.pictures.some((q) => q.going);
+  /* (a sheet that has been on show is wiped by the browser before it is drawn on, but not before a copy: it would wipe that for whoever reads the sheet) */
+  const paste = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); copy(last.f[0], last.w, last.h, null, cv.width, cv.height); }, travels = () => !!from || rush > 0 || V.pictures.some((q) => q.going);
   function keep() { if (last || !shown) return; show(shown, shownAs.h, shownAs.blind); const w = cv.width, h = cv.height, t = G.tex(w, h); last = { at: S.now, w, h, t: [t], f: [G.fbo(t)] }; copy(null, w, h, last.f[0], w, h); }
   function resize() {
     const max = S.phone ? 2 : cfg.dpr || 1.5, sc = +(V.q.get('scale') || 1), d = Math.min(max, cfg.post ? Math.max(S.dpr, (cfg.least || 0) * S.ease) : S.dpr) * sc, w = Math.round(S.w * d), h = Math.round(S.h * d);
     if (main && w === W && h === H && d === D) { owed = false; blank(main); } else {
       if (main && S.w === sheetW && S.h === sheetH && travels()) { owed = true; return; }
-      keep(); owed = false; sheetW = S.w; sheetH = S.h; wide = S.w > S.h * 0.95; D = d; rush = 0;
+      keep(); give(gone.a, gone.b); gone.a = gone.b = null; gone.k = 1; owed = false; sheetW = S.w; sheetH = S.h; wide = S.w > S.h * 0.95; D = d; rush = 0;
       dropView(main); dropView(hole); give(key, way.front, way.back, pic, noise); hole = key = way.front = way.back = way.job = pic = noise = null; way.on = false; W = page.w = w; H = page.h = h; cv.width = W; cv.height = H; over.x = over.y = -Math.ceil((S.phone ? 24 : 40) * D); over.w = W - 2 * over.x; over.h = H - 2 * over.y;
       if (cfg.post) { const o = Math.min(D, S.dpr * sc); cv.width = Math.round(S.w * o); cv.height = Math.round(S.h * o); const t = G.tex(W, H); pic = { t: [t], f: [G.fbo(t)] }; }
       /* on a quick screen, and on a very large one, a drawing goes in more parts: none may take the time of a frame */
@@ -936,9 +952,11 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   }
   /* a place may carry one along by itself (a fall, a page that is scrolled): so far in each ms */
   const drift = { eye: [0, 0, 0], look: [0, 0, 0] }, drifts = (was, ms) => { for (const k of ['eye', 'look']) for (let i = 0; i < 3; i++) { const v = was && ms > 0 ? (goal[k][i] - was[k][i]) / ms : 0; drift[k][i] = Math.abs(v) < 0.2 ? (drift[k][i] + v) / 2 : 0; } };
+  /* is the section one leaves gone from the page already, with its words and its pictures? */
+  const homeward = () => !!(from && from.left && at === 'home');
   /* where one looks from, and what one sees, `ms` from now. On the way the pointer has less of a say */
   function look(ms) {
-    const on = (k) => goal[k].map((v, i) => v + drift[k][i] * ms), to = !(ms > 0) ? goal : goal.sure ? pose(at, ms) : { ...goal, eye: on('eye'), look: on('look') }, t = from ? clamp(tm + ms / moveMs * going) : 1, p = t < 1 ? mixP(from.p, to, ease(t)) : to, s = build(t < 0.5 ? from.set : goal.set), k = clamp(Math.min(t, 1 - t) * 5);
+    const on = (k) => goal[k].map((v, i) => v + drift[k][i] * ms), to = !(ms > 0) ? goal : goal.sure ? pose(at, ms) : { ...goal, eye: on('eye'), look: on('look') }, t = from ? clamp(tm + ms / moveMs * going) : 1, p = t < 1 ? mixP(from.p, to, ease(t)) : to, s = build(from && t < from.mid ? from.set : goal.set), k = clamp(Math.min(t, 1 - t) * 5);
     return { p: moved(p, (from ? 1 - 0.6 * k * k * (3 - 2 * k) : 1) * s.lean, ms), s };
   }
   /* a view of a set on b: the page, a part of it, or the page and its rim. ivp: from the page's own coordinates, whatever b is, back into the place */
@@ -993,11 +1011,18 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
 
   /* ---------- what belongs to the page ---------- */
   /* where the words are: for each a middle and half a size (a round one has a width below nothing), and how far it is there by now */
-  const words = { z: new Float32Array(56), k: new Float32Array(14), k0: new Float32Array(14), n: 0, was: null, goes: 0, left: 1 };   /* goes: how fast they go (below nothing: come), those that do so fastest, in each ms; left: how far these are there */
+  const words = { z: new Float32Array(4 * ROOM), k: new Float32Array(ROOM), k0: new Float32Array(ROOM), n: 0, was: null, goes: 0, left: 1, sec: '', own: 0, past: 0, turn: 1, old: { z: new Float32Array(4 * ROOM), k: new Float32Array(ROOM), own: 0, n: 0 } };   /* goes: how fast they go (below nothing: come), those that do so fastest, in each ms; left: how far these are there. own: which of them is the first of the section, after the marks; past: so many from there on are the section's before this; old: those of the section before this, where one went straight from one to the other, and turn: how far that is behind one */
   function zones(ms) {
-    const w = words, { z, k, k0 } = w, K = S.secK, n = w.n; w.n = 0; z.fill(0); k0.set(k); k.fill(0);
-    const lay = (q, a) => { if (w.n >= 14 || !q.width || a < 0.004) return; const pad = q.pad === undefined ? 10 : q.pad; z.set([(q.left + q.width / 2) * D, (q.top + q.height / 2) * D, (q.width / 2 + pad) * D * (q.round ? -1 : 1), (q.height / 2 + pad) * D], w.n * 4); k[w.n++] = a * (q.k2 === undefined ? 1 : q.k2); };
-    if (cfg.marks) for (const q of cfg.marks(S)) lay(q, q.k === undefined ? 1 : q.k);
+    const w = words, { z, k, k0, old } = w, n = w.n;
+    const sec = document.documentElement.dataset.sec || '';   /* which one stands on the page (S.sec is where one is going) */
+    if (sec !== w.sec) {
+      const live = ms > 0 && !V.hold && !V.fresh; if (live && n > w.own) { old.z.set(z); old.k.set(k); old.own = w.own; old.n = n; w.turn = 0; } else if (live && sec && S.secK > 0.5 && w.turn >= 1) old.n = w.turn = 0; w.sec = sec;
+    }
+    if (w.turn < 1) w.turn = clamp(w.turn + (ms || 0) / 700); const e = w.turn * w.turn * (3 - 2 * w.turn), K = homeward() ? 0 : S.secK * e;   /* (the words of a section one leaves went with it) */
+    w.n = 0; z.fill(0); k0.set(k); k.fill(0);
+    const lay = (q, a) => { if (w.n >= ROOM || !q.width || a < 0.004) return; const pad = q.pad === undefined ? 10 : q.pad; z.set([(q.left + q.width / 2) * D, (q.top + q.height / 2) * D, (q.width / 2 + pad) * D * (q.round ? -1 : 1), (q.height / 2 + pad) * D], w.n * 4); k[w.n++] = a * (q.k2 === undefined ? 1 : q.k2); };
+    if (cfg.marks) for (const q of cfg.marks(S)) lay(q, q.k === undefined ? 1 : q.k); w.own = w.n;
+    if (e < 1) for (let i = old.own; i < Math.min(old.n, old.own + KEPT) && w.n < ROOM; i++) if (old.k[i] * (1 - e) > 0.004) { z.set(old.z.subarray(i * 4, i * 4 + 4), w.n * 4); k[w.n++] = old.k[i] * (1 - e); } w.past = w.n - w.own;
     if (K > 0.001) {   /* an eye and the line under it stand in one round opening; everything else has a panel of its own */
       const all = (cfg.paper || V.words)(S), eye = all.filter((q) => q.k === 'eye' || q.k === 'line');
       if (eye.length) { const l = Math.min(...eye.map((q) => q.left)), t = Math.min(...eye.map((q) => q.top)), W = Math.max(...eye.map((q) => q.left + q.width)) - l, h = Math.max(...eye.map((q) => q.top + q.height)) - t; lay({ left: l, top: t, width: W, height: h, pad: 34, round: true }, K); }
@@ -1011,7 +1036,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   function rewritten(beat) {
     const { z, k, was } = words, l = []; if (!was) { words.was = { z: z.slice(), k: k.slice() }; return [[0, 0, W, H]]; }
     const box = (q, i) => { const w = q[i], h = q[i + 1], m = 106 * D, round = w < 0, a = round ? m / Math.min(-w, h) : 0; return round ? [-w * (1 + a), h * (1 + a)] : [w + m, h + m]; };
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < ROOM; i++) {
       const o = i * 4, a = was.z, far = (j) => Math.abs(z[o + j] - a[o + j]), turned = Math.abs(k[i] - was.k[i]) > (beat ? 0.003 : 0.03); if (!turned && far(0) <= 0.25 && far(1) <= 0.25 && far(2) <= 0.25 && far(3) <= 0.25) continue;
       if (!turned && k[i] > 0 && z[o + 2] > 0 && far(0) <= 0.25 && far(2) <= 0.25) {
         const x = z[o], X = z[o + 2] + 106 * D, up = [H - z[o + 1] + z[o + 3], H - a[o + 1] + a[o + 3]], low = [H - z[o + 1] - z[o + 3], H - a[o + 1] - a[o + 3]];
@@ -1023,7 +1048,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   }
   const grey = (s) => (s.grey === undefined ? LOOK.grey : s.grey);
   function paper(v, s, l) {
-    const g = v.ground, u = into(g.fb, v.b, P.ground()); where(u, v.b); G.bind(u.NOISE, 0, noise.t[0]); G.bind(u.PH, 1, noise.t[1]); gl.uniform1f(u.GREY, grey(s)); gl.uniform1f(u.WASH, LOOK.wash || 0); gl.uniform1i(u.ZN, v === main ? words.n : 0); gl.uniform4fv(u.Z, words.z); gl.uniform1fv(u.ZK, words.k); for (const r of l || [null]) { if (r) within(r); G.full(); } gl.disable(gl.SCISSOR_TEST); g.as = s;
+    const g = v.ground, u = into(g.fb, v.b, P.ground()); where(u, v.b); G.bind(u.NOISE, 0, noise.t[0]); G.bind(u.PH, 1, noise.t[1]); gl.uniform1f(u.GREY, grey(s)); gl.uniform1f(u.WASH, LOOK.wash || 0); gl.uniform1i(u.ZN, v === main ? words.n : 0); gl.uniform2i(u.ZO, words.own, words.own + words.past); gl.uniform4fv(u.Z, words.z); gl.uniform1fv(u.ZK, words.k); for (const r of l || [null]) { if (r) within(r); G.full(); } gl.disable(gl.SCISSOR_TEST); g.as = s;
   }
   function where(u, b) { gl.uniform2f(u.R, W, H); gl.uniform2f(u.OFF, b.x, b.y); gl.uniform2f(u.RS, b.w, b.h); gl.uniform1f(u.D, D); }
   function colours(u) { const k = LOOK; gl.uniform3fv(u.PAPER, k.paper); gl.uniform3fv(u.PAPER2, k.tone); gl.uniform3fv(u.INKC, k.ink); gl.uniform3fv(u.ACC, k.accent); gl.uniform3fv(u.NPAPER, k.nightPaper); gl.uniform3fv(u.NINK, k.nightInk); gl.uniform3fv(u.NACC, k.nightAccent || k.accent); }
@@ -1127,7 +1152,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
      then, and is shown as it is: it is off by less than the hand trembles. When one moves it is shown from where one is, and as soon
      as that is too far from where it was drawn, or anything else about it is not right any more, another is made behind it */
   function work(v, c, then, runs, beat, haste) {
-    const sh = v.front, gb = v.gb, s = c.s, r = runs(0), was = v.calm, ms = pulse, l = own ? v.n + 2 : 3, turns = v === main && own && askew(s) > (dusk ? 0.02 : 1e-3), n = many(l, haste ? 50 : Math.min(turns || s.cast || bent(s.name) ? 100 : 130, r > 0 ? 1000 / (cfg.moveFps || 8) : 130)), span = l / n * ms;   /* (what is another at each beat has to be there before the next; and so has the ink while it comes back) */
+    const sh = v.front, gb = v.gb, s = c.s, r = runs(0), was = v.calm, ms = pulse, l = own ? v.n + 2 : 3, carried = v === main ? run > 0 : r > 0, turns = v === main && own && askew(s) > (dusk ? 0.02 : 1e-3), n = many(l, haste ? 50 : Math.min(turns || s.cast || bent(s.name) ? 100 : 130, carried ? 1000 / (cfg.moveFps || 8) : 130)), span = l / n * ms;   /* (what is another at each beat has to be there before the next; and so has the ink while it comes back) */
     v.calm = apart(c, v.was) * 1000 / ms < 10 * D && apart(then(300), c) < 1.2 * D; v.was = c; if (!v.calm) sh.still.fill(0);
     if (V.hold || drawn || (last && !sh.cam && S.now - last.at > 250)) { if (beat || !sh.cam) whole(v, c, r); return; }   /* (while somebody pulls at the window the sheets are new again and again) */
     const wrong = !sh.cam || s !== sh.cam.s || sh.as !== asOf || !r !== !sh.run || Math.abs(r - sh.run) > 0.03 || turns || (lids() & ~sh.lit) !== 0, anew = () => { v.job = round(v, then(span * (v.calm ? 1 : 1.5)), runs(span), span, () => then(0).s); };
@@ -1169,7 +1194,7 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
     const u = into(out, page, P.show(warp, v === main ? 0 : 1)); where(u, v.b); seenIn(u, sh.cam); pair(u, sh); G.bind(u.DEP, 1, sh.dep);
     if (v !== main) { within([v.b.x, v.b.y, v.b.x + v.b.w, v.b.y + v.b.h]); G.bind(u.HM, 6, hm); gl.uniform4f(u.HB, ...hb); gl.uniform1f(u.WK, S.focusK); }
     if (warp) { G.bind(u.NEARBY, 2, sh.least[2]); gl.uniformMatrix4fv(u.NOW, false, warp > 1 ? NOW : NOW.subarray(0, 16)); gl.uniform1f(u.KEEN, v.calm ? 1e3 : 2.5); }
-    if (own) { colours(u); G.bind(u.PAGE, 4, v.ground.tex); G.bind(u.NOISE, 5, noise.t[0]); gl.uniform1f(u.PAST, v.past || sh.led ? 1 : 0); if (lays && v === main && cfg.layUniforms) cfg.layUniforms(gl, u, S, D, G); }
+    if (own) { colours(u); G.bind(u.PAGE, 4, v.ground.tex); G.bind(u.NOISE, 5, noise.t[0]); gl.uniform1f(u.PAST, v.past || sh.led ? 1 : 0); if (lays && v === main && cfg.layUniforms) cfg.layUniforms(gl, u, S, D, G, null, homeward()); }
     else { if (cfg.slide) gl.uniform2f(u.SLIP, 0, s.page ? (sh.slid - cfg.slide(S, s.name)) * D : 0); if (cfg.layUniforms) cfg.layUniforms(gl, u, S, D, G, sh.eyes[0].f); }
     G.full(); gl.disable(gl.SCISSOR_TEST); v.fresh = false;
   }
@@ -1203,16 +1228,30 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
   /* the one on show, moved to where it is seen from c; as much of it as k says, over whatever is there */
   function go(c, out, k) {
     const sh = way.front, p = sh.cam, q = key.shift; let u = into(q.f, q, P.shift()); gl.uniform2f(u.R, over.w, over.h); G.bind(u.NEARBY, 0, sh.least[1]); gl.uniformMatrix4fv(u.NOW, false, mul(camera(c.p, p.s, over).vp, p.back)); G.full();
-    u = into(out, page, P.show(3, 0)); where(u, over); seenIn(u, p); colours(u); pair(u, sh); G.bind(u.DEP, 1, sh.dep); G.bind(u.NEARBY, 2, q.t); G.bind(u.PAGE, 4, main.ground.tex); G.bind(u.NOISE, 5, noise.t[0]); gl.uniform1f(u.KEEN, 2.5); if (lays && cfg.layUniforms) cfg.layUniforms(gl, u, S, D, G);
+    u = into(out, page, P.show(3, 0)); where(u, over); seenIn(u, p); colours(u); pair(u, sh); G.bind(u.DEP, 1, sh.dep); G.bind(u.NEARBY, 2, q.t); G.bind(u.PAGE, 4, main.ground.tex); G.bind(u.NOISE, 5, noise.t[0]); gl.uniform1f(u.KEEN, 2.5); if (lays && cfg.layUniforms) cfg.layUniforms(gl, u, S, D, G, null, homeward());
     if (k < 1) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, k); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); } G.full(); gl.disable(gl.BLEND);
   }
   let shown = null; const shownAs = { h: null, blind: false }, sight = (c) => ({ vp: c.vp, near: c.n, far: c.f, pose: c.p });
+  /* the page as it was in the place one leaves (see cfg.part), and a sheet for the next one, if one turns round while it goes */
+  const gone = { a: null, b: null, k: 1, wait: 0, x: 0 }, spare = () => { const t = G.tex(W, H); return { t: [t], f: [G.fbo(t)] }; };
+  function leaves() {
+    const mine = typeof cfg.part === 'string'; if (!shown || last || (mine ? !stands(P.part()) : !pic)) return; const o = gone.b || (gone.b = spare()), h = shownAs.h && hole && hole.front.cam ? shownAs.h : null;
+    if (gone.k > 0 || !gone.a) { if (!mine) copy(pic.f[0], W, H, o.f[0], W, H); else { if (!all(shown, h, shownAs.blind, o.f[0])) return; if (gone.k < 1) parts(o.f[0]); } gone.b = gone.a; gone.a = o; } gone.k = gone.wait = 0; gone.x = (S.seal.x + S.seal.s / 2) * D;
+  }
+  function parts(out) {
+    const u = into(out, page, P.part()); where(u, page); colours(u); G.bind(u.WAS, 0, gone.a.t[0]); gl.uniform1f(u.K, gone.k); gl.uniform1f(u.FROMX, gone.x); gl.uniform1f(u.NIGHT, darkness()); gl.uniform1f(u.T, tick % 5 * 0.37);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); G.full(); gl.disable(gl.BLEND);
+  }
+  /* all that is seen from c, onto `out` */
+  function all(c, h, blind, out) {
+    const k = way.on ? rush * rush * (3 - 2 * rush) : 0, f = main.front.cam, next = blind && main.fresh && tm >= (from ? from.mid : 0.5) && !!f && f.s === c.s, inked = k < 1 && (!blind || next);
+    if (inked && !f || last && h && !(hole && hole.front.cam)) { if (last) paste(); return false; } if (last) { give(last); last = null; }
+    if (inked) put(main, next ? f : f.s === c.s ? c : camera(c.p, f.s, page), out); if (k > 0) go(c, out, k); if (h && hole && hole.front.cam) put(hole, hole.front.at === hole.at ? h : hole.front.cam, out); return true;
+  }
   function show(c, h, blind) {
-    const out = pic ? pic.f[0] : null, k = way.on ? rush * rush * (3 - 2 * rush) : 0, f = main.front.cam, next = blind && main.fresh && tm >= 0.5 && !!f && f.s === c.s, inked = k < 1 && (!blind || next);
-    if (inked && !f || last && h && !(hole && hole.front.cam)) { if (last) paste(); return; } if (last) { give(last); last = null; }
-    if (inked) put(main, next ? f : f.s === c.s ? c : camera(c.p, f.s, page), out); if (k > 0) go(c, out, k); if (h && hole && hole.front.cam) put(hole, hole.front.at === hole.at ? h : hole.front.cam, out);
+    const out = pic ? pic.f[0] : null; if (!all(c, h, blind, out)) return; if (gone.k < 1 && typeof cfg.part === 'string') parts(out);
     if (pic) {
-      if (from) ease(tm); if (typeof cfg.post === 'function') cfg.post({ G, gl, S, D, W, H, pic: pic.t[0], w: cv.width, h: cv.height, to: null, tick });
+      if (from) ease(tm); if (typeof cfg.post === 'function') cfg.post({ G, gl, S, D, W, H, pic: pic.t[0], w: cv.width, h: cv.height, to: null, tick, was: gone.a && gone.k < 1 ? gone.a.t[0] : null, left: gone.k });
       else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); const u = P.post().use().u; G.bind(u.PIC, 0, pic.t[0]); gl.uniform2f(u.R, cv.width, cv.height); gl.uniform1f(u.D, cv.width / S.w); gl.uniform1f(u.T, tick % 5 * 0.37); gl.uniform1f(u.NIGHT, S.night); if (cfg.postUniforms) cfg.postUniforms(gl, u, S, D); G.full(); }
     }
     shown = c; shownAs.h = h; shownAs.blind = blind; if (cfg.after && main.gb.cam) cfg.after(S, { G, gl, D, W, H, tick, cv, view: sight(c), depth: main.gb.gz, from: main.gb.cam.vp });
@@ -1244,8 +1283,8 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
     },
     /* and when nothing moves: what a way to another place and an eye that turns need, and all the other places, the one whose door one reaches for first */
     *later() {
-      const e = eyes()[0], bends = [...new Set(Object.keys(cfg.sets).map(bent))], l = [P.show(1, 0), P.show(0, 1), P.show(1, 1)];
-      if (own) { l.unshift(P.sway(), P.go(e), P.shift(), P.show(3, 0), P.show(2, 0), ...bends.map((b) => P.ink(e, true, b))); l.push(P.show(2, 1), ...bends.flatMap((b) => [P.ink(e, false, b), P.ink(1 - e, false, b), P.ink(1 - e, true, b)]), P.go(1 - e)); } yield G.compiled;
+      const e = eyes()[0], bends = [...new Set(Object.keys(cfg.sets).map(bent))], l = [P.show(1, 0), P.show(0, 1), P.show(1, 1)]; if (typeof cfg.part === 'string') l.unshift(P.part());
+      if (own) { l.unshift(P.sway(), P.go(e), P.shift(), P.show(3, 0), P.show(2, 0)); l.push(P.show(2, 1), ...bends.flatMap((b) => [P.ink(e, false, b), P.ink(1 - e, false, b)]), P.go(1 - e)); } yield G.compiled;
       aside(); const t = G.tex(1, 1), o = G.tex(1, 1), f = G.fbo(o); for (const q of l) { gl.useProgram(q.p); for (let i = 0; i < 7; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); } if (q.u.SM) G.bind(q.u.SM, 14, Object.values(sets)[0].lamps[0].t); G.warm(q, f); yield 0; } [t, o].forEach((t) => gl.deleteTexture(t)); gl.deleteFramebuffer(f);
       const seen = (n) => n && pose(n).set.replace('~', ''); for (let n; (n = [focusName, ...Object.keys(cfg.sets)].map(seen).find((n) => cfg.sets[n] && !sets[keyOf(n)]));) yield* prepare(n);
       if (own) for (const g = packed(); !g.next().done;) yield 0; if (!hole && gap.w) hole = View(gap, 1);
@@ -1255,13 +1294,14 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
     frame(st, dt, now) {
       const ms = dt * 1000, want = goes(st), stays = want === at && !from && goal; took[st.n % 3] = ms; pulse = Math.max(V.beat.ms, Math.min(...took)); if (owed && !travels()) resize();
       if ((fitW !== st.w || fitH !== st.h) && (!fitW || performance.now() - fitAt > 260)) { fitW = st.w; fitH = st.h; }
-      if (want !== at) { going = rides() ? 1 : 0; const p = from ? mixP(from.p, pose(at), ease(tm)) : pose(at); from = { p, set: from && tm < 0.5 ? from.set : p.set || pose(at).set }; at = want; tm = 0; moveMs = st.t < 0.6 || V.hold ? 1 : cfg.moveMs || 2000; main.job = null; }
+      if (want !== at) { going = rides() ? 1 : 0; const p = from ? mixP(from.p, pose(at), ease(tm)) : pose(at), cut = cfg.part && cfg.cut && !V.hold ? cfg.cut(at, want) || 0 : 0; from = { p, set: from && tm < from.mid ? from.set : p.set || pose(at).set, mid: cut || 0.5, cut: !!cut, left: false }; at = want; tm = 0; moveMs = st.t < 0.6 || V.hold ? 1 : cfg.moveMs || 2000; main.job = null; }
       /* a place that is not built yet when one sets out is built on the way there; one goes slower and slower towards the middle, where one would see it, until it is */
-      goal = pose(at); const built = there(goal.set); if (from) { going += ((!rides() ? 0 : built ? 1 : clamp((0.4 - tm) * 5)) - going) * (1 - Math.exp(-ms / 90)); tm = clamp(tm + ms / moveMs * going); if (tm >= 1) from = null; }
+      goal = pose(at); const built = there(goal.set); if (from) { going += ((!rides() ? 0 : built ? 1 : clamp((from.mid * 0.8 - tm) * 5)) - going) * (1 - Math.exp(-ms / 90)); tm = clamp(tm + ms / moveMs * going); if (tm >= 1) from = null; else if (from.cut && !from.left && tm >= from.mid) { leaves(); from.left = true; } } else if (gone.a && gone.k >= 1) { give(gone.a, gone.b); gone.a = gone.b = null; }
       if (stays && goal.laps !== stays.laps) { const n = goal.laps - stays.laps, d = goal.lap.map((v) => v * n); again(d); stays.eye = stays.eye.map((v, i) => v + d[i]); stays.look = stays.look.map((v, i) => v + d[i]); } drifts(stays, ms);
       /* what a world lays over the sheet is drawn before anything of the kit's is under way */
       const c = sees(0), stirs = !!(cfg.stir && cfg.stir(st, { D, W, H, view: sight(c) }));
-      const runs = (ms) => later(going > 0 ? pace(tm + ms / moveMs) : 0, ms), w = going > 0 ? pace(tm) : 0, blind = !!(from && cfg.blind && cfg.blind(st, tm)); run = V.hold ? 0 : later(w, ms); if (!blind) main.ahead = false;
+      /* (how much of its ink a sheet lacks for that: none in the kit's own hand, see `rush` below) */
+      const runs = own ? () => 0 : (ms) => later(going > 0 ? pace(tm + ms / moveMs) : 0, ms), w = going > 0 ? pace(tm) : 0, blind = !!(from && cfg.blind && cfg.blind(st, tm)); run = V.hold ? 0 : later(w, ms); if (!blind) main.ahead = false;
       dusk = ms > 0 ? (st.night - dark) / ms : 0; dark = st.night;
       if (st.focus >= 0 && st.focusK > 0) { const n = st.doors[st.focus].id; if (cfg.sets[n] || cfg.sets[n + '~'] || n === 'me') focusName = n; }
       const moves = !!(cfg.busy && cfg.busy(st)), busy = moves || Math.abs(st.focusK - shownFocus) > 0.001 || Math.abs((st.scroll || 0) - scrolled) > 1 || document.documentElement.classList.contains('v-turning');
@@ -1271,18 +1311,22 @@ void main(){vec2 p=gl_FragCoord.xy+OFF,c=p+(textureLod(SWAY,p/R,0.).rg-.5)*4.*D;
       /* the ground, where the words are not where they were */
       const g = main.ground; zones(ms); let r = rewritten(beat); if (r) { r = gathered(r, page, 1) || [[0, 0, W, H]]; if (!r.length) r = null; }
       if (own && (r || !g.as)) { const s = rush < 1 && main.front.cam ? main.front.cam.s : c.s; paper(main, s, g.as === s ? r : null); if (r) { main.past = true; main.owes = (main.owes || []).concat(r); } }
-      /* while one is carried fast nothing is inked; what one will see on arrival is behind it in time */
+      /* while one is carried fast nothing is inked; what one will see on arrival is behind it in time. The ink does not go at once, or a dark place would
+         flash: only where the next place is there soon (cfg.cut) and what was here is laid over it (cfg.part) can it go quicker. And as evenly it comes
+         back: every sheet has all of its ink, and the last lines of the way lie over it, less and less (rush). Where each sheet had more ink than
+         the one before, the blacks were there from one sheet to the next */
       const l = own ? main.n + 2 : 3, lead = l / many(l, 130) * pulse, fast = own && from && going > 0 && w > 0.999 && pace(tm + lead / moveMs) > 0.999;
       if (blind) {   /* nothing of the drawing is to be seen: what one will see after that is drawn meanwhile */
         if (!main.ahead && built) { let t = tm; while (t < 1 && cfg.blind(st, t)) t += 0.01; const d = (t - tm) * moveMs; main.ahead = true; main.job = round(main, sees(d), runs(d), d); }
         forth(main, many(l, 130));
-      } else if (fast) { ride(sees); if (way.on) rush = main.front.cam ? Math.min(1, rush + ms / 180) : 1; main.landed = main.calm = false; main.front.still.fill(0); main.job = null; if (rush === 1 && g.as !== c.s) paper(main, c.s); }
+      } else if (fast) { ride(sees); if (way.on) rush = main.front.cam ? Math.min(1, rush + ms / (from && from.cut && from.mid < 0.2 ? 180 : 460)) : 1; main.landed = main.calm = false; main.front.still.fill(0); main.job = null; if (rush === 1 && g.as !== c.s) paper(main, c.s); }
       else {
-        if (rush > 0) { ride(sees); if (main.landed) rush = Math.max(0, rush - ms / 120); else if (!main.job) main.job = round(main, sees(lead * 1.5), runs(lead), lead, () => sees(0).s); } if (rush === 0) alight();
+        if (rush > 0) { ride(sees); if (main.landed) rush = Math.max(0, rush - ms / 600); else if (!main.job) main.job = round(main, sees(lead * 1.5), runs(lead), lead, () => sees(0).s); } if (rush === 0) alight();
         work(main, c, sees, runs, beat, moves);
       }
-      let h = null; if (reached(st)) { if (!hole) hole = View(gap, 1); h = behind(0); if (hole.at !== focusName) { hole.at = focusName; hole.job = hole.was = null; hole.front.as = -1; } if (own && hole.ground.as !== h.s) paper(hole, h.s); work(hole, h, behind, () => 0, beat); }
-      if (beat || stirs || r || rush > 0 || main.fresh || (h && hole.fresh) || !shown || (st.night > 0 && st.night < 1) || Math.abs(st.focusK - reachedTo) > 0.001 || (!main.calm && apart(c, shown) > 0.02)) { reachedTo = st.focusK; show(c, h, blind); }
+      let h = null; if (reached(st)) { if (!hole) hole = View(gap, 1); h = behind(0); if (hole.at !== focusName) { hole.at = focusName; hole.job = hole.was = null; hole.front.as = -1; } if (own && !(hole.front.lit & lids())) hole.front.cam = null; if (own && hole.ground.as !== h.s) paper(hole, h.s); work(hole, h, behind, () => 0, beat); }
+      const leaving = gone.a && gone.k < 1; if (leaving) { const s = rush < 1 ? main.front.cam && main.front.cam.s : way.on && way.front.cam && way.front.cam.s; if (gone.k > 0 || s === c.s || (gone.wait += ms) > 1500) gone.k = Math.min(1, gone.k + ms / (cfg.partMs || 700)); if (!gone.k && typeof cfg.part === 'string') return; }
+      if (leaving || beat || stirs || r || rush > 0 || main.fresh || (h && hole.fresh) || !shown || (st.night > 0 && st.night < 1) || Math.abs(st.focusK - reachedTo) > 0.001 || (!main.calm && apart(c, shown) > 0.02)) { reachedTo = st.focusK; show(c, h, blind); }
     },
     still(x, w, h) { show(shown || sees(0), reached(S) && hole ? behind(0) : null); x.drawImage(cv, 0, 0, w, h); },
     destroy() { G.end(); },

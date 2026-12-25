@@ -49,6 +49,8 @@ vec2 bend(vec2 p){
 #endif
 return p;}
 void set(inout Film f){vec2 p=f.p,q=p/R;f.base+=sq3(texelFetch(M0,HERE,0).rgb)*(1.-f.lid);
+/* on a wide page only the outermost corner of the breast under the head would be seen, a wedge of light beneath the passage: it has gone out down there */
+if(R.x*1.15>R.y){vec2 e=max(1.-(R-p)/(vec2(120.,80.)*UN),0.);float lo=1.-smoothstep(0.,.3,e.x*e.y);f.light*=lo;f.ghost*=lo;}
 #if KIND>0
 vec2 c=BOX.xy+BOX.z*vec2(.5,.46),d=p-c;float r=length(d),an=atan(d.y,d.x),k=DK;vec3 now=NOW;
 #endif
@@ -61,10 +63,11 @@ vec2 c=BOX.xy+BOX.z*vec2(.5,.46),d=p-c;float r=length(d),an=atan(d.y,d.x),k=DK;v
  vec3 st=vec3(.030,.031,.034)*(.4+1.1*sh)*br+vec3(.50,.52,.56)*smoothstep(1.6*UN,.0,abs(w-1.6*UN))*.55*smoothstep(ra*2.6,ra,r)+now*.75*exp(-(r-ra)/(90.*UN))*(.25+.75*(1.-sh));
  f.light=st;f.base*=.35;f.ghost*=.2;f.wear=.7;}else f.light+=now*.6*smoothstep(ra-16.*UN,ra,r)*.5;
 #elif KIND==3
- float m=64.*UN,px=min(p.x,R.x-p.x);float y=p.y+R.y*(1.-k);vec2 h=vec2(px-m*.5,mod(y,76.*UN)-38.*UN);float rr=length(max(abs(h)-vec2(12.,17.)*UN,0.))-5.*UN;
+ /* (a hole that one of the site's signs stands on is not there) */
+ float m=64.*UN,px=min(p.x,R.x-p.x);float y=p.y+R.y*(1.-k);vec2 h=vec2(px-m*.5,mod(y,76.*UN)-38.*UN);float lit=1.-smoothstep(.02,.2,textureLod(DARK,un(vec2(p.x<R.x*.5?m*.5:R.x-m*.5,p.y-h.y)),0.).g),rr=length(max(abs(h)-vec2(12.,17.)*UN,0.))-5.*UN;
  float edge=smoothstep(m+1.,m-1.,px),line=smoothstep(9.*UN,7.*UN,min(mod(y,R.y),R.y-mod(y,R.y)));
  f.light=mix(f.light,vec3(0.),max(edge,line)*k);f.base=mix(f.base,vec3(.008,.008,.012),edge*k);
- f.light+=k*edge*(vec3(1.75,1.78,1.8)*smoothstep(1.,-1.,rr)+now*exp(-max(rr,0.)/(9.*UN))*.8);
+ f.light+=k*edge*lit*(vec3(1.75,1.78,1.8)*smoothstep(1.,-1.,rr)+now*exp(-max(rr,0.)/(9.*UN))*.8);
  float bar=step(.5,h1(vec2(floor(y/(5.*UN)),px<0.?1.:2.)))*smoothstep(1.,-1.,abs(px-6.*UN)-3.*UN);f.light+=k*edge*bar*vec3(.5,.52,.56);
 #elif KIND==4
 /* the three layers of the sheet, not quite on one another */

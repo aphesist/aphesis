@@ -151,10 +151,10 @@ f.light=f.light*mix(1.,gap,.8)+k;f.base*=.5;f.ghost*=.35;f.ghost+=N*vec3(.9)*op*
     if (!n && was) this.marks.forEach((m) => { m[2] -= 4.2; }); this.marks = this.marks.slice(-12); this.n = n; this.who = r.id; return n ? { left: r.left - 8, top: r.top - 4, width: r.width + 26, height: r.height + 8 } : null;
   },
   cue(S, st, f) {
-    const ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), w = V.words(), eye = w.find((q) => q.k === 'eye'), desk = w.filter((q) => q.k === 'column'), line = w.find((q) => q.k === 'line'), quick = HOLD, blow = V.gate.wrong(), far = desk.length && !eye;
+    const ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), w = said('gate'), eye = w.find((q) => q.k === 'eye'), desk = w.filter((q) => q.k === 'column'), line = w.find((q) => q.k === 'line'), quick = stands(), blow = V.gate.wrong(), far = desk.length && !eye;
     if (eye) this.at = [eye.left + eye.width / 2, eye.top + eye.height / 2]; const at = far || !this.at ? [S.w / 2, S.oy + S.vh * 0.46] : this.at;
     /* the site's eye says what the lids do and where they look; when it has gone they stay shut */
-    const say = V.q.get('lid') || (!eye || (CALM && blow) ? 'closed' : HOLD ? 'open' : V.gate.blink()), gz = V.q.get('gaze') || (eye && V.gate.wide()) || 'centre', dir = this.gazes[gz] || [0, 0], pt = eye ? V.gate.gaze() : [0, 0, 0, 0]; if (!eye) this.woke = 0; else if (!this.woke) this.woke = S.t;
+    const say = V.q.get('lid') || (!eye || (CALM && blow) ? 'closed' : quick ? 'open' : V.gate.blink()), gz = V.q.get('gaze') || (eye && V.gate.wide()) || 'centre', dir = this.gazes[gz] || [0, 0], pt = eye ? V.gate.gaze() : [0, 0, 0, 0]; if (!eye) this.woke = 0; else if (!this.woke) this.woke = S.t;
     if (blow && !this.blow && !quick) { this.hit = S.t; this.o = 0; } this.blow = blow; const hq = V.q.get('hit'), hit = hq !== null ? +hq : CALM ? (blow ? 0.5 : -1) : this.hit === undefined ? -1 : S.t - this.hit;
     let [o, l] = this.lid[say] || [0, 0.94]; if (say === 'drawing') { const k = U.clamp((S.t - this.woke) / 2); o = k < 0.22 ? U.smooth(0, 0.22, k) * 0.3 : k < 0.36 ? 0.3 - 0.26 * U.smooth(0.22, 0.32, k) : 0.04 + 0.96 * U.smooth(0.36, 0.95, k); l = 0.94 + 0.06 * k; }
     if (o > 0.2) { o *= 1 - 0.13 * dir[1]; l *= 1 + 0.04 * dir[1]; } this.o = quick ? o : U.lerp(this.o, o, 1 - Math.pow(o < this.o ? 0.12 : 0.36, f)); this.l = quick ? l : U.lerp(this.l, l, 1 - Math.pow(0.35, f)); if (this.o < 0.012) this.o = 0; let goes = say === 'drawing' || Math.abs(this.o - o) > 0.002 || Math.abs(this.l - l) > 0.004;

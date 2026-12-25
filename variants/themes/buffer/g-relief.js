@@ -13,11 +13,13 @@ void main(){vec2 u=mix(vec2(-PAD),vec2(1.+PAD),at);float h=hgt(u);vec3 p=vec3((u
 /* there are three of it: STILL is a picture that has come; MAP is what it is made of, laid flat, and COMING puts that together from its planes for as long as they slide:
    so that what it consists of is asked for as often as it changes, and where its planes are on every frame */
 const RELIEF_F = HEAD + LIB + LIGHT + `
-uniform sampler2D P,MS,BN,BODY;uniform vec4 BX,TURN,PK,PL,PX,SD,MZ;uniform vec3 LV;uniform float TK,CUT,LOOSE,LOW,PAD,ONLY;uniform vec2 COME,TXS;
+uniform sampler2D P,MS,BN,BODY;uniform vec4 BX,TURN,PK,PL,PX,SD,MZ;uniform vec3 LV;uniform float TK,CUT,LOOSE,LOW,PAD,ONLY,CH;uniform vec2 COME,TXS;uniform vec4 CL;
 /* PK presence gain erosion scatter   PL ceiling accent level seed   PX lod, reach of the dark round it, coarseness outward, how much of it is there
    LV where its own black and white lie, and its bend   COME how coarse it is when it begins to come, and how far its planes slide   LOW how many half steps one of these texels is wide
-   MZ how large its MAP is and how much of a texture it fills   ONLY what does not slip is there already */
+   MZ how large its MAP is and how much of a texture it fills   ONLY what does not slip is there already
+   CL a place whose pixels stay small, and (over) how far it reaches (0: none), CH from which height down */
 vec3 M(vec2 u){return textureLod(MS,(u+.6)/2.2,0.).rgb;}
+float seenAt(vec2 u,float b){return CL.z<=0.?b:max(b,ss(1.2,.6,length((u-CL.xy)*CL.zw))*ss(CH-.05,CH+.06,u.y));}
 #ifndef COMING
 /* on the sides where a picture is cut off it is not cut but left off: each row of it ends where it will. With LOOSE,
    above and below, stretches of its rows are missing, and others go on past it over the page */
@@ -27,7 +29,7 @@ float P1(vec2 u,float l){return textureLod(P,u,l).r;}
 /* ink by day and light by night at a place of the picture; z how near the figure is, w how eaten; and how much there is to be seen there.
    It is asked in the order in which it can be known early that there is nothing: far from the figure is no surface, and beyond the picture's own edge no picture */
 vec4 body(vec2 u,out float busy){
-  float l=PX.x;vec3 ms=M(u);vec2 m=ms.xy,en=ends(u),dm=vec2(0.);busy=ms.z;
+  float l=PX.x;vec3 ms=M(u);vec2 m=ms.xy,en=ends(u),dm=vec2(0.);busy=seenAt(u,ms.z);
   float n=fbm(u*vec2(7.,11.)+PL.w),field=m.x*.62+m.y*.55,far=1.-ss(.06,.60,m.x+m.y*.55+(n-.5)*.46),side=0.;
   far=far+SD.x*ss(.10,-.03,u.x)*(en.y*1.5-.55)+SD.z*ss(.90,1.03,u.x)*(en.x*1.5-.55);if(LOOSE>0.)far+=LOOSE*(SD.y*ss(.17,-.02,u.y)+SD.w*ss(.83,1.02,u.y))*(gaps(u)*2.-.62);far=clamp(far,0.,1.);
   if(far>=1.&&field<.335)return vec4(0.);
@@ -63,7 +65,7 @@ void main(){
   float k=PK.x,busy;if(k<=.001)discard;vec4 a;
 #ifdef COMING
   /* the planes that are in their place already are all read at the same one */
-  busy=M(vU).z;a=vec4(0.);vec4 v,w=vec4(0.);vec2 s=vec2(0.);bool had=false;for(int i=0;i<5;i++){float th=ss(float(i)*.155,float(i)*.155+.34,k);if(th<=0.)continue;float g=1.-th;vec2 u=(vU+vec2(-.9,.55)*g*g*(.10+.05*float(i))*COME.y+PAD)/(1.+2.*PAD);if(min(min(u.x,u.y),min(1.-u.x,1.-u.y))<0.)continue;
+  busy=seenAt(vU,M(vU).z);a=vec4(0.);vec4 v,w=vec4(0.);vec2 s=vec2(0.);bool had=false;for(int i=0;i<5;i++){float th=ss(float(i)*.155,float(i)*.155+.34,k);if(th<=0.)continue;float g=1.-th;vec2 u=(vU+vec2(-.9,.55)*g*g*(.10+.05*float(i))*COME.y+PAD)/(1.+2.*PAD);if(min(min(u.x,u.y),min(1.-u.x,1.-u.y))<0.)continue;
     if(g>0.)v=textureLod(BODY,u*MZ.zw,0.);else{if(!had)w=textureLod(BODY,u*MZ.zw,0.);had=true;v=w;}
     int b=4-i,qi=int(clamp(v.x,0.,1.)*31.99),ql=int(clamp(v.y,0.,1.)*31.99);s+=vec2(float((qi>>b)&1),float((ql>>b)&1))*float(1<<b)*th/31.;if(v.z>a.z)a.zw=v.zw;}a.xy=s;
 #else
@@ -115,20 +117,21 @@ function masses(E) {
 const there = (p) => (V.hold && p.going > 0 ? 1 : p.k);
 /* a picture as a body. o: level (how coarse at its best), yaw, pitch, depth, z, reach (of the dark round it), outward (how
    much coarser away from it), pad, there, coarse and slide (how it comes), cut (its edge towards the corner is bare), over (it lies on another), loose (rows of it are missing above and below),
-   only (it stands there already as it is, but for what slips) */
+   only (it stands there already as it is, but for what slips), clear (a place of the picture, how far round it, and from which height down: what one looks for there
+   has small pixels), gain, erosion, scatter (in place of its own) */
 function reliefs(E) {
   const { G, S } = E, gl = G.gl, [still, map, coming] = ['STILL', 'MAP', 'COMING'].map((k) => G.prog(k === 'MAP' ? FULL : RELIEF_V, RELIEF_F.replace(HEAD, HEAD + '#define ' + k + '\n'))), mesh = grid(gl, 150, 150), mass = masses(E), at = (v, d) => (v === undefined ? d : v); let done = false; map.one = true; still.va = coming.va = mesh.va; const all = () => done || (done = [still, map, coming].every((q) => q.there));
   /* what all three have to know */
   function tell(g, p, o, m) {
     const q = (g.use(), g.u), b = p.box, w = p.img.width, h = p.img.height; G.picture(p, 0, { mono: true }); gl.uniform1i(q.P, 0); G.bind(q.MS, 1, m.tex); G.bind(q.BN, 2, E.bn); gl.uniform3f(q.LV, m.lv[0], m.lv[1], m.lv[2]); gl.uniform4f(q.SD, m.side[0], m.side[1], m.side[2], m.side[3]);
     gl.uniform2f(q.R, S.w, S.h); gl.uniform3fv(q.SUN, E.sun); gl.uniform4f(q.BX, b.x, b.y, b.w, b.h); gl.uniform1f(q.PAD, at(o.pad, 0.45)); gl.uniform4f(q.TURN, o.yaw || 0, o.pitch || 0, at(o.depth, 0.32) * Math.min(b.w, b.h), o.z || 0);
-    gl.uniform4f(q.PK, there(p), p.gain, p.erosion, p.scatter); gl.uniform4f(q.PL, at(o.ceiling, p.ceiling), p.accent, o.level || 0, (p.key % 997) * 0.37); gl.uniform4f(q.PX, Math.max(0, Math.log2(w / (b.w / E.px)) - 0.25), at(o.reach, 0.9), at(o.outward, 4), at(o.there, 1));
+    gl.uniform4f(q.PK, there(p), at(o.gain, p.gain), at(o.erosion, p.erosion), at(o.scatter, p.scatter)); if (o.clear) { const c = o.clear; gl.uniform4f(q.CL, c[0], c[1], 1 / c[2], 1 / c[3]); gl.uniform1f(q.CH, c[4]); } else gl.uniform4f(q.CL, 0, 0, 0, 0); gl.uniform4f(q.PL, at(o.ceiling, p.ceiling), p.accent, o.level || 0, (p.key % 997) * 0.37); gl.uniform4f(q.PX, Math.max(0, Math.log2(w / (b.w / E.px)) - 0.25), at(o.reach, 0.9), at(o.outward, 4), at(o.there, 1));
     gl.uniform1f(q.CUT, o.cut || 0); gl.uniform1f(q.LOOSE, o.loose || 0); gl.uniform2f(q.COME, at(o.coarse, 2.2), at(o.slide, 1)); gl.uniform1f(q.TK, E.slip); gl.uniform2f(q.TXS, w, h); gl.uniform1f(q.LOW, 1 << E.low); gl.uniform1f(q.ONLY, g === still && o.only ? 1 : 0); return q;
   }
   /* laid flat, once for every held drawing in which it is another */
   function flat(p, o, m) {
     const b = p.box, k = 1 + 2 * at(o.pad, 0.45), W = Math.ceil(b.w * k / E.fine), H = Math.ceil(b.h * k / E.fine); let t = m.map; if (!t || t.w < W || t.h < H) { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.f); } gl.activeTexture(gl.TEXTURE7); t = m.map = { w: W, h: H, tex: G.tex(W, H, {}), f: null, step: -1, of: '' }; t.f = G.fbo(t.tex); }
-    const w = Math.max(1, W >> E.low), h = Math.max(1, H >> E.low), of = [E.low, W, H, m.n, p.version, p.gain, p.erosion, p.scatter, p.ceiling, E.slip, o.yaw, E.sun].join(); if (of !== t.of && (t.step !== E.step || t.low !== E.low)) {
+    const w = Math.max(1, W >> E.low), h = Math.max(1, H >> E.low), of = [E.low, W, H, m.n, p.version, at(o.gain, p.gain), at(o.erosion, p.erosion), at(o.scatter, p.scatter), p.ceiling, E.slip, o.yaw, E.sun, o.clear].join(); if (of !== t.of && (t.step !== E.step || t.low !== E.low)) {
       t.of = of; t.step = E.step; t.low = E.low; const q = tell(map, p, o, m); gl.uniform4f(q.MZ, w, h, w / t.w, h / t.h); gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); G.full(); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, E.into); gl.viewport(0, 0, E.vw, E.vh);
     }
     return [w, h, w / t.w, h / t.h];

@@ -52,21 +52,27 @@ V.define('city', {
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + FLOORS, glsl: PAGE_MAIN },
   veil: Bore,   /* the way in: see bore.js */
   world: function* (V, box) {
-    const w = yield* Inking(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, moveMs: 2300, place: Front.place, busy: Shut.busy, pins: true, setup: Front.setup, stir: Front.stir, lay: Front.LAY, layUniforms: Front.laid, paper: () => V.words().filter((w) => w.k !== 'form' && w.k !== 'eye' && w.k !== 'line').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
+    const w = yield* Inking(box, { seed: 71, sets: SETS, poses: POSES, look: LOOK, sun: [-0.42, 0.5, 0.76], far: 330, moveMs: 2300, place: Front.place, cut: PARTS.cut, part: PARTS.glsl, partMs: PARTS.ms, busy: Shut.busy, pins: true, setup: Front.setup, stir: Front.stir, lay: Front.LAY, layUniforms: Front.laid, paper: () => V.words().filter((w) => w.k !== 'form' && w.k !== 'eye' && w.k !== 'line').map((w) => ({ ...w, pad: w.k === 'title' ? 4 : 12 })) }); if (!w) return null;
     const { frame, ready, later, destroy } = w, on = U.held(24), tick = U.held(12), r = A.rng(5), wide = 1000; let bad = 0, lit = -1, at = '';
     /* where there is a picture its wall is ready with the rest */
     w.ready = function* (st) { if (st.route === 'book' || st.route === 'descent' || V.pictures.length) yield* Front.later(w); yield* ready(st); };
     w.later = function* () { yield* later(); yield* Front.later(w); };
     /* by night the sign lights what is near it, and its tube is not a good one: it fails for a drawing or two, and it
        shivers with whatever is sounding. The light lies on the page round it, and the sign itself has a dark one of its own shape
-       over it: nothing is painted again for either */
-    const lamp = document.createElement('i'), dim = V.sealSvg.cloneNode(false); lamp.className = 'v-exit'; box.appendChild(lamp); dim.setAttribute('class', 'v-dim'); dim.innerHTML = '<use href="#aph-ink" transform="translate(13 15)"/><use href="#aph-ink"/>'; V.sealSvg.after(dim);
+       over it: nothing is painted again for either. (It hangs in the page before the page wears this world: it may not wait for the stylesheet to be out of sight) */
+    const lamp = document.createElement('i'), dim = V.sealSvg.cloneNode(false); lamp.className = 'v-exit'; box.appendChild(lamp); dim.setAttribute('class', 'v-dim'); dim.style.cssText = 'position:absolute;opacity:0'; dim.innerHTML = '<use href="#aph-ink" transform="translate(13 15)"/><use href="#aph-ink"/>'; V.sealSvg.after(dim);
     w.frame = (st, dt, now) => {
       frame(st, dt, now); if (on(now)) V.lines(ring);
       const q = st.seal, is = [q.x, q.y, q.s].join(); if (is !== at) { at = is; const k = q.s * 1.18 / (wide / 2); lamp.style.transform = 'translate(' + (q.x + q.s / 2 - k * wide / 2).toFixed(1) + 'px,' + (q.y + q.s * 0.48 - k * wide / 2).toFixed(1) + 'px) scale(' + k.toFixed(4) + ')'; }
       if (!tick(now)) return; const loud = A.Sound ? A.Sound.level().rms : 0; if (bad > 0) bad--; else if (r() < 0.006) bad = 2 + Math.floor(r() * 7);
       const k = +(st.night < 0.02 ? 0 : st.night * (V.calm ? 1 : bad ? (r() < 0.55 ? 0.25 : 0.9) : 1 - Math.min(0.5, loud * 2.4) * r())).toFixed(2); if (k === lit) return; lit = k;
       lamp.style.opacity = k; dim.style.opacity = st.night > 0.5 && k < 0.98 ? (0.58 * (1 - k)).toFixed(3) : 0;
+    };
+    /* and the picture that is left of the page has that light on it, as the page had (.v-exit) */
+    const still = w.still;
+    w.still = (x, W, H, st) => {
+      still.call(w, x, W, H, st); if (!(lit > 0)) return; const q = st.seal, a = W / st.w, b = H / st.h, X = (q.x + q.s / 2) * a, Y = (q.y + q.s * 0.48) * b, R = q.s * 1.18 * a, g = x.createRadialGradient(X, Y, 0, X, Y, R);
+      [[0, '#19e58a'], [0.34, '#22e78f'], [0.66, '#8df0c4'], [1, '#fff']].forEach(([k, c]) => g.addColorStop(k, c)); x.save(); x.globalCompositeOperation = 'multiply'; x.globalAlpha = lit; x.fillStyle = g; x.fillRect(X - R, Y - R, 2 * R, 2 * R); x.restore();
     };
     w.destroy = () => { dim.remove(); lamp.remove(); destroy(); };
     return w;

@@ -23,16 +23,26 @@ function ring(x, e) {
   });
 }
 
-/* the depth: a scale on the edge of the sheet that runs past while one falls, by quarters of a pixel: less than that is not seen */
+/* the depth: a scale on the edge of the sheet that runs past while one falls, by quarters of a pixel: less than that is not seen. It has a rim of paper, or it would be
+   lost on a black wall. A narrow sheet has no room for its numbers but in the first place, and there they keep clear of the words; in the book the one in the middle would stand under the
+   arrow that turns the leaf */
 function gauge(box) {
   const c = document.createElement('canvas'), x = U.ctx(c); c.style.cssText = 'left:auto;right:0;width:74px'; box.appendChild(c); let h = 0, d = 1, was = null;
-  return (depth, st) => {
+  const run = (depth, st) => {
     const H = st.h, y = Math.round(depth * 28) / 28; if (H !== h || d !== st.dpr) { h = H; d = st.dpr; c.width = 74 * d; c.height = H * d; was = null; }
-    const tight = st.phone && st.route && st.route !== 'descent', k = y + (st.night > 0.5 ? 1e6 : 0) + (tight ? 2e6 : 0); if (k === was) return; was = k;
-    const ink = st.night > 0.5 ? '#dedbd1' : '#0d0c0e', blue = PENCIL[st.night > 0.5 ? 1 : 0], px = 7; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, 74, H); x.font = '9px "v-text",monospace'; x.textAlign = 'right';
-    const mid = H / 2, y0 = Math.floor(y - mid / px) - 1, y1 = y + mid / px + 1; x.fillStyle = ink; for (let v = y0; v < y1; v++) { const Y = mid + (v - y) * px, t = v % 10 === 0, f = v % 5 === 0, a = 0.75 - Math.abs(Y / H - 0.5) * 0.9; x.globalAlpha = Math.max(0, a); const q = (t ? 16 : f ? 10 : 5) * (tight ? 0.5 : 1); x.fillRect(74 - q, Y, q, t ? 1.3 : 0.8); if (v % 20 === 0 && !tight) x.fillText(String(Math.abs(v)).padStart(3, '0'), 54, Y + 3); }
-    x.globalAlpha = 1; x.fillStyle = blue; x.fillRect(74 - (tight ? 12 : 26), mid - 0.8, tight ? 12 : 26, 1.8);
+    const tight = st.phone && !!st.route, said = st.phone && !tight ? V.words().concat(Paper.marks()).filter((q) => q.left + q.width > st.w - 48).map((q) => [q.top - 9, q.top + q.height + 9]) : st.sec === 'book' ? [[H / 2 - 26, H / 2 + 26]] : [], k = [y, st.night > 0.5, tight, ...said.flat().map(Math.round)].join(); if (k === was) return; was = k;
+    const dark = st.night > 0.5, px = 7, mid = H / 2, y0 = Math.floor(y - mid / px) - 1, y1 = y + mid / px + 1; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, 74, H); x.font = '9px "v-text",monospace'; x.textAlign = 'right'; x.lineJoin = 'round'; x.lineWidth = 4;
+    [[dark ? '#0b0b0c' : '#dddbd5', 1.2], [dark ? '#dedbd1' : '#0d0c0e', 0]].forEach(([c, rim]) => {
+      x.fillStyle = x.strokeStyle = c;
+      for (let v = y0; v < y1; v++) {
+        const Y = mid + (v - y) * px, t = v % 10 === 0, q = (t ? 16 : v % 5 === 0 ? 10 : 5) * (tight ? 0.5 : 1); x.globalAlpha = 1 - Math.abs(Y / H - 0.5) * (rim ? 0.2 : 0.7); x.fillRect(74 - q - rim, Y - rim, q + rim, (t ? 1.3 : 0.8) + 2 * rim);
+        if (v % 20 === 0 && !tight && !said.some((q) => Y > q[0] && Y < q[1])) x[rim ? 'strokeText' : 'fillText'](String(Math.abs(v)).padStart(3, '0'), 54, Y + 3);
+      }
+    });
+    x.globalAlpha = 1; x.fillStyle = PENCIL[dark ? 1 : 0]; x.fillRect(74 - (tight ? 12 : 18), mid - 0.8, tight ? 12 : 18, 1.8);
   };
+  /* (it is on the picture that is left behind when another world comes, where it stood) */
+  return { run, still: (x, w, h) => { const k = 74 * w / S.w; if (c.width) x.drawImage(c, w - k, 0, k, h); } };
 }
 
 const rule = Pen.ruled({ tol: 0.4, w: 0.8, over: 0.2 }), shade = Pen.hatch({ gap: 1.05, ang: Math.PI / 2, k: 0.85, loose: 0.5 });
@@ -65,6 +75,34 @@ const NIGHT = (() => {
   };
 })();
 
+/* What is quiet while words are scrolled. The paper that is left free for them is one place, as wide as all of them and as high as the opening they are seen through: it stands still, and has no
+   edge that goes with them. (Where words are is measured five times a second: an upper edge that went with them would go in jerks.) Nothing falls behind words. And the walls sink a little later
+   than the words rise, and hardly faster than one breathes, however suddenly a wheel is turned: what is drawn of them is always a moment old, and is moved to where they are by now, with the
+   paper that was left free in it. At a run one saw the edges of the paper go to and fro */
+const Paper = (() => {
+  const PANE = { book: '#leaf', archive: '#scroller', forum: '#scroller:not(.away)', music: '.m-pane,.music' }; let at = -1e9, pane = null, top = 0, end = 0, free = [], sunk = 0, pace = 0, sec = '', since = 0;
+  return {
+    /* how much deeper one is than the place itself, in metres: 3 for 1000 px that were scrolled (where there is room for the player beside the music only its list is scrolled, and the walls
+       stand). On the way to another place it is quickly taken back */
+    get sunk() { return sunk; },
+    step(st, dt) { const to = st.sec === 'music' && st.w > st.h * 0.95 ? 0 : (st.scroll || 0) * 0.003; if (st.sec !== sec) { sec = st.sec; since = st.t; } const most = st.t - since < 2.5 ? 8 : 1.2; if (V.hold || V.fresh) { sunk = to; pace = 0; } else { pace = U.lerp(pace, U.clamp((to - sunk) * 2, -most, most), Math.min(1, dt * 8)); sunk += pace * dt; } },
+    read(st, now) {
+      if (now - at < 200) return; at = now; pane = (st.scrolls && PANE[st.sec] && V.find(PANE[st.sec]).find((e) => e.scrollHeight > e.clientHeight + 4)) || null; if (!pane) return;
+      const r = pane.getBoundingClientRect(); top = r.top < 60 ? -90 : r.top + st.oy; end = r.bottom > innerHeight - 60 ? st.h + 90 : r.bottom + st.oy;
+    },
+    fit(l) {
+      const m = pane && S.scrolls ? l.filter((q) => pane.contains(q.el)) : []; if (!m.length) return (free = l); const left = Math.min(...m.map((q) => q.left)), right = Math.max(...m.map((q) => q.left + q.width));
+      return (free = l.filter((q) => !m.includes(q)).concat({ ...m[0], left, top, width: right - left, height: end - top }));
+    },
+    /* the line that is typed at the foot of the page has its place from the first letter on, as large as it will need */
+    marks: () => V.marks().map((q) => { if (q.name !== 'passage') return q; const w = Math.max(q.width, Math.min(236, S.w * 0.52)), h = Math.max(q.height, 40); return { ...q, left: q.left + q.width - w, top: q.top + q.height - h, width: w, height: h }; }),
+    covers: ([x, y]) => free.some((q) => x > q.left - 12 && x < q.left + q.width + 12 && y > q.top - 12 && y < q.top + q.height + 12),
+  };
+})();
+
+/* how much paper there is round words. (The player's reaches under that of the list beside it, or ink would be left over in the seam) */
+const ROUND = { title: 14, line: 0, deck: 44 };
+
 V.define('shaft', {
   css: CSS, icons: ICONS, nightMs: 1900, sound: SOUND, brush: rule, stipple: shade,
   passages: (own) => [{ o: 'the bottom was moved while we were falling.', l: 'en', t: '—', a: 'scratched on a ledge' }].concat(own),
@@ -86,12 +124,15 @@ V.define('shaft', {
   plate: { fps: 9, dpr: 2, inMs: 1900, outMs: 1000, head: PAGE + STAIR, glsl: PAGE_MAIN },
   veil: Drop,   /* the way in: see drop.js */
   world: function* (V, box) {
-    const w = yield* Inking(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: () => NIGHT.busy || Well.busy() || Pool.busy(), bend: BEND, bent: ['gate'], uniforms: Pool.uniforms, beam: NIGHT.beam, opening: GRATE, setup: Well.setup, stir: Well.stir, lay: Well.LAY, layUniforms: Well.laid, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => V.words().filter((q) => q.k !== 'eye').map((q) => ({ ...q, k: q.k === 'line' ? 'text' : q.k, pad: q.k === 'title' ? 14 : q.k === 'line' ? 0 : 24 })), marks: () => V.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
-    const { frame, ready, later } = w, on = U.held(24), g = gauge(box);
+    const w = yield* Inking(box, { seed: 113, sets: SETS, poses: POSES, look: LOOK, sun: [-0.62, 0.56, 0.55], far: 118, place: Well.place, busy: () => NIGHT.busy || Pool.busy(), bend: BEND, bent: ['gate'], uniforms: Pool.uniforms, beam: NIGHT.beam, opening: GRATE, setup: Well.setup, stir: Well.stir, lay: Well.LAY, layUniforms: Well.laid, moveMs: 2500, moveFps: 20, ease: (t) => (t < 0.62 ? 0.5 * Math.pow(t / 0.62, 2.6) : 1 - 0.5 * Math.pow((1 - t) / 0.38, 2.2)), paper: () => Paper.fit(V.words()).filter((q) => q.k !== 'eye').map((q) => ({ ...q, k: q.k === 'line' ? 'text' : q.k, pad: ROUND[q.k] ?? 24 })), marks: () => Paper.marks().map((q) => ({ ...q, pad: q.name === 'seal' ? 6 : 8 })) }); if (!w) return null;
+    const { frame, ready, later, still } = w, on = U.held(24), g = gauge(box);
     /* where there is a picture its stair is ready with the rest */
     w.ready = function* (st) { if (st.route === 'book' || st.route === 'descent' || V.pictures.length) yield* Well.later(w); yield* ready(st); };
     w.later = function* () { yield* later(); yield* Well.later(w); };
-    w.frame = (st, dt, now) => { NIGHT.step(st, dt); Well.step(st, dt); frame(st, dt, now); g(-w.depth() + (Well.place(st) ? Well.turns() : 0), st); if (on(now)) V.lines(ring); };
+    w.spot = Well.asked;
+    w.frame = (st, dt, now) => { NIGHT.step(st, dt); Paper.step(st, dt); Well.step(st, dt); frame(st, dt, now); g.run(-w.depth() + (Well.place(st) ? Well.turns() : 0), st); if (on(now)) V.lines(ring); };
+    w.still = (x, W, H) => { still(x, W, H); g.still(x, W, H); };
+    w.read = Paper.read;
     return w;
   },
 });

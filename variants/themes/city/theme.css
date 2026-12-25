@@ -31,10 +31,15 @@
   .gl{color:#4df0a4;margin-top:6px}
 }
 &.is-dark #aph-ring a .ico{filter:drop-shadow(0 0 .8px #fffdf4) drop-shadow(0 0 9px rgba(0,0,0,.9))}
-#v-hands{.nm{font:900 21px/1 "v-title",Impact,sans-serif;letter-spacing:.01em}.tx{background:var(--bg);padding:7px 10px}.ph svg{filter:drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 8px var(--bg))}}
+#v-hands{.nm{font:900 21px/1 "v-title",Impact,sans-serif;letter-spacing:.01em}.tx{text-shadow:none;background:var(--bg);padding:7px 10px}.ph svg{filter:drop-shadow(0 0 2px var(--bg)) drop-shadow(0 0 8px var(--bg))}}
 #aph-controls{color:var(--accent);button{background:var(--bg)}}
 #aph-passage{background:var(--bg);padding:6px 10px;color:var(--ink);text-shadow:none}
 #aph-np{background:var(--bg);text-shadow:none}
+/* what is said to help: the plate of a door, and under it the sign over a way out, that tells in plain words how one gets through */
+#v-say{text-shadow:none;p{width:max-content;max-width:100%;margin:0 auto;box-sizing:border-box}
+  .q{background:#0d0c0e;color:#fffdf4;padding:11px 20px 12px;line-height:1.45;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+  .q i{font-size:24px;color:#4df0a4}
+  .do{margin-top:5px;background:var(--sign);color:#fffdf4;padding:9px 18px 8px;font:900 20px/1.1 "v-title",Impact,sans-serif;letter-spacing:.02em}}
 .aph-tip{font-family:var(--font-text);background:#0d0c0e;color:#fffdf4;padding:8px 12px;text-shadow:none;letter-spacing:.02em;max-width:320px}
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
 &[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
@@ -99,9 +104,9 @@
 &[data-sec="wall"] #aph-host{
   #wallHead{top:16px}
   .title{font-size:clamp(72px,10vw,142px);padding:.02em .1em .06em}
-  .line-text{background:var(--bg);color:var(--ink);text-shadow:none;padding:.34em .7em .4em;line-height:1.36;clip-path:polygon(0 5%,1.4% 0,24% 2.5%,61% 0,98.6% 3%,100% 9%,99.2% 52%,100% 95%,97.5% 100%,70% 97.4%,36% 100%,2% 97.6%,.6% 60%)}
+  .line-text{background:var(--bg);color:var(--ink);text-shadow:none;opacity:max(var(--alpha),.92);filter:none;padding:.34em .7em .4em;line-height:1.36;clip-path:polygon(0 5%,1.4% 0,24% 2.5%,61% 0,98.6% 3%,100% 9%,99.2% 52%,100% 95%,97.5% 100%,70% 97.4%,36% 100%,2% 97.6%,.6% 60%)}
   .line:nth-child(4n+2) .line-text{background:var(--ink);color:var(--bg)}
-  .line.mine .line-text{background:var(--sign);color:#fffdf4}
+  .line.mine .line-text{background:var(--sign);color:#fffdf4;opacity:1}   /* (white on the green reads as long as no tunnel shines through it) */
   .line.fwd .line-text{outline:0}
   .line-owner{width:max-content;background:var(--ink);padding:.3em .7em;margin:0;.owner-name{font-size:calc(var(--size)*1.1)}}
   #composer{background:var(--bg);border:2.6px solid var(--ink);padding:13px 20px 12px;box-shadow:7px 7px 0 -1px var(--ink);width:min(600px,calc(100vw - 40px));
@@ -141,9 +146,10 @@
   .m-title{font-size:clamp(72px,10vw,138px)}
   .m-views button[aria-pressed="true"]{text-decoration-thickness:4px}
   .m-cols{border-bottom:2.4px solid var(--ink);margin-bottom:4px}
-  .row{&:hover,&.active{background:var(--ink);color:var(--bg);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:var(--bg);text-decoration:none}}
+  .row{&.active .r-n{text-decoration:none}
     .r-g{color:var(--ink)}
     &.on{background:var(--sign);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:#fffdf4}}}
+  .row:hover,.m-list:focus-visible .row.active{background:var(--ink);color:var(--bg);.r-n,.r-by,.r-sub,.r-t,.r-f,.r-d,.r-r,.r-g,.r-m{color:var(--bg);text-decoration:none}}
   .m-cover{border:2.6px solid var(--ink);box-shadow:9px 9px 0 -1px var(--ink)}
   .n-title{font:900 31px/1.04 "v-title",Impact,sans-serif}
   .s-fill{color:var(--accent);opacity:1}

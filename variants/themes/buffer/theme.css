@@ -18,7 +18,7 @@
   --inv:#e5f511;--blk:#1a0aee;--at:#1a0aee;--tint:#1a0aee1c;
   --d1:url(asset:assets/d1.png);--d2:url(asset:assets/d2.png);--d3:url(asset:assets/d3.png);--d4:url(asset:assets/d4.png);--d5:url(asset:assets/d5.png);--d6:url(asset:assets/d6.png);
   --edge:url(asset:assets/up.png),linear-gradient(#000,#000),url(asset:assets/down.png);--aph-bands:var(--edge);
-  --font-text:"v-body","Aphesis Script",sans-serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:48px;--v-gap:24px;--v-dim:.35;
+  --font-text:"v-body","Aphesis Script",sans-serif;--font-gloss:"Aphesis Script";--v-ico:72px;--v-ico-s:48px;--v-gap:24px;--v-dim:.35;--v-leave:0s .46s;--v-enters:bf-lace;--v-enter:.52s steps(1,end) .08s;
   --type-body-size:15px;--type-body-line:24px;--type-lede-size:19px;--type-lede-line:28px;--type-label-size:11px;--type-label-tracking:0;--type-meta-size:11px;--type-meta-line:16px;--type-meta-tracking:0;--type-heading-size:37.333px;--type-heading-line:32px;--type-title-line:1;--type-gloss-size:20px;color-scheme:light}
 &.is-dark{--bg:#06060b;--ink:#e4e4f4;--ink-soft:#a7a5c8;--line:#5a4dff;--fog:#5a4dff;--accent:#8f86ff;--accent-text:#a39cff;--seal:#e4e4f4;--rubedo:#e5f511;--rubedo-text:#e5f511;--blk:#2c1eff;--at:#e5f511;--tint:#5a4dff40;color-scheme:dark}
 .bits{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
@@ -33,8 +33,9 @@
 }
 #v-hands .nm{font:400 37.333px/28px "v-title",monospace;letter-spacing:0;color:var(--ink)}
 #v-hands .gl{color:var(--accent-text);margin-top:6px}
+&.is-dark #v-hands .gl{color:var(--ink)}
 #aph-passage{right:72px;color:var(--ink);font:400 11px/16px "v-text","Aphesis Script",monospace;letter-spacing:0;text-shadow:none}
-#aph-passage .pre{color:var(--accent-text);opacity:1}
+#aph-passage .pre{color:var(--accent-text)}
 /* the cell that is being written */
 #aph-caret.aph-caret.aph-caret,#aph-caret{width:9px;height:13px;margin-left:2px;vertical-align:-3px;background:var(--inv);box-shadow:inset 0 0 0 2px var(--blk);opacity:1}
 /* the three signs, two pixels to a cell */
@@ -199,6 +200,15 @@
 /* the door is a pixel of the world's own */
 &[data-bits][data-sec="experimental"] #aph-host #doorway{opacity:0}
 &[data-sec="experimental"] #aph-host{#caption{line-height:16px;background:var(--bg);padding:6px 0 6px 10px}}
+/* the hint: it is written in and falls apart like everything here, on paper of its own, and what is to be done is marked, line by line */
+#v-say{text-shadow:none;
+  p{transition:opacity .34s steps(4,end)}
+  &.one .q,&.two .do{transition:none;animation:bf-in .5s steps(1,end) both}
+  :is(i,b){-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .q{font:500 16px/28px "v-body","Aphesis Script",sans-serif;b{background:var(--bg);padding:3px 8px 4px}}
+  .q i{display:inline;font:400 24px/34px "Aphesis Script";color:var(--accent-text);background:var(--bg);padding:2px 10px 3px;&::after{content:"\A";white-space:pre}}
+  .do{margin-top:10px;font:500 15px/28px "v-body","Aphesis Script",sans-serif;letter-spacing:0;b{color:var(--inv);background:var(--blk);padding:3px 10px 4px}}
+}
 
 &[data-sec="wall"] #aph-host{
   .title{margin:0;text-align:center}
@@ -293,7 +303,12 @@
   #aph-passage{max-width:min(230px,calc(100vw - 208px))}
   &[data-sec] #aph-host{.title,h1,.m-title{font-size:112px;line-height:78px;margin-left:-6px}.post-title,.heading,.prose h2{font-size:56px;line-height:44px;margin-left:-3px}}
 }
-@media (max-width:600px){#aph-passage{right:max(44px,env(safe-area-inset-right,0px))}}
+/* what is playing keeps the site's own place and size on a phone: a finger's width, and clear of the φ */
+@media (max-width:899px),(pointer:coarse){#aph-np .np-play{width:44px;height:44px}}
+@media (max-width:1180px){&:is([data-sec="book"],[data-sec="wall"]) #aph-np{width:56px;grid-template-columns:1fr;column-gap:0;.np-name,.np-time{display:none}.np-play{justify-self:end}}}   /* (its names are wide) */
+@media (min-width:641px) and (max-width:1180px){&:is([data-sec="book"],[data-sec="wall"]) #aph-np{right:24px}}
+@media (max-width:640px){#aph-np{top:calc(12px + env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px))}}
+@media (max-width:600px){#aph-passage{right:max(44px,env(safe-area-inset-right,0px))}#v-say{.q{font-size:15px;line-height:26px}.q i{font-size:21px;line-height:31px}.do{line-height:27px}}}
 /* a low window: the title of the text smaller by one pixel in four, so that a page of the book is seen whole */
 @media (min-aspect-ratio:1/1) and (min-height:521px) and (max-height:800px){&[data-sec="book"] #aph-host{#leaf{padding-top:36px;padding-bottom:28px}.heading{font-size:56px;line-height:44px;margin:0 0 12px -3px}}}
 /* a list on a long phone ends a little higher: at the foot of the page the place it stands in is seen again */

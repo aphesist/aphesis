@@ -62,13 +62,13 @@ const copy = (n, px, D) => Math.max(0, Math.log2(n / (px * D)));
 /* the corona is engraved: lines run out from the middle, and there are twice as many whenever they have come twice as far apart. How far a place is from the nearest, and how wide the light makes that line, both in pixels of its edge */
 const RAY = 'vec2 ray(vec2 d,float r){float N=220.*exp2(floor(log2(max(r,1.))));return vec2(abs(fract(atan(d.y,d.x)/TAU*N+.5)*2.-1.),1.)/max(N*2./(TAU*r*DK.z*D),.12);}';
 const PLACES = {
-  /* the volcano. A round thing stands behind it like a great moon (body), or takes the whole field (BROAD: a program of its own). PL: the crater x, y, the size and how much it smokes; DR how far the sky has drifted; FT the foot of the sheet inked darker, in a low window, where the marks would stand on bright land (less under the φ) */
+  /* the volcano. A round thing stands behind it like a great moon (body), or takes the whole field (BROAD: a program of its own; by day the words and the marks on it are in ink). PL: the crater x, y, the size and how much it smokes; DR how far the sky has drifted; FT the foot of the sheet inked darker, in a low window, where the marks would stand on bright land (less under the φ) */
   land: { ink: 'land', maps: ['home'], soft: 46, also: 'BROAD', lod: (u, D) => [copy(2200, u.LA[2], D), copy(1240, u.RB[2] / u.RK[2], D)], glsl: `
 #ifdef BROAD
 uniform sampler2D B;uniform vec4 RB,RK;
 vec3 paint(vec2 p){
-  float q=quiet(p),k=dust(p);vec2 w=.5+(p-RB.xy)/RB.z*RK.z*vec2(1.,1./RK.w),e=smoothstep(vec2(0.),vec2(.03),min(w,1.-w));float t=mix(.56,lamp(B,clamp(w,0.,1.),LD.y),e.x*e.y);vec3 a=mix(roundInk(t,RK.y),vec3(.42*(1.1-RK.y),.42*(.1+RK.y),0.),q*.8);
-  a.xz+=corner(p)*.08;a*=mix(1.,1.12,n);a.z=max(a.z,-k*.8);return printed(vec4(a,k*.55));}
+  float q=quiet(p),k=dust(p);vec2 w=.5+(p-RB.xy)/RB.z*RK.z*vec2(1.,1./RK.w),e=smoothstep(vec2(0.),vec2(.03),min(w,1.-w));float t=mix(.56,lamp(B,clamp(w,0.,1.),LD.y),e.x*e.y);vec3 a=mix(roundInk(t,RK.y),mix(.27,.42,n)*vec3(1.1-RK.y,.1+RK.y,0.),q*.86);
+  a.xz+=corner(p)*.08*(1.-q);a*=mix(1.,1.12,n);a.z=max(a.z,-k*.8);return printed(vec4(a,k*.55));}
 #else
 ` + LANDS + `
 uniform sampler2D A;uniform vec4 PL;uniform float DR,FT;
@@ -81,7 +81,7 @@ vec3 paint(vec2 p){
   vec2 u=(p-LA.xy)/LA.zw;float q=quiet(p),l=inland(u);vec2 v=vec2(u.x+DR,min(u.y,edge(u.x+DR)-.002));vec3 a=textureLod(A,lap(l>=1.?u:v),LD.x).rgb;if(l>0.&&l<1.)a=mix(a,textureLod(A,lap(u),LD.x).rgb,l);
   a+=(a-textureLod(A,lap(l>.5?u:v),4.5).rgb)*.30;float c=corner(p),up=1.-clamp(p.y/R.y*1.5,0.,1.);
   if(PL.w>0.){vec2 s=(p-PL.xy)/(PL.z*PL.w);if(s.y<.05&&s.y>-2.2&&s.x>-.6&&s.x<1.7){float m=puff(s);if(m>0.){float t=clamp(.46+(m-puff(s-vec2(.040,.050)))*.75+(m-puff(s-vec2(.018,.022)))*.9,0.,1.),o=smoothstep(0.,.22,m)*(1.-.9*smoothstep(1.12,2.16,-s.y))*(1.-l*step(0.,s.y));a=mix(a,NIGHT?mix(vec3(.50,.1,.10),vec3(.10,.0,.0),t):mix(vec3(.38,.10,.13),vec3(.03,.045,.0),t),o*.88);}}}
-  if(!NIGHT)a.y*=1.-.62*(1.-l)*smoothstep(.58,.30,u.y);a*=NIGHT?vec3(1.18):vec3(.80,1.02,.88);if(q>0.)a=mix(a,textureLod(A,lap(u),5.).rgb*(NIGHT?1.2:.62),q*.86);a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05+FT*(1.-n)*smoothstep(R.y-158.,R.y-62.,p.y)*mix(.3,1.,smoothstep(.09,.24,abs(p.x/R.x-.5)));
+  if(!NIGHT)a.y*=1.-.62*(1.-l)*smoothstep(.58,.30,u.y);a*=NIGHT?vec3(1.18):vec3(.80,1.02,.88);if(q>0.)a=mix(a,textureLod(A,lap(u),5.).rgb*(NIGHT?1.2:mix(.62,1.34,l)),q*.86);a.x+=c*.06+n*(.16+.2*up);a.z+=c*.05+FT*(1.-n)*smoothstep(R.y-158.,R.y-62.,p.y)*mix(.3,1.,smoothstep(.09,.24,abs(p.x/R.x-.5)));
   float k=dust(p);a.z=max(a.z,-k*.8);return printed(vec4(a,k*.55));}
 #endif` },
   /* the round thing in the ring. It is on the glass and does not lean with the land */
@@ -127,7 +127,7 @@ ${RAY}
 vec3 well(sampler2D s,vec4 k,vec2 x,float z){vec2 w=.5+x/z*k.z*vec2(1.,1./k.w);float l=max(0.,log2(float(textureSize(s,0).x)*k.z/(z*D)));return roundInk(lamp(s,k.x<1.5?w:clamp(w,0.,1.),l),k.y)*vec3(1.05,.95,1.)+vec3(.30,0.,.20);}
 vec3 paint(vec2 p){
   vec4 w1=texelFetch(P1,HERE,0),lit=texelFetch(P2,HERE,0);if(!NIGHT&&LT>=1.)return lit.rgb;
-  vec3 q=kept(texelFetch(P0,HERE,0)),add=vec3(0.);vec2 d=(p-DK.xy)/DK.z;float r=length(d),dim=1.-DH.z,hi=0.,l=w1.b,k=dust(p),lt=LT,rm=0.;
+  vec3 q=kept(texelFetch(P0,HERE,0)),add=vec3(0.);vec2 d=(p-DK.xy)/DK.z;float r=length(d),dim=1.-DH.z,hi=0.,l=w1.b,k=dust(p),lt=LT,rm=0.,on=0.;
   if(NIGHT){q+=dim*vec3(.3,0.,.2);hi=w1.r*smoothstep(1.02,1.5,r+dim*3.);}
   else{
     q+=dim*(vec3(.25,0.,.16)-.6*w1.g*vec3(-.62,.42,-.05));vec2 e=d/max(r,1e-3);
@@ -138,19 +138,16 @@ vec3 paint(vec2 p){
     /* the diamond: the one point of the sun that is seen */
     if(DH.y>.001){vec2 o=vec2(cos(DH.x),sin(DH.x)),v=d-o*1.002;float dd=dot(v,v);vec2 w=vec2(dot(v,o),dot(v,vec2(-o.y,o.x)));float z=exp(-dd*190.)*1.6+exp(-abs(w.x)*70.)*exp(-abs(w.y)*3.4)*.8+exp(-abs(w.y)*70.)*exp(-abs(w.x)*3.4)*.8;hi=max(hi,DH.y*z);add+=DH.y*vec3(.95,.60,.16)*(exp(-sqrt(dd)*5.5)*.62+.10*exp(-abs(r-1.)*16.)*smoothstep(-.2,1.,dot(e,o)));}}
 #ifdef FALL
-  /* only what is seen of the three is worked out: two of them where one passes into the next */
-  float ry=r*DK.z,z0=DK.z*exp(TN),z1=z0/3.6,z2=z1/3.6;if(ry<z0+1.){vec2 x=d*DK.z;float g0=1.;vec3 t=q+vec3(.25,0.,.2),u=t;
-    if(ry>z1-1.&&K0.x>0.){t=well(B0,K0,x,z0);g0=0.;}float rim=exp(-abs(z0-ry)*1.1);
+  /* only what is seen of the three is worked out: two of them where one passes into the next. The first of all opens in the moon, from its middle (zo) */
+  float ry=r*DK.z,z0=DK.z*exp(TN),zo=z0*smoothstep(0.,.35,TN),z1=z0/3.6,z2=z1/3.6;if(ry<z0+1.){vec2 x=d*DK.z;float g0=1.;vec3 t=q+vec3(.25,0.,.2),u=t;
+    if(ry>z1-1.&&K0.x>0.){t=well(B0,K0,x,z0);g0=0.;}float rim=exp(-abs(zo-ry)*1.1);
     if(ry<z1+1.){float o=clamp((z1-ry)*D+.5,0.,1.);t=mix(t,ry>z2-1.&&K1.x>0.?well(B1,K1,x,z1):u,o);g0=mix(g0,K1.x>0.?0.:1.,o);rim=max(rim*(1.-o),exp(-abs(z1-ry)*1.1));}
     if(ry<z2+1.){float o=clamp((z2-ry)*D+.5,0.,1.);t=mix(t,K2.x>0.?well(B2,K2,x,z2):u,o);g0=mix(g0,K2.x>0.?0.:1.,o);rim=max(rim*(1.-o),exp(-abs(z2-ry)*1.1));}
-    float on=clamp((z0-ry)*D+.5,0.,1.);q=mix(q,t,on);hi=mix(hi,rim*.8,on);add*=1.-on;lt=mix(lt,g0,on);rm=rim*on;}
+    on=clamp((zo-ry)*D+.5,0.,1.);q=mix(q,t,on);hi=mix(hi,rim*.8,on);add*=1.-on;lt=mix(lt,g0,on);rm=rim*on;}
 #endif
   q.z=max(q.z,-k*.8);vec3 o=printed(vec4(q,max(hi,k*.3)));if(!NIGHT)o+=add;
   if(lt>0.){if(NIGHT)o=mix(o,mix(mix(lit.rgb,o,lit.a),IK[9],rm*.7),lt);else o=mix(o,lit.rgb*exp(-2.6*rm),lt);}
-  if(NIGHT&&r<1.4){float s=0.;
-#ifndef FALL
-    s=clamp((1.-r)*DK.z*D+.5,0.,1.)*DH.w;if(s>0.)o=mix(o,pow(textureLod(M2,.5+d*.4818,LD.z).rgb,vec3(.92))*(.90+.22*screen(vec4(.5)).y),s);
-#endif
+  if(NIGHT&&r<1.4){float s=clamp((1.-r)*DK.z*D+.5,0.,1.)*DH.w*(1.-on);if(s>0.)o=mix(o,pow(textureLod(M2,.5+d*.4818,LD.z).rgb,vec3(.92))*(.90+.22*screen(vec4(.5)).y),s);
     o+=vec3(.20,.10,.07)*exp(-max(r-1.,0.)*7.)*(1.-s)*DH.z*(1.-l);}
   return o;}` },
 
@@ -198,7 +195,7 @@ void plate(vec2 p){
     O1=vec4(indigo(.84+.24*exp(-sq((y-.62)/.34)))*(1.12-.34*(b.z+.5*b.x)),s);}
   else{float dk=smoothstep(.32,1.1,a.z+a.y*.35);vec2 g=(p-SO)/vec2(R.x*.42,R.y*.40);float glow=exp(-dot(g,g));
     a*=vec3(.66,.60,.74);a+=vec3(.40*smoothstep(.75,.0,y),.10*glow,-.10*glow)*(1.-dk);a.x*=1.-.5*glow*(1.-dk);a.z+=c*.10+.12*dk+LY.x*.34*boss(p);O1=vec4(b*vec3(.08,.10,.05)+vec3(.015,.03,.0)+vec3(.05,.0,.0)*smoothstep(.6,.0,y),LY.x>.5?0.:q);}
-  O0=keep(LY.x>.5?a+(NIGHT?vec3(.08,0.,.04):vec3(.06,.05,.13))*q:mix(a,NIGHT?a+vec3(.12,0.,.10):a*.5,q*.7));}`, glsl: `
+  O0=keep(LY.x>.5?a+(NIGHT?vec3(.08,0.,.04):vec3(.06,.05,.13))*q:mix(a,a+(NIGHT?vec3(.12,0.,.10):vec3(.04,.06,.22)),q*.7));}`, glsl: `
 uniform vec4 LN;uniform vec2 LO;
 vec3 paint(vec2 p){
   float e=max(distance(p,LN.xy+LO),distance(p,LN.xy-LO))-LN.w,in1=clamp(-e*D+.5,0.,1.),k=dust(p);vec4 w1=texelFetch(P1,HERE,0);vec3 r=vec3(0.);
@@ -278,9 +275,9 @@ const MILKY = HEAD + 'in vec2 uv;out vec4 O;\n' + NOISE + `/* the milky way, whe
 float milk(vec2 d){float r=length(d);if(r>1.97)return 0.;float de=(1.-r)*1.5707963,ra=atan(-d.y,d.x),b=asin(clamp(sin(de)*.4560+cos(de)*.8900*cos(ra-3.36604),-1.,1.))*57.29578,cl=fb(d*5.+vec2(9.,2.)),dk=fb(d*9.+vec2(1.,5.));
   return clamp(exp(-sq((b+3.*(cl-.5))/11.))*(.35+1.1*smoothstep(.3,.75,cl))-.55*exp(-sq((b-1.)/4.))*smoothstep(.42,.66,dk),0.,1.);}
 void main(){O=vec4(milk((vec2(uv.x,1.-uv.y)-.5)*4.));}`;
-/* where there are words: 1 on them, falling off outside over SO; on the water the edge breaks into bars, as light on water does */
-const WORDS_ON = (bars) => HEAD + 'in vec2 uv;out vec4 O;uniform vec2 R;uniform vec4 Q[16];uniform int QN;uniform float SO;\n' + NOISE + `void main(){vec2 p=vec2(uv.x,1.-uv.y)*R;float q=0.${bars ? ',j=n1(vec2(p.x*.0045+3.,p.y*.17))+.5*n1(vec2(p.x*.011,p.y*.41+7.))-.75' : ''};
-  for(int i=0;i<16;i++){if(i>=QN)break;vec2 d=max(abs(p-Q[i].xy)-Q[i].zw,0.);${bars ? 'float s=length(d/vec2(190.,64.));q=max(q,1.-smoothstep(.30,.95,s+j*.8*smoothstep(0.,.45,s)));' : 'q=max(q,1.-smoothstep(0.,SO,length(d)));'}}O=vec4(q);}`;
+/* where there are words: 1 on them, falling off outside over SO; on the water the edge breaks into bars, as light on water does, and so does the whole of it while the words are still coming (QK) */
+const WORDS_ON = (bars) => HEAD + 'in vec2 uv;out vec4 O;uniform vec2 R;uniform vec4 Q[16];uniform float QK[16];uniform int QN;uniform float SO;\n' + NOISE + `void main(){vec2 p=vec2(uv.x,1.-uv.y)*R;float q=0.${bars ? ',j=n1(vec2(p.x*.0045+3.,p.y*.17))+.5*n1(vec2(p.x*.011,p.y*.41+7.))-.75' : ''};
+  for(int i=0;i<16;i++){if(i>=QN)break;vec2 d=max(abs(p-Q[i].xy)-Q[i].zw,0.);${bars ? 'float s=length(d/vec2(190.,64.))+1.6*(1.-QK[i]);q=max(q,1.-smoothstep(.30,.95,s+j*.8*smoothstep(0.,.45,s)));' : 'q=max(q,QK[i]*(1.-smoothstep(0.,SO,length(d))));'}}O=vec4(q);}`;
 /* what is seen: a place, or one with another inside of the instrument's circle, by day, at night, or with the edge of the shadow over them.
    The land of the home (OUT) leans by SH pixels. What does not lean with it is laid on here: the round thing in the ring, behind the edge of
    the mountain and with a little shade round it (BS where its sheet lies, BK the black ink), and the stars */
@@ -407,12 +404,12 @@ function Ground(cv) {
   const onto = (p, t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.W : E.W, t ? t.H : E.H); gl.disable(gl.BLEND); return p.use().u; };
   const clouds = () => { if (given.clouds) return given.clouds.tex; const tex = [0, 1].map(() => G.tex(E.W, E.H, FORM.m)), t = given.clouds = { tex, f: G.fbo(tex), W: E.W, H: E.H }; gl.uniform2f(onto(tool('clouds'), t).R, E.w, E.h); G.full(); return tex; };
   const milky = () => { if (given.milk) return given.milk.tex; const t = given.milk = sheetOf(1024, 1024, grey); onto(tool('milk'), t); G.full(); return t.tex; };
-  /* where the words of a place are ('out' the home, 'inn' the room): list is [[middle x, y, half its width, half its height]...]. True if they are not where they were */
-  E.words = (where, list, soft, bars) => {
-    let m = mask[where]; const n = Math.min(16, list.length); if (!m && !n) return false; if (!m) m = mask[where] = { tex: null, f: null, was: [], n: 0 };
-    let same = m.was.length === n * 4 + 1 && m.was[n * 4] === soft; for (let i = 0; same && i < n * 4; i++) same = m.was[i] === list[i >> 2][i & 3]; if (same) return false; m.was = list.slice(0, n).flat(); m.was.push(soft); m.n++;
+  /* where the words of a place are ('out' the home, 'inn' the room): list is [[middle x, y, half its width, half its height, 1 if they were there before the room was, how far they have come by themselves (whole, if nothing is said)]...], up how far the others have come. True if they are not where they were */
+  E.words = (where, list, soft, bars, up = 1) => {
+    let m = mask[where]; const n = Math.min(16, list.length), on = (q) => (q[4] ? 1 : up) * (q[5] === undefined ? 1 : q[5]); if (!m && !n) return false; if (!m) m = mask[where] = { tex: null, f: null, was: [], n: 0 };
+    let same = m.was.length === n * 5 + 1 && m.was[n * 5] === soft; for (let i = 0; same && i < n * 4; i++) same = m.was[i] === list[i >> 2][i & 3]; for (let i = 0; same && i < n; i++) same = m.was[n * 4 + i] === on(list[i]); if (same) return false; m.was.length = 0; for (let i = 0; i < n * 4; i++) m.was.push(list[i >> 2][i & 3]); for (let i = 0; i < n; i++) m.was.push(on(list[i])); m.was.push(soft); m.n++;
     const W = bars ? E.W : Math.ceil(E.w / 4), H = bars ? E.H : Math.ceil(E.h / 4); if (m.W !== W || m.H !== H) { away(m.tex && m); Object.assign(m, sheetOf(W, H, grey)); }
-    const u = onto(tool(bars ? 'bars' : 'words'), m); gl.uniform2f(u.R, E.w, E.h); gl.uniform1f(u.SO, soft); gl.uniform1i(u.QN, n); if (n) gl.uniform4fv(u.Q, new Float32Array(m.was.slice(0, n * 4))); G.full(); return true;
+    const u = onto(tool(bars ? 'bars' : 'words'), m); gl.uniform2f(u.R, E.w, E.h); gl.uniform1f(u.SO, soft); gl.uniform1i(u.QN, n); if (n) { gl.uniform4fv(u.Q, new Float32Array(m.was.slice(0, n * 4))); gl.uniform1fv(u.QK, new Float32Array(m.was.slice(n * 4, n * 5))); } G.full(); return true;
   };
   /* a drawing as one more plate, by the pen: the stars over a land, or ('SP') those round the pole, n by n with their middle in the middle. draw(L) as for a layer of the lines, in pixels of the page, k of the plate's to one */
   let pen = null; E.pen = () => { if (!pen) pen = Pen(G); return G.compiled(); };   /* (asked for before it is needed: true when it can draw) */

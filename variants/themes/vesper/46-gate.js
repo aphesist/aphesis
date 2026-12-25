@@ -88,10 +88,10 @@ void main(){
       W=mix(W,mix(vec3(.022,.075,.052),vec3(.045,.130,.088),ss(16.,24.,r))*(.8+.4*vn(q*.3)),A);Lr=mix(Lr,vec2(ss(7.,0.,e)*ss(-.3,.8,q.y/26.)*.55,f*g0),A);al=max(al,A);hw=mix(hw,.66+.09*ss(0.,7.,e)-.07*g0+.075*f*g0,A);}}
   // what has been stuck on it, stamped and burnt in on the way: the first two are paper, the third is ink, the last is a brand
   vec4 ink=vec4(0);for(int i=0;i<4;i++){vec4 o=uSt[i];if(o.z<=0.)continue;vec2 q=rot(o.w)*(p-o.xy)/o.z,u=q/vec2(160.,80.)+.5;if(min(min(u.x,1.-u.x),min(u.y,1.-u.y))<0.)continue;
-    vec4 t=textureLod(uPp,(u+vec2(mod(float(i),2.),floor(float(i)*.5)))*.5,max(0.,log2(2.*px/o.z)));if(i<2){float sd=textureLod(uPp,(u-vec2(.006,.020)+vec2(float(i),0.))*.5,2.).a;W*=1.-.55*sd*(1.-t.a);W=mix(W,lin(t.rgb)*(.8+.4*vn(q*.2)),t.a);Lr*=1.-t.a;hw=mix(hw,.640+(vn(q*.10)-.5)*.02,t.a);}
+    vec4 t=textureLod(uPp,(u+vec2(mod(float(i),2.),floor(float(i)*.5)))*.5,max(0.,log2(2.*px/o.z)));if(i<2){float sd=textureLod(uPp,(u-vec2(.006,.020)+vec2(float(i),0.))*.5,2.).a;W*=1.-.55*sd*(1.-t.a);K*=1.-.45*sd*(1.-t.a);W=mix(W,lin(t.rgb)*(.8+.4*vn(q*.2)),t.a);al=max(al,t.a);Lr*=1.-t.a;hw=mix(hw,.640+(vn(q*.10)-.5)*.02,t.a);}
     else if(i==2)ink=t;else{W*=1.-.86*t.a;hw-=.05*t.a;}}
-  // in chalk: it is the eighth
-  if(uDesk<.5){vec2 q=(p-(uS.x<760.?vec2(uS.x*.41,uBr.z*.52):vec2(uHo.x,mix(uBr.w,uS.y,.50))))/sk;if(abs(q.x)<30.&&abs(q.y)<16.){float f=min(min(seg(q,vec2(-20.,-9.),vec2(-14.,9.5)),seg(q,vec2(-14.,9.5),vec2(-7.,-10.))),min(min(seg(q,vec2(-1.,-9.),vec2(-1.6,9.)),seg(q,vec2(7.,-10.),vec2(6.2,9.))),seg(q,vec2(14.6,-8.6),vec2(14.,10.))));W=mix(W,vec3(.46,.43,.37),(1.-ss(.7,1.9,f))*ss(.30,.62,vn(p*.62)*.6+vn(p*.16)*.4)*.75);}}
+  // in chalk: it is the eighth (on a phone on the cloth: the wood at the head belongs to what is playing)
+  if(uDesk<.5){vec2 q=(p-(uS.x<760.?vec2(uS.x-74.,uBr.z+44.):vec2(uHo.x,mix(uBr.w,uS.y,.50))))/sk;if(abs(q.x)<30.&&abs(q.y)<16.){float f=min(min(seg(q,vec2(-20.,-9.),vec2(-14.,9.5)),seg(q,vec2(-14.,9.5),vec2(-7.,-10.))),min(min(seg(q,vec2(-1.,-9.),vec2(-1.6,9.)),seg(q,vec2(7.,-10.),vec2(6.2,9.))),seg(q,vec2(14.6,-8.6),vec2(14.,10.))));float ck=(1.-ss(.7,1.9,f))*ss(.30,.62,vn(p*.62)*.6+vn(p*.16)*.4);W=mix(W,vec3(.46,.43,.37),ck*.75);K=mix(K,vec3(.40,.36,.29),ck*.62);}}
   // dust on everything that faces up
   K=mix(K,K*vec3(.30,.36,.62),ink.a*(1.-al));
   float du=(ss(13.*sk,0.,p.y-uBr.w)*step(uBr.w,p.y)+ss(34.*sk,0.,uBr.w-p.y)*step(p.y,uBr.w)*(1.-al)*.7)*ss(.30,.66,fb(p*vec2(.021,.05)+3.));W=mix(W,vec3(.150,.132,.110),du*.55);K=mix(K,vec3(.110,.096,.078),du*.5);
@@ -156,12 +156,13 @@ function Verso(R, st, r) {
     if (b && b.width > 40) { const n = [b.left + b.width / 2, b.top + b.height / 2 + S.oy, b.width]; if (!E || n.some((x, i) => Math.abs(x - E[i]) > 0.6)) E = n; } if (q && q.width > 40 && Math.abs(q.bottom - 7 + S.oy - L) > 0.6) L = q.bottom - 7 + S.oy;
   }
   function plan(dt) {
+    /* (on a phone the wood at the head belongs to what is playing: the label is on the cloth there, and gone where the desk writes) */
     if (eyeAt < 0) read(st.now || 0); const ph = S.phone || S.w < 760, lk = lakeValues(st, S), w0 = Math.min(860, Math.max(200, 0.62 * Math.min(S.w, S.h))), e = E || [S.w / 2, S.h * 0.46 + S.oy, w0], l = L || e[1] + w0 * 0.41, near = Math.max(0.6, (l - e[1]) / (lk.uHz - st.c.y)), side = e[2] * 1.7, sk = ph ? 0.66 : Math.max(0.8, S.h / 900), H = S.h + S.oy, ms = Math.max(st.u, S.w / 1440, lk.uHz / 606);
     const br = ph ? [13, S.w - 13, 92, H - 74] : [98, S.w - 58 * sk, 96, H - 74], off = e[2] / 2 + 92 * sk, u = e[2] / 24, g = LOOK[look.gaze] || [0, 0], lid = LID[look.blink] || LID.open, all = Math.PI * 9.6 / Math.pow(Math.max(2, Math.round(e[2] / 150)) * 1.5 / u, 2) * 0.34; here = V.hold ? +look.on : U.clamp(here + (look.on ? 1 : -1) * dt * 4);
     v = Object.assign(lk, {
       uMp: S.h > S.w * 1.15 ? [720 - 283 * st.u / ms, 612 - 126 * st.u / ms] : [437, 486], uFind: 0.5, uEb: [e[0] - side / 2, e[1] - side / 2, side, side], uHo: [e[0], e[1], l, near], uBr: br, uUp: [e[0] - off, e[0] + off, ph || desk ? 0 : 31 * sk, sk], uFs: 558 * st.u * near, uDesk: desk ? 1 : 0,
       uIr: [e[0] + g[0] * u, e[1] + g[1] * u, look.blink === 'closed' || !here ? 0 : u, look.gaze === 'narrow' ? 0.72 : look.gaze === 'dilated' ? 2.15 : 1.22], uLd: lid.slice(0, 4), uPk: [lid[4], Math.round(U.clamp(e[2] / 9.3, 36, 62)), (look.dots === undefined ? 1 : U.clamp(look.dots / all)) * here, look.frame], uWx: ph ? [S.w - 13, 132, 0] : [e[0] + off, 96, sk],
-      'uSt[0]': ph ? [S.w - 88, 47, 0.98, 0.024, 0, 0, 0, 0, S.w * 0.80, H - 190, 0.8, -0.25, 0, 0, 0, 0] : [e[0] + off * 0.50, 47, 1.0, 0.024, e[0] + off * 0.66, (br[3] + H) / 2 + 1, 0.86, -0.02, (e[0] + off + br[1]) / 2 + 8, 176 * sk, 1.12 * sk, -0.22, e[0] - off, H - 172 * sk, 0.86 * sk, 0.04],
+      'uSt[0]': ph ? [102, 150, desk ? 0 : 0.98, -0.04, 0, 0, 0, 0, S.w * 0.80, H - 190, 0.8, -0.25, 0, 0, 0, 0] : [e[0] + off * 0.50, 47, 1.0, 0.024, e[0] + off * 0.66, (br[3] + H) / 2 + 1, 0.86, -0.02, (e[0] + off + br[1]) / 2 + 8, 176 * sk, 1.12 * sk, -0.22, e[0] - off, H - 172 * sk, 0.86 * sk, 0.04],
     }); return v;
   }
   /* the eye is drawn when it has moved */

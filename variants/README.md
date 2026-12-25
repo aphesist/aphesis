@@ -52,6 +52,9 @@ too, to the letter. One that is not found is named on the way and left out, whol
 build for its sake. In a world the place of such a small picture is kept from the start, at the size the service names (`w`, `h`),
 so that the lines under it do not give way when it comes; the default theme makes them at once, as before, and needs no place.
 
+In `MENDED`, in the same manner, stand faults of the site itself that are mended here for as long as they are not mended there: they hold for its
+own theme too.
+
 The page that is published is made the other way round: `python3 site/build.py` writes the page and calls this script with
 `--page FILE`, which joins the worlds to it where it is and writes `v/` beside it.
 
@@ -73,6 +76,8 @@ button that copies all of it.
     core/core.css                        the layers a world paints on, doors without words, the ring
     core/plate.js                        how a world shows a picture (V.plate), WebGL2 for a world's own canvas (V.gl), and
                                          the canvas on which a world draws its own coming (V.veil)
+    core/portrait.js                     the page's own picture (doors, φ, words, marks), for the world that comes to eat away
+    core/hint.js                         what is shown, and then said, in a chamber whose gesture nobody finds
     core/sound.js                        the workshop the worlds make their sound in, and the door through which it is heard
                                          instead of the site's (see "sound")
     core/perf.js                         what ?perf shows; goes to v/perf.js, fetched only then
@@ -109,7 +114,7 @@ button that copies all of it.
 | field | what |
 |---|---|
 | `css`, `icons` | `CSS`, `ICONS`. An icon may also be a function `(state) => svg` |
-| `world(V, box)` | paints the ground in `box` (a div the size of the stage). A function or a generator (see "what is made when") that returns `{ frame(S, dt, now), read(S, now), resize(S), destroy(), still(x, w, h, S), eye(dark, origin), press(e, S), ready(S), later(S) }`. `still` copies the world into a 2D context at stage size, for the change of worlds |
+| `world(V, box)` | paints the ground in `box` (a div the size of the stage). A function or a generator (see "what is made when") that returns `{ frame(S, dt, now), read(S, now), resize(S), destroy(), still(x, w, h, S), fore(x, w, h, S), eye(dark, origin), press(e, S), ready(S), later(S), near(id, S), spot(p, u, v) }`. `still` copies the world into a 2D context at stage size, for the change of worlds (all that it shows in `box`; a canvas onto which something is copied for this is cleared first, or the picture can be black), and `fore` what it has put in front of the page (`V.front`); `spot` says where a point of a picture is on the stage, where that is not simply in its `box`, and how far the ring round it reaches to the side and up, if there is one (for the hint) |
 | `brush(pts, w, seed, taper, amp)` | a stroke along points, as path data. Every line the site draws comes here |
 | `stipple(test, seed, count, size, box)` | a filled patch (`test(x, y)` says where, in a box of 24), as path data |
 | `seal: { defs, under, over, film, boil }` | the φ's material: svg markup under and over the shell's own `#aph-ink`, made of `<use href="#aph-ink"/>` so that every layer follows it while it is drawn and while φ closes into Φ. Units: the seal's own, viewBox `-45 -90 1090 1090`. Its edge trembles eight times a second, and each time the browser inks all of it again: `film: 6` keeps that many drawings and shows one at a time (when all that trembles is in `under` and in the φ itself), `boil: false` (or a function of `S`) leaves the edge alone where it is not seen |
@@ -124,8 +129,25 @@ button that copies all of it.
 | `veil.seal: true` | the φ stands still through a change of worlds and only changes its clothes. A world that makes it out of its own matter, and hides the site's, says this: then the last world's φ is on the picture that goes, and does not vanish before it |
 | `arrive(x, a)`, `arriveMs`, `arriveFps` | the same with a 2D canvas: `x` is the 2D context of a still picture of the world that leaves, above the new one; what is filled is taken away from it (`destination-out`), or set another way of drawing and put `a.old`, the same picture untouched, where it should go. `a` = `{ k, n, box, dpr, w, h, holes, paths, S, from, old }`, `k` from 0 to 1, `n` the number of the drawing (one for every frame of the screen, or `arriveFps` a second). At `k = 1` nothing of the last world may be left |
 | `nightMs` | how long the eye takes |
+| `turn` | when the words take the colours of the other light, as a value of `S.night`: a number, or `[as the eye shuts, as it opens]`, or a function of `S` that gives either. 0.5 if it says nothing. See "the eye" below |
+| `marks: ['name', ...]` | the `data-` attributes the world writes on the root, so that no section takes one for its own and carries it away |
+| `hint: { ink, rim, wide }` | the colours and the breadth of the hint's trace, if the accent on the ground is not what can be seen there (see "the riddles") |
 | `sound` | `SOUND`, a function of the workshop `K` that gives `{ bakes, rooms, always, scenes, events }`. See "sound" below. A world without it sounds like the site |
 | `ready()` | a promise the change of worlds waits for |
+
+### the eye
+
+A world's ground takes `nightMs` to turn from day to night, and the words on it cannot go along with it: their colours are the
+stylesheet's, and change at one stroke. Changed at the click, they would lie on the wrong ground for one or two seconds, light on
+light or dark on dark. So the page keeps its colours (`is-dark`, `data-theme`) until its ground has come as far as `turn` says, goes
+out a quarter of a second before that, and comes back in the others. The eye itself shuts under the finger at once.
+
+- `S.dark` is where the eye is going, from the click on; `S.night` is how far the ground has come; `S.page` is what the page's own colours are
+  at the moment. What a world draws goes by `S.night`; whatever has to agree with the stylesheet goes by `S.page`.
+- `turn` is where dark words and light ones are equally clear on what lies under them. Where a ground pales evenly that is late (vesper, 0.74),
+  where an edge crosses the page it is when the edge stands in the middle of the column (orbit, 0.31), and where something shuts it is while it is shut
+  (afterimage, `[0.22, 0.8]`).
+- With reduced motion and without graphics (`v-flat`) all of it changes at once.
 
 ### what is made when
 
@@ -154,6 +176,62 @@ screen that is entered before it is ready is made on the spot. While a world is 
 already its own, but the page does not wear its stylesheet yet. A program that is used before `G.compiled` stops the page until
 it is there.
 
+What is left for later comes in small steps, and after each heavy one there is a rest that is as long as the step was late: nobody
+is to feel it. For the first seconds in a world everything is left that can wait. Programs that `later` asks for are held back and
+begun two at a time while nothing moves. `near(id, S)`, a generator like `later`, gives what one room needs, when somebody reaches for
+its door: it is made before all the rest.
+
+### from one world to the next
+
+The page does not change its clothes: the world that leaves becomes one picture, with everything that stands on it, and the next
+one eats that picture away from its own side, in its own way (`veil`, `arrive`). Behind it the new page stands whole from the
+first moment. So whatever is on the page goes at the moment the edge passes over it, and not before.
+
+- The picture is made by the browser (`core/portrait.js`: the page once more, as an svg that is laid on a canvas). What a world draws
+  in `V.front` it adds in `fore`. What is only there for the hand (the pointer, a tip, anything marked `data-live`) is not on it.
+- `V.fresh` is true while the new page gets ready and while it is uncovered. Nothing arrives on a page that is fresh: what a world does
+  when a section opens, when the ring comes, when a picture is asked for, is already done then. The section is made again at the same
+  address, scrolled as far as it was, with what was being written and looked for. What its address does not say it leaves with
+  `V.keep(name, f)` and gets back in the next world (the chamber one stands in, the lines on the wall): the places for that in the
+  sections' own code are in `STAYS` in `build.py`, and one that is not found any more is left out, as in `FASTER`.
+- What a world brings in slowly all the same (the words of afterimage, as the light of its flash falls) is an animation with the id
+  `v-own`: all others are ended as soon as they begin.
+- The root has `v-moving` meanwhile. Where a browser gives no picture of a page (iPhones), the page steps back first (`v-bare`) and
+  the ground alone is eaten.
+- The last wish holds. Whoever chooses again while a world is being fetched or made gets that one, and the first is put away unseen.
+  A change waits until the ring of worlds is shut and the wave of the fog's eye has passed (it hurries then). Once it has begun it is
+  not broken off: the next one comes after it.
+- A world that fails does not take the page with it. One that cannot be made is not put on, one whose frames fail forty times in a
+  row is taken off and the page stands plain (`v-flat`), and an arrival that fails is over at once.
+- A browser may take a graphics context away whenever it likes. `V.gl` sees to that for the worlds: they are made anew when it is given
+  back, or at the end of the change that was going on. What takes one with the shell's own `getContext` while a section is open takes it
+  for that section, and loses it with the section: `V.shell.unowned(f)` takes it for the page.
+- One world at a time: another φ chosen meanwhile is seen to as soon as this world has been made, or has come. The last wish holds, and
+  the world one is in, chosen again, calls off the one that is being made.
+- A world is tried from every neighbour and to every neighbour, at home and in a section.
+
+### from one section to the next
+
+The shell takes a second to leave a section. It lets the words go, and the core takes what they stood on with them: `--v-leave` is how
+(a duration, a curve, a delay), if half a second does not suit the world. Meanwhile `#aph-host` is `inert`, and `V.words()` are still
+those of the section that is being left, while the world is already on its way to the next room: a room that keeps places free for
+words asks for that first.
+
+The next section comes in as a whole: `--v-enter` is how long that takes, how, and after how long (0.6 s after 0.15 s unless the world
+says otherwise), `--v-enters` which keyframes do it, where a fade is not its way (the buffer writes the page in, every fourth line first).
+Without it whatever the site does not bring in by itself would stand there from one frame to the next, often on the room one is leaving.
+On a machine so slow that the world has not set out yet when the words are ready, they wait until it has (six seconds at most).
+
+What `S` says is where one is going, from the very click: `S.route`, `S.sec`, `S.scroll`, `S.chamber` and `S.gesture` are the next room's,
+or nothing at all, while the last one is still to be seen. Which section stands on the page is `document.documentElement.dataset.sec`. So
+whatever a room needs for its own last second it keeps for itself (its chamber, how far the gesture had gone, where the sun stood, what
+the words were), or it changes at once, before the way has begun. The other way round the next room is not on the page yet: what goes by
+its boxes waits for them, or stands where they are known to come. And what stands in a room comes and goes there, bit by bit, each thing
+at a moment of its own.
+
+No room is exchanged for another between two frames. The city draws up its shutters, in hum the wires are strung with the next picture one
+after another, the afterimage keeps the old one in the eye, and what was bright in it stays longest.
+
 ### how it runs
 
 - What travels moves on every frame of the screen, by time and not by frames: journeys, scrolling, the lean to the pointer,
@@ -171,18 +249,22 @@ it is there.
   snaps when the way is over: letters are pressed together or drawn out with `scale`, moved with `translate`, turned with `rotate`.
 - Nothing jumps: what is measured, shown or fetched later takes the place that was kept for it.
 - A 2D canvas is sent to the graphics card as a whole each time it is touched: none is touched on every frame.
+- Behind words that are scrolled the ground stands still, or goes along with something that travels, exactly and on every frame. A place
+  that is kept calm for them is one place for the whole column, as high as the opening one sees it through; worked out line by line it
+  would open and shut under the eyes of whoever reads. (`V.words()` is measured a few times a second, `S.scroll` on every frame.)
 - In a shader's loops and branches textures are read with `texelFetch` or `textureLod`; each variant is a program of its own.
 
 ### the state, `S`
 
 `w h` the stage in pixels, `oy` how far it runs above the screen (iPhone), `vh`, `dpr` the density to draw at (it falls below the
-screen's own, `px`, when the machine cannot keep up: read it in `resize`), `t` seconds, `dt`, `now`. `center` and
+screen's own, `px`, when the machine cannot keep up: read it in `resize`), `t` seconds, `dt` (what this frame is worth, never more than 0.25:
+one late frame is a pause, but where all of them are slow a world keeps the time of the clock all the same), `now`. `center` and
 `corner` are the boxes of the φ at home and in a section, `seal` where it is now, `u` 0–1 between them (each `{x, y, s}`).
 `route` is the section on show (`''` at home; `book descent archive wall forum music gate`), `sec` the same but kept until it has
 faded, `secK` 0–1 how much a section is there. `doors[]` with `{id, a, x, y, on}`, `focus` and `focusK` the door reached
 for. `ptr` the pointer (`x y`, `sx sy` eased, `down`). `dark` and `night` (0–1, eased) the eye. `phone tall ring`.
-`scroll` and `scrollK` how far the section has been read, `scrolls` whether there is more of it than fits. All places are in the
-stage's own pixels.
+`scroll` and `scrollK` how far the section has been read, `scrolls` whether there is more of it than fits. `ghost`, while a hint is
+traced: `{ x, y, down }`, the hand nobody sees; null otherwise. All places are in the stage's own pixels.
 
 ### the tools
 
@@ -205,7 +287,7 @@ stage's own pixels.
   large, `lids()` how far the two are drawn back (0 shut, 1 open), `gaze()`, `line()` the rectangle one writes on, `letters()`,
   `wrong()`, `step()`.
 - `U`: `MJ lerp clamp smooth rng hash noise fbm canvas ctx image mover held svg rgb mix css spline`. `U.held(12)` is true
-  when the next held drawing is due; `U.mover(v, ms)` a value that travels.
+  when the next held drawing is due; `U.mover(v, ms)` a value that travels (on a page that is fresh it is there at once).
 - `A.Sound.level()` `{rms, peak}` of what sounds now; `AphesisMusic.player` when a track is on.
 
 ### what is dressed on every screen
@@ -223,8 +305,17 @@ Selectors are the sections' own (`section-*` branches). The host is `#aph-host`;
 | music | `.m-head .m-bar .m-views .m-search .m-crumbs .m-here .m-cols .m-list .row` (`.r-g .r-n .r-by .r-t …`, `.active .on`), `.m-deck` (`.m-cover .m-now .m-seek .m-ctl .m-modes .m-vol .m-queue`), `#aph-np` |
 | descent | `#door`, `#doorway`, `#caption`, `canvas.layer`, nine chambers through the plates |
 
+The names in the ring of φs, which stand on whatever the world has there, and the words of a hint (`#v-say`) keep a rim of the ground
+round their letters: `--v-rim` its breadth, `--v-rim-c` its colour (`--bg`). A world that puts them on paper of its own takes it away
+(`text-shadow: none`).
+
+What is playing (`#aph-np`) stands in the upper right corner, on whatever the world has there: its ground is kept calm like that of any
+other words (`V.marks()`, 'player'), or it gets a paper of its own. On a narrow page it folds to its sign and its line beside the
+names of the book and the wall (`core.css`), unless a world keeps a line free for it (shade).
+
 Tokens a world sets: `--bg --ink --ink-soft --line --fog --accent --accent-text --seal --rubedo --rubedo-text --font-text
---font-gloss`, and the core's `--v-ico --v-ico-s` (a door's size, desktop and phone) `--v-gap --v-dim`. The glosses stay in
+--font-gloss`, and the core's `--v-ico --v-ico-s` (a door's size, desktop and phone) `--v-gap --v-dim`, `--v-foot` (how
+much higher the longest passage reaches on a phone, where a world's letters are wider than the site's). The glosses stay in
 "Aphesis Script" in every world: it is the voice they have in common. Titles there use variable axes, so a world with its
 own title face sets `font-variation-settings: normal`.
 
@@ -267,7 +358,26 @@ own: `beam(S, set, pose)` says where it comes from, what it falls on and how wid
 through. And it can be seen in water: `bend` says how far from each point the drawing is looked up. While its camera is carried
 from one place to another nothing is inked: of what goes past only the lines are drawn that run along the way, as thin as a
 pencil's, and the blacks are laid when it stands (`look.plan`, `look.trace`). A line that runs along the way stands still on
-the page, so that a fall past a hundred dark floors does not flash.
+the page, so that a fall past a hundred dark floors does not flash. Somewhere on that way the one set gives way to the other: `cut(from, to)`
+says where (0 to 1), `part` how, over `partMs`: a piece of GLSL that is laid over the new place with a picture of the old one, or `true` where
+the world's `post` sees to it and is given that picture (`E.was`, `E.left`).
+
+### the riddles
+
+Eight chambers of the descent have a gesture that nobody explains; the picture has to tell it. In every world, by day and by night, large
+and on a phone:
+
+- at rest one sees at once who is there and what is being done: the figure stands out from the ground, no ornament of the world is as
+  loud as it, nothing that matters is cut off;
+- what the gesture acts on is the plainest thing in the picture, and it moves with the gesture from the first moment (`S.gesture`), so
+  that whoever moves by accident sees that something answers: the serpent creeps round its ring to its own tail, the fingers come
+  nearer, light grows on the scholar, a blow leaves its mark on the stone, the wheel turns under the hand, the veil gives way, the
+  flask flares, the edge of the sky opens;
+- at the end the picture is at its clearest.
+
+Whoever finds nothing for a while is helped (`core/hint.js`): after nine seconds without a step forward an unseen hand traces the gesture
+on the picture, in the world's own ink and with its brush; later an old quotation is said, and at last what to do in plain words. A step
+forward puts all of it away. The default theme has none. `V.hint.wait` holds the seconds.
 
 ### the gate
 
@@ -355,9 +465,10 @@ than time and the same each time.
 
 ## before a world is done
 
-Home, a door reached for, all six screens, a post, a thread, the index, a chamber, the ring of φs; each with the eye open and
-closed, at 1440×900 and at 390×844. No errors in the console. Every text can be read where it stands, over whatever is
-behind it. The change into the world and out of it leaves nothing behind.
+Home, a door reached for at every side of the ring, all six screens, a post, a thread, the index, the eight chambers at rest and half
+way, the ring of φs, at home and over a section; each with the eye open and closed, at 1440×900 and at 390×844. Every screen that
+scrolls, while it scrolls. No errors in the console. Every text can be read where it stands, over whatever is behind it (4.5 : 1; 3 : 1
+where it is large). The change into the world and out of it leaves nothing behind.
 
 Nothing strobes. A large part of the screen goes from light to dark and back at most three times in any one second, also in
 the change of worlds (WCAG 2.3.1, for people with photosensitive epilepsy). What has to flicker flickers in its drawing and

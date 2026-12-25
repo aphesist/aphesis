@@ -94,16 +94,16 @@ const Hand = () => {
      Says whether they are another picture than they were */
   function wires(S, L) {
     const dark = inked(S); if (!L.F1 && !L.F2) { const went = !!wet; wet = null; if (went && page.w * page.h > 12e6) bare(); return went; }
-    if (!V.hold && ![L.F1, L.F2].every((f, i) => !f || [f[0] === 5 ? null : prog('field', FIELD, [way(f)]), prog('tones', TONES, D_(dark, way(f))), prog('strung', STRUNG, D_(dark, way(f), ...(i ? ['PICS'] : [])))].every((q) => !q || there(q)))) return false;
+    if (!V.hold && ![L.F1, L.F2].every((f, i) => !f || [f[0] === 5 ? null : prog('field', FIELD, [way(f)]), prog('tones', TONES, D_(dark, way(f))), prog('strung', STRUNG, D_(dark, way(f), ...(i || L.old ? ['PICS'] : [])))].every((q) => !q || there(q)))) return false;
     if (!page.wires) { page.wires = G.tex(page.w, page.h, { nearest: true }); page.fs = more(page, page.wires); wet = null; }
     [flat, last] = [last, flat]; let n = 0; const put = (v) => { if (v) for (const x of v) flat[n++] = x; else flat[n++] = -9; }; put(L.F1); put(L.F1 && L.P1); put(L.F2); put(L.F2 && L.P2); LINES.forEach((k) => put(L[k])); put([L.FC[1], L.HC, dark ? 1 : 0, id(L.PA), id(L.PB)]); flat.length = n;
     const same = wet && last.length === n && flat.every((v, i) => v === last[i]), beat = !wet || wet.tick !== tick; if (same && !beat) return false;
-    const b = L.F2 && string(S, L.F2, L, null), a = L.F1 && L.P1[1] < 0.999 && string(S, L.F1, L, b), alive = L.FC[3] > 0 || L.FD[3] > 0 || Math.max(L.HWA[1], L.HWB[1]) > 0, five = dark ? Math.floor(ck * 5) : 0, all = !same || alive || (dark && wet.five !== five); if (b) tones(b, L, dark, true); if (a) tones(a, L, dark, false);
+    const b = L.F2 && string(S, L.F2, L, null), a = L.F1 && L.P1[1] < 0.999 && string(S, L.F1, L, b), alive = L.FC[3] > 0 || L.FD[3] > 0 || Math.max(L.HWA[1], L.HWB[1]) > 0, five = dark ? Math.floor(ck * 5) : 0, all = !same || alive || (dark && wet.five !== five); if (b) tones(b, L, dark, true); if (a) tones(a, L, dark, L.old);
     const ran = [a, b].map((h) => (h ? runs(S, h, L) : [])).flat(), old = wet ? wet.ran : []; wet = { tick, five, ran };
     onto(page.fs, page.w, page.h);
     const draw = (turn, area) => {
       if (area) { gl.enable(gl.SCISSOR_TEST); gl.scissor(...area); } if (turn < 0) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
-      [a, b].forEach((h, i) => { if (!h) return; const u = tell(prog('strung', STRUNG, D_(dark, way(h.f_), ...(i ? ['PICS'] : []))), page.w, page.h); set(u, 'F', h.f_); set(u, 'P', i ? L.P2 : L.P1); set(u, 'FC', [L.FC[1], L.FC[3], 0, 0]); LINES.forEach((k) => set(u, k, L[k])); if (u.WIDE) gl.uniform1f(u.WIDE, L.BXA[2]); gl.uniform3fv(u.TB, h.tb); gl.uniform2fv(u['EDGE[0]'], h.edge); gl.uniform1f(u.TURN, turn); if (u.FIELD) G.bind(u.FIELD, 0, h.field); G.bind(u.TT, 1, h.tones); G.bind(u.OWN, 2, h.own); G.bind(u.GD, 3, page.ground); if (a && b) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } G.full(); }); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
+      [a, b].forEach((h, i) => { if (!h) return; const u = tell(prog('strung', STRUNG, D_(dark, way(h.f_), ...(i || L.old ? ['PICS'] : []))), page.w, page.h); set(u, 'F', h.f_); set(u, 'P', i ? L.P2 : L.P1); set(u, 'FC', [L.FC[1], L.FC[3], 0, 0]); LINES.forEach((k) => set(u, k, L[k])); if (u.WIDE) gl.uniform1f(u.WIDE, L.BXA[2]); gl.uniform3fv(u.TB, h.tb); gl.uniform2fv(u['EDGE[0]'], h.edge); gl.uniform1f(u.TURN, turn); if (u.FIELD) G.bind(u.FIELD, 0, h.field); G.bind(u.TT, 1, h.tones); G.bind(u.OWN, 2, h.own); G.bind(u.GD, 3, page.ground); if (a && b) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } G.full(); }); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
     };
     if (all) draw(-1, null); else { if (!dark && b && !a) draw((7 - tick % 7) % 7, null); ran.forEach((q, i) => { const o = old[i] || q; if (!q && !o) return; const r = !q ? o : !o ? q : [Math.min(q[0], o[0]), Math.min(q[1], o[1]), Math.max(q[2], o[2]), Math.max(q[3], o[3])], x = Math.max(0, r[0]), y = Math.max(0, r[1]), w = Math.min(page.w, r[2]) - x, h = Math.min(page.h, r[3]) - y; if (w > 0 && h > 0) draw(-1, [x, y, w, h]); }); }
     return !same;
@@ -154,7 +154,7 @@ const Hand = () => {
     /* all of it on the page: what LAY is told, about the print in f */
     lay(u, S, L, o, f) {
       const v = prints.get(f), wired = wet && L && L.FC[0] > 0.002 && (L.F1 || L.F2); let n = 0; if (words && page.rag) while (n < 14 && words.zk[n] > 0) n++;
-      G.bind(u.GD, 9, page.ground); G.bind(u.WIRES, 7, wired ? page.wires : none); G.bind(u.RAG, 8, page.rag || none); gl.uniform1f(u.DARK, v && v.dark ? 1 : 0); gl.uniform1f(u.CK, ck); gl.uniform1f(u.SEC, S.t); gl.uniform3fv(u.CTR, o.ctr); gl.uniform1f(u.FOC, o.foc[0]); gl.uniform4fv(u.HO, L ? L.HO : [0, 0, 0, 0]); gl.uniform4fv(u.SL, o.sl); gl.uniform1f(u.PALE, S.sec === 'forum' ? 1 : 0); gl.uniform1f(u.TUN, L ? L.FD[2] : 0); gl.uniform1f(u.WIRED, wired ? (L.FC[2] > 0 ? 1 : 2) : 0); gl.uniform1f(u.HUNG, wired ? Math.round(L.up * page.d) : 0); gl.uniform1i(u.ZN, n); if (n) { gl.uniform4fv(u.Z, words.z); gl.uniform1fv(u.ZK, words.zk); }
+      G.bind(u.GD, 9, page.ground); G.bind(u.WIRES, 7, wired ? page.wires : none); G.bind(u.RAG, 8, page.rag || none); gl.uniform1f(u.DARK, v && v.dark ? 1 : 0); gl.uniform1f(u.CK, ck); gl.uniform1f(u.SEC, S.t); gl.uniform3fv(u.CTR, o.ctr); gl.uniform1f(u.FOC, o.foc[0]); gl.uniform4fv(u.HO, L ? L.HO : [0, 0, 0, 0]); gl.uniform4fv(u.SL, o.sl); gl.uniform1f(u.PALE, Page.seen === 'forum' ? 1 : 0); gl.uniform1f(u.TUN, L ? L.FD[2] : 0); gl.uniform1f(u.WIRED, wired ? (L.FC[2] > 0 ? 1 : 2) : 0); gl.uniform1f(u.HUNG, wired ? Math.round(L.up * page.d) : 0); gl.uniform1i(u.ZN, n); if (n) { gl.uniform4fv(u.Z, words.z); gl.uniform1fv(u.ZK, words.zk); }
     },
     /* the look at it: the picture (E.pic) onto the page. go: how far one is on the way over the wires (see SENT) */
     show(E, go) {
@@ -167,7 +167,7 @@ const Hand = () => {
       }
       if (sent) {
         const n = Math.ceil(S.h / go[2]) + 20; if (!dicey || dicey.n !== n) { if (dicey) gl.deleteTexture(dicey.t); const v = new Float32Array(n * 4); for (let r = 0; r < n; r++) { let g = r; for (let i = 0; i < 14 && dice(g, 15) <= 0.82; i++) g--; v.set([dice(r, 11), dice(r, 12), (dice(r, 13) - 0.5) * 0.1 + (dice(g, 14) - 0.5) * 0.4, dice(r, 16) * 5], r * 4); } dicey = { n, t: G.tex(n, 1, { nearest: true, internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT, data: v }) }; }
-        const u = on(prog('sent', SENT, D_(dark)), E.to || null, w, h); G.bind(u.DICE, 1, dicey.t); gl.uniform4fv(u.GO, go); gl.uniform1f(u.CK, S.t); G.full();
+        const u = on(prog('sent', SENT, D_(dark)), E.to || null, w, h); G.bind(u.DICE, 1, dicey.t); G.bind(u.WAS, 2, E.was || E.pic); gl.uniform1f(u.SW, E.was ? E.left : 1); gl.uniform4fv(u.GO, go); gl.uniform1f(u.CK, S.t); G.full();
       }
     },
   };

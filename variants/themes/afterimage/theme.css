@@ -10,10 +10,10 @@
 @font-face{font-family:"v-text";src:url(asset:../../fonts/after-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
 &{
   --bg:#0a0a0c;--ink:#eceef2;--ink-soft:#a9adb6;--line:#5b6069;--fog:#eceef2;--accent:#5a4bf2;--accent-text:#a59fff;--seal:#5a4bf2;--rubedo:#5a4bf2;--rubedo-text:#a59fff;
-  --font-text:"v-text","Courier Prime",monospace;--font-gloss:"Aphesis Script";--v-ico:70px;--v-ico-s:46px;--v-gap:12px;--v-dim:1;
+  --font-text:"v-text","Courier Prime",monospace;--font-gloss:"Aphesis Script";--v-ico:70px;--v-ico-s:46px;--v-gap:12px;--v-dim:1;--v-foot:22px;
   --cream:#eceef2;--still:#5a4bf2;--still-text:#a59fff;--dark:#09090b;color-scheme:dark}
-&.is-dark{--bg:#c8713a;--ink:#130905;--ink-soft:#2b1208;--line:#6d3517;--fog:#130905;--accent:#10192c;--accent-text:#0e1626;--seal:#10192c;--rubedo:#10192c;--rubedo-text:#0e1626;
-  --cream:#150a07;--still:#10192c;--still-text:#0e1626;--dark:#d07a42;color-scheme:light}
+&.is-dark{--bg:#c8713a;--ink:#130905;--ink-soft:#210d05;--line:#6d3517;--fog:#130905;--accent:#10192c;--accent-text:#0a111f;--seal:#10192c;--rubedo:#10192c;--rubedo-text:#0a111f;
+  --cream:#150a07;--still:#10192c;--still-text:#0a111f;--dark:#d07a42;color-scheme:light}
 /* the clock's colours are said on the body and end at the ring and at the chooser that is shut, which have those of the clock's last place for good: what shows
    the clock in a door is told by itself (flight.js) */
 body,#aph-ring .tx{--burn:var(--accent)}
@@ -29,9 +29,6 @@ body,#aph-ring .tx{--burn:var(--accent)}
 &.v-flat #aph-ring a.on[data-icon="music"] .ico .k{animation:v-run 1s step-end calc(var(--i,0)*83.4ms) infinite}
 #aph-ring a.on:not([data-icon="music"]) .ico .k{animation:v-hold .1s step-end calc(var(--i,0)*.1s) 1 forwards}
 #aph-ring a.on:not([data-icon="descent"],[data-icon="archive"],[data-icon="me"],[data-icon="music"]) .ico .k2,#aph-ring a.on:not([data-icon="music"]) .ico .k3{animation:v-stay 1s linear calc(var(--i)*.1s) 1 forwards}
-/* while the world comes, its doors wait for the flash, and then they are found one after the other */
-@keyframes v-come{0%{opacity:0}40%{opacity:.35}70%{opacity:.7}100%{opacity:1}}
-&.v-moving #aph-ring a{animation:v-come .5s linear 1.1s both;&:nth-child(2n){animation-delay:1.35s}&:nth-child(3n){animation-delay:1.6s}&:nth-child(5n){animation-delay:1.9s}}
 #aph-ring a{
   .nm{font:400 34px/1 "v-title",Impact,sans-serif;font-variation-settings:normal;font-stretch:88%;letter-spacing:.035em;color:var(--ink);text-transform:lowercase}
   .gl{color:var(--accent-text);margin-top:5px}
@@ -57,18 +54,15 @@ body,#aph-ring .tx{--burn:var(--accent)}
   .heading,.prose h2{font-size:44px}
   .prose h3{font-size:32px}
   .lede{font-size:16px;line-height:1.65;color:var(--ink)}
-  .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
+  .aph-gloss,.gloss-title,.m-gloss,#head h1 .gloss{color:var(--accent-text)}
   .aph-meta,.aph-label,.m-stats{letter-spacing:.01em}
   .col,.music,.prose,textarea,#controls button,.act,.desk{text-shadow:none}
   .prose em,.note em{font-family:"Aphesis Script"}
   .act:hover,.act:focus-visible,.m-views button:hover,.h-acts button:hover,#send:hover,#send:focus-visible,.back:hover .aph-label,#bIndex:hover .name{color:var(--ink);text-decoration:underline 1px var(--accent);text-underline-offset:.26em}
 }
 &[data-sec="archive"] #aph-host{
-  #scroller{scroll-snap-type:y proximity}
-  /* the top of the page is a place to rest as well: in a low window the first frame would pull the page down by itself */
-  .head{scroll-snap-align:start;scroll-margin-top:60vh}
   .stages{gap:6px 22px;li::after{display:none}}
-  .entry{position:relative;scroll-snap-align:center;padding:22px 0 26px;color:var(--ink);& + .entry{margin-top:16px}
+  .entry{position:relative;padding:22px 0 26px;color:var(--ink);& + .entry{margin-top:16px}
     &::after{content:attr(data-edge);position:absolute;right:calc(100% + 122px);top:0;height:100%;writing-mode:vertical-rl;transform:rotate(180deg);font:400 12.5px/1 "v-text",monospace;letter-spacing:.06em;color:var(--fog);opacity:.8;white-space:nowrap;text-align:center;overflow:hidden;
       -webkit-mask-image:linear-gradient(transparent var(--cut,-30px),#000 calc(var(--cut,-30px) + 26px));mask-image:linear-gradient(transparent var(--cut,-30px),#000 calc(var(--cut,-30px) + 26px))}}
   .entry-link{padding:0}
@@ -79,7 +73,7 @@ body,#aph-ring .tx{--burn:var(--accent)}
   .entry .stage-icon,.entry .entry-stage,.entry .entry-meta time,.entry .entry-meta .aph-meta{color:inherit;opacity:1}
   .entry .entry-meta time{font-size:13.5px}
   .entry[data-stage="albedo"],.entry[data-stage="citrinitas"]{color:#0a0a0c}
-  .entry-link:hover .entry-name,.entry-link:focus-visible .entry-name{text-shadow:-.10em 0 0 color-mix(in srgb,currentColor 42%,transparent),-.20em 0 0 color-mix(in srgb,currentColor 22%,transparent),-.30em 0 0 color-mix(in srgb,currentColor 10%,transparent)}
+  .entry-link:hover .entry-name,.entry-link:focus-visible .entry-name{text-shadow:-.10em 0 0 color-mix(in srgb,currentColor 25%,transparent),-.20em 0 0 color-mix(in srgb,currentColor 14%,transparent),-.30em 0 0 color-mix(in srgb,currentColor 7%,transparent)}
   .post-head{color:var(--ink);.post-stage,.post-stage .aph-gloss,.post-stage .aph-meta,.post-stage .stage-icon,.lede{color:inherit}}
   .post-head:has([data-stage="albedo"]),.post-head:has([data-stage="citrinitas"]){color:#0a0a0c}
   .back-row{margin-bottom:46px}
@@ -131,13 +125,13 @@ body,#aph-ring .tx{--burn:var(--accent)}
   #line::placeholder,#status,#count,#send{color:var(--ink)}
   .baseline{color:var(--ink)}
 }
-&[data-sec="wall"].is-dark #aph-host{--l1:#46218f;--l2:#7d4a00;--l3:#00604a;--mix:multiply}
+&[data-sec="wall"].is-dark #aph-host{--l1:#46218f;--l2:#7d4a00;--l3:#00604a;--mix:multiply;.line-text{opacity:calc(.66 + var(--alpha)*.36)}}
 &[data-sec="book"] #aph-host{
   #spine{display:none}
   .title{font-size:clamp(84px,min(10.4vw,16.6vh),160px);padding:0}
   #head{pointer-events:none}
   #caption{color:var(--ink)}
-  #leaf,#foot,#closed{--ink:#0d0e11;--ink-soft:#363a42;--line:#6d727c;--accent:var(--accent-ink,#3527bd);--accent-text:var(--accent-ink,#3527bd);color:var(--ink)}
+  #leaf,#foot,#closed{--ink:#0d0e11;--ink-soft:#363a42;--line:#6d727c;--accent:var(--accent-ink,#2f22ab);--accent-text:var(--accent-ink,#2f22ab);color:var(--ink)}
   @media (min-aspect-ratio:1/1){
     /* what does not fit begins at its beginning, and ends above the foot */
     #leaf{justify-content:flex-start;left:calc(50vw + 24px*var(--un,1));right:auto;width:min(calc(50vw - 92px*var(--un,1)),calc(640px*var(--un,1)));top:calc(64px*var(--un,1));bottom:calc(98px*var(--un,1) + 58px);padding:34px calc(54px*var(--un,1)) 34px calc(48px*var(--un,1));
@@ -152,11 +146,13 @@ body,#aph-ring .tx{--burn:var(--accent)}
   #foot{#bIndex .gl{color:var(--accent-text)}#folio{color:var(--ink);text-shadow:none}}
   @media (min-aspect-ratio:1/1){#foot{left:calc(50vw + 72px*var(--un,1));bottom:calc(98px*var(--un,1))}}
   @media (max-aspect-ratio:1/1){#leaf{padding:20px 30px 26px}.title{font-size:clamp(64px,19vw,104px)}.heading{font-size:42px}}
-  #index{ol{gap:0}button{padding:7px 0 8px}.no{color:var(--accent-text);font-size:14px}.t{font:400 25px/1.1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.02em}.by{color:var(--ink-soft)}button:hover .t,button:focus-visible .t,[aria-current] .t{text-shadow:-.13em 0 0 color-mix(in srgb,var(--accent) 45%,transparent),-.26em 0 0 color-mix(in srgb,var(--accent) 24%,transparent),-.39em 0 0 color-mix(in srgb,var(--accent) 11%,transparent)}}
+  #index{ol{gap:0}button{padding:7px 0 8px}.no{color:var(--accent-text);font-size:14px}.t{font:400 25px/1.1 "v-title",Impact,sans-serif;font-stretch:87.5%;letter-spacing:.02em}.by{color:var(--ink-soft)}button:hover .t,button:focus-visible .t,[aria-current] .t{text-shadow:-.13em 0 0 color-mix(in srgb,var(--accent) 26%,transparent),-.26em 0 0 color-mix(in srgb,var(--accent) 15%,transparent),-.39em 0 0 color-mix(in srgb,var(--accent) 7%,transparent)}}
   .edge{color:var(--ink);&:hover,&:focus-visible{color:var(--accent-text)}}
 }
 &[data-sec="book"].is-dark #aph-host{#leaf,#foot,#closed{--ink:#eba56c;--ink-soft:#d08c58;--line:#a5683b;--accent:#f0b27c;--accent-text:#f0b27c}}
-&[data-sec="experimental"] #aph-host{#door:focus-visible{outline-offset:10px;border-radius:50%}#caption{color:var(--ink);font-size:15px}}
+&[data-sec="experimental"] #aph-host{#door:focus-visible{outline-offset:10px;border-radius:50%}#caption{color:var(--ink);font-size:15px;text-wrap:balance}}
+/* what the hint says is typed like everything here, on a sheet that is kept dark behind it (descent.js) */
+#v-say{--v-rim-c:var(--dark);text-wrap:balance;.q{line-height:1.6}.q i{font-size:25px;line-height:1.35}.do{font-size:15px;letter-spacing:.02em;margin-top:6px}}
 /* the lids are the world's own, and so is the line: it is where they meet */
 &[data-sec="gate"]:not(.v-flat) #aph-host{.gate-eye svg,.gate-line .baseline{visibility:hidden}}
 &[data-sec="gate"] #aph-host{.gate-line .mirror,.gate-line .marks{color:var(--ink)}.gate-line .marks{bottom:9px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ink) 60%,transparent))}#one .caret{bottom:6px;color:var(--ink)}}
@@ -172,6 +168,13 @@ body,#aph-ring .tx{--burn:var(--accent)}
   &[data-sec="archive"] #aph-host{.entry::after{display:none}.entry-name{font-size:30px}.entry{padding:18px 0 22px}}
   /* here the words lie on the picture: the quieter ones are nearer to white */
   &:not(.is-dark):is([data-sec="forum"],[data-sec="music"]) #aph-host{--ink-soft:#c9ccd4}
+}
+/* music beside its list: the strip of the time is higher than the line it stands for, and what it takes is not to be missing at the queue. So the
+   parts stand closer together, and where not even one line of the queue has room there is only its head */
+@media (min-width:900px){
+  &[data-sec="music"] #aph-host{.m-deck{margin-bottom:-20px}.m-ctl{margin-top:4px}.m-modes,.m-vol{margin-top:2px}
+    .m-queue{margin-top:12px;container-type:size;ol{-webkit-mask-image:linear-gradient(#000 calc(100% - 12px),transparent);mask-image:linear-gradient(#000 calc(100% - 12px),transparent)}}
+    @container (max-height:52px){.m-queue ol{display:none}}}
 }
 /* music on one column: the disc is the room. It rises under the head of the page at the right edge, cut by it, and what is said
    about it stands at its left; the strip of the time lies where the light on the disc ends */
@@ -193,8 +196,10 @@ body,#aph-ring .tx{--burn:var(--accent)}
   .entry[data-stage="albedo"],.post-head:has([data-stage="albedo"]){--fr:#e6e9ef}.entry[data-stage="citrinitas"],.post-head:has([data-stage="citrinitas"]){--fr:#bccf45}.entry[data-stage="rubedo"],.post-head:has([data-stage="rubedo"]){--fr:#571a24}}
 &.v-flat.is-dark[data-sec="archive"] #aph-host{.entry,.post-head{--fr:#d78447}
   .entry[data-stage="albedo"],.post-head:has([data-stage="albedo"]),.entry[data-stage="citrinitas"],.post-head:has([data-stage="citrinitas"]){--fr:#170b07}.entry[data-stage="rubedo"],.post-head:has([data-stage="rubedo"]){--fr:#c27038}}
-&.v-flat[data-sec="experimental"] #aph-host #door{border-radius:50%;background:radial-gradient(circle,var(--ink) 0 30%,transparent 31% 66%,var(--accent) 67% 70%,transparent 71%)}
+&.v-flat[data-sec="experimental"] #aph-host #door{border-radius:50%;background:radial-gradient(circle,var(--ink) 0 30%,transparent 31% 66%,var(--accent) 67% 70%,transparent 71%);transition:opacity .5s}
+&.v-flat:is([data-step="opening"],[data-step="gathering"],[data-step="chamber"],[data-step="closing"],[data-step="away"]) #aph-host #door{opacity:0}
 /* what is chosen and marked by its colour alone stands on a run of the ring's own dashes: on the negative that colour is the ink's */
 #aph-host :where(.place[aria-selected="true"] .aph-label,.opt[aria-checked="true"]:not(.switch) .aph-gloss,.m-modes button[aria-pressed="true"]:not(.c-loop)){padding-bottom:2px;margin-bottom:-2px;background:repeating-linear-gradient(90deg,var(--accent-text) 0 5px,transparent 5px 7px) 0 100%/100% 2px no-repeat}
-::selection{background:var(--burn);color:var(--dark)}
-&.v-calm{&.v-moving #aph-ring a{animation:none!important}#aph-ring a .ico .k{animation:none!important}}
+/* what is selected has the colour that stands, not the clock's: through its darker places the writing on it would be lost */
+::selection{background:var(--still-text);color:var(--dark)}
+&.v-calm #aph-ring a .ico .k{animation:none!important}

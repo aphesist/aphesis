@@ -29,8 +29,6 @@ float j=abs((1.+h.x*1.15)*(1.+h.z*1.15)-h.y*h.y*1.32);return clamp(.16/(j+.045)-
 float hi(vec3 c){return max(c.r,max(c.g,c.b));}
 float sq(float x){return x*x;}
 vec3 sq3(vec3 v){return v*v;}
-/* a box with soft edges: a corner and a size, and how soft */
-float box(vec2 p,vec4 r,float s){vec2 a=smoothstep(r.xy-s,r.xy+s,p)*(1.-smoothstep(r.xy+r.zw-s,r.xy+r.zw+s,p));return a.x*a.y;}
 `,
   /* the plasters */
   meshV: `#version 300 es
@@ -124,6 +122,10 @@ out vec4 o; uniform sampler2D I; uniform ivec2 OFF; void main(){o=texelFetch(I,H
   burnF: `
 out vec4 o; uniform sampler2D I; uniform float K;
 void main(){o=vec4(1.-exp(-hi(texelFetch(I,HERE,0).rgb)*K),0.,0.,1.);}`,
+  /* the picture of the place one has left, as it goes from the eye: K how far, NG whether it is a negative */
+  lastF: `
+out vec4 o; uniform sampler2D I; uniform float K,NG;
+void main(){vec3 c=texelFetch(I,HERE,0).rgb;float l=.66*mix(hi(c),1.-hi(c),NG);o=vec4(c,1.-smoothstep(l,l+.34,K));}`,
   /* how light spreads: down to smaller sheets and back; and the two of them that are seen, in their colours */
   downF: `
 in vec2 uv; out vec4 o; uniform sampler2D I; uniform vec2 PX; uniform float FIRST;
@@ -146,12 +148,15 @@ in vec2 uv; out vec4 o; uniform sampler2D WEAR; uniform vec2 R,SH; uniform float
 void main(){vec2 p=vec2(uv.x,1.-uv.y)*R,wp=p/UN/1024.;float s=texture(WEAR,vec2(fract(wp.x*.71+SH.x)*.5+.5,fract(wp.y*.71+SH.y))).r,s2=texture(WEAR,vec2(fract(wp.y*.64+.37)*.5+.5,fract(wp.x*.64+.11))).r,m=0.,m2=0.,w=0.;
 ${all ? 'm=fb(p*.0042/UN+3.1);m2=fb(p*.017/UN+9.);w=texture(WEAR,vec2(fract(wp.x*.93)*.5,fract(wp.y*.93))).r;' : ''}
 o=vec4(m,m2,pow(w,1.35)*(.55+.75*m)/1.3,(s*.8+s2*.42)/1.22);}`,
-  /* the places that stay dark: r the words of a screen, g the site's own signs (the senses, the passage, the name of a door, the player) */
+  /* the places that stay dark: r the words of a screen, g the site's own signs (the senses, the passage, the name of a door, the player). Behind words they have
+     corners, as lines of writing have; a sign has a round one, as a light that got in has. In b both of them, so wide on any page that no edge is seen */
   boxV: `#version 300 es
 uniform vec4 B; uniform vec2 R; uniform float S; out vec2 p;
-void main(){p=mix(B.xy-S,B.xy+B.zw+S,vec2(float(gl_VertexID&1),float(gl_VertexID>>1)));vec2 q=p/R*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}`,
+void main(){float w=max(S*2.6,70.);p=mix(B.xy-w,B.xy+B.zw+w,vec2(float(gl_VertexID&1),float(gl_VertexID>>1)));vec2 q=p/R*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}`,
   boxF: `
-in vec2 p; out vec4 o; uniform vec4 B; uniform vec2 COL; uniform float S; void main(){o=vec4(COL*box(p,B,S),0.,0.);}`,
+in vec2 p; out vec4 o; uniform vec4 B; uniform vec2 COL; uniform float S;
+float far(vec2 q){vec2 h=B.zw*.5;float r=COL.y>0.?min(h.x,h.y):0.;q=abs(q-B.xy-h)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+void main(){vec2 n=vec2(fb(p*.031),fb(p*.031+17.))-.5;o=vec4(COL*smoothstep(S,-S,far(p+n*S*(COL.y>0.?1.1:1.5))),max(COL.x,COL.y)*smoothstep(max(S*2.6,70.),-S*.6,far(p)),0.);}`,
   /* the mask of a colour negative, lit from behind; it is also what a closed lid lets through. Slow blots drift in it */
   negF: `
 in vec2 uv; out vec4 o; uniform vec2 R; uniform float UN,T;

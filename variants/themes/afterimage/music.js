@@ -6,7 +6,7 @@ const MUSIC = {
   id: 'music', uses: ['pic'], n: 0, on: 0, page: { on: false, words: [], pos: 0 },
   glsl: `
 float horse(vec2 q,float n,float l){n=mod(n,12.);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 0.;return textureLod(X0,(vec2(mod(n,4.),floor(n/4.))+clamp(q,.01,.99))/vec2(4.,3.),l).r;}
-void set(inout Film f){vec2 p=f.p;vec3 now=NOW;float q=quiet();f.light=Q3.x>.5?mix(f.light,f.light/(1.+dot(f.light,vec3(.25,.65,.10))/Q3.y)*.92,smoothstep(0.,.8,q)):f.light*(1.-.94*q);f.ghost*=1.-.9*q;
+void set(inout Film f){vec2 p=f.p;vec3 now=NOW;float q=quiet();f.light=Q3.x>.5?mix(f.light,calm(f.light,Q3.y),smoothstep(0.,.8,q)):f.light*(1.-.94*q);f.ghost*=1.-.9*q;
 vec2 c=Q0.xy,d=p-c;float r=length(d)/Q0.w,ri=Q0.z/Q0.w,st=Q1.x,on=Q1.y,lit=.55+.45*on+LEV*1.1;const float TW=6.2831853/12.;
 if(r<1.02){float al=smoothstep(1.,1.-1.5/Q0.w,r),a=atan(d.x,-d.y),z=a/TW-st*Q1.w,id=floor(z+.5),u=(z-id)*TW*r;
  /* the card */
@@ -28,7 +28,7 @@ vec2 s=(p-Q2.xy)/Q2.zw;if(s.x>-.01&&s.x<1.01&&s.y>-.25&&s.y<1.25&&Q2.z>1.){float
     const ph = S.w < 900, np = document.getElementById('aph-np');
     this.page = {
       on: !!np && np.classList.contains('playing'), cv: places('.m-cover')[0], sk: places('.m-seek .s-track')[0], pos: this.where(V.find('.m-seek .s-fill')[0]),
-      words: (ph ? written('.m-gloss,.m-title,.m-lede,.m-stats,.m-now,.m-ctl,.m-modes,.m-vol .c-lossless,.q-head,.m-views,.m-crumbs,.m-here,.m-list').concat(places('.m-search').filter(seen)) : V.words().filter((q) => q.k !== 'deck').concat(V.find('.m-caption,.m-ctl,.m-modes,.m-vol,.m-queue').map(rectOf))).filter((r) => r.width > 2 && r.top < S.h && r.top + r.height > 0).slice(0, 14).map((r) => ({ left: r.left - 10, top: r.top - 6, width: r.width + 20, height: r.height + 12 })),
+      words: (ph ? column('.m-views', '.m-list').concat(written('.m-gloss,.m-title,.m-lede,.m-stats,.m-now,.m-ctl,.m-modes,.m-vol .c-lossless,.q-head')) : said('music').filter((q) => q.k !== 'deck').concat(V.find('.m-caption,.m-now,.s-times,.m-ctl,.m-modes,.m-vol,.m-queue').map(rectOf))).filter((r) => r.width > 2 && r.top < S.h && r.top + r.height > 0).slice(0, 14).map((r) => (r.soft ? r : { left: r.left - 10, top: r.top - 6, width: r.width + 20, height: r.height + 12 })),
     };
   },
   cue(S, st, f) {

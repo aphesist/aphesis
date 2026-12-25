@@ -61,7 +61,7 @@ function* station(b, wide) {
 function exchange(b0, H, wide) {
   const flock = H ? Flock(H.spots, 77, 0.5) : null, eye = Fixed(TONE.d); const seen = [0, 0, 0, -9]; let needle = 0;
   return (g, t, S, p) => {
-    const E = eye(p), Q = Page.desk, ph = SLIM(S), D = TONE.d, z = ph ? 0.8 : 1, loud = Loud.now, on1 = Loud.on, u = E.u(D);
+    const laid = eye(p), E = laid.wall || (laid.wall = { ...laid, at: laid.on }), Q = Page.desk, ph = SLIM(S), D = TONE.d, z = ph ? 0.8 : 1, loud = Loud.now, on1 = Loud.on, u = E.u(D);
     const sl = (x0, y0, x1, y1, k, th, m, sd) => { const d = D - k, c = E.at((x0 + x1) / 2, (y0 + y1) / 2, d); if (y1 < -60 || y0 > S.h + 60) return; g.box(c[0], c[1], c[2] - th / 2, (x1 - x0) * E.u(d), (y1 - y0) * E.u(d), th, m, null, sd === undefined ? 0.4 : sd); }, disc = (x, y, r, k, th, m, sd) => { const c = E.at(x, y, D - k); g.cyl(c[0], c[1], c[2], r * u, th, m, RX(Math.PI / 2), sd === undefined ? 0.4 : sd); };
     if (H) {
       /* the horns: red comes up in their throats, and what comes out can be seen */
