@@ -72,7 +72,7 @@ function ring(S) {
 /* the instrument at home. The numbered ring turns under the stem, a minute at a step; the bead that runs between its two lines is
    the second; the sun goes round it once a day, noon at the top. On the two orbits stand the eight planets, where they are.
    Every part is a layer of its own, taken down round the middle of the ring once: the card turns it, and opens it.
-   q: { d days, clock, set 0..1 how far it has settled, minute the minute as it turns, zoom how far it is open, doors, door: angle, reach 0..1, dist, tone: sound 0..1, slow: changes when the sky has moved } */
+   q: { d days, clock, set 0..1 how far it has settled, minute the minute as it turns, zoom how far it is open, doors 0..1 how far the stretches between them are drawn, door: angle, reach 0..1, dist, tone: sound 0..1, slow: changes when the sky has moved } */
 function instrument(L, S, q) {
   const { cx, cy, R, a, b, t, moonY, moonR } = q.ring, z = q.zoom, up = moonY - cy, tall = S.tall, D = q.clock, run = 1 - q.set, P = (r, g) => [r * Math.cos(g), r * Math.sin(g)], thin = tall ? 0.85 : 1, r0 = R * (tall ? 0.945 : 0.967);
   L.put('dial', 1, (L) => {
@@ -99,8 +99,8 @@ function instrument(L, S, q) {
     L.wipe(each([5, 6, 8.4, 6.5, 9, 10.5, 6.6, 6.6])); L.fill(1, each([2.6, 3.6, 2.9, 0, 5.6, 3.8, 0, 1.6])); L.pen(1.1, 1, each([0, 0, 6.2, 4, 0, 0, 4.4, 4.4]));
     L.pen(1.1, 1, (x) => marks.forEach((p, i) => { x.on(p[0], p[1]); const l = (u, v, w, h) => { x.moveTo(u * size, v * size); x.lineTo(w * size, h * size); }; if (i === 5) l(-9, 3, 9, -3); if (i === 4) { l(-9, 0, -7, 0); l(7, 0, 9, 0); } if (i === 3) l(0, -4, 0, -8); if (i === 6) l(0, -6.6, 0, 6.6); }));
   }, cx, cy, z);
-  /* the stretches between the doors: they go round with them */
-  if (q.doors) L.put('doors', [S.doors[0].x, S.doors[0].y, S.doors[2].x], (L) => { const st = V.stretches(tall ? 27 : 47); L.pen(1.1 * thin, 1, (x) => st.forEach((s) => { const k = Math.max(6, Math.ceil(s.len / 9)); for (let i = 0; i <= k; i++) { const p = s.at(i / k); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); } })); L.fill(1, (x) => st.forEach((s) => { for (let k = 0; k < 3; k++) { const p = s.at(k / 2); x.arc(p[0], p[1], k === 1 ? 2.5 : 2, 0, TAU); } })); });
+  /* the stretches between the doors: they go round with them. Each is drawn from its middle to both ends, and taken back the same way */
+  if (q.doors > 0) L.put('doors', [q.doors, S.doors[0].x, S.doors[0].y, S.doors[2].x], (L) => { const st = V.stretches(tall ? 27 : 47), at = (s, u) => s.at(0.5 + (u - 0.5) * q.doors), w = Math.min(1, q.doors * 3); L.pen(1.1 * thin, 1, (x) => st.forEach((s) => { const k = Math.max(6, Math.ceil(s.len / 9)); for (let i = 0; i <= k; i++) { const p = at(s, i / k); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); } })); L.fill(1, (x) => st.forEach((s) => { for (let k = 0; k < 3; k++) { const p = at(s, k / 2); x.arc(p[0], p[1], (k === 1 ? 2.5 : 2) * w, 0, TAU); } })); });
   /* two rules: how far the year has run on the left, how far the month on the right */
   L.put('rules', q.slow, (L) => {
     const first = new Date(D.getFullYear(), 0, 1), year = (D - first) / (new Date(D.getFullYear() + 1, 0, 1) - first), l0 = R * 1.066, l1 = R * 0.822, two = [[-1, year], [1, SKY.moon(q.d).age / 360]].map(([s, k]) => [s, s * (l0 + (l1 - l0) * k)]);

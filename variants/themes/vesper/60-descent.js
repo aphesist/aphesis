@@ -179,15 +179,17 @@ ROOMS.descent = {
    picture is loosened: that is painted whole, as often as the water */
 function Crypt(R, st, r) {
   const S = V.S, gl = R.gl, D = document.documentElement.dataset, still = () => V.hold || STILL, chamber = R.prog('chamber', CRYPT(1)), small = [['borders', BORDERS, 2], ['rims', RIMS, 4], ['broad', BROAD, 8]].map(([k, fs, n]) => ({ p: R.prog(k, fs), n, t: null, key: '' })), flames = new Float32Array(27), was = {}, FL = [[640, 742, 0.62], [806, 750, 0.66], [566, 775, 0.9], [886, 783, 0.95], [694, 768, 0.8], [980, 806, 1.15], [470, 804, 1.1], [772, 797, 1.05]];
-  let open = null, inn = 0, rise = 0, hover = 0, at = 0, v = null;
+  let open = null, inn = 0, rise = 0, hover = 0, at = 0, who = '', v = null;
   const near = (a, b, d) => (still() ? b : a + Math.sign(b - a) * Math.min(Math.abs(b - a), d)), lit = () => V.pictures.filter((q) => q.kind === 'chamber' && q.k > 0.001).slice(-2);
   function plan(dt) {
     const step = D.step || 'door', next = Math.min(8, +D.next || 0), into = step === 'gathering' || step === 'chamber' || step === 'closing' || step === 'away' ? 1 : 0; if (open === null) { open = step === 'opening' ? 1 : 0; inn = into; rise = next + into * 0.5; at = next; }
-    open = near(open, step === 'opening' ? 1 : 0, dt * (step === 'opening' ? 0.62 : 9)); inn = near(inn, into, dt * 0.8); rise = near(rise, next + into * 0.5, dt * 0.6); hover = near(hover, S.ptr.seen && Math.hypot(S.ptr.x - S.w / 2, S.ptr.y - S.h / 2) < Math.min(130, S.w * 0.2) && step === 'door' ? 1 : 0, dt * 2.5);
+    /* (one goes on through the door until it is dark: only then is it the chamber that is seen) */
+    const goes = step === 'opening' || (into && inn < 0.5); open = near(open, goes ? 1 : 0, dt * (goes ? 0.62 : 9)); inn = near(inn, into, dt * 0.8); rise = near(rise, next + into * 0.5, dt * 0.6); hover = near(hover, S.ptr.seen && Math.hypot(S.ptr.x - S.w / 2, S.ptr.y - S.h / 2) < Math.min(130, S.w * 0.2) && step === 'door' ? 1 : 0, dt * 2.5);
     const c = inn > 0.5; if (c && into) at = next; const w = c ? r.d.views[at] : [720, 450, 1, 1], z = A.MJ(open), seven = c && at === 7;
     /* the camera goes in through the door: towards a point in the light */
     const zoom = c ? w[2] * (1.10 - 0.10 * A.MJ(U.clamp((inn - 0.5) * 2))) : Math.exp(z * 1.35), cx = c ? w[0] : 720 + 2 * z, cy = c ? w[1] : U.lerp(450, 470, z), hw = 720 / zoom, hh = 450 / zoom, n = c ? 0 : next; flames.fill(0); for (let i = 0; i < n; i++) flames.set(FL[i], i * 3);
-    const sn = c && S.chamber === 'ouroboros' && lit()[1], sk = sn ? sn.box.w / (sn.img.naturalWidth || sn.img.width) : 0, [ra, rb] = [184 * sk, 33 * sk], all = Math.PI * (3 * (ra + rb) - Math.sqrt((3 * ra + rb) * (ra + 3 * rb)));
+    /* (the snake keeps its scales until it is gone, also when one has left the chamber already) */
+    who = S.chamber || who; const sn = c && who === 'ouroboros' && lit()[1], sk = sn ? sn.box.w / (sn.img.naturalWidth || sn.img.width) : 0, [ra, rb] = [184 * sk, 33 * sk], all = Math.PI * (3 * (ra + rb) - Math.sqrt((3 * ra + rb) * (ra + 3 * rb)));
     return v = { chamber: c, uEl: sn ? [sn.box.x + 227 * sk, sn.box.y + 43 * sk, ra, rb] : [0, 0, 0, 0], uEn: sn ? Math.max(1, Math.round(all / (8.4 * sk) / 15)) * 15 / all : 1, uVw: [U.clamp(cx, Math.min(720, hw), Math.max(720, 1440 - hw)), U.clamp(cy, Math.min(450, hh), Math.max(450, 900 - hh)), zoom, w[3]], uGo: [rise * 8.5, (c ? U.smooth(0, 1, (inn - 0.5) * 2.4) : 1 - U.smooth(0, 1, inn * 2.2)) * (1 - 0.045 * next)], uDr: [(1 - 0.05 * next) * (0.92 + 0.35 * hover + 2.6 * z * z), z, hover], 'uFl[0]': flames, uPi: c && at === 5 ? [0.045, 0.9, 0] : [0.135, 0, 0], uPj: seven ? [0.038, 0.050, 0.042, 0] : [0, 0, 0, 0], uPq: seven ? [1.35, 58] : [3.6, 0] };
   }
   /* what of the pictures is asked for all over: when they have changed, and where their border lies only when their place has */

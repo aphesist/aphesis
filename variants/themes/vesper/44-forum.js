@@ -191,7 +191,7 @@ ROOMS.forum = {
 const ABOARD = { on: 0 };
 function Quay(R, st, r) {
   const S = V.S, gl = R.gl, bank = Both(R, st, shade), over = (deck, sail) => R.prog('deck ' + deck + sail, DECKS(deck, sail)), signs = SIGILS(R), was = {}, ro = new Float32Array(48), rl = new Float32Array(48), le = new Float32Array(40), lf = new Float32Array(40), ln = new Float32Array(48), were = new Float32Array(80), px = () => S.h / R.h;
-  let page = null, askedAt = -1e9, step = 0, home = 338, from = 0, y = 0, part = NaN, again = false, v = null, dim = 0, boats = [];
+  let page = null, askedAt = -1e9, step = 0, home = 0, from = 0, y = 0, part = NaN, again = false, v = null, dim = 0, boats = [];
   /* what is left of its place beyond whole pixels: it goes up by whole ones from there */
   const rest = () => { const at = (home + S.oy) / px(); return (at - Math.floor(at)) * px(); };
   /* what is asked of the page. Everything is kept as it lies on it, so that it can be told where it is when one has read on */
@@ -210,10 +210,12 @@ function Quay(R, st, r) {
     }
     if (o.rows) boats = o.rows; page = o;
   }
+  /* where the board begins, and with it the water: known before the page is there, for the harbour is passing already when one comes from another screen */
+  const board = () => (S.w > 820 && S.h > 520 ? 320.2 + (Math.min(1440, S.w) - 900) * 0.0754 : 343.2 + Math.max(0, S.w - 780) * 0.075) - (page.ph ? 10 : 14);
   const lanes = () => boats.filter((b) => b.b - (page.on ? from : S.scroll) > -70 && b.t - (page.on ? from : S.scroll) < S.h + 90).slice(0, 12);
   function plan(dt) {
     if (!page) read(st.now || 0); const { on, ph } = page, now = V.hold || STILL || st.since < 0.3, cv = Math.max(S.w / 1440, S.h / 900), Y = S.scroll, H = S.h; step = now ? on : step + Math.sign(on - step) * Math.min(Math.abs(on - step), dt * 0.9); const ab = A.MJ(step), low = ab * H * 0.92;
-    if (!on) { from = Y; if (page.top !== undefined) home = page.top; } if (Number.isNaN(part)) part = rest(); y = part + Math.round((home - (on ? from + Y : Y) + S.oy - low - part) / px()) * px(); ro.fill(0); rl.fill(0); le.fill(0); lf.fill(0); ln.fill(0);
+    if (!home) home = board(); if (!on) { from = Y; if (page.top !== undefined) home = page.top; } if (Number.isNaN(part)) part = rest(); y = part + Math.round((home - (on ? from + Y : Y) + S.oy - low - part) / px()) * px(); ro.fill(0); rl.fill(0); le.fill(0); lf.fill(0); ln.fill(0);
     lanes().forEach((b, i) => { b.q.h = now ? b.q.to : Math.abs(b.q.to - b.q.h) < 0.01 ? b.q.to : b.q.h + (b.q.to - b.q.h) * (1 - Math.exp(-dt * 7)); ro.set([b.x, b.y - home + y, b.k, b.q.kind], i * 4); rl.set([Math.min(b.q.n, 23), b.q.h, b.q.seed, b.sail], i * 4); });
     let j = 0, k = 0; for (const q of page.letters) {
       const t = q.t - Y + S.oy; if (j < 10 && t + q.h > -80 && t < H + 80) { le.set([q.l - (ph ? 4 : 30), t, q.w + (ph ? 8 : 60), q.h], j * 4); if (q.seal) lf.set([q.seal[0], q.seal[1] - Y + S.oy, q.seal[2], q.seal[3]], j * 4); else lf[j * 4 + 2] = -1; j++; }

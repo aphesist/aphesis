@@ -83,10 +83,11 @@ function* World(V, box) {
     lamp.held = held; if (!lamp.on || V.hold) { lamp.x = to[0]; lamp.y = to[1]; lamp.on = true; } const k = 1 - Math.exp(-dt * (held ? 9 : 1.6)), ox = lamp.x, oy = lamp.y; lamp.x += (to[0] - lamp.x) * k; lamp.y += (to[1] - lamp.y) * k;
     lamp.i += ((held ? 1 : 0.8) - lamp.i) * (V.hold ? 1 : Math.min(1, dt * 1.5)); lamp.v = Math.hypot(lamp.x - ox, lamp.y - oy) / Math.max(dt, 0.004);
   }
-  /* where there are words the ground keeps still: a soft mask, made again when the words have moved. Gives how many of them there are */
+  /* where there are words the ground keeps still: a soft mask, made again when the words have moved. Only the words of the room that is on show
+     count: those of the screen one has left stay on the page for a second yet, while the next room is passing already. Gives whether it is another one */
   let sayAt = -1e9, sayWas = '';
   function words(now, all) {
-    if (!all && now - sayAt < 160) return false; sayAt = now; const d = ROOMS[S.route] || ROOMS[st.room], l = (d.own ? [] : V.words()).concat(V.marks().filter((q) => q.name !== 'seal'), d.words ? d.words() : []), part = (r) => (typeof r.k === 'number' ? Math.round(r.k * 10) / 10 : 1); let key = S.w + ',' + S.h; for (const r of l) key += ';' + Math.round(r.left / 3) + ',' + Math.round(r.top / 3) + ',' + Math.round(r.width / 3) + ',' + Math.round(r.height / 3) + ',' + part(r); if (key === sayWas) return false; sayWas = key;
+    if (!all && now - sayAt < 160) return false; sayAt = now; const d = ROOMS[st.room], sec = document.documentElement.dataset.sec, l = (d.own || (ROOMS[sec] && sec !== st.room) ? [] : V.words()).concat(V.marks().filter((q) => q.name !== 'seal'), d.words ? d.words() : []), part = (r) => (typeof r.k === 'number' ? Math.round(r.k * 10) / 10 : 1); let key = S.w + ',' + S.h; for (const r of l) key += ';' + Math.round(r.left / 3) + ',' + Math.round(r.top / 3) + ',' + Math.round(r.width / 3) + ',' + Math.round(r.height / 3) + ',' + part(r); if (key === sayWas) return false; sayWas = key;
     const ay = S.h / TH, ax = S.w / TW; said.fill(0);
     for (const r of l) { const F = d.soft ? d.soft(S, r) : 26, k = part(r), x0 = Math.max(0, Math.floor((r.left - F) / ax)), x1 = Math.min(TW - 1, Math.ceil((r.left + r.width + F) / ax)), y0 = Math.max(0, Math.floor((r.top - F) / ay)), y1 = Math.min(TH - 1, Math.ceil((r.top + r.height + F) / ay)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = (x + 0.5) * ax, py = (y + 0.5) * ay, dx = Math.max(r.left - px, px - r.left - r.width, 0), dy = Math.max(r.top - py, py - r.top - r.height, 0), m = k * (1 - Math.min(1, Math.sqrt(dx * dx + dy * dy) / F)), v = m * m * (3 - 2 * m) * 255, i = y * TW + x; if (v > said[i]) said[i] = v; } }
     gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, wdT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TW, TH, gl.RED, gl.UNSIGNED_BYTE, said); return true;
@@ -122,9 +123,11 @@ function* World(V, box) {
   const quit = (c) => { if (c && c.t) { R.give(c.t); rooms[c.id].layer.leave(); } return null; };
   /* the place one goes to is painted before one goes there, some rows on every frame; the way is as much shorter */
   function going(want, now) {
-    if (want === st.room) { come = quit(come); return false; } const q = room(want), home = want === 'home', w = PATHS[home ? st.room : want] || PATHS.gate;
-    if (!come || come.id !== want) { quit(come); come = { id: want, asked: now, t: null, job: null, way: walk(WAYS[w[0]]) }; st.since = 0; }
-    if (!come.t && (ready(q) && come.way.there || now - come.asked > 1200 || V.hold)) { come.t = R.take('pair'); come.job = R.task(FULL(), 110); q.layer.leave(); }
+    /* how long one has been in a room goes on for that room as long as it is still painted, or its light would go out while one waits for the next */
+    const been = come ? come.been + (now - come.asked) / 1000 : st.since;
+    if (want === st.room) { if (come) st.since = been; come = quit(come); return false; } const q = room(want), home = want === 'home', w = PATHS[home ? st.room : want] || PATHS.gate;
+    if (!come || come.id !== want) { quit(come); come = { id: want, asked: now, been, t: null, job: null, way: walk(WAYS[w[0]]) }; st.since = been; }
+    if (!come.t && (ready(q) && come.way.there || now - come.asked > 1200 || V.hold)) { come.t = R.take('pair'); come.job = R.task(FULL(), 110); q.layer.leave(); st.since = (now - come.asked) / 1000; }
     if (!come.t) return false; const l = R.share(come.job); if (l.length) lay(q, come.t, l, st.T, 3, S.night); if (!come.job.over) return false;
     if (st.k < 1 && mix) { R.give(show); R.give(old); old = mix; mix = null; } else { R.give(old); old = show; } room(st.room).layer.leave(); beat = null;
     show = come.t; st.from = st.room; st.room = want; st.k = V.hold || STILL ? 1 : 0; st.ms = Math.max(1.2, 1.9 - (now - come.asked) / 1000); st.way = WAYS[w[0]]; st.dir = home && (st.way === 0 || st.way === 4) ? [-w[1][0], -w[1][1]] : w[1]; come = null; due = now; first = false; return true;

@@ -121,12 +121,15 @@ ROOMS.archive = {
 };
 /* where the pillar stands, from what has been measured of the page: the column's own edges, how high the page is, how far it has gone */
 const NAVEPLAN = (S, page, y) => {
-  const w = S.w, phone = S.phone || w < 760, L = page.col ? page.L : w * 0.323, R2 = page.col ? page.R : w * 0.6875, pad = phone ? 0 : Math.min(62, w * 0.05), x0 = phone ? -w * 0.05 : L - pad, x1 = phone ? w * 1.05 : R2 + pad, un = (x1 - x0) / 378, sc = Math.max(1, Math.max(x0, w - x1, 1) / 428, S.h / 1300);
-  return { uCo: [x0, x1, 136 - 262 * un - y + S.oy, page.total - 96 - y + S.oy], uSc: sc, uPar: 60 * sc + y * 0.34, uKo: phone ? [0, 0] : [U.smooth(192, 150, x0), U.smooth(w - 275, w - 235, x1)], uWc: page.col ? [(L + R2) / 2, (page.top + page.bottom) / 2 + page.y - y + S.oy, (R2 - L) / 2, (page.bottom - page.top) / 2] : [-9e3, 0, 1, 1], uRs: [w * 0.60, S.h * 0.66, phone ? 1 : 0] };
+  const w = S.w, phone = S.phone || w < 760, L = page.L, R2 = page.R, pad = phone ? 0 : Math.min(62, w * 0.05), x0 = phone ? -w * 0.05 : L - pad, x1 = phone ? w * 1.05 : R2 + pad, un = (x1 - x0) / 378, sc = Math.max(1, Math.max(x0, w - x1, 1) / 428, S.h / 1300);
+  return { uCo: [x0, x1, 136 - 262 * un - y + S.oy, page.total - 96 - y + S.oy], uSc: sc, uPar: 60 * sc + y * 0.34, uKo: phone ? [0, 0] : [U.smooth(192, 150, x0), U.smooth(w - 275, w - 235, x1)], uWc: [(L + R2) / 2, (page.top + page.bottom) / 2 + page.y - y + S.oy, (R2 - L) / 2, (page.bottom - page.top) / 2], uRs: [w * 0.60, S.h * 0.66, phone ? 1 : 0] };
 };
+/* As long as the page is not there (one comes from another screen, and the pillar is passing already) the column is where it will be: in the
+   middle, 33em wide, from the top on. It is as long as it was the last time, and before that longer than one can see */
+let NAVELONG = 0;
 const NAVEPAGE = (S) => {
-  const v = COLUMN() || V.find('.col').find((e) => e.offsetWidth > 60), sc = V.find('#scroller')[0], r = v && v.getBoundingClientRect(), c = v && getComputedStyle(v);
-  return { col: v || null, L: r ? r.left + (parseFloat(c.paddingLeft) || 0) : 0, R: r ? r.right - (parseFloat(c.paddingRight) || 0) : 0, top: r ? r.top : 0, bottom: r ? r.bottom : 0, total: sc ? sc.scrollHeight : S.h, y: S.scroll };
+  const v = COLUMN() || V.find('.col').find((e) => e.offsetWidth > 60), sc = V.find('#scroller')[0], r = v && v.getBoundingClientRect(), c = v && getComputedStyle(v), half = Math.min(S.w / 2 - 20, 272.2); if (v) NAVELONG = sc ? sc.scrollHeight : S.h; const total = NAVELONG || S.h + 200;
+  return { L: r ? r.left + (parseFloat(c.paddingLeft) || 0) : S.w / 2 - half, R: r ? r.right - (parseFloat(c.paddingRight) || 0) : S.w / 2 + half, top: r ? r.top : 0, bottom: r ? r.bottom : total, total, y: S.scroll };
 };
 /* On every frame while one reads on: the pillar is moved, and only what comes in at its end is painted. At rest the windows turn, slowly */
 function Nave(R, st, r) {

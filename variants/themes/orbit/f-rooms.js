@@ -51,7 +51,7 @@ function letters(w, h) {
 }
 /* The one thing down there that is written on. The instrument has ruled it and points at it; every blow cuts a sixth of what it says, and goes out from it as a ring. The sign over it counts the blows that are wanted yet */
 function stone(L, S, p, m) {
-  const T = tablet(p.box), g = S.gesture || 0, k = p.going < 0 ? p.k : U.smooth(0.55, 1, p.k), { x: X, y: Y, w, h } = T, n = Math.max(0, 6 - Math.ceil(g * 6 - 0.03)), age = (S.now - (m.blow || -1e9)) / 900, key = Math.round(w * 9);
+  const T = tablet(p.box), g = m.gesture, k = p.going < 0 ? p.k : U.smooth(0.55, 1, p.k), { x: X, y: Y, w, h } = T, n = Math.max(0, 6 - Math.ceil(g * 6 - 0.03)), age = (S.now - (m.blow || -1e9)) / 900, key = Math.round(w * 9);
   L.put('stone', [k, n, key, S.tall], (L) => {
     L.pen(1.3, k, (x) => x.rect(-w, -h, 2 * w, 2 * h)); L.pen(0.8, k * 0.8, (x) => x.rect(-w - 4, -h - 4, 2 * w + 8, 2 * h + 8)); const { pitch, z, n: rows } = letters(w, h);
     L.pen(0.6, k * 0.42, (x) => { for (let i = 0; i < rows; i++) for (const v of [0, z]) { const y = -h + pitch * (i + 0.2) + (pitch - z) / 2 + v; x.moveTo(-w + 3, y); x.lineTo(w - 3, y); } });
@@ -87,14 +87,14 @@ const ROOMS = {
       const st = tall ? 17 : 25, y = S.oy + S.vh - (tall ? 112 : 41), r = tall ? 4.6 : 6.4, day = m.lit && !q.dark, lit = q.dark ? LINE.pale : LINE.cream, rim = day ? LINE.ink : lit; if (q.k < 0.02) return;
       for (let i = 0; i < 9; i++) { const x0 = X + (i - 4) * st; phase(L, x0, y, r, 22 + i * 19.6, lit, day ? LINE.ink : [10, 14, 30], rim, false, q.k, q.k * (day ? 1 : 0.85)); if (i === next) L.fill(q.k, (x) => { x.ink(rim); dot(x, x0, y + r + 6, 1.7); }); }
       });
-      if (S.chamber === 'tablet') { const p = V.pictures.find((p) => p.kind === 'chamber' && !p.over && p.k > 0); if (p) stone(L, S, p, m); }
+      if (m.chamber === 'tablet') { const p = V.pictures.find((p) => p.kind === 'chamber' && !p.over && p.k > 0); if (p) stone(L, S, p, m); }
       return bare && m.here > 0.5 ? { X: P.x + Math.cos(-0.9) * P.R, Y: P.y + Math.sin(-0.9) * P.R, r: 6 } : null;
     },
     pic(p, P, S, m) {
-      const over = p.over && S.chamber === 'ouroboros', z = p.box.w / (p.img.naturalWidth || p.img.width || 640);
+      const over = p.over && m.chamber === 'ouroboros', z = p.box.w / (p.img.naturalWidth || p.img.width || 640);
       if (over) return { c: [p.box.x + 227 * z, p.box.y + 43 * z], b: (S.tall ? 2.1 : 2.9) * Math.min(1, close(S)), far: 230 * z, day: [...LINE.ink, 1], night: [...LINE.pale, 0.95], paper: [2, 0], accent: SUN, k: U.smooth(0.1, 1, p.k), along: [p.box.x + 227 * z, p.box.y + 43 * z, 184 * z, 33 * z, -0.04] };
-      const g = S.gesture || 0, slab = S.chamber === 'tablet', lead = p.over ? V.pictures.find((q) => q.kind === 'chamber' && !q.over) || p : p, f = wound.from(lead), b = lead.box, end = S.chamber === 'ending', dim = S.chamber === 'alchemist' || S.chamber === 'scholar', sb = S.seal, c = end || S.chamber === 'hands' ? [P.x, P.y] : [b.x + f[0] * b.w, b.y + f[1] * b.h];
-      return { c, b: (S.tall ? 2.7 : 3.3) * close(S) * (1 - 0.18 * g) * (end ? 1.5 : 1), grow: (S.tall ? 0.0062 : 0.0054) * (slab ? 0.45 : 1 - 0.25 * g), far: end ? Math.hypot(S.w, S.h) * 0.62 : Math.min(Math.hypot(S.w, S.h), farthest(c, b) * 1.05), day: [...LINE.ink, 1], night: end ? [5, 8, 20, 0.97] : [...LINE.pale, 0.95], paper: end || DRAWN[S.chamber] ? [2, 0] : [1, 0], thin: 0.075, accent: SUN, soft: end ? 0.01 : 0.17, k: U.smooth(0.1, 1, p.k), turn: g * 0.6, round: dim ? 1 : slab ? 0.9 : 0.66, fine: dim || slab ? 1 : 0.7, heal: 0.6 * g, steep: S.chamber === 'alchemist' ? 1.7 : slab ? 1.45 : 0.85, words: V.words()[0], slab: slab ? tablet(b) : null, told: m.told && m.told.k > 0 ? m.told : null, clip2: end ? [sb.x + sb.s / 2, sb.y + sb.s / 2, sb.s * 0.6 + 1, -1] : null };
+      const g = m.gesture, slab = m.chamber === 'tablet', lead = p.over ? V.pictures.find((q) => q.kind === 'chamber' && !q.over) || p : p, f = wound.from(lead, m.chamber), b = lead.box, end = m.chamber === 'ending', dim = m.chamber === 'alchemist' || m.chamber === 'scholar', sb = S.seal, c = end || m.chamber === 'hands' ? [P.x, P.y] : [b.x + f[0] * b.w, b.y + f[1] * b.h];
+      return { c, b: (S.tall ? 2.7 : 3.3) * close(S) * (1 - 0.18 * g) * (end ? 1.5 : 1), grow: (S.tall ? 0.0062 : 0.0054) * (slab ? 0.45 : 1 - 0.25 * g), far: end ? Math.hypot(S.w, S.h) * 0.62 : Math.min(Math.hypot(S.w, S.h), farthest(c, b) * 1.05), day: [...LINE.ink, 1], night: end ? [5, 8, 20, 0.97] : [...LINE.pale, 0.95], paper: end || DRAWN[m.chamber] ? [2, 0] : [1, 0], thin: 0.075, accent: SUN, soft: end ? 0.01 : 0.17, k: U.smooth(0.1, 1, p.k), turn: g * 0.6, round: dim ? 1 : slab ? 0.9 : 0.66, fine: dim || slab ? 1 : 0.7, heal: 0.6 * g, steep: m.chamber === 'alchemist' ? 1.7 : slab ? 1.45 : 0.85, words: V.words()[0], slab: slab ? tablet(b) : null, told: m.told && m.told.k > 0 ? m.told : null, clip2: end ? [sb.x + sb.s / 2, sb.y + sb.s / 2, sb.s * 0.6 + 1, -1] : null };
     },
   },
 
@@ -185,8 +185,9 @@ const ROOMS = {
   /* ---------- music: one string, from one edge of the world to the other ---------- */
   music: {
     place: 'sea', fps: 8,
+    /* (the disc is the cover; until that is on the page it stands where the page will have it: in the column beside the list, and on a narrow page over it) */
     plan(S) {
-      const tall = S.tall, e = one('.m-cover'), r = e && e.getBoundingClientRect(), ok = r && r.width > 20, x = ok ? r.left + r.width / 2 : tall ? 72 : S.w / 2 + 425, y = ok ? r.top + r.height / 2 + S.oy : S.oy + (tall ? 120 : 256), rad = ok ? r.width / 2 : tall ? 56 : 160;
+      const tall = S.tall, slim = S.w < 900, e = one('.m-cover'), r = e && e.getBoundingClientRect(), ok = r && r.width > 20, rad = ok ? r.width / 2 : slim ? 56 : U.clamp(S.vh - 580, 200, 330) / 2, x = ok ? r.left + r.width / 2 : slim ? 76 : Math.min(S.w / 2 + 425, S.w - 217), y = ok ? r.top + r.height / 2 + S.oy : S.oy + (slim ? 344 : 96 + rad);
       const hz = tall ? S.oy + 150 : S.oy + 278, w = Math.max(S.w * 1.16, S.h * 1.5), h = w * 1281 / 1800, wn = Math.max(S.w * 1.3, S.h * 1.7), hn = wn * 930 / 1700; return { x, y, r: rad, hz, land: [(S.w - w) / 2, hz - 0.252 * h, w, h], at: [x - 0.578 * wn, hz - 0.571 * hn, wn, hn] };
     },
     u(P, S, m, t) { return { t: +t.toFixed(3), u: { LA: P.land, LB: P.at, SU: [+P.x.toFixed(1), +P.y.toFixed(1), +P.r.toFixed(1)], LI: +(0.55 + 0.45 * m.tone).toFixed(2), HZ: P.hz, WQ: S.tall ? 0.74 : 1, SUN: SUN.map((v) => v / 255) } }; },
