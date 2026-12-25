@@ -28,7 +28,7 @@ PLACES.book = (m, env) => {
     night: { k0: [46, 76, 86], k1: [32, 58, 70], k2: [20, 40, 52], k3: [12, 26, 36], k4: [6, 16, 24], haze: [26, 48, 56], mistA: 0.2 },
     draw(S, k, t) {
       /* the ferns come up while one walks there, one after another, and go down again behind one's back */
-      const K = m.PR, gust = env.weather.now, n = S.night, up = (q) => smooth(0.4 * q.ph / 6.28, 0.6 + 0.4 * q.ph / 6.28, k), row = (l, z) => { if (l.length) m.stand(z, (p) => { for (const q of l) drawPlant(m, p, q, t, gust, { grow: up(q) }); }, { blur: m.coc(z), fine: true }); };
+      const K = m.PR, gust = env.weather.now, n = S.night, up = (q) => M.smooth(0.4 * q.ph / 6.28, 0.6 + 0.4 * q.ph / 6.28, k), row = (l, z) => { if (l.length) m.stand(z, (p) => { for (const q of l) drawPlant(m, p, q, t, gust, { grow: up(q) }); }, { blur: m.coc(z), fine: true }); };
       for (const [z0, z1, z] of [[2.6, 9, 2.9], [1.7, 2.6, 2.0]]) row(back.filter((q) => q.z >= z0 && q.z < z1), z); row(mid, 1.24);
       /* the sheet, with the shadow of the ferns that hang over it */
       const paper = () => {
