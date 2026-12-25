@@ -15,9 +15,10 @@
   'use strict';
   const V = window.APHV, U = V.u, A = V.A, D = document, TAU = Math.PI * 2, clamp = U.clamp, MJ = (v) => A.MJ(clamp(v, 0, 1));
   const wait = { trace: 9, again: 6.5, line: 20, plain: 32 };   /* seconds without a step forward */
-  /* at: where on the picture, across and down (tall: in the crop of a narrow page); r: how far round, in widths of the picture */
+  /* at: where on the picture, across and down (tall: in the crop of a narrow page); r: how far round, in widths of the picture. The serpent's
+     circle is the ring it lies in: the hand sets out from its jaws and closes it */
   const ASK = {
-    ouroboros: { how: 'round', at: [0.355, 0.119], r: 0.27, tall: [0.483, 0.098], rt: 0.36, lies: 0.42, from: 3.9, la: 'el', q: 'ξυνὸν ἀρχὴ καὶ πέρας', t: 'on a circle the beginning and the end are one', act: 'lead it round and round: draw circles' },
+    ouroboros: { how: 'round', at: [0.355, 0.119], r: 0.2875, tall: [0.483, 0.098], rt: 0.3915, lies: 0.18, tilt: -0.04, from: 3.9, la: 'el', q: 'ξυνὸν ἀρχὴ καὶ πέρας', t: 'on a circle the beginning and the end are one', act: 'lead it round and round: draw circles' },
     hands: { how: 'hold', la: 'la', q: 'spiraculum vitae', t: 'the breath of life crosses from one finger to the other', act: 'press between the fingers, and hold' },
     scholar: { how: 'hold', at: [0.345, 0.42], la: 'la', q: 'lux in tenebris lucet', t: 'the light shines in the darkness', act: 'press, and hold the light on him' },
     tablet: { how: 'strike', at: [0.843, 0.62], la: 'la', q: 'suscipite o licteras', t: 'receive the letters, they are cut in stone', act: 'strike the tablet, again and again' },
@@ -48,9 +49,9 @@
   function make(a) {
     const l = inks(), W = innerWidth, H = innerHeight, px = Math.min(2, devicePixelRatio || 1), o = place(a), z = { how: a.how, px, t: 0 }, m = 40;
     if (a.how === 'round') {
-      const rx = Math.min(o.rx || o.r, W / 2 - 24), ry = o.rx && o.ry ? o.ry * rx / o.rx : a.lies ? Math.min(rx * 0.8, Math.max(rx * a.lies, 70)) : rx, cx = clamp(o.x, rx + 20, W - rx - 20), cy = clamp(o.y, ry + 26, H - ry - 26);
-      const at = (h) => { const q = 1 + 0.014 * Math.sin(2 * h + 0.6) + 0.011 * Math.sin(3 * h + 2); return [cx + rx * q * Math.cos(h), cy + ry * q * Math.sin(h)]; };
-      Object.assign(z, { at, from: a.from, cx, cy, turn: (h) => { const b = Math.atan2(ry * Math.sin(h), rx * Math.cos(h)); return b + Math.round((h - b) / TAU) * TAU; }, x: cx - rx - m, y: cy - ry - m, w: 2 * rx + 2 * m, h: 2 * ry + 2 * m });
+      const rx = Math.min(o.rx || o.r, W / 2 - 24), ry = o.rx && o.ry ? o.ry * rx / o.rx : a.lies ? Math.max(rx * a.lies, 46) : rx, tilt = o.rx ? 0 : a.tilt || 0, cx = clamp(o.x, rx + 20, W - rx - 20), cy = clamp(o.y, ry + 26, H - ry - 26);
+      const at = (h) => { const q = 1 + 0.014 * Math.sin(2 * h + 0.6) + 0.011 * Math.sin(3 * h + 2), X = rx * q * Math.cos(h), Y = ry * q * Math.sin(h); return [cx + X - Y * tilt, cy + Y + X * tilt]; };
+      Object.assign(z, { at, from: a.from, cx, cy, turn: (h) => { const b = Math.atan2(ry * Math.sin(h) + rx * Math.cos(h) * tilt, rx * Math.cos(h)); return b + Math.round((h - b) / TAU) * TAU; }, x: cx - rx - m, y: cy - ry - m - rx * Math.abs(tilt), w: 2 * rx + 2 * m, h: 2 * (ry + m + rx * Math.abs(tilt)) });
       const n = Math.round(clamp(rx * 0.6, 60, 200)); z.line = sheet(z.w, z.h, px, (g) => stroke(g, l, Array.from({ length: n + 1 }, (_, i) => at(a.from + TAU * i / n)).map((q) => [q[0] - z.x, q[1] - z.y]), l.w, 71));
     } else if (a.how === 'draw') {
       const p0 = [o.x, Math.min(o.y, H - 60)], p1 = [o.to.x, Math.max(o.to.y, 60)], bow = clamp(Math.abs(p1[1] - p0[1]) * 0.07, 8, 34), at = (h) => [p0[0] + (p1[0] - p0[0]) * h + bow * Math.sin(h * Math.PI) - bow * 0.5, p0[1] + (p1[1] - p0[1]) * h];
