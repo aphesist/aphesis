@@ -1,7 +1,18 @@
 # Sources
 
-Every picture in this world is drawn by its own code. What is heard in it is worked out in the page as well, by
-`sound.js`: no recording is used.
+Every picture in this world is drawn by its own code, but for three details of the descent. What is heard in it is worked
+out in the page as well, by `sound.js`: no recording is used.
+
+## The three details
+
+The pictures of the descent are the site's own. In three of them what one has to recognise is too small, or too dark, to
+be told from them, and was cut once more from the same picture of the design system (`system/assets/Simulacra`):
+
+| File | What it is | From |
+|---|---|---|
+| `assets/tablet.webp` | the tablet with the inscription, "Deus omnium creator secum deum fecit visibilem...", in Hermes Mercurius Trismegistus, the pavement of the cathedral of Siena, 1488 | `trismegistus.png`, enlarged three times; public domain |
+| `assets/man.webp` | the pilgrim who kneels at the edge of the sky, in the wood engraving in Camille Flammarion, *L'atmosphère: météorologie populaire*, 1888 | `flammarion.png`, which is a negative, turned back to what was printed; he was cut out along his outline; public domain |
+| `assets/alchemist.webp` | the alchemist who kneels before his flask, with the flask and its stand, in Joseph Wright of Derby, *The Alchemist, in Search of the Philosopher's Stone*, 1771 | `alchemist.jpg`, enlarged three times, its shades set further apart; he was cut out along his outline; public domain |
 
 ## The sound
 

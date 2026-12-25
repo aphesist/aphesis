@@ -23,7 +23,7 @@ const Pool = (() => {
   /* where the plumb line hangs, from the middle of the eye, in px */
   const bob = (a) => [0.455 * a, -0.235 * a];
   function step(t) {
-    const dt = clamp(t - tt, 0, 0.3), q = V.gate.at(), st = V.gate.step(), now = V.hold, lids = V.gate.lids(); tt = t; moving = false;
+    const dt = clamp(t - tt, 0, 0.3), q = V.gate.at(), st = V.gate.step(), now = V.hold || V.fresh, lids = V.gate.lids(); tt = t; moving = false;
     const go = (v, to, up, down) => { const n = v + clamp(to - v, -down * dt, up * dt); if (Math.abs(n - to) > 0.003) moving = true; return now ? to : n; };
     const g = V.gate.gaze(), to = [clamp(g[0] * 0.25 + g[2] * 0.28, -0.4, 0.4) * q.a, clamp(g[1] * 0.09 + g[3] * 0.12, -0.14, 0.15) * q.a];
     [0, 1].forEach((i) => { const v = to[i] - gaze[i]; gaze[i] += v * (now ? 1 : 1 - Math.exp(-dt * 11)); if (Math.abs(v) > 0.8) moving = true; });
