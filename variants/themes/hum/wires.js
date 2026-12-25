@@ -1,13 +1,13 @@
 /* the line. Every picture of this world hangs in wires: a wire keeps its way across the page and grows thicker where the
    picture is dark, as an engraver's line does (by night it is a line of light, and grows where the picture is bright).
      F    a way of stringing: kind, px between wires, two numbers    P  how far it is strung, and pulled out again
-              0 from side to side: they leave six insulators in bundles, spread, and come together again (a slope)
+              0 from side to side: they leave insulators in bundles, spread, and come together again (a slope, how many bundles)
               1 a fan that leaves one place (its x y)      2 leads that hang down      3 the same, cut to the width of a sleeve
               4 all between the same two places, one hanging lower than the other (their heights)
               5 a loom that opens round the picture and closes again (its x y)
               6 lines in bundles, held on two poles and on every pole after those (where the two stand, across)
             y of what way() gives is how often they have doubled; under 0 there is none here
-     BX LV HW  of the pictures: box | k gain erosion scatter | ceiling accent kind(0 light, 1 lines) seed
+     BX LV HW  of the pictures: box | k gain erosion scatter | ceiling accent kind(0 by its shadows, .3 only by those close to its light, 1 lines) seed
      FC  thinnest wire (px), how loud (px)    FD  wander, sag, a tunnel, unrest
      TN  how a picture is read: a power, how much it is set off from what is round it, over how wide a round (doublings), larger clots of red
      HC  what is cut off a picture's edges    RG  where wires hang (px)
@@ -22,11 +22,14 @@
    Each knows only one way of stringing (WAY), so each is a small program */
 const WAYS = `uniform vec4 F,FD;uniform float WIDE;
 vec2 page(){return R/D;}
+/* how wide the middle of a fan is, that nothing hangs in; how high a bundle is (F.w says how many there are) */
+float hub(){vec2 S=page();return S.y>S.x?34.:60.;}
+float sheaf(){vec2 S=page();return S.y/(F.w>0.?F.w:S.y>S.x?8.:6.);}
 #if WAY==0
-vec2 way(vec2 q){vec2 S=page();bool ph=S.y>S.x;float m=ph?30.:64.,t=(q.x-S.x*.5)/(S.x*.5-m),B=S.y/(ph?8.:6.),y=q.y-FD.y*(1.-t*t)-F.z*(q.x-S.x*.5),e=t*t*t*t,c=floor(y/B+.5)*B;e*=e;if(e>=1.)return vec2(0.,-1.);y=(y-c)/(1.-.96*e);return vec2((c+y)/F.y,abs(y)>B*.5?-1.:0.);}
+vec2 way(vec2 q){vec2 S=page();bool ph=S.y>S.x;float m=ph?30.:64.,t=(q.x-S.x*.5)/(S.x*.5-m),B=sheaf(),y=q.y-FD.y*(1.-t*t)-F.z*(q.x-S.x*.5),e=t*t*t*t,c=floor(y/B+.5)*B;e*=e;if(e>=1.)return vec2(0.,-1.);y=(y-c)/(1.-.96*e);return vec2((c+y)/F.y,abs(y)>B*.5?-1.:0.);}
 #elif WAY==1
-float deep(vec2 q){vec2 v=q-F.zw;v.y-=FD.y*1e-5*v.x*v.x*1440./page().x;float r=length(v)+1.;return r<60.?-1.:log2(r/60.);}
-vec2 way(vec2 q){vec2 v=q-F.zw;v.y-=FD.y*1e-5*v.x*v.x*1440./page().x;return vec2((atan(v.y,v.x)/6.2832+.5)*floor(377./F.y),deep(q));}
+float deep(vec2 q){vec2 v=q-F.zw;v.y-=FD.y*1e-5*v.x*v.x*1440./page().x;float r=length(v)+1.;return r<hub()?-1.:log2(r/hub());}
+vec2 way(vec2 q){vec2 v=q-F.zw;v.y-=FD.y*1e-5*v.x*v.x*1440./page().x;return vec2((atan(v.y,v.x)/6.2832+.5)*floor(6.2832*hub()/F.y),deep(q));}
 #elif WAY==2||WAY==3
 vec2 way(vec2 q){return vec2((q.x+FD.y*.5*sin(q.y/210.+q.x/260.)+FD.y*.3*sin(q.y/71.+q.x/37.))/F.y,0.);}
 #elif WAY==4
@@ -43,7 +46,7 @@ vec2 way(vec2 q){vec2 S=page();float L=F.w-F.z,B=S.y>S.x?34.:40.,t=fract((q.x-F.
 /* which way the wires run at q, and how wide they are apart there: across them, a wire to each length of px (w: way(q)) */
 vec2 across(vec2 q,vec2 w,out float px){float z=exp2(floor(w.y)),g=w.x*z,a=way(q+vec2(1.,0.)).x*z-g,b=way(q+vec2(0.,1.)).x*z-g;
 #if WAY==1
- float all=floor(377./F.y)*z;a-=all*floor(a/all+.5);b-=all*floor(b/all+.5);
+ float all=floor(6.2832*hub()/F.y)*z;a-=all*floor(a/all+.5);b-=all*floor(b/all+.5);
 #endif
  if(abs(a)>1.7)a=g-way(q-vec2(1.,0.)).x*z;if(abs(b)>1.7)b=g-way(q-vec2(0.,1.)).x*z;px=1./max(length(vec2(a,b)),.014);return vec2(a,b)*px;}
 `;
@@ -56,9 +59,9 @@ const TONES = `${COMMON}uniform sampler2D QA,QB,OWN;uniform vec4 BXA,BXB,LVA,LVB
 ${WAYS}float n2(float x,float s){float i=floor(x);return mix(h1(vec2(i,s)),h1(vec2(i+1.,s)),x-i);}
 vec2 at(float i,float x){vec2 S=page();bool ph=S.y>S.x;
 #if WAY==0
- float m=ph?30.:64.,t=(x-S.x*.5)/(S.x*.5-m),B=S.y/(ph?8.:6.),e=t*t*t*t,c=floor(i*F.y/B+.5)*B;e*=e;return vec2(x,c+(i*F.y-c)*(1.-.96*min(e,1.))+FD.y*(1.-t*t)+F.z*(x-S.x*.5));
+ float m=ph?30.:64.,t=(x-S.x*.5)/(S.x*.5-m),B=sheaf(),e=t*t*t*t,c=floor(i*F.y/B+.5)*B;e*=e;return vec2(x,c+(i*F.y-c)*(1.-.96*min(e,1.))+FD.y*(1.-t*t)+F.z*(x-S.x*.5));
 #elif WAY==1
- float a=(i/(floor(377./F.y)*exp2(floor(log2((x+1.)/60.))))-.5)*6.2832;vec2 v=vec2(cos(a),sin(a))*x;v.y+=FD.y*1e-5*v.x*v.x*1440./S.x;return v+F.zw;
+ float a=(i/(floor(6.2832*hub()/F.y)*exp2(floor(log2((x+1.)/hub()))))-.5)*6.2832;vec2 v=vec2(cos(a),sin(a))*x;v.y+=FD.y*1e-5*v.x*v.x*1440./S.x;return v+F.zw;
 #elif WAY==2||WAY==3
  vec2 q=vec2(i*F.y,x);for(int j=0;j<5;j++)q.x=i*F.y-FD.y*.5*sin(x/210.+q.x/260.)-FD.y*.3*sin(x/71.+q.x/37.);return q;
 #elif WAY==4
@@ -77,7 +80,7 @@ float ton(sampler2D P,vec4 X,vec4 Y,vec4 W,vec2 c,vec2 tn,float i,float sp){
  float ax=abs(tn.x);vec2 far=X.zw*mix(vec2(.03+.12*nz.y)*(ax>.7?clamp(320./X.w,1.,2.6):1.),vec2(.06+.26*nz.x),vec2(ax,1.-ax)),ex=max(vec2(0.),1.-o/far);float x=ex.x*ex.y;x*=x*(3.-2.*x);if(TN.w>.5&&ax<.3)x*=1.-smoothstep(0.,.012,o.x/X.z);
  d=clamp((d+TN.y*(d-m))*Y.y,0.,1.);float t;
 #ifndef DARK
- if(W.z<.5){vec2 z=exp2(L+3.7)*1.15/vec2(textureSize(P,0));float l=L+3.6,b=(textureLod(P,cu,l).r+textureLod(P,cu+vec2(z.x,0.),l).r+textureLod(P,cu-vec2(z.x,0.),l).r+textureLod(P,cu+vec2(0.,z.y),l).r+textureLod(P,cu-vec2(0.,z.y),l).r)*.2,q=smoothstep(.015+er*.1,.15+er*.4,b);t=q*pow(clamp(1.02-d*1.06,0.,1.),.8);}
+ if(W.z<.5){vec2 z=exp2(L+3.7)*1.15/vec2(textureSize(P,0));float l=L+3.6,b=(textureLod(P,cu,l).r+textureLod(P,cu+vec2(z.x,0.),l).r+textureLod(P,cu-vec2(z.x,0.),l).r+textureLod(P,cu+vec2(0.,z.y),l).r+textureLod(P,cu-vec2(0.,z.y),l).r)*.2,q=smoothstep(.015+er*.1+W.z*.22,.15+er*.4+W.z*.5,b);t=q*pow(clamp(1.02-d*1.06,0.,1.),.8);}
  else
 #endif
  t=pow(clamp((d-.05-max(0.,er)*.4)*1.15,0.,1.),.9)*(W.z<.5?smoothstep(.1,.24,d):1.);
@@ -176,7 +179,7 @@ void main(){
 #endif
   /* spliced on: it begins somewhere, now and then under a clamp */
 #if WAY==1||WAY==4
-  if(fract(own.w)*16.>=lv&&lv>0.){float y=(u-.1-.8*own.z)*z2*(WAY==1?60.:24.);if(y<0.)continue;grown=min(1.,y/14.);if(h2>.8&&y<9.)tie=2.5;}
+  if(fract(own.w)*16.>=lv&&lv>0.){float y=(u-.1-.8*own.z)*z2*(WAY==1?hub():24.);if(y<0.)continue;grown=min(1.,y/14.);if(h2>.8&&y<9.)tie=2.5;}
 #endif
   /* a lead that nobody has plugged in */
 #if WAY==2||WAY==3
@@ -199,9 +202,9 @@ void main(){
    float pl=fract(CK*(.07+.1*h2)+h2*7.);if(abs(e-pl)<.022){hf=max(hf,1.9);what=3.;}}
   float cv=clamp((hf-abs(d))*D+.5,0.,1.)*min(1.,hf*2.2);
 #ifdef DARK
-  if(px<1.6)cv=mix(min(1.,hf*.9/px),cv,smoothstep(.7,1.6,px));
+  if(wide<1.6)cv=mix(min(1.,hf*.9/wide),cv,smoothstep(.7,1.6,wide));
 #else
-  if(px<1.6)cv=mix(min(1.,hf*2.4/px),cv,smoothstep(.7,1.6,px));
+  if(wide<1.6)cv=mix(min(1.,hf*2.4/wide),cv,smoothstep(.7,1.6,wide));
 #endif
   if(cv>best){best=cv;w=vec4(cv,t,d/max(hf,.5),what);}
 #if defined(PICS)&&defined(DARK)
@@ -233,10 +236,11 @@ const dice = (() => { const f = Math.fround, fr = (x) => f(x - Math.floor(x)), A
    current (under 0: it does not hang here); a second die; where it is spliced on, or where it ends; which it was before they doubled, and
    (a sixteenth of it, behind the point) how often they had doubled by then. edge: from where to where in a row they have doubled so often,
    and no more; for those that hang between two places as far as the middle, behind which all is the other way round */
+const hub = (S) => (S.h > S.w ? 34 : 60), sheaf = (f, S) => S.h / (f[3] || (S.h > S.w ? 8 : 6)), round = (s, S) => Math.floor(6.2832 * hub(S) / s);
 function strands(f, L, S) {
-  const k = Math.fround(f[0]), s = f[1], w = S.w, h = S.h, ph = h > w, sag = Math.abs(L.FD[1]), kind = k > 2 && k < 3 ? 3 : k, tree = k === 1 || k === 4, all = Math.floor(377 / s); let i0 = 0, i1 = 0, n = w, q = 1, lv = 1;
-  if (k === 0) { const B = h / (ph ? 8 : 6), a = Math.abs(f[2]) * w / 2; i0 = (-sag - a - B) / s; i1 = (h + a + B) / s; }
-  else if (k === 1) { const r = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - f[2], y - f[3]))) + sag * 2 + 2; lv = 1 + Math.max(0, Math.floor(Math.log2(r / 60))); i1 = all * Math.pow(2, lv - 1) + 2; n = r; q = 2; }
+  const k = Math.fround(f[0]), s = f[1], w = S.w, h = S.h, ph = h > w, sag = Math.abs(L.FD[1]), kind = k > 2 && k < 3 ? 3 : k, tree = k === 1 || k === 4, all = round(s, S), mid = hub(S); let i0 = 0, i1 = 0, n = w, q = 1, lv = 1;
+  if (k === 0) { const B = sheaf(f, S), a = Math.abs(f[2]) * w / 2; i0 = (-sag - a - B) / s; i1 = (h + a + B) / s; }
+  else if (k === 1) { const r = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - f[2], y - f[3]))) + sag * 2 + 2; lv = 1 + Math.max(0, Math.floor(Math.log2(r / mid))); i1 = all * Math.pow(2, lv - 1) + 2; n = r; q = 2; }
   else if (kind === 2) { i0 = -sag / s; i1 = (w + sag) / s; n = h; }
   else if (kind === 3) { i0 = (Math.max(0, L.RG[0] - 90) - sag) / s; i1 = (Math.min(w, L.RG[2] + 90) + sag) / s; n = h; }
   else if (k === 4) { lv = 6; i0 = -(Math.max(f[2], f[3]) + sag) / (44 * s) * 32; i1 = (h - Math.min(f[2], f[3], 0)) / s; }
@@ -248,15 +252,15 @@ function strands(f, L, S) {
     const a = dice(c + l * 31, k + 1), b = dice(c + l * 17, k + 5), on = a > 0.976 && (!tree || l < 1.5), gone = kind === 3 && (Math.abs(i * s - (L.RG[0] + L.RG[2]) * 0.5) - (L.RG[2] - L.RG[0]) * 0.5) / (ph ? 3 : 46) + 1 > dice(c, 11) * 1.05;
     own[o] = gone ? -1 : a + (on ? 2 : 0); own[o + 1] = b; own[o + 2] = tree ? dice(c + l * 7, 3) : dice(i, 9); own[o + 3] = c + l / 16; if (on && !gone) hot.push([i, v, b]);
   }
-  const edge = new Float32Array(16), m = ph ? 12 : 30, from = (v) => (k === 1 ? 60 * 2 ** v - 1 : 2 ** v < 44 ? m + (1 - Math.sqrt(1 - (2 ** v / 44) ** 1.25)) / 2 * (w - 2 * m) : w / 2) / q;
+  const edge = new Float32Array(16), m = ph ? 12 : 30, from = (v) => (k === 1 ? mid * 2 ** v - 1 : 2 ** v < 44 ? m + (1 - Math.sqrt(1 - (2 ** v / 44) ** 1.25)) / 2 * (w - 2 * m) : w / 2) / q;
   if (tree) for (let v = 0; v < 8; v++) { const a = edge[v * 2] = Math.ceil(from(v) - 0.49) + 0.5; edge[v * 2 + 1] = Math.max(a, Math.floor(from(v + 1) - 0.51) + 0.5); }
   return { tb: [i0, 0, q], w: Math.ceil(n / q), h: rows, lv, own, hot, edge };
 }
 /* the place on wire i that is x along: at() once more, for what has to be drawn again where something runs along a wire */
 function place(f, L, S, i, x) {
   const [k, s, a, b] = f, w = S.w, h = S.h, ph = h > w, sag = L.FD[1], y = i * s;
-  if (k === 0) { const t = (x - w / 2) / (w / 2 - (ph ? 30 : 64)), B = h / (ph ? 8 : 6), c = Math.floor(y / B + 0.5) * B; return [x, c + (y - c) * (1 - 0.96 * Math.min(Math.pow(t, 8), 1)) + sag * (1 - t * t) + a * (x - w / 2)]; }
-  if (k === 1) { const n = (i / (Math.floor(377 / s) * Math.pow(2, Math.floor(Math.log2((x + 1) / 60)))) - 0.5) * 6.2832, X = Math.cos(n) * x; return [X + a, Math.sin(n) * x + sag * 1e-5 * X * X * 1440 / w + b]; }
+  if (k === 0) { const t = (x - w / 2) / (w / 2 - (ph ? 30 : 64)), B = sheaf(f, S), c = Math.floor(y / B + 0.5) * B; return [x, c + (y - c) * (1 - 0.96 * Math.min(Math.pow(t, 8), 1)) + sag * (1 - t * t) + a * (x - w / 2)]; }
+  if (k === 1) { const n = (i / (round(s, S) * Math.pow(2, Math.floor(Math.log2((x + 1) / hub(S))))) - 0.5) * 6.2832, X = Math.cos(n) * x; return [X + a, Math.sin(n) * x + sag * 1e-5 * X * X * 1440 / w + b]; }
   if (k < 3) { let X = y; for (let j = 0; j < 5; j++) X = y - sag * 0.5 * Math.sin(x / 210 + X / 260) - sag * 0.3 * Math.sin(x / 71 + X / 37); return [X, x]; }
   if (k === 4) { const m = ph ? 12 : 30, t = clamp((x - m) / (w - 2 * m)), g = Math.pow(4 * t * (1 - t), 0.8), l = 44 * g; return [x, (i < 0 ? i / 32 * 44 * s : y / Math.pow(2, Math.floor(Math.log2(Math.max(l, 1)))) * Math.max(l, 0.5)) + lerp(a, b, t) + sag * g]; }
   if (k === 5) return [x, y * lerp(1, 0.075, U.smooth(0.96, 1.9, Math.abs(x - a) / (L.BXA[2] * 0.5))) + b + sag * Math.sin(x / w * 3.1416)];
