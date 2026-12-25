@@ -28,13 +28,13 @@ function Names(V, G) {
     now(now, dt, calm, gone) {
       const ring = !!(V.chooser && V.chooser.on);
       if (ring || now - askedAt > 90 || !cur) {
-        /* (from the room's name to a world's, and from one of those to the next, the one that was there goes first) */
-        askedAt = now; const e = ring ? world() : S.route ? large() : null; if (cur) cur.out = false; if (cur && e !== cur.e) { if ((ring || cur.ring) && cur.t && inn.v > 0.02 && !calm) cur.out = true; else if (e || !S.route || cur.ring) { drop(); inn.set(0); } }
+        /* (from the room's name to a world's, and from one of those to the next, the one that was there goes first; and so it does when the room is left for home) */
+        askedAt = now; const e = ring ? world() : S.route ? large() : null; if (cur) cur.out = false; if (cur && e !== cur.e) { if ((ring || cur.ring || !S.route) && cur.t && inn.v > 0.02 && !calm) cur.out = true; else if (e || !S.route || cur.ring) { drop(); inn.set(0); } }
         if (e && !(cur && cur.out)) { const r = e.getBoundingClientRect(); if (ring) beside(e, r); const key = Math.round(r.width) + 'x' + Math.round(r.height) + (ring ? side : '') + S.px + e.textContent + document.fonts.check('40px "v-title"'); if (!cur) cur = { e, key: '', t: null, ring }; if (cur.key !== key) { if (cur.t) gl.deleteTexture(cur.t.tex); cur.key = key; cur.t = cast(e, r, ring); } }
       }
       if (!cur || !cur.t) return null; let r = cur.e.getBoundingClientRect(); if (cur.ring && r.width > 0) r = beside(cur.e, r); const on = !gone && !cur.out && r.width > 0 && !cur.e.closest('.leaving'), q = cur.ring || ring; if (cur.ring && cur.box && Math.abs(r.left - cur.box.left) > 60) inn.set(0); if (calm) inn.set(on ? 1 : 0); else inn.at(on ? 1 : 0, dt * (on ? (q ? 3 : 1) : q ? 8 : 3.4));
-      /* (on a tall page the name of the book goes with the leaf, though the site has it stand still) */
-      const top = r.top + S.oy - (S.route === 'book' && TALL(S) && !cur.ring ? S.scroll : 0); cur.box = { left: r.left, top, width: r.width, height: r.height }; const u = inn.v, k = cur.ring ? u : u * U.smooth(TALL(S) ? 26 : -r.height * 0.6, TALL(S) ? 96 : 0, top + r.height * 0.36); if (k <= 0.003) { lay = null; return null; }
+      /* (on a tall page the name of the book goes with the leaf, though the site has it stand still; and when the book is left it stays as far up as it has gone) */
+      if (!gone || cur.up === undefined) cur.up = S.route === 'book' && TALL(S) && !cur.ring ? S.scroll : 0; const top = r.top + S.oy - cur.up; cur.box = { left: r.left, top, width: r.width, height: r.height }; const u = inn.v, k = cur.ring ? u : u * U.smooth(TALL(S) ? 26 : -r.height * 0.6, TALL(S) ? 96 : 0, top + r.height * 0.36); if (k <= 0.003) { lay = null; return null; }
       /* it comes from far away: large in its blur, and a little lower than where it will stand */
       const far = Math.pow(1 - u, 1.6); { const b = [r.left - PAD - 20, top - PAD - 20, r.left - PAD + cur.t.w + 20, top - PAD + cur.t.h + 30], a = lay; lay = b; part = cur.ring && a ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])] : null; } return { tex: cur.t.tex, k, box: { x: r.left - PAD, y: top - PAD + far * 9, w: cur.t.w, h: cur.t.h }, lod: Math.log2(cur.t.k) + (cur.ring ? 0.1 : 0.75) + far * 3.6, bend: cur.ring ? 0.4 : 1, soft: (cur.ring ? 0.18 : 0.27) + far * 0.2, light: TALL(S) || S.phone ? 1.15 : -0.78, rim: cur.ring ? 2.3 : 0 };
     },

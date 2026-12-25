@@ -35,24 +35,26 @@ function* World(V, box) {
   /* the wall gives its lines the room below its head, and asks how high that is only when the window has changed. Here it is another height than elsewhere (theme.css): so it is told, when this world is put on and when it is taken off */
   const field = () => { if (S.route === 'wall') dispatchEvent(new Event('resize')); }, put = (e) => { if (e.detail.id === 'shade') { removeEventListener('aph:world', put); field(); } }; addEventListener('aph:world', put);
 
+  /* how light it is behind everything. Under a sheet that is being lifted from its place at home the light of the next room comes in: what is seen below its hem is no black ground */
+  const ground = (r) => (ROOMS[r].back === undefined ? 1 : ROOMS[r].back);
   /* one look at the house as it is now: what the renderer is told (c-house.js) */
   function look(dt) {
-    const r = ROOMS[at]; if (at === 'gate' && !VEILED.lens) VEILED.see(S); let eye = r.eye(S); if (fl && fl.hole && r.hole) eye = sunk(eye, [r.hole[0], r.hole[1], -0.02], fl.s); const sh = sheetOf(at) || E.sheets.get('home'), q = (r.stages || []).map((n) => E.sheets.get(n)), many = q.length > 1 && q.every(Boolean), st = many ? U.clamp(stage, 0, q.length - 1) : 0, si = many ? Math.min(q.length - 2, Math.floor(st)) : 0, w = fl ? fl.w : 0, through = fl && fl.hole, night = S.night > 0.002, v = { a: many ? q[si] : sh, b: many ? q[si + 1] : null, mix: st - si, eye, win: sh.h.win, look: r.look, pale: r.pale, floor: !r.floor ? null : many ? q[Math.min(q.length - 1, Math.ceil(st))] : sh.floor ? sh : null, floorOn: 1 - (fl ? U.smooth(0, 0.7, w) : 0), edge: TALL(S) ? r.edge : undefined, back: r.back === undefined ? 1 : r.back, hole: r.hole, row: r.row, dim: through ? fl.k : 1, rel: E.rel };
+    const r = ROOMS[at]; if (at === 'gate' && !VEILED.lens) VEILED.see(S); let eye = r.eye(S); if (fl && fl.hole && r.hole) eye = sunk(eye, [r.hole[0], r.hole[1], -0.02], fl.s); const sh = sheetOf(at) || E.sheets.get('home'), q = (r.stages || []).map((n) => E.sheets.get(n)), many = q.length > 1 && q.every(Boolean), st = many ? U.clamp(stage, 0, q.length - 1) : 0, si = many ? Math.min(q.length - 2, Math.floor(st)) : 0, w = fl ? fl.w : 0, through = fl && fl.hole, night = S.night > 0.002, v = { a: many ? q[si] : sh, b: many ? q[si + 1] : null, mix: st - si, eye, win: sh.h.win, look: r.look, pale: r.pale, floor: !r.floor ? null : many ? q[Math.min(q.length - 1, Math.ceil(st))] : sh.floor ? sh : null, floorOn: 1 - (fl ? U.smooth(0, 0.7, w) : 0), edge: TALL(S) ? r.edge : undefined, back: at === 'home' && fl && !fl.over ? U.lerp(ground(at), ground(fl.to), U.smooth(0, 0.7, w)) : ground(at), hole: r.hole, row: r.row, dim: through ? fl.k : 1, rel: E.rel };
     /* in the air it is before the eye, whatever it hung over: so the house can be changed behind it, and the light with it. It lies there on the page itself: every room is seen through another lens, wider or narrower, and slid to one side, and
        where it lies, how large it is and how it is lit has to be the same through all of them, or it leaps when the one room gives way to the other. `h` is half the page's height that far off, `mid` the middle of the page */
-    const D = 2.4, h = D / eye.k, up1 = fl && !through ? Math.min(1, w * 1.6) : 0, air = (x, y, z) => vec.add(vec.add(vec.add(eye.eye, eye.f, D + z * h), eye.r, (x - eye.sx * eye.asp) * h), eye.u, (y - eye.sy) * h);
+    const D = 2.4, h = D / eye.k, air = (x, y, z) => vec.add(vec.add(vec.add(eye.eye, eye.f, D + z * h), eye.r, (x - eye.sx * eye.asp) * h), eye.u, (y - eye.sy) * h);
     if (fl && !through) {
       const a = eye, k = 1.18; v.fly = [fl.x, fl.y, T, fl.side]; v.air = new Float32Array([...a.r.map((c) => c * h * a.asp * k), 0, ...a.u.map((c) => c * h * k), 0, ...a.f.map((c) => c * D * 0.22), 0, ...air(0, 0, 0), 1]);
-      v.win = vec.mix(v.win, air(-7.4, 5.5, -7), up1); v.sky = vec.mix([0, 0, 1], eye.u, up1); if (v.look) v.look = [1 + (v.look[0] - 1) * (1 - up1), v.look[1] * (1 - up1)]; if (v.pale) v.pale = [v.pale[0], v.pale[1], v.pale[2] * (1 - up1)];
+      v.sun = [...air(-7.4, 5.5, -7), Math.min(1, w * 1.6)]; v.sky = eye.u;
     }
     if (r.stage && (at === 'book' || at === 'bookp') && LEAFED.t < 2.6) { const u = LEAFED.t / 2.6; v.gust = [0.34 * Math.sin(Math.PI * Math.sqrt(u)), u * 1.75 - 0.25, 3.2, T]; }
     if (settle) v.gust = [0.05 * settle.k, 0.5, 9, T * 9]; else if (draught) v.gust = [draught.k * 0.052, draught.t / draught.d * 1.75 - 0.25, 2.2, T];
     /* what stands behind it */
     const l = [];
     if (at === 'home') {
-      const c = S.center, [x, z] = onCloth(S, c.x + c.s / 2, c.y + c.s / 2), k = up.v * (1 - (fl ? Math.min(1, w * 3.4) : 0)); if (k > 0.002) l.push({ x, z, s: c.s / HANG.px, k, cell: E.rel.cells.phi, front: r.front });
-      if (walk) l.push({ x: walk.x, z: 1.45, s: 3.1, k: walk.k, cell: E.rel.cells.somebody, flat: 0.45, front: 0.02 });
-      if (hand && hand.k > 0.002) l.push({ x: hand.x, z: hand.z, s: 1.75, k: hand.k, cell: E.rel.cells.hand, turn: hand.turn, flat: 0.8, front: -0.02 }); else if (tip.v > 0.002) l.push({ x: last.x, z: last.z, s: 1.15, k: tip.v, cell: E.rel.cells.finger, flat: 0.5, front: 0 });
+      const c = S.center, [x, z] = onCloth(S, c.x + c.s / 2, c.y + c.s / 2), on = 1 - (fl ? Math.min(1, w * 3.4) : 0), k = up.v * on; if (k > 0.002) l.push({ x, z, s: c.s / HANG.px, k, cell: E.rel.cells.phi, front: r.front });
+      if (walk) l.push({ x: walk.x, z: 1.45, s: 3.1, k: walk.k * on, cell: E.rel.cells.somebody, flat: 0.45, front: 0.02 });
+      if (hand && hand.k > 0.002) l.push({ x: hand.x, z: hand.z, s: 1.75, k: hand.k * on, cell: E.rel.cells.hand, turn: hand.turn, flat: 0.8, front: -0.02 }); else if (tip.v > 0.002) l.push({ x: last.x, z: last.z, s: 1.15, k: tip.v * on, cell: E.rel.cells.finger, flat: 0.5, front: 0 });
     }
     if (r.plays && player.up > 0.004) { const p = player, q = r.plays; v.swell = [0.30 * p.k, q[0], q[1], q[2]]; if (!v.gust && p.t < 1.1) v.gust = [0.15 * p.g * (1 - p.t / 1.1), p.t / 1.1 * 1.75 - 0.25, 5, T]; }
     if (r.plays && player.hand && player.hand.k > 0.002) { const h = player.hand; l.push({ x: h.x, z: h.z, s: TALL(S) ? 0.9 : 1.15, k: h.k, cell: E.rel.cells.hand, turn: h.turn, flat: 0.8, front: -0.25 }); }
@@ -152,7 +154,7 @@ function* World(V, box) {
     /* the φ and the signs have no places of their own: they stand in the corners of the page, and it is the corners into which the cloth fades by day, and which the light does not reach by night */
     const n = S.night, X1 = S.w + 120, Y1 = S.h + 120;
     for (const r of V.marks()) {
-      const c = of(r, d); if (!c || (r.name === 'seal' && (!S.route || (shut && n < 0.01)))) continue;   /* (at home the φ is not in its corner, and on its way there it has left it) */ if (!S.route || c[1] < 20) { add(r.left, r.top, r.width, r.height, c); continue; }
+      const c = of(r, d); if (!c || !S.route || (r.name === 'seal' && shut && n < 0.01)) continue;   /* (on the way home the φ has left its corner, and the signs stand in the dark that comes up there: what is calm would be a pale box in it) */ if (c[1] < 20) { add(r.left, r.top, r.width, r.height, c); continue; }
       const [x0, y0, x1, y1] = r.name === 'seal' ? [-120, -120, r.left + r.width * 0.6, r.top + r.height * 0.6] : r.name === 'senses' ? [-120, r.top + r.height * 0.5, r.left + r.width, Y1] : r.name === 'passage' ? [r.left, r.top + r.height * 0.3, X1, Y1] : [r.left, r.top, r.left + r.width, r.top + r.height];
       add(x0, y0, x1 - x0, y1 - y0, [0, c[1] * 2.1 * (1 - n) + (r.name === 'seal' ? 150 : 118) * n]);
     }
@@ -163,7 +165,9 @@ function* World(V, box) {
   const below = U.mover(0, 700); let headed = null;
   const page = () => { LEAD.top = Math.round(Math.min(S.h * 0.5, S.w * 1.08)); root.style.setProperty('--sh-top', LEAD.top + 'px'); };
   function lead(S, dt, calm) {
-    if (!TALL(S) || !S.route || !ROOMS[at].follow) return LEAD.y = 0; const n = names.at, w = V.words().find((q) => q.k === 'column'), e = n || !w ? null : w.el; let y = LEAD.y;
+    if (!TALL(S) || !ROOMS[at].follow) return LEAD.y = 0;
+    /* (what is being left stays as far up as it has gone, and what comes next hangs at its place before its words are there) */
+    if (!S.route || leaves()) return LEAD.room === at ? LEAD.y : LEAD.y = 0; const n = names.at, w = V.words().find((q) => q.k === 'column'), e = n || !w ? null : w.el; let y = LEAD.y;
     if (n) y = LEAD.top - n.top - n.height; else if (e) { const r = e.getBoundingClientRect(); y = LEAD.top - (r.top + S.oy + (parseFloat(getComputedStyle(e).paddingTop) || 0)); }
     /* from one page of a room to the next it does not jump */
     if (LEAD.room !== at) { LEAD.room = at; headed = null; } const k = n ? 'name' : e; if (k !== headed || (n && y < 1 && LEAD.at > 160)) { below.set(headed === null || calm ? 0 : LEAD.y - y); headed = k; } below.at(0, dt); LEAD.at = y; return LEAD.y = Math.round((y + below.v) * 4) / 4;
@@ -173,30 +177,31 @@ function* World(V, box) {
   const grip = { k: M(0, 340), y: 0, s: 0, in: null, last: -9e9, lean: 0, v: new Float32Array(4), was: null };
   function held(S, dt, now, calm) {
     const s = S.scroll || 0, d = s - grip.s; if (grip.in !== S.route) { grip.in = S.route; grip.last = -9e9; } else if (d) { grip.last = now; if (!calm) grip.lean = U.clamp(grip.lean + d * 0.004, -0.34, 0.34); } grip.s = s; grip.lean *= Math.pow(0.02, dt);
-    grip.k.at(S.route && !V.moving && (now - grip.last < 1000 || (S.scrolls && S.ptr.seen && !S.phone && S.ptr.x > S.w - 24)) ? 1 : 0, dt); const k = grip.k.v; if (k > 0.004) { const top = 74, y = top + S.scrollK * (S.h - 2 * top); grip.y = y; } const v = grip.v, o = k > 0.004 ? [S.w + 1, grip.y, k, grip.lean] : [0, 0, 0, 0], same = o.every((n, i) => Math.abs(n - v[i]) < (i === 1 ? 0.2 : 0.004)); if (same) return null; v.set(o);
+    grip.k.at(S.route && !V.moving && (now - grip.last < 1000 || (S.scrolls && S.ptr.seen && !S.phone && S.ptr.x > S.w - 24)) ? 1 : 0, dt); const k = grip.k.v; if (k > 0.004 && S.route && !leaves()) { const top = 74, y = top + S.scrollK * (S.h - 2 * top); grip.y = y; } /* (a page that is left it lets go where it holds it) */ const v = grip.v, o = k > 0.004 ? [S.w + 1, grip.y, k, grip.lean] : [0, 0, 0, 0], same = o.every((n, i) => Math.abs(n - v[i]) < (i === 1 ? 0.2 : 0.004)); if (same) return null; v.set(o);
     const b = k > 0.004 ? [S.w - 44, grip.y - 54, S.w, grip.y + 54] : null, a = grip.was; grip.was = b; return [a, b].filter(Boolean);
   }
 
   /* into a room: its sheet is in the shape that it has at this moment, and not in the one of the room before */
-  const enter = (r, calm) => { at = r; if (ROOMS[r].stage && r !== 'gate') stage = ROOMS[r].stage(S, T, 0, calm); };
+  const enter = (r, calm) => { at = r; if (r === 'gate') stage = VEILED.s = 0; /* (its page is not there yet: the head comes with its mouth shut, and draws breath once the sheet lies on it) */ else if (ROOMS[r].stage) stage = ROOMS[r].stage(S, T, 0, calm); };
   function frame(S, dt, now) {
     T += dt; { const q = S.ptr.seen ? 'translate(' + S.ptr.x.toFixed(1) + 'px,' + (S.ptr.y - S.oy).toFixed(1) + 'px)' : 'translate(-99px,-99px)'; if (q !== dotAt) dot.style.transform = dotAt = q; } const want = roomOf(S), calm = V.calm || V.hold, whole = calm || V.fresh; let tone = false, all = false, slow = false; tick++;
     /* ---------- the sheet on its way ---------- */
     /* (`whole`: on a page that comes with this world and is still being uncovered nothing arrives: it is there) */
     if (S.route !== was.route) { if (was.route === 'archive') NEARER.on = !NEARER.on; was.route = S.route; }
-    if (!fl && want !== at) { if (whole) { if (sheetOf(want)) { enter(want, calm); tone = true; } else E.sheet && more(want); } else { fl = { to: want, t: 0, x: 0, y: 0, w: 0, side: rng() < 0.5 ? 1 : 0, over: false, hole: at === 'descent' && want === 'shown' ? SINK : at === 'shown' && want === 'descent' ? RISE : null, s: 0, k: 1 }; more(want); } settle = draught = null; }
+    if (!fl && want !== at) { if (whole) { settle = draught = null; if (sheetOf(want)) { enter(want, calm); tone = true; } else E.sheet && more(want); } else { fl = { to: want, t: 0, x: 0, y: 0, w: 0, side: rng() < 0.5 ? 1 : 0, over: false, hole: at === 'descent' && want === 'shown' ? SINK : at === 'shown' && want === 'descent' ? RISE : null, s: 0, k: 1 }; more(want); } }
     if (fl) {
       if (!fl.over && fl.to !== want) { fl.to = want; more(want); } fl.t += dt * 1000; const [up1, down1] = fl.hole || [UP, DOWN];
-      if (!fl.over && fl.t >= up1) { if (sheetOf(fl.to)) { fl.over = true; fl.t = 0; if (fl.to === 'descent' && fl.hole) DRAWN.v = 3.4; enter(fl.to, calm); } else fl.t = up1; }
+      if (!fl.over && fl.t >= up1) { if (sheetOf(fl.to)) { fl.over = true; fl.t = 0; settle = draught = null; if (fl.to === 'descent' && fl.hole) DRAWN.v = 3.4; enter(fl.to, calm); } else fl.t = up1; }
       if (fl.hole) {
-        const u = Math.min(1, fl.t / (fl.over ? down1 : up1)), low = ROOMS[at].hole; DRAWN.down = low && !fl.over ? 1 : 0; fl.s = low ? (fl.over ? 1 - U.smooth(0, 1, Math.sqrt(u)) : u * u * (1.6 - 0.6 * u)) : 0; fl.k = fl.over ? U.smooth(0, low ? 0.4 : 1, u) : 1 - U.smooth(low ? 0.7 : 0, 1, u); if (fl.over && u >= 1) fl = null;
-      } else if (fl.over) { fl.x = 1; fl.y = Math.min(1, fl.t / DOWN); fl.w = 1 - U.smooth(0.1, 0.95, fl.y); if (fl.y >= 1) { fl = null; settle = { t: 0, k: 1 }; } } else { fl.x = Math.min(1, fl.t / UP); fl.w = U.smooth(0, 0.9, fl.x); } tone = true;
+        const u = Math.min(1, fl.t / (fl.over ? down1 : up1)), low = ROOMS[at].hole; DRAWN.down = low && !fl.over ? U.smooth(0, 0.28, u) : 0; fl.s = low ? (fl.over ? 1 - U.smooth(0, 1, Math.sqrt(u)) : u * u * (1.6 - 0.6 * u)) : 0; fl.k = fl.over ? U.smooth(0, low ? 0.4 : 1, u) : 1 - U.smooth(low ? 0.7 : 0, 1, u); if (fl.over && u >= 1) fl = null;
+      } else if (fl.over) { fl.x = 1; fl.y = Math.min(1, fl.t / DOWN); fl.w = 1 - U.smooth(0.1, 0.95, fl.y); if (fl.y >= 1) { fl = null; settle = { t: 0, k: 0, soft: 0.16 }; } } else { fl.x = Math.min(1, fl.t / UP); fl.w = U.smooth(0, 0.9, fl.x); } tone = true;
     }
     /* (the lamp in the room: it is out before the sheet has left its place, and comes back once the next one lies there) */
     { const g = glow.v; if (whole) glow.set(1); else if (fl && !fl.hole && (!fl.over || fl.w > 0.16)) glow.set(fl.over ? 0 : Math.min(g, 1 - U.smooth(0, 0.16, fl.w))); else glow.at(1, dt); if (glow.v !== g && S.night > 0.002) tone = true; }
-    if (settle) { settle.t += dt; settle.k = Math.pow(Math.max(0, 1 - settle.t / 0.9), 2); if (settle.t >= 0.9) settle = null; tone = true; }
+    /* (once it lies there it shivers a little, and that begins softly: only a wrong word at the gate is a jolt) */
+    if (settle) { settle.t += dt; settle.k = Math.pow(Math.max(0, 1 - settle.t / 0.9), 2) * (settle.soft ? U.smooth(0, settle.soft, settle.t) : 1); if (settle.t >= 0.9) settle = null; tone = true; }
     /* ---------- what happens by itself ---------- */
-    const home = at === 'home' && !fl && !S.route, k0 = up.v; up.at(S.ring || S.route || was.up ? 1 : 0, dt); if (S.ring) was.up = 1; if (Math.abs(up.v - k0) > 1e-4) tone = true;
+    const home = at === 'home' && !fl && !S.route, k0 = up.v; up.at(S.ring || S.route || was.up ? 1 : 0, dt); if (S.ring || S.route) was.up = 1; /* (whoever comes home from a room finds the φ in the cloth, also the first time) */ if (Math.abs(up.v - k0) > 1e-4) tone = true;
     if (home && !calm) {
       if (!draught && T > next) draught = { t: 0, d: 3.4, k: 0 }; if (draught) { draught.t += dt; draught.k = Math.sin(Math.PI * Math.min(1, draught.t / draught.d)); if (draught.t >= draught.d) { draught = null; next = T + 16 + rng() * 26; } tone = true; }
       if (!walk && T > walkAt) walk = { t: 0, d: 17, dir: rng() < 0.5 ? 1 : -1, x: 0, k: 0 }; if (walk) { walk.t += dt; const u = walk.t / walk.d, e = S.w / HANG.px / 2 + 1.4; walk.x = HANG.x + walk.dir * (u * 2 - 1) * e; walk.k = 0.62 * U.smooth(0, 0.16, u) * U.smooth(1, 0.84, u) * (1 + 0.10 * Math.sin(walk.t * 5.1)); if (u >= 1) { walk = null; walkAt = T + 90 + rng() * 120; } tone = true; }
@@ -216,14 +221,15 @@ function* World(V, box) {
     const t0 = tip.v; tip.at(home && !night && !ph && p.seen && !calm && T - moved < 1.5 && S.focus < 0 && !(V.chooser && V.chooser.on) ? 1 : 0, dt); let part = null;
     if (tip.v > 0.002 || t0 > 0.002) { const [x, z] = onCloth(S, p.x, p.y), k = t0 <= 0.002 ? 1 : 1 - Math.pow(0.00002, dt), nx = last.x + (x - last.x) * k, nz = last.z + (z - last.z) * k; if (Math.abs(nx - last.x) + Math.abs(nz - last.z) > 0.002 || Math.abs(tip.v - t0) > 1e-3) { const q = HANG.px, b = (X, Z) => [S.w / 2 + (X - HANG.x - 0.62) * q, S.h / 2 - (Z + 0.62 - HANG.z) * q, S.w / 2 + (X - HANG.x + 0.62) * q, S.h / 2 - (Z - 0.62 - HANG.z) * q], a = b(last.x, last.z), c = b(nx, nz); part = [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])]; last.x = nx; last.z = nz; } }
     /* ---------- the print ---------- */
-    { const r = S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0; if (V.fresh) ringed.set(r); else ringed.at(r, dt); } foc.forEach((m, i) => m.at(S.focus === i && ringed.v > 0.01 ? 1 : 0, dt)); { const d = dusk(), q = d || !!(fl && fl.hole && fl.k < 0.6); if (q !== was.dusk) { was.dusk = q; root.toggleAttribute('data-dusk', q); } if (V.fresh) foot.set(d ? 1 : 0); else foot.at(d ? 1 : 0, dt); }
+    { const r = S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0; if (V.fresh) ringed.set(r); else ringed.at(r, dt); } foc.forEach((m, i) => m.at(S.focus === i && ringed.v > 0.01 ? 1 : 0, dt)); { const d = dusk(), q = d || !!(fl && fl.hole && fl.k < 0.6); if (q !== was.dusk) { was.dusk = q; root.toggleAttribute('data-dusk', q); } if (S.route !== was.off) { was.off = S.route; root.toggleAttribute('data-off', !!S.route); } if (V.fresh) foot.set(d ? 1 : 0); else foot.at(d ? 1 : 0, dt); }
     const ds = doors(dt), pr = prints(now, dt, calm), only = [];
     if (night !== !!was.lamp) { was.lamp = night; tone = true; } if (S.night !== was.night || foot.v !== was.foot) { was.night = S.night; was.foot = foot.v; all = true; }
-    const pk = pr.map((q) => [q.p.id, q.v, q.k.toFixed(3), q.lo.toFixed(3), q.high.toFixed(1), q.box.x.toFixed(1), q.box.y.toFixed(1), q.box.w.toFixed(1), q.clip ? q.clip.y.toFixed(1) : ''].join()).join('|'); if (pk !== was.pk) { was.pk = pk; all = tone = true; } pics = pr; { const s = !!(chamber && chamber.shut); if (s !== was.shut) { was.shut = s; root.toggleAttribute('data-shut', s); } } if (chamber) { const f = chamber.field, n = (l) => (l || []).map((v) => v.toFixed(2)).join(), a = n(f.at) + n(f.dent) + f.flat.toFixed(2), b = n(f.stain) + n(f.pool) + n(f.glow); if (a !== was.ua) { was.ua = a; tone = true; } if (b !== was.ub) { was.ub = b; all = true; } if (chamber.drawn !== was.un) { was.un = chamber.drawn; if (chamber.where) part = chamber.where; } } const nm = names.now(now, dt, whole, (!!fl && !fl.over) || opened()); if (names.other(nm)) { if (nm && names.small) only.push(names.small); else all = true; } { const s = (S.scroll || 0) > 5; if (s !== was.slid) { was.slid = s; root.toggleAttribute('data-slid', s); } } const sm = at === 'gate' && !fl ? seam.now(dt, whole) : null; if (seam.other(sm)) all = true;
+    const pk = pr.map((q) => [q.p.id, q.v, q.k.toFixed(3), q.lo.toFixed(3), q.high.toFixed(1), q.box.x.toFixed(1), q.box.y.toFixed(1), q.box.w.toFixed(1), q.clip ? q.clip.y.toFixed(1) : ''].join()).join('|'); if (pk !== was.pk) { was.pk = pk; all = tone = true; } pics = pr; { const s = !!(chamber && chamber.shut); if (s !== was.shut) { was.shut = s; root.toggleAttribute('data-shut', s); } } if (chamber) { const f = chamber.field, n = (l) => (l || []).map((v) => v.toFixed(2)).join(), a = n(f.at) + n(f.dent) + f.flat.toFixed(2), b = n(f.stain) + n(f.pool) + n(f.glow); if (a !== was.ua) { was.ua = a; tone = true; } if (b !== was.ub) { was.ub = b; all = true; } if (chamber.drawn !== was.un) { was.un = chamber.drawn; if (chamber.where) part = chamber.where; } } const nm = names.now(now, dt, whole, (!!fl && !fl.over) || leaves() || opened()); if (names.other(nm)) { if (nm && names.small) only.push(names.small); else all = true; } { const s = (S.scroll || 0) > 5; if (s !== was.slid) { was.slid = s; root.toggleAttribute('data-slid', s); } } const sm = at === 'gate' ? seam.now(dt, whole, !!fl) : null; if (seam.other(sm)) all = true;
     const slide = lead(S, dt, calm); if (slide !== was.slide) { was.slide = slide; tone = true; }
     if (S.route || at !== 'home') { const c = calmUnder(S, now, dt, whole); if (E.quiet(c, calmUnder.of, dt, whole ? 0 : leaves() ? 360 : 700, slide)) all = true; }
     /* (the dark at the foot is as high as what is written there: two lines, on a phone three. For a passage that is longer it rises, and in the chambers it does when there is a word to be said) */
-    const dim = fl && fl.hole ? U.smooth(0.35, 0.95, fl.k) : 1, low = lower.at(at === 'shown' && V.hint.said ? 1 : 0, dt), said = foot.v > 0 && V.marks().find((q) => q.name === 'passage'), higher = taller.at(said ? Math.max(0, said.height - (S.phone ? 66 : 44)) : 0, dt), calmK = S.route ? S.secK : at === 'home' ? 0 : S.secK; if (calmK !== was.calmK || low !== was.low || higher !== was.higher) { was.calmK = calmK; was.low = low; was.higher = higher; all = true; }
+    /* (and what is calm on the cloth goes with the words, when that is taken up, and comes when it lies there, or it would stand as a pale box in what flies past) */
+    const dim = !fl ? 1 : fl.hole ? U.smooth(0.35, 0.95, fl.k) : 1 - (fl.over ? U.smooth(0.05, 0.5, fl.w) : U.smooth(0, 260, fl.t)), low = lower.at(at === 'shown' && V.hint.said ? 1 : 0, dt), said = foot.v > 0 && V.marks().find((q) => q.name === 'passage'), higher = taller.at(said ? Math.max(0, said.height - (S.phone ? 66 : 44)) : 0, dt), calmK = S.route ? S.secK : at === 'home' ? 0 : S.secK; if (calmK !== was.calmK || low !== was.low || higher !== was.higher) { was.calmK = calmK; was.low = low; was.higher = higher; all = true; }
     ds.forEach((q) => { const b = q.box; if (!b || Math.abs(b[0] - (q.x - q.s * 0.62)) + Math.abs(b[1] - (q.y - q.s * 0.62)) > 0.34 || q.f !== q.near || q.on !== ringed.v || q.p0 !== q.pool) { const n = boxOf(q), o = q.was || n; only.push([Math.min(n[0], o[0]) - 2, Math.min(n[1], o[1]) - 2, Math.max(n[2], o[2]) + 2, Math.max(n[3], o[3]) + 2]); q.box = [q.x - q.s * 0.62, q.y - q.s * 0.62]; q.was = n; q.f = q.near; q.on = ringed.v; q.p0 = q.pool; } });
     { const b = held(S, dt, now, calm); if (b) only.push(...b); }
     if (ds.length < was.ds) all = true; was.ds = ds.length;
@@ -244,11 +250,11 @@ function* World(V, box) {
     still(x, w, h) { x.drawImage(E.cv, 0, 0, w, h); },
     spot: (p, u, v) => deep.spot(p, u, v),
     *later() { for (const r of Object.keys(ROOMS)) for (const n of all4(r)) if (!E.sheets.has(n)) { yield* E.sheet(n); yield 0; } },
-    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.removeAttribute('data-heard'); root.removeAttribute('data-shut'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); removeEventListener('input', wrote); removeEventListener('aph:world', put); if (S.route === 'wall') addEventListener('aph:world', field, { once: true }); dot.remove(); names.end(); small.end(); deep.end(); E.end(); },
+    destroy() { root.removeAttribute('data-shade'); root.removeAttribute('data-slid'); root.removeAttribute('data-dusk'); root.removeAttribute('data-off'); root.removeAttribute('data-heard'); root.removeAttribute('data-shut'); root.style.removeProperty('--sh-top'); removeEventListener('pointermove', point); removeEventListener('input', wrote); removeEventListener('aph:world', put); if (S.route === 'wall') addEventListener('aph:world', field, { once: true }); dot.remove(); names.end(); small.end(); deep.end(); E.end(); },
   };
 }
 
-V.define('shade', { marks: ['shade', 'dusk', 'heard', 'slid', 'shut'],
+V.define('shade', { marks: ['shade', 'dusk', 'off', 'heard', 'slid', 'shut'],
   css: CSS, icons: SIGNS, sound: SOUND, nightMs: 2600, turn: 0.62,
   brush: cut.brush, stipple: cut.stipple, senses: { eye: HOLES, ear: EARS }, handIcon: () => '<path fill-rule="evenodd" d="' + HANDS + '"/>',
   takes: (kind) => !document.documentElement.classList.contains('v-flat') && TAKEN.includes(kind), pictureMs: { leaf: [2600, 1300], chamber: [3000, 1800] },

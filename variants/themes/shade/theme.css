@@ -21,7 +21,9 @@
 
 /* while the world draws, it draws the φ and the doors: what the site has of them is only there to be reached for */
 &:not(.v-moving) #aph-seal svg{transition:opacity .5s}
-&:is([data-shade],.v-moving:not(.v-flat)):not([data-sec]) #aph-seal svg{opacity:0}
+/* (come home, it goes only when the cloth begins to show it: by night that is late, and in between there would be no φ at all) */
+&:not(.v-moving):not([data-sec],[data-off]) #aph-seal svg{transition-delay:.3s}
+&:is([data-shade],.v-moving:not(.v-flat)):not([data-sec],[data-off]) #aph-seal svg{opacity:0}
 &[data-shade] #aph-ring a .ico>svg{opacity:0}
 #aph-ring a{
   .ico svg{width:100%;height:100%;color:var(--ink)}
@@ -45,12 +47,14 @@
   svg{width:30px;height:30px;color:inherit}
   button:focus-visible{outline:1px solid currentColor;outline-offset:3px}
 }
-&:is(:not([data-sec]),[data-dusk]):not(.v-flat) :is(#aph-passage,#aph-controls){color:#d9d8de}
-&.is-dark:is(:not([data-sec]),[data-dusk]) :is(#aph-passage,#aph-controls){color:#e6e2c4}
+&:is(:not([data-sec],[data-off]),[data-dusk]):not(.v-flat) :is(#aph-passage,#aph-controls){color:#d9d8de}
+&.is-dark:is(:not([data-sec],[data-off]),[data-dusk]) :is(#aph-passage,#aph-controls){color:#e6e2c4}
+/* (home has been left, or is being come back to, some time before the page says so. They turn light or dark in the moment when the dark at the foot goes by behind them) */
+&[data-shade]:is([data-off]:not([data-sec]),[data-sec]:not([data-off])) :is(#aph-passage,#aph-controls){transition:color .3s ease-in-out .3s}
 /* and at the end of the descent, when the dark has come as far as its corner, the φ is light as well */
 &[data-shut]:not(.v-flat):not(.is-dark) #aph-seal{color:#d9d8de}
 #aph-iris{fill:var(--sh-hole,var(--bg))!important}
-&:is(:not([data-sec]),[data-dusk]):not(.v-flat):not(.is-dark){--sh-hole:#0d0b1c}
+&:is(:not([data-sec],[data-off]),[data-dusk]):not(.v-flat):not(.is-dark){--sh-hole:#0d0b1c}
 #aph-ear.aph-ear{color:inherit;.w,.slash,.loose{fill:currentColor}.loose{display:none}.v-cut{fill:var(--sh-hole,var(--bg))}}
 /* whoever finds no way on in a chamber is told of one: the dark comes up from the foot of the cloth, and the words stand in it (theme.js) */
 #v-say{--v-rim:2px;--v-rim-c:var(--sh-round);.q{font:400 18px/1.45 var(--font-text);color:#d9d8de}.q i{font-size:26px;line-height:1.25;color:#b9b5f4}.do{margin-top:8px;font:400 17px/1.4 var(--font-text);letter-spacing:.005em;color:#d9d8de}}

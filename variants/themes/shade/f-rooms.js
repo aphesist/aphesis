@@ -67,7 +67,7 @@ const drawn = (S, T, dt, calm) => {
   const rest = 1 + Math.min(2, (+document.documentElement.dataset.next || 0) / 3 | 0);
   const c = S.center, d = Math.hypot(S.ptr.x - c.x, S.ptr.y - c.y) / Math.max(1, c.s), n = !S.phone && S.ptr.seen ? U.smooth(2.4, 0.5, d) : 0; DRAWN.near += (n - DRAWN.near) * (1 - Math.pow(n > DRAWN.near ? 0.08 : 0.5, dt)); if (calm) return DRAWN.v = rest;
   DRAWN.next -= dt; if (DRAWN.next <= 0) { DRAWN.next = 6 + 9 * ((T * 7.31) % 1); DRAWN.pull = 1; } DRAWN.pull *= Math.pow(0.30, dt);
-  const to = DRAWN.down ? 4 : Math.min(4, rest + DRAWN.near + 0.42 * DRAWN.pull); DRAWN.v += (to - DRAWN.v) * (1 - Math.pow(DRAWN.down ? 0.02 : to > DRAWN.v ? 0.05 : 0.4, dt)); if (Math.abs(to - DRAWN.v) < 0.012) DRAWN.v = to; return DRAWN.v;
+  const to = DRAWN.down ? 4 : Math.min(4, rest + DRAWN.near + 0.42 * DRAWN.pull); DRAWN.v += (to - DRAWN.v) * (1 - Math.pow(DRAWN.down ? 0.02 : to > DRAWN.v ? 0.05 : 0.4, dt * (DRAWN.down || 1)));   /* (`down`: how firmly it is being pulled in. That begins softly, or all of it would go in the first moment) */ if (Math.abs(to - DRAWN.v) < 0.012) DRAWN.v = to; return DRAWN.v;
 };
 
 /* the two in the forum: how far the sheet between them has been drawn to the left one (0), to the right one (2) or to nobody (1). One of them draws at it, as one does who is about to say something, and lets it go again; and after a while
