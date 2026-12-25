@@ -95,6 +95,8 @@ APHV.attach({
   get gl() { return GL.some((g) => !g.c.isContextLost()); },
   phi: (k) => caminho(geometria(estadoT(k))),
   measure() { measured = false; },
+  /* whatever takes a graphics context here takes it for the page, and not for the section that is open (which gives back what is its own when it is let go) */
+  unowned(f) { const o = OWNER; OWNER = null; try { return f(); } finally { OWNER = o; } },
   /* once the owner's words have been read, or are given up: what the first section waits for as well */
   texts(f) { if (textsSettled) f(); else textsQueue.push(f); },
   /* another world: what is resting is let go (it is made anew when it is next entered), and the section on screen

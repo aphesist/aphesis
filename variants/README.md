@@ -198,6 +198,14 @@ first moment. So whatever is on the page goes at the moment the edge passes over
   `v-own`: all others are ended as soon as they begin.
 - The root has `v-moving` meanwhile. Where a browser gives no picture of a page (iPhones), the page steps back first (`v-bare`) and
   the ground alone is eaten.
+- The last wish holds. Whoever chooses again while a world is being fetched or made gets that one, and the first is put away unseen.
+  A change waits until the ring of worlds is shut and the wave of the fog's eye has passed (it hurries then). Once it has begun it is
+  not broken off: the next one comes after it.
+- A world that fails does not take the page with it. One that cannot be made is not put on, one whose frames fail forty times in a
+  row is taken off and the page stands plain (`v-flat`), and an arrival that fails is over at once.
+- A browser may take a graphics context away whenever it likes. `V.gl` sees to that for the worlds: they are made anew when it is given
+  back, or at the end of the change that was going on. What takes one with the shell's own `getContext` while a section is open takes it
+  for that section, and loses it with the section: `V.shell.unowned(f)` takes it for the page.
 - One world at a time: another φ chosen meanwhile is seen to as soon as this world has been made, or has come. The last wish holds, and
   the world one is in, chosen again, calls off the one that is being made.
 - A world is tried from every neighbour and to every neighbour, at home and in a section.

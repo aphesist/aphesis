@@ -180,7 +180,7 @@
     let f = B.Fog(cv, o); const said = Object.assign({}, o);
     const start = () => {
       const g = getContext0.call(cv, 'webgl');
-      if (g && g.isContextLost()) { const c = cv.cloneNode(false); cv.replaceWith(c); cv = c; f.destroy(); f = B.Fog(cv, said); if (S.zones) f.zones(S.zones); }
+      if (g && g.isContextLost()) { const c = cv.cloneNode(false); cv.replaceWith(c); cv = c; f.destroy(); f = V.shell ? V.shell.unowned(() => B.Fog(cv, said)) : B.Fog(cv, said); if (S.zones) f.zones(S.zones); }
       f.start();
     };
     if (!fog0) fog0 = { start, stop() { f.stop(); } }; if (V.T) f.stop();
