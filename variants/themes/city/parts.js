@@ -1,7 +1,7 @@
 /* From room to room. What one stands before is a wall of shutters, as at the gate: each of its leaves has a motor of its own. The upper ones are drawn up
    and the lower ones let down, those near the sign first; and behind them is the next room. A leaf has a black end, and what hung on it still hangs. */
 const PARTS = {
-  ms: 780, cut: (a, b) => (a === 'front' || b === 'front' || a === 'gate' || b === 'gate' ? 0 : b === 'home' && a !== 'descent' ? 0.1 : 0.03),
+  ms: 780, cut: (a, b) => (a === 'front' || b === 'front' ? 0 : b === 'home' && a !== 'descent' ? 0.1 : 0.03),
   glsl: `
 float leaf(float i,float w){return (i+(h1(vec2(i,3.7))-.5)*.62)*w;}
 vec4 part(vec2 p,float k){

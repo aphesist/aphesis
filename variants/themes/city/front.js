@@ -17,8 +17,9 @@ vec4 blk(vec2 w,out vec2 id){
  float S0=mix(60.,210.,pow(wh(id.x,4.),1.4)),y=w.y/S0+wh(id.x,5.)*9.,r=floor(y),c=r+(wh(r,id.x+6.)-.5)*.6,d=r+1.+(wh(r+1.,id.x+6.)-.5)*.6;
  if(y<c){r-=1.;d=c;c=r+(wh(r,id.x+6.)-.5)*.6;}else if(y>d){r+=1.;c=d;d=r+1.+(wh(r+1.,id.x+6.)-.5)*.6;}
  id.y=r;return vec4((x-a)*U0,(b-x)*U0,(y-c)*S0,(d-y)*S0);}
-/* is the wall there at all in a block, whether or not the picture is */
-float mine(vec2 q,vec2 id,vec4 b){return step(wh(id.x,id.y+23.)*.9+.06,near(q+vec2(b.y-b.x,b.w-b.z)*.5)*3.4);}
+/* is the wall there at all in a block, whether or not the picture is; and while that comes or goes, how many of the block's floors are laid: each
+   block begins at a time of its own, and nothing of its size is there at once */
+float mine(vec2 q,vec2 id,vec4 b){float k=max(go_(),1e-3);return step(wh(id.x,id.y+23.)*.9+.06,near(q+vec2(b.y-b.x,b.w-b.z)*.5)/k*3.4)*clamp((k-.5*wh(id.x+3.,id.y))*2.,0.,1.);}
 /* where a point of the page would be if the wall were flat */
 vec2 flatly(vec2 q,vec2 vp,float lean){vec2 w=vp+(q-vp)/(1.+bulge(q)*lean);return vp+(q-vp)/(1.+bulge(w)*lean);}
 /* where the i-th floor would be over X if the wall were flat, and how far it leans out there (.z) */
@@ -37,7 +38,7 @@ Floor lay(float X,float i,float h,vec2 vp,vec3 w,vec2 id,float own){
  vec2 sg=sign_(w.xy,i);if(sg.x>=0.)pt=vec2(sg.x,smoothstep(.3,.75,go_()));pt.y=step(.05+sr*.8,pt.y);
  float t=max(mix(am,pt.x,pt.y),sg.y*.34),wob=(n1(vec2(X*.045,i*3.7+T*2.))-.5)*.9+(n1(vec2(X*.21,i*5.3))-.5)*.5;
  float th=h*(.07+.9*t)+wob*(.3+.55*t),wx=w.x/4.6,wc=floor(wx);
- Floor f=Floor(vec4(y-w.y,wob*.35,th,max(pt.y,own)*room(vec2(w.x,y),sr)),vec4(0.,2.,0.,max(sg.y,step(1.-RD*pt.y*step(.08,pt.x)*step(pt.x,.42)-.0014*(1.-pt.y),wh(s,i+61.)))),vec3(2.4,0.,pt.y));
+ Floor f=Floor(vec4(y-w.y,wob*.35,th,max(pt.y,step(wh(i*1.7+id.y,id.x+57.)*.98+.01,own))*room(vec2(w.x,y),sr)),vec4(0.,2.,0.,max(sg.y,step(1.-RD*pt.y*step(.08,pt.x)*step(pt.x,.42)-.0014*(1.-pt.y),wh(s,i+61.)))),vec3(2.4,0.,pt.y));
  /* on the front, by day: where two lengths meet, small openings, and what stands under it */
  if(NIGHT<1.)f.b.xyz=vec3(ln(e1,.42)*step(.3,sr)*step(2.6,th)*(1.-.6*pt.y),step(.72,wh(wc,i+90.))*step(.62+.3*pt.y,wh(s,i+31.))*step(h*.6,th)>.5?abs(fract(wx)-.5)*4.6-.8:2.,ln(abs(fract(w.x/3.4)-.5)*3.4,.6)*.55*(1.-.55*pt.y));
  /* by night the same floors are dark and somebody is in: a window is as wide as the picture is light there. A lamp burns by day as well */
@@ -135,7 +136,7 @@ const STAGE = `precision highp float;uniform vec2 R,PV;uniform vec4 PB[2],PA[2],
 uniform vec3 PAPER,INKC,ACC,NPAPER,NINK,NACC;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-float wh(float a,float b);
+float wh(float a,float b);float go_();
 float tx(int n,vec2 w,float lod){vec2 u=(w-PB[n].xy)/PB[n].zw,e=min(u,1.-u);if(min(e.x,e.y)<=0.)return 0.;float m=n==0?textureLod(PT0,u,lod).r:textureLod(PT1,u,lod).r;return m*smoothstep(0.,.012,min(e.x,e.y));}
 float bulge(vec2 w){return min(1.,tx(0,w,3.2)*PA[0].y)*PA[0].x;}
 float near(vec2 w){return min(1.,tx(0,w,5.4)*PA[0].y*1.6)*PA[0].x;}
