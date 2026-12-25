@@ -16,10 +16,11 @@ const LAY = `uniform sampler2D GD,WIRES,RAG;uniform vec3 CTR;uniform vec4 HO,SL;
 ${COMMON.slice(COMMON.indexOf('float nl('), COMMON.indexOf('float n1('))}${COMMON.slice(COMMON.indexOf('float stp('), COMMON.indexOf('vec3 oct('))}${COMMON.slice(COMMON.indexOf('vec3 tube('))}
 vec3 paper(vec4 g){vec3 c=mix(vec3(.984,.969,.953),vec3(.87,.895,.89),FOC*.9)-(g.r-.5)*.014;c=mix(c,c*vec3(.94,.88,.83),g.g*.7);return mix(c,vec3(.45,.3,.24),g.b);}
 #ifndef HOLE
-/* going down a string of insulators: skirt under skirt, coming up out of the dark */
+/* going down a string of insulators: skirt under skirt, coming up out of the dark. One after the other they come, and go, line by line, five px each
+   (as what a door leads to: see THROUGH) */
 vec3 shaft(vec3 col,vec2 q,float k){
  vec2 v=q-HO.xy,S=R/D;float r=length(v)+.01,a=atan(v.y,v.x),L=log(r/length(S)*2.)*2.3+9.-SEC*2.6,i=floor(L),f=fract(L),h=h1(vec2(i,2.)),wob=(nl(vec2(a*3.,i))-.5)*.12;
- if(h>k*1.3)return col;f=clamp(f+wob*f*(1.-f)*4.,0.,1.);bool rd=mod(i,5.)<.5;float li=.5+.5*cos(a+2.2),deep=smoothstep(.02,.34,r/length(S));
+ if(h*.8+h1(vec2(floor(q.y/5.),i))*.5>k*1.3)return col;f=clamp(f+wob*f*(1.-f)*4.,0.,1.);bool rd=mod(i,5.)<.5;float li=.5+.5*cos(a+2.2),deep=smoothstep(.02,.34,r/length(S));
  float t=smoothstep(.0,.16,f)*(.35+.65*li)*mix(1.,.72,smoothstep(.5,.62,f)-smoothstep(.8,.84,f))*deep;t+=(nl(vec2(a*22.,L*5.))-.5)*.2;
  if(DARK>.5){vec3 c=mix(vec3(.006,.022,.03),vec3(.18,.46,.48),smoothstep(.1,.75,t));return mix(c,rd?vec3(.86,.16,.21):vec3(.82,.95,.92),step(.9,f)*(.4+.6*li)*deep);}
  vec3 c=mix(vec3(.126,.108,.1),rd?vec3(.3,.055,.075):vec3(.43,.355,.325),stp(t,.2));c=mix(c,rd?vec3(.47,.07,.105):vec3(.8,.745,.71),stp(t,.36));return mix(c,rd?vec3(.6,.1,.135):vec3(.965,.94,.915),stp(t,.6));}

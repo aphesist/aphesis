@@ -100,6 +100,9 @@ function Eye(p, w, h) {
   const E = {
     p, w, h, F, R, Up, k,
     at(x, y, d) { const X = (x - ox - w / 2) / (h / 2) * t * d, Y = -(y - oy - h / 2) / (h / 2) * t * d; return [e[0] + r[0] * X + v[0] * Y + f[0] * d, e[1] + r[1] * X + v[1] * Y + f[1] * d, e[2] + r[2] * X + v[2] * Y + f[2] * d]; },
+    /* The same way, as far as an upright wall that is d off where the camera looks. What is put up on one wall lies in the same order there while the
+       camera still looks up or down; by the depth alone a thin thing would be behind the board it is on, and gone, from a certain tilt on */
+    on(x, y, d) { const a = E.at(x, y, 1), m = F[2] * d / (a[2] - e[2]); return [0, 1, 2].map((i) => e[i] + (a[i] - e[i]) * m); },
     /* the same way, as far as a height (or as high as another place) */
     level(x, y, q) { const a = E.at(x, y, 1), m = ((q.length ? q[1] : q) - e[1]) / (a[1] - e[1]); return mix3(e, a, m); },
     see(q) { const c = sub3(q, e), d = dot3(c, F); return [w / 2 + ox + dot3(c, R) / d * k, h / 2 + oy - dot3(c, Up) / d * k, d]; },

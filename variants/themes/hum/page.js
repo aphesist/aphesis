@@ -15,16 +15,26 @@ const Page = (() => {
       const el = V.find('.m-pane')[0], on = edge(el.querySelector('.row.on')); return { bar, pane, deck, now, cover: q('.m-cover'), ctl: q('.m-ctl'), find: q('.m-search'), list: q('.m-list'), stats: endOf('.m-stats'), top: el.scrollTop || 0, on: on ? (on[1] + on[3]) / 2 : null };
     },
   };
-  let of = '', at = -1e9, sc = 0, step = -1;
+  let of = '', at = -1e9, sc = 0, step = -1, lies = '', sure = false;
+  /* What of a place has to be there before it can be drawn as it will be, and where that is: what is put on the page is moved about there for a moment
+     yet. (The lines of the forum all come up a little for a second; it is enough that they are there) */
+  const THERE = { wall: (k) => k['#line'], forum: (k) => (k.length ? 'lines' : ''), music: (k) => k && [k.bar.y0, k.pane.y0, k.deck.x0] };
   return {
+    /* The place that was drawn last (theme.js says which). Whoever goes from one section to the next sees the first for a while yet, until the wires
+       of the way are before all of it (see SENT), and as long as that it keeps what belongs to it, though S.sec is the next one already */
+    seen: '',
+    /* has a place such parts; and are those of the one that one goes to known, and do they stay where they are? */
+    asks: (n) => n in THERE, get known() { return !THERE[V.shell.route || ''] || sure; },
     read(now) {
       const r = V.shell.route || '', ask = ASK[r], s = S.scroll || 0; went[r] = s; if (!ask) { of = ''; return; }
-      if (of === r && now - at < 50 && s === sc) return; of = r; at = now; sc = s; kept[r] = ask();
+      if (of !== r) { of = r; at = -1e9; lies = ''; sure = false; } if (now - at < 50 && s === sc) return;
+      /* (as long as the section does not stand on the page yet, there is only what was found out the last time) */
+      if (document.documentElement.dataset.sec !== r) return; at = now; sc = s; kept[r] = ask(); if (!sure && THERE[r]) { const l = String(THERE[r](kept[r]) || ''); sure = l !== '' && l === lies; lies = l; }
     },
     /* what is sent along the cables of that drive, in five steps, one every 84 ms (an animation of the stylesheet would be worked out on every frame) */
-    send(now) { const e = of === 'archive' && kept.archive.slot, n = Math.floor(now / 84) % 5; if (e && n !== step && !STILL) { step = n; e.style.setProperty('--sent', n * 26 + 'px'); } },
+    send(now) { const e = of === 'archive' && kept.archive && kept.archive.slot, n = Math.floor(now / 84) % 5; if (e && n !== step && !STILL) { step = n; e.style.setProperty('--sent', n * 26 + 'px'); } },
     /* how far a place is scrolled, or was when one left it: the camera sets out from there */
-    scrolled: (n) => (S.route === n ? S.scroll || 0 : S.sec === n ? went[n] || 0 : 0),
+    scrolled: (n) => (S.route === n ? S.scroll || 0 : S.sec === n || Page.seen === n ? went[n] || 0 : 0),
     /* a part of the wall: left, top, right, bottom */
     part: (n) => (kept.wall && kept.wall[n]) || null, get drive() { return kept.archive ? kept.archive.on : null; }, get rows() { return kept.forum || Rows.none; }, get desk() { return kept.music || null; },
   };

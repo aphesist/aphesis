@@ -245,10 +245,12 @@ function machineUp(b, E) {
 const wallPlace = (w, h) => { if (w < h * 0.95) { const X = (x) => x / 390 * w, Y = (y) => y / 844 * h, W = 900 * h / 844; return { X, Y, kx: w / 390, s: h / 900 * 0.9, box: [w / 2 - W / 2, Y(276) - 0.3 * W * 791 / 1440, W, W * 791 / 1440] }; } const s = h / 900, kx = clamp(w / 1440, s * 0.84, s * 1.22), X = (x) => w / 2 + (x - 720) * kx, Y = (y) => y * s; return { X, Y, kx, s, box: [X(0), Y(100), 1440 * kx, 791 * s] }; };
 /* what the wall hears: how much is being typed (0..1), and what has just been said, which goes through all of them once */
 const Ear = (() => {
-  let n = 0, lines = -1, typed = 0, sent = 0, at = -1, last = 0, loud = 0;
-  return { now: () => ({ typed, sent, at, loud }), hear(S) {
-    if (S.route !== 'wall') { lines = -1; typed = sent = 0; return; } const dt = clamp(S.t - last, 0, 0.3); last = S.t;
-    const i = V.find('#line')[0], v = i ? i.value.length : 0, l = V.find('#lines .line').length; if (v !== n) typed = 1; n = v; if (lines >= 0 && l > lines) sent = 1; lines = l;
-    typed = Math.max(0, typed - dt * 2.2); sent = Math.max(0, sent - dt / 1.9); const q = window.Aphesis && window.Aphesis.Sound ? window.Aphesis.Sound.level() : null; loud = q ? Math.max(q.rms * 2, loud * 0.7) : 0;
+  let n = 0, lines = -1, typed = 0, sent = 0, at = -1, last = 0, loud = 0, came = 0;
+  /* going: one is still on the way. The lines that hang on the wall already are put up on the page as one comes there: nobody has said those just now.
+     And what goes through the sets when one leaves runs out, it does not stop at once */
+  return { now: () => ({ typed, sent, at, loud }), hear(S, going) {
+    const dt = clamp(S.t - last, 0, 0.3), here = S.route === 'wall'; last = S.t; if (going) came = S.t;
+    if (here) { const i = V.find('#line')[0], v = i ? i.value.length : 0, l = V.find('#lines .line').length; if (v !== n) typed = 1; n = v; if (lines >= 0 && l > lines && S.t - came > 1) sent = 1; lines = l; } else lines = -1;
+    typed = Math.max(0, typed - dt * 2.2); sent = Math.max(0, sent - dt / 1.9); if (!here) return; const q = window.Aphesis && window.Aphesis.Sound ? window.Aphesis.Sound.level() : null; loud = q ? Math.max(q.rms * 2, loud * 0.7) : 0;
   } };
 })();

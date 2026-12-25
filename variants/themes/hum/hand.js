@@ -154,7 +154,7 @@ const Hand = () => {
     /* all of it on the page: what LAY is told, about the print in f */
     lay(u, S, L, o, f) {
       const v = prints.get(f), wired = wet && L && L.FC[0] > 0.002 && (L.F1 || L.F2); let n = 0; if (words && page.rag) while (n < 14 && words.zk[n] > 0) n++;
-      G.bind(u.GD, 9, page.ground); G.bind(u.WIRES, 7, wired ? page.wires : none); G.bind(u.RAG, 8, page.rag || none); gl.uniform1f(u.DARK, v && v.dark ? 1 : 0); gl.uniform1f(u.CK, ck); gl.uniform1f(u.SEC, S.t); gl.uniform3fv(u.CTR, o.ctr); gl.uniform1f(u.FOC, o.foc[0]); gl.uniform4fv(u.HO, L ? L.HO : [0, 0, 0, 0]); gl.uniform4fv(u.SL, o.sl); gl.uniform1f(u.PALE, S.sec === 'forum' ? 1 : 0); gl.uniform1f(u.TUN, L ? L.FD[2] : 0); gl.uniform1f(u.WIRED, wired ? (L.FC[2] > 0 ? 1 : 2) : 0); gl.uniform1f(u.HUNG, wired ? Math.round(L.up * page.d) : 0); gl.uniform1i(u.ZN, n); if (n) { gl.uniform4fv(u.Z, words.z); gl.uniform1fv(u.ZK, words.zk); }
+      G.bind(u.GD, 9, page.ground); G.bind(u.WIRES, 7, wired ? page.wires : none); G.bind(u.RAG, 8, page.rag || none); gl.uniform1f(u.DARK, v && v.dark ? 1 : 0); gl.uniform1f(u.CK, ck); gl.uniform1f(u.SEC, S.t); gl.uniform3fv(u.CTR, o.ctr); gl.uniform1f(u.FOC, o.foc[0]); gl.uniform4fv(u.HO, L ? L.HO : [0, 0, 0, 0]); gl.uniform4fv(u.SL, o.sl); gl.uniform1f(u.PALE, Page.seen === 'forum' ? 1 : 0); gl.uniform1f(u.TUN, L ? L.FD[2] : 0); gl.uniform1f(u.WIRED, wired ? (L.FC[2] > 0 ? 1 : 2) : 0); gl.uniform1f(u.HUNG, wired ? Math.round(L.up * page.d) : 0); gl.uniform1i(u.ZN, n); if (n) { gl.uniform4fv(u.Z, words.z); gl.uniform1fv(u.ZK, words.zk); }
     },
     /* the look at it: the picture (E.pic) onto the page. go: how far one is on the way over the wires (see SENT) */
     show(E, go) {

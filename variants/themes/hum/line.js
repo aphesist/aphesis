@@ -5,7 +5,7 @@ const Line = (() => {
      the light of a flask only by those close round what is lit: the rest of that room stays empty */
   const DRAWN = new Set(['480x478', '440x446', '448x350', '418x322', '320x200']);
   const step = () => document.documentElement.dataset.step || '';
-  let strungNow = 0, A = null, B = null, last = -1, hole = 0, tun = 0, name = '', loud = 0, sleeve = null, door = null, asked = -1e9, L = null, was = '', hung = 0;
+  let strungNow = 0, A = null, B = null, last = -1, hole = 0, tun = 0, name = '', loud = 0, sleeve = null, door = null, asked = -1e9, L = null, was = '', hung = 0, held = false;
   /* kind, px between two wires, two numbers of its own, how much they wander, how they sag, the thinnest. at(u, v) is a place
      in the picture, for wires that leave something in it */
   function chamber(S, c) {
@@ -45,19 +45,23 @@ const Line = (() => {
     },
     /* How all of it stands on this frame. `moves`: it is not as it was on the last one. On a narrow page the sleeve is scrolled with the leads it
        hangs in: they are strung where they were at the last drawing (`at`: how far the page was scrolled then) and go with the page from
-       there (`up`: how far that is) */
-    go(S, at) {
+       there (`up`: how far that is).
+       stays: one goes from one section to the next, and the first is still what is seen. What hangs there stays as it is until the wires of the way
+       are before all of it: then, where nobody sees it, it is gone, and that of the next hangs.
+       left: what is on the page is still the place one has left. Whoever goes elsewhere out of an open chamber leaves it open, the wall does not close
+       before the wires of the way have passed over to the next place */
+    go(S, at, stays, left) {
       const up = S.route === 'music' && SLIM(S) ? (S.scroll || 0) - at : 0, on = (b) => [b.x, b.y + up, b.w, b.h]; hung = at;
       const now = S.t, dt = last < 0 || V.hold ? 9 : clamp(now - last, 0, 0.2); last = now; if (S.chamber) name = S.chamber;
-      const w = want(S), k = w ? w.key : '', st = step(), dn = S.route === 'descent';
-      if (k !== (B ? B.key : '')) { if (B) { A = B; A.out = 0; } B = w ? { ...w, in: 0, out: 0, kind: kinds[S.route] } : null; } else if (B) Object.assign(B, w);
+      const hid = held && !stays && !!S.route; held = !!(stays && B); const w = held ? B : want(S), k = w ? w.key : '', st = step(), dn = S.route === 'descent' && !held;
+      if (k !== (B ? B.key : '')) { if (hid) A = null; else if (B) { A = B; A.out = 0; } B = w ? { ...w, in: hid ? 1 : 0, out: 0, kind: kinds[S.route] } : null; } else if (B) Object.assign(B, w);
       if (B) B.in = clamp(B.in + dt / (dn ? 1.7 : 1.2)); if (A) { A.out = clamp(A.out + dt / 1.1); if (A.out >= 1) A = null; }
-      const open = dn && /opening|gathering|chamber|closing|away/.test(st) ? 1 : 0; hole = clamp(hole + (open ? dt / 2 : -dt / 1.5)); tun = clamp(tun + (open && st !== 'opening' ? -dt / 1.5 : st === 'opening' || (st !== 'door' && !open) || hole > 0.02 ? dt / 0.35 : -dt));
+      const open = dn && /opening|gathering|chamber|closing|away/.test(st) ? 1 : 0; if (S.route !== 'descent' && hole) { if (!left) hole = tun = 0; } else { hole = clamp(hole + (open ? dt / 2 : -dt / 1.5)); tun = clamp(tun + (open && st !== 'opening' ? -dt / 1.5 : st === 'opening' || (st !== 'door' && !open) || hole > 0.02 ? dt / (open ? 0.35 : 0.7) : -dt)); }
       const l = window.Aphesis && window.Aphesis.Sound ? window.Aphesis.Sound.level() : null; loud = Math.max(l ? l.rms * 2.4 : 0, S.route === 'music' ? Loud.now * 0.5 : 0, loud * Math.pow(0.7, Math.min(dt, 1) * 9)); if (loud < 0.004) loud = 0;
       /* the serpent of the first chamber is no picture in the wires but a thing that hangs before them (see hang.js) */
       if (S.chamber === 'ouroboros') { const l = V.pictures.filter((q) => q.kind === 'chamber' && !(q.going < 0)); if (l[1]) l[1].ring = true; }
       /* a picture goes with the wires it hangs in, and those go when one has left the place (`old`: they hang in what goes, A, and not in what comes, B) */
-      const kin = kinds[S.route] || (A && !B && A.kind), two = kin ? V.pictures.filter((q) => q.kind === kin && q.k > 0.001 && !q.ring).slice(0, 2) : [], deep = kin === 'chamber', old = !B && two.length > 0; strungNow = Math.max(B ? B.in : 0, A ? A.in * (1 - A.out) : 0);
+      const kin = held ? B.kind : kinds[S.route] || (A && !B && A.kind), two = kin ? V.pictures.filter((q) => q.kind === kin && q.k > 0.001 && !q.ring).slice(0, 2) : [], deep = kin === 'chamber', old = !B && two.length > 0; strungNow = Math.max(B ? B.in : 0, A ? A.in * (1 - A.out) : 0);
       if (!A && !B && !two.length && !hole) { const m = was !== ''; was = ''; return (L = { F1: null, F2: null, FC: [0, 1, 0, 0], FD: [0, 0, 0, 0], HO: [0, 0, 0, 0], up, moves: m }); }
       L = { F1: A ? A.f.slice(0, 4) : null, P1: A ? [A.in, A.out, 0, 0] : [1, 1, 0, 0], F2: B ? B.f.slice(0, 4) : null, P2: B ? [B.in, 0, 0, 0] : [1, 1, 0, 0] };
       const u = B || A; L.old = old;
