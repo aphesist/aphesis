@@ -90,6 +90,8 @@
 /* a section that is left goes whole. The shell lets its words go one by one, but what a world has put behind them (a case, a sheet of paper), and a line that is
    written anew meanwhile, would stand there alone until all of it is taken away. --v-leave: how it goes, where a world has its own way */
 :root[data-variant]:not([data-variant="fog"]) #aph-host[inert]{opacity:0;transition:opacity var(--v-leave,.5s cubic-bezier(.4,0,.7,1) .04s)}
+/* in the archive, from the list to a post and back, the page lets go of the words only: the paper a world has laid under them goes with them */
+:root[data-variant]:not([data-variant="fog"]) #aph-host .view.leaving{opacity:0;transition:opacity .36s cubic-bezier(.4,0,.7,1) .04s}
 /* and one that is entered comes whole, when the place it is in is there. Some of its words condense one by one, but the rest of it (a title, a list, a case, a row of
    keys) would stand on the place one is leaving from one frame to the next. --v-enter: how long it takes, how, and after how long; --v-enters: what it does */
 :root[data-variant]:not([data-variant="fog"]) #aph-host[data-sec]:not([inert]){animation:var(--v-enters,v-enter) var(--v-enter,.6s cubic-bezier(.3,0,.3,1) .15s) backwards}
