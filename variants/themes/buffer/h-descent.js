@@ -53,7 +53,7 @@ void main(){
   int c=TXT[int(mod(i,float(NT)))],bit=(c>>int(7.-clamp(j,0.,7.)))&1;float open=hd?.10+.40*up:bit==1?.20+.31*up:.02+.22*up;
   float ink=step(open,q),lit=mix(.95,.16,ink),run=step(fract(i/64.+TT*.35),.16)*BITE,lemon=run*(1.-ink)*(hd?0.:1.);
   ink=max(ink,rim);
-  Z=vec4(max(ink,lemon)*CEIL/.84,mix(lit,1.,lemon)*(1.-.4*rim),lv,0.);K=vec4(.0,lemon,0.,1.);}`;
+  Z=vec4(max(ink,lemon)*CEIL/.84,mix(lit,1.,lemon)*(1.-.4*rim),lv,0.);K=vec4(.0,lemon,.88,1.);}`;
 /* what is behind the door, for each of the nine: sixteen rows of sixteen bits, drawn, not reduced. A one is ink that
    stays, a nought is what opens. The last is nothing but ink */
 const BEHIND = [
@@ -68,10 +68,14 @@ const BEHIND = [
   'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', /* the end */
 ].map((h) => h.match(/.{4}/g).map((v) => parseInt(v, 16)));
 
+/* What is struck is told by what stands there. The tablet is a page of empty places, and at every blow a letter is written into it in sixteen bits (ἄφεσις);
+   the flask, drawn as it is on its door, fills with what shines here. Where they lie in the picture, as a wide page has it and a narrow one, and how many blows they take */
+const WORD = [0x1F04, 0x3C6, 0x3B5, 0x3C3, 0x3B9, 0x3C2], STRUCK = { tablet: { at: [0.71, 0.527, 0.954, 0.71], n: 6 }, alchemist: { at: [0.692, 0.560, 0.052], tall: [0.704, 0.640, 0.082], n: 7 } };
+
 function descent(E) {
   const { G, S, U } = E, gl = G.gl, waist = G.prog(WAIST_V, WAIST_F), closing = G.prog(FULL, CLOSING), snake = G.prog(SERPENT_V, SERPENT_F), mesh = grid(gl, 260, 120), rope = grid(gl, 420, 30), root = document.documentElement; waist.va = mesh.va; snake.va = rope.va;
   const due = asks(S), hovers = matchMedia('(hover:hover)').matches, none = () => ({ x: S.w / 2, y: S.h / 2, w: S.phone ? 150 : 232 });
-  let near = 0, split = 0, fall = 0, ran = 0, glow = 0, was = 0, last = 0, shut = 0, turn = { x: 0.5, y: 0.5 }, door = null, reached = false, drew = -1;
+  let kg = 0, near = 0, split = 0, fall = 0, ran = 0, glow = 0, was = 0, last = 0, shut = 0, turn = { x: 0.5, y: 0.5 }, door = null, reached = false, drew = -1;
   const box = () => door || none(), wanted = () => (/opening|gathering|chamber|closing|away/.test(root.dataset.step || 'door') ? 1 : 0);
   /* the pixel: n cells to a side, each of z cells of the grid. A block is drawn whole until the hand is near enough */
   function pixel(m, b, zoom) {
@@ -93,15 +97,45 @@ function descent(E) {
   function serpent(p) {
     const b = p.box, ph = S.phone || S.tall, z = b.w / (p.img.width || 640), g = U.clamp(S.gesture || 0), k = there(p), grow = p.going < 0 ? 1 : k, q = (snake.use(), snake.u), t = Math.floor(E.t * 6) / 6, bite = U.clamp(p.accent / 0.05);
     const A = ph ? b.w * 0.41 : 216 * z, B = ph ? b.w * 0.155 : 65 * z, D = ph ? b.w * 0.25 : 148 * z, r = ph ? b.w * 0.032 : 13.4 * z, X = ph ? b.x + b.w * 0.5 : b.x + 272 * z, Y = ph ? b.y + b.h * 0.10 : b.y + 53 * z, span = 6.28318 * U.lerp(0.56, 0.982, g), tail = 1.93 + 6.28318 * U.lerp(0.56, 0.982, g), s = Math.max(0.2, span * grow), h = tail - s - (g < 1 ? 0.035 * Math.max(0, Math.sin(E.t * 1.1)) * (1 - g) : 0), open = (1 - bite) * (0.50 + 0.12 * Math.sin(E.t * 0.9)) + 0.05;
-    const put = (what, more) => { gl.uniform1i(q.WHAT, what); gl.uniform2f(q.JW, open, more); rope.draw(); };
+    lies = [X, Y, A, B]; const put = (what, more) => { gl.uniform1i(q.WHAT, what); gl.uniform2f(q.JW, open, more); rope.draw(); };
     gl.uniform2f(q.R, S.w, S.h); gl.uniform3fv(q.SUN, E.sun); gl.uniform4f(q.RC, X, Y, A, B); gl.uniform4f(q.RD, D, r, h, s); gl.uniform1f(q.TT, t); gl.uniform1i(q.NT, ALL.length); gl.uniform1iv(q.TXT, Int32Array.from({ length: 32 }, (_, i) => ALL[i % ALL.length])); gl.uniform1f(q.KEEP, p.going < 0 ? k : 1); gl.uniform1f(q.BITE, bite); gl.uniform1f(q.CEIL, p.ceiling);
     gl.clear(gl.DEPTH_BUFFER_BIT); put(1, r * 0.34); gl.clear(gl.DEPTH_BUFFER_BIT); put(0, 0);
     /* where its eye is, and its mouth */
     const at = (th, up, side) => { const w = 1 + 0.030 * Math.sin(th * 5 - t * 0.8) + 0.022 * Math.sin(th * 3 + 1), x = X + A * Math.cos(th) * w, y = Y + B * Math.sin(th) * w + B * 0.17 * Math.sin(th * 4 - t * 0.8 + 2) - up, zz = D * Math.sin(th) * w + side, f = 1500 / (1500 - zz); return [S.w / 2 + (x - S.w / 2) * f, S.h / 2 + (y - S.h / 2) * f, f]; };
     eye = k > 0.05 ? { e: at(h + r * 1.95 / A, r * (0.62 + 0.36 * open), r * 0.9), m: at(h + r * 0.9 / A, 0, 0), r, k: p.going < 0 ? k : 1, bite } : null;
   }
+  /* what each chamber asks of its picture. What is forgotten here does not go to crumbs: its pixels grow, until it is a few of them; and what the light is held on
+     gets smaller ones. The face under the veil has them as far as the cloth has been drawn up */
+  const HOW = {
+    ouroboros: (g) => ({ level: 2.1 * Math.pow(g, 1.5), there: 1 - 0.35 * U.smooth(0.6, 1, g), gain: 1.2, erosion: 0.42, scatter: 0.45 }),
+    scholar: (g, p) => ({ level: 1.15 * (1 - U.smooth(0, 0.75, g)), erosion: Math.min(p.erosion, 0.40), scatter: 0.4 }),
+    veil: (g) => ({ clear: [0.49, 0.38, 0.25, 0.27, 0.72 - 1.02 * g] }),
+  };
+  /* where on the page a place of the picture is, as it stands turned a little */
+  let lies = null; const blow = { of: null, n: 0, at: -99, k: 0 };
+  function spot(p, u, v) {
+    if (S.chamber === 'ouroboros' && lies) return lies; const b = p.box, x = (u - 0.5) * b.w, y = (v - 0.5) * b.h, c = Math.cos(turn.x), s = Math.sin(turn.x), d = Math.cos(turn.y), e = Math.sin(turn.y), z = -s * x, f = 1500 / (1500 - e * y - d * z);
+    return [S.w / 2 + (c * x + b.x + b.w / 2 - S.w / 2) * f, S.h / 2 + (d * y - e * z + b.y + b.h / 2 - S.h / 2) * f];
+  }
+  function struck(m) {
+    const w = STRUCK[S.chamber], p = w && V.pictures.find((q) => q.kind === 'chamber' && !q.over), k = p ? U.clamp((there(p) - 0.35) / 0.55) : 0, gone = (i) => k < 1 && pick(i, 57) >= k; if (k <= 0) return;   /* it comes and goes with its picture, bit by bit */
+    const g = p.going < 0 ? blow.k : U.clamp(S.gesture || 0), n = Math.ceil(g * w.n - 0.03), c = E.cell, at = (S.tall && w.tall) || w.at, o = spot(p, at[0], at[1]).map((q) => q / c); if (blow.of !== p) Object.assign(blow, { of: p, n, at: -99 }); if (n > blow.n) blow.at = E.step; blow.n = n; blow.k = g; const since = E.frozen ? 99 : E.step - blow.at;
+    if (S.chamber === 'tablet') {
+      const to = spot(p, at[2], at[3]).map((q) => q / c), W = to[0] - o[0], H = to[1] - o[1], q = Math.max(2, Math.floor((W - 4) / 16)), z = q > 4 ? q - 2 : q > 2 ? q - 1 : 2, h = Math.max(z + 1, Math.floor((H - 4) / 6)), mx = Math.max(2, Math.round((W - q * 16 + q - z) / 2)), my = Math.max(2, Math.round((H - h * 6 + h - z) / 2)), X = Math.round(o[0]), Y = Math.round(o[1]), full = g * 96;
+      if (k > 0.5) { m.r('blue', X - 1, Y - 1, 2 * mx + q * 15 + z + 2, 2 * my + h * 5 + z + 2); m.r('paper', X, Y, 2 * mx + q * 15 + z, 2 * my + h * 5 + z); }
+      for (let i = 0; i < 96; i++) { if (gone(i)) continue; const x = X + mx + (i % 16) * q, y = Y + my + (i >> 4) * h; if (i < full - 0.5) { if ((WORD[i >> 4] >> (15 - i % 16)) & 1) m.r('blue', x, y, z, z); else if (z > 2) { m.r('blue', x, y, z, z); m.r('paper', x + 1, y + 1, z - 2, z - 2); } } else m.r('blue', x + (z >> 1) - (z > 2 ? 0 : 1), y + (z >> 1), 1, 1); }
+      const i = Math.min(95, Math.round(full)); if (g < 1 && k === 1 && (E.frozen || since < 14 || E.step % 12 < 8)) m.lit(X + mx + (i % 16) * q + z / 2, Y + my + (i >> 4) * h + z / 2, z + (z > 2 ? 0 : 1));
+      return;
+    }
+    /* the flask: from row to row how wide it is to either side, and up to which row it is full */
+    const z = Math.max(1, Math.round(at[2] * p.box.w * 2 / c / 13)), X = Math.round(o[0]) - 8 * z, Y = Math.round(o[1]) - 9 * z, top = 14.6 - 4.9 * g - (since < 5 ? 0.6 : 0), wide = [0, 0, 1, 1, 1, 1, 2, 3, 4, 5, 5, 5, 5, 4, 3, 0];
+    if (since < 8 && k === 1) for (let i = 0; i < 20; i++) { const a = (i + 0.5 * pick(i, blow.n)) / 20 * 6.283, r = z * (8.5 + since * (0.8 + pick(i, 3)) * 1.5), l = z * (3.4 - since * 0.36) * (0.6 + 0.8 * pick(i, 9)); m.line(i % 3 ? 'blue' : 'lit', o[0] + Math.cos(a) * r, o[1] + Math.sin(a) * r, o[0] + Math.cos(a) * (r + l), o[1] + Math.sin(a) * (r + l), Math.max(1, z >> 1)); }
+    for (let j = 1; j < 15; j++) { if (gone(j)) continue; const e = wide[j] || (j === 1 ? 2 : 0); m.r('blue', X + (8 - e) * z - 1, Y + j * z - 1, 2 * e * z + 2, z + 2); }
+    for (let j = 2; j < 15; j++) if (!gone(j)) m.r(j >= top ? 'lit' : 'paper', X + (8 - wide[j]) * z, Y + j * z, 2 * wide[j] * z, z);
+    if (g < 1 && k === 1 && !E.frozen) for (let i = 0; i < 3; i++) { const t = (E.step * 0.05 + i / 3) % 1, y = 14 - t * (14 - top); if (y > top + 0.6) m.r('blue', X + (5 + 5 * pick(i, 5) + Math.sin(E.step * 0.3 + i * 2) * 0.5) * z, Y + y * z, Math.max(1, z >> 1), Math.max(1, z >> 1)); }
+  }
   return {
-    progs: [waist, closing, snake],
+    progs: [waist, closing, snake], spot,
     read(now) {
       if (!due(now)) return; if (/door|returning/.test(root.dataset.step || 'door')) { last = U.clamp(+(root.dataset.next || 0), 0, 8); shut = 0; }
       const d = V.find('#door')[0], r = d && d.getBoundingClientRect(); door = r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 + S.oy, w: r.width } : null;
@@ -124,7 +158,7 @@ function descent(E) {
       P.forEach((p, i) => {
         if (S.chamber === 'ending' || (p.img && p.img.width === 320 && p.img.height === 200)) { if (p.going >= 0) shut = there(p) * (0.14 + 0.86 * Math.pow(U.clamp((p.gain - 0.25) / 1.05), 0.85)); return; }
         if (p.over && S.chamber === 'ouroboros') { serpent(p); return; }
-        E.relief(p, { yaw: turn.x, pitch: turn.y, depth: p.over ? 0.12 : 0.2, z: 0, reach: 0.95, outward: 2.4 + last * 0.28, pad: 0.5, coarse: 4.6, slide: 0, over: p.over ? 1 : 0 });
+        const g = p.going < 0 ? kg : (kg = U.clamp(S.gesture || 0)), how = HOW[S.chamber]; E.relief(p, { yaw: turn.x, pitch: turn.y, depth: p.over ? 0.12 : 0.2, z: 0, reach: 0.95, outward: 2.4 + last * 0.28, pad: 0.5, coarse: 4.6, slide: 0, over: p.over ? 1 : 0, ...(how && how(g, p)) });
       });
       if (last === 8 && want) { const u = (closing.use(), closing.u); gl.disable(gl.DEPTH_TEST); gl.uniform2f(u.R, S.w, S.h); gl.uniform1f(u.CELL, E.px); gl.uniform1f(u.TT, E.t); gl.uniform1f(u.G, shut); gl.uniform3f(u.BX, b.x, b.y, Math.max(1, Math.round(b.w / E.cell / 16)) * 8 * E.cell * large(b)); G.full(); gl.enable(gl.DEPTH_TEST); }
     },
@@ -134,7 +168,7 @@ function descent(E) {
       const go = Math.min(2.4, Math.max(0, E.run - ran)); ran = E.run; if (!E.frozen && U.MJ(near) < 0.02) { const f = fall; fall = (fall + go) % 50; if (f < 27 && fall >= 27) glow = 1; } glow = Math.max(0, glow - go / 15.6);
       /* the serpent's eye, and now and then its tongue: one bit, sent out and taken back */
       if (eye && eye.k > 0.4) { const s = Math.max(3, Math.round(eye.r * 0.30 * eye.e[2] / c)); m.r('black', eye.e[0] / c - s / 2 - 1, eye.e[1] / c - s / 2 - 1, s + 2, s + 2); m.r('lit', eye.e[0] / c - s / 2, eye.e[1] / c - s / 2, s, s); const f = E.step % 34; if (f < 5 && !eye.bite && !S.phone) { const x = eye.m[0] / c, y = eye.m[1] / c, n = [3, 7, 9, 7, 3][f], q = n > 5 ? 3 : 0; m.r('blue', x, y, n, 1); if (q) { m.r('blue', x + n, y - 1, q, 1); m.r('blue', x + n, y + 1, q, 1); } } }
-      const b = box(), show = near < 0.98 || !V.hold; if (S.route === 'descent' && (last === 8 || (show && near < 1))) {
+      struck(m); const b = box(), show = near < 0.98 || !V.hold; if (S.route === 'descent' && (last === 8 || (show && near < 1))) {
         const p = pixel(m, b, large(b)), X = Math.round(b.x / c), Y = Math.round(b.y / c), top = Y - p.unit * 8;
         if (near < 0.05 && !E.frozen && fall < 27) { const f = fall / 26, y = f * f * (top + 2), s = [2, 2, 3, 4, 5, 7][Math.min(5, Math.floor(f * 6))]; for (let q = 1; q < 4; q++) { const g = Math.max(0, f - q * 0.045); if (g > 0) m.r('blue', X - Math.ceil(s / 2 - q / 2), g * g * (top + 2), Math.max(1, s - q), Math.max(1, s - q)); } m.lit(X, y, s); }
         if (split < 0.05 && near < 0.05) { const s = Math.round(p.unit); if (glow > 0.12) { m.r('lit', X - (s >> 1) - (glow > 0.8 ? s : 0), Y - (s >> 1) - (glow > 0.8 ? s : 0), s * (glow > 0.8 ? 3 : 1), s * (glow > 0.8 ? 3 : 1)); } else m.r('lit', X - (s >> 1), Y - (s >> 1), s, s); }

@@ -74,7 +74,7 @@ function* world(V, box) {
     V.marks().forEach((r) => { if (r.name === 'seal' && w.touch) return; memory.add(r, r.k === undefined ? 1 : r.k, r.name === 'seal' ? -8 : 0, r.name === 'seal' ? 26 : w.close || 34, r.name === 'passage' ? 6 : 2); });
     if (E.tag) memory.add(E.tag, 1, 0, w.close || 24, 5);
     if (w.words !== 0) V.words().forEach((r) => memory.add(r, U.clamp(S.secK * 1.6), 2, w.words || 44, r.k === 'title' ? 0 : 6)); if (w.quiet) w.quiet(memory.add);
-    const c = E.fine, vis = S.ring && !S.route ? 1 : 0; S.doors.slice(0, 7).forEach((o, i) => memory.door(i, o.x / c, o.y / c, vis ? Math.max(0, (S.phone ? 42 : 66) * (1 + 0.35 * (i === S.focus ? S.focusK : 0)) * (1 - S.u) / c) : 0));
+    const c = E.fine, vis = S.route ? 0 : E.doors.shown; S.doors.slice(0, 7).forEach((o, i) => memory.door(i, o.x / c, o.y / c, vis ? Math.max(0, (S.phone ? 42 : 66) * (1 + 0.35 * (i === S.focus ? S.focusK : 0)) * (1 - S.u) / c) : 0));
   }
   /* a scene, as tone: at half its size where every square will be of two cells at least, at a quarter where they are of four. It is left as it is when it says that nothing in it has changed;
      and it is empty for as long as what draws it is still being made */
@@ -141,6 +141,8 @@ function* world(V, box) {
     resize() { room(); dirty = true; },
     eye() { write(E.now || performance.now()); E.jolt = 0.8; dirty = true; },
     press(e) { if (S.u < 0.5 && !(e.target.closest && e.target.closest('a,button'))) E.jolt = Math.max(E.jolt, 0.35); },
+    /* where on the page a place of a chamber's picture is: for the hint */
+    spot(p, u, v) { return p.kind === 'chamber' ? scenes.at('descent').spot(p, u, v) : null; },
     read(S, now) { if (cur !== null) { const s = scenes.at(cur); if (s.read) s.read(now); E.doors.read(now); } },
     frame(S, dt, now) {
       pointer(now); spell(now); if (gl.isContextLost()) return;

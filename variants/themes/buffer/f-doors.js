@@ -48,7 +48,7 @@ function doors(E) {
   };
   return {
     /* whether they are on their way in or out */
-    get turning() { return vis !== want; },
+    get turning() { return vis !== want; }, get shown() { return vis; },
     /* whether something is on its way through what the one that is reached for has drawn; the line of the music only trembles */
     get runs() { return S.u < 0.5 && S.focus >= 0 && S.focusK > 0.02 && /^(archive|descent|forum|me)$/.test(S.doors[S.focus].id); },
     /* where the name of the door that is reached for stands, seen from the door */
