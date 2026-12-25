@@ -221,6 +221,13 @@ The next section comes in as a whole: `--v-enter` is how long that takes, how, a
 says otherwise), `--v-enters` which keyframes do it, where a fade is not its way (the buffer writes the page in, every fourth line first).
 Without it whatever the site does not bring in by itself would stand there from one frame to the next, often on the room one is leaving.
 
+What `S` says is where one is going, from the very click: `S.route`, `S.sec`, `S.scroll`, `S.chamber` and `S.gesture` are the next room's,
+or nothing at all, while the last one is still to be seen. Which section stands on the page is `document.documentElement.dataset.sec`. So
+whatever a room needs for its own last second it keeps for itself (its chamber, how far the gesture had gone, where the sun stood, what
+the words were), or it changes at once, before the way has begun. The other way round the next room is not on the page yet: what goes by
+its boxes waits for them, or stands where they are known to come. And what stands in a room comes and goes there, bit by bit, each thing
+at a moment of its own.
+
 No room is exchanged for another between two frames. The city draws up its shutters, in hum the wires are strung with the next picture one
 after another, the afterimage keeps the old one in the eye, and what was bright in it stays longest.
 
