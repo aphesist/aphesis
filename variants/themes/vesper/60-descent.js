@@ -162,7 +162,7 @@ void room(vec2 p,out vec4 c,out vec4 m){
     float fl=ss(1.,.35,length(f/vec2(fw*(1.+.4*f.y/fh),fh)));float cup=ss(1.,.7,length((z-vec2(0,2.*s))/vec2(7.*s,2.6*s)));float rf=ss(1.,.1,abs(z.x+(vn(vec2(z.y*.3,uT*2.))-.5)*9.*s)/(3.5*s+z.y*.05))*step(2.,z.y)*exp(-z.y/(34.*s));
     vec3 w=vec3(1.,.62,.22);C+=w*(exp(-length(z*vec2(1.,1.4)+vec2(0,fh))/(26.*s))*.10*(.5+rel)+rf*.30*(1.-dry));C=mix(C,vec3(.10,.055,.025),cup*.9);C=mix(C,vec3(1.,.86,.52),fl);em=max(em,fl);}
 #endif
-  float wd=textureLod(uWd,p/uS,0.).r;C*=1.-wd*mix(.30,.72,ch);em*=1.-wd*.8;
+  float wd=textureLod(uWd,p/uS,0.).r;C*=1.-wd*mix(.54,.72,ch);em*=1.-wd*.8;
   C*=uGo.y;em*=uGo.y;
   vec3 K=pow(clamp(C,0.,1.),vec3(1./2.2));c=vec4(K,au*.9*(1.-wet)*uGo.y);if(c.a>.01)c.rgb=mix(c.rgb,mix(vec3(.96,.74,.34),vec3(.8,.85,.92),uN),c.a);
   m=vec4(h,va*(1.-.8*ss(.0,.5,em)),.5+.5*clamp(em*.27+nv*(1.-ch)*uDr.x*.30*(1.-wet*.4),0.,1.),(1.-wet)*.55*(1.-dry));

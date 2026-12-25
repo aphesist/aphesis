@@ -68,6 +68,8 @@ const rectOf = (el) => { const r = el.getBoundingClientRect(); return { el, left
 const places = (sel) => V.find(sel).map(rectOf).filter((r) => r.width > 2 && r.height > 2);
 /* the same, but only as wide as what is written in them */
 const written = (sel) => V.find(sel).map((el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return { el, left: r.left, top: r.top + S.oy, width: r.width, height: r.height }; }).filter((r) => r.width > 2 && r.height > 2 && seen(r));
+/* the words of the room one is in. For a moment after a door has been taken those of the last room are still on the page: nothing here is to stand where they were, nor to stay dark for them */
+const said = (sec) => (document.documentElement.dataset.sec === sec ? V.words() : []);
 const seen = (r) => r.top < S.h && r.top + r.height > 0 && r.left < S.w && r.left + r.width > 0;
 /* on a narrow page words go over what is there. From the first of these down to the end of the last, or to the foot of the page, it is calm, all of
    it as one: then nothing comes and goes behind the lines while they are scrolled, and only its edges go along with them. The light above it goes

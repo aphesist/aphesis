@@ -200,6 +200,6 @@ PLACES.descent = (m, env) => {
       /* dew, where the moon finds it, and fireflies among it */
       if (n > 0.02) { const e = a.focus; for (const q of SPOTS) { const v = at(q), fire = q.h < 0.07 + acc * 3; if (fire ? v > 0.2 || !beside(q) : v < 0.3 || q.h > 0.5) continue; const tw = Math.pow(0.5 + 0.5 * Math.sin(t * q.f * 2 + q.p), 5), face = smooth(0.10, 0.22, Math.hypot(q.u - e[0], q.v - e[1])), [x, y] = place(A, q); m.pen.spark(x, y, (fire ? 1.1 : 0.7) * K / 0.62 * q.s, fire ? [168, 255, 104] : [216, 240, 255], n * pk * face * (fire ? 0.26 + 0.95 * tw : v * (0.12 + 0.6 * tw)) * (0.85 + 0.5 * g)); } }
     },
-    veil(S) { const c = V.words().filter((q) => q.k === 'note' || q.k === 'text' || q.k === 'foot').map((q) => ({ left: q.left, top: q.top, width: q.width, height: q.height, k: 0.8, o: { dark: true, wash: 0.5, r: 60 * m.PR } })); return c.concat(atCorners(() => ({ k: 0.6, o: { dark: true, wash: 0.4, r: 80 * m.PR } })).filter((q) => q.name === 'passage' || q.name === 'senses')); },
+    veil(S) { const c = V.words().filter((q) => q.k === 'note' || q.k === 'text' || q.k === 'foot').map((q) => ({ left: q.left, top: q.top, width: q.width, height: q.height, k: 0.8, o: { dark: true, wash: 0.5, r: 60 * m.PR } })); return c.concat(atCorners(() => ({ k: 0.6, o: { dark: true, wash: 0.4, r: 80 * m.PR } })).filter((q) => q.name === 'passage' || q.name === 'senses' || q.name === 'player')); },
   };
 };

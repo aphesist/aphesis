@@ -70,6 +70,7 @@ void main(){
 const NAVE = HEAD + PACK + BOTH + `
 uniform sampler2D uAi,uR0,uR1;uniform highp usampler2D uPl0,uPl1;uniform vec4 uPo[2],uPk[2];   // figures: where each lies, in pixels; how much of it
 uniform vec4 uCo,uHv,uGl;uniform vec3 uHc;uniform float uSc,uPar,uTu,uLe;
+uniform vec4 uNp;        // on a phone, by day: what is playing stands on the head of the pillar (its middle, half its size)
 uniform vec2 uKo;        // by day: whether the marks on the left and the passage on the right stand on the pillar
 uniform vec4 uWc;uniform vec3 uRs;uniform float uWo;      // the column of words: middle, half its size; where the moon puts the window on a narrow wall, and whether it does; how far the page has gone since the words were looked for
 layout(location=0) out vec4 oC;layout(location=1) out vec4 oM;
@@ -89,6 +90,8 @@ void main(){
   // in a narrow window the marks and the passage stand on the pillar, not beside it: there the light of the windows ends above the floor
   float ko=0.;if(uKo.x+uKo.y>0.&&uN<1.){float hh=max(max(uKo.x*clamp((345.-p.x)/180.,0.,1.),uKo.y*clamp((p.x-uS.x+440.)/195.,0.,1.25)),uKo.x*uKo.y),u=clamp((p.x-x0)/W,.012,.988)*2.-1.,ye=uS.y+46.-hh*150.+10.*(1.-u*u)+(fb(p*.014+5.)-.5)*26.;
     ko=ss(ye-20.,ye+34.,p.y)*(1.-uN);S*=mix(vec3(1.),vec3(.150,.128,.098),ko);}
+  // (and what is playing has fresh lime under it, as the words of the column have)
+  if(uNp.z>0.&&uN<1.)S=mix(S,vec3(.70,.645,.520)*(.84+.34*lum(S)),.80*(1.-uN)*ss(58.,2.,length(max(abs(p-uNp.xy)-uNp.zw,0.))+(fb(p*.03+2.)-.5)*22.));
   C=mix(C,S,sil);
   // through the rose. it lies askew on the stone, turns with the reading, is bent round the pillar and pale under words
   for(int i=0;i<2;i++){
@@ -146,6 +149,7 @@ function Nave(R, st, r) {
     const k = [318, 205].map((s) => Math.min(1536, Math.ceil(s * v.uSc * 2.14 * 1.25 / px()))), key = k.join(); if (key === rosesOf || !glass.there) return; rosesOf = key; if (roses) roses.forEach(drop);
     roses = k.map((n, i) => { gl.activeTexture(gl.TEXTURE0); const t = R.G.tex(n, n), f = R.G.fbo(t), p = R.on(glass, f); gl.viewport(0, 0, n, n); R.set(p, { uR: [n, n], uBl: i ? 0.030 : 0.016 }); R.patches(p, [[0, 0, n, n]]); return { t, f }; });
   }
+  const plays = () => { const m = (S.phone || S.w < 760) && S.night < 1 ? V.marks().find((q) => q.name === 'player') : null; return m ? [m.left + m.width / 2, m.top + m.height / 2, m.width / 2, m.height / 2] : [0, 0, 0, 0]; };
   const beams = (add) => { const c = v.uSc, [x0, x1] = v.uCo, k = v.uRs[2] * S.night, cx = U.lerp(x1 + 76 * c, v.uRs[0], k), cy = U.lerp(S.h * 0.42, v.uRs[1], k); add(cx - 318 * c * 1.3, cy - 318 * c * 1.75 - S.h * 0.06, cx + 318 * c * 1.3, cy + 318 * c * 1.55 + S.h * 0.06); const X = x0 - 150 * c, Y = S.h * 0.8 - v.uPar * 0.1; if (X + 205 * c * 1.2 > 0) add(X - 205 * c * 1.2, Y - 205 * c * 1.65, X + 205 * c * 1.2, Y + 205 * c * 1.45); };
   return {
     read, ready: () => nave.there && figures.ready() && glass.there, warm: () => [nave],
@@ -162,7 +166,7 @@ function Nave(R, st, r) {
     lay(t, l, T, anew, n, as) {
       if (as) figures.meet(); if (!bank.there()) { plan(0); was.key = [v.uCo[0], v.uCo[1], page.total, v.uSc].join(); was.y = y; } if (anew > 2) bank.lay(l, T, n); windows();
       const p = R.on(nave, t.f, T, bank.n), u = bank.bind(p); R.bind(p, 'uAi', u, r.tex.uAi.tex); for (const i of [0, 1]) R.bind(p, 'uR' + i, u + 1 + i, roses ? roses[i].t : null); figures.bind(p, on(), u + 3);
-      R.set(p, v); R.set(p, { uTu: v.uTu + (STILL ? 0 : S.t * 0.006), uWo: S.scroll - RUNS.of }); R.patches(p, l);
+      R.set(p, v); R.set(p, { uTu: v.uTu + (STILL ? 0 : S.t * 0.006), uWo: S.scroll - RUNS.of, uNp: plays() }); R.patches(p, l);
     },
   };
 }

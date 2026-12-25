@@ -87,8 +87,31 @@
 @media (max-width:600px){#v-hands .ph{width:48px;height:60px}#v-hands .ph svg{width:60px;height:60px}#v-hands .tx{display:none}}
 .v-choosing #aph-ring a{opacity:0!important;visibility:hidden!important;pointer-events:none}
 .v-choosing #aph-host{opacity:.12;pointer-events:none;transition:opacity .5s ease}
+/* a section that is left goes whole. The shell lets its words go one by one, but what a world has put behind them (a case, a sheet of paper), and a line that is
+   written anew meanwhile, would stand there alone until all of it is taken away. --v-leave: how it goes, where a world has its own way */
+:root[data-variant]:not([data-variant="fog"]) #aph-host[inert]{opacity:0;transition:opacity var(--v-leave,.5s cubic-bezier(.4,0,.7,1) .04s)}
 /* the wall measures the line one writes on a strip without line breaks: on a telephone the page would become as wide as that strip */
 #aph-host #wall{overflow-x:clip}
+/* on a phone a passage takes up to three lines, and in some worlds four (--v-foot: how much higher it stands there): what is scrolled goes out above it, in the music
+   as it does in the archive */
+@media (max-width:899px) and (min-height:521px){:root[data-variant]:not([data-variant="fog"]){--aph-band-bottom:calc(env(safe-area-inset-bottom,0px) + 118px + var(--v-foot,0px));--aph-band-bottom-clear:calc(env(safe-area-inset-bottom,0px) + 66px + var(--v-foot,0px))}}
+@media (max-width:640px) and (min-height:521px){
+  :root[data-variant]:not([data-variant="fog"])[data-sec="archive"]:not(.aph-shifting) #scroller{--v-fade:linear-gradient(transparent 92px,#000 140px,#000 calc(100% - 118px - var(--v-foot,0px)),transparent calc(100% - 66px - var(--v-foot,0px)));-webkit-mask-image:var(--v-fade);mask-image:var(--v-fade)}
+  :root[data-variant]:not([data-variant="fog"])[data-sec="archive"] .col{padding-bottom:calc(var(--space-7) + var(--v-foot,0px))}
+}
+/* what is playing folds to its sign and its line where its words would lie on others: beside the names of the book and of the wall on a narrow page, and
+   on a low one beside the doors as well (shade keeps that line free on a tall page: its theme.css) */
+@media (max-width:899px),(max-height:520px){
+  :where(:root:is([data-sec="book"],[data-sec="wall"]):not([data-variant="shade"])) #aph-np.on{width:56px;grid-template-columns:1fr;column-gap:0;animation:v-fold .46s ease-out}
+  :root:is([data-sec="book"],[data-sec="wall"]):not([data-variant="shade"]) #aph-np :is(.np-name,.np-time){display:none}
+  :where(:root:is([data-sec="book"],[data-sec="wall"])) #aph-np .np-play{justify-self:end}
+}
+@media (max-height:520px){
+  :where(:root:is(:not([data-sec]),[data-sec="book"],[data-sec="wall"])) #aph-np.on{width:56px;grid-template-columns:1fr;column-gap:0;animation:v-fold .46s ease-out}
+  :root:is(:not([data-sec]),[data-sec="book"],[data-sec="wall"]) #aph-np :is(.np-name,.np-time){display:none}
+  :where(:root:not([data-sec])) #aph-np .np-play{justify-self:end}
+}
+@keyframes v-fold{from{opacity:0}}
 .v-moving #aph-ring,.v-moving #v-hands,.v-moving #aph-controls{pointer-events:none}
 /* a world has been chosen: the ring of φs makes room for the doors at once */
 .v-chosen #v-hands button{transition-duration:.24s}

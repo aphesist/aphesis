@@ -150,7 +150,7 @@ void main(){
   float dk=ss(.1,.6,uE)*(1.-k);A0.rgb*=1.-dk*.96;float up=ss(.55,1.,uE);A1.rgb*=up;
 #endif
   oC=mix(A0,A1,k);oM=mix(B0,B1,k);
-  if(edge>.5){float th=vn(p*vec2(.9,.12))*.5+vn(p*vec2(.12,.9))*.5;oC=vec4(vec3(.30,.24,.17)*(.55+.7*th),0.);oM=vec4(.5+(th-.5)*.05,.55,.5,0.);}
+  if(edge>.5){float th=vn(p*vec2(.9,.12))*.5+vn(p*vec2(.12,.9))*.5;oC=vec4(vec3(.30,.24,.17)*mix(vec3(1.),vec3(.40,.47,.62),uN)*(.55+.7*th),0.);oM=vec4(.5+(th-.5)*.05,.55,.5,0.);}   // (as dark as the room it belongs to)
 #endif
 }
 `;

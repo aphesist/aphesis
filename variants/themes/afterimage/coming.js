@@ -43,7 +43,7 @@ f.light+=mix(vec3(1.),vec3(.80,1.,.62),sat(u*14.))*3.4*exp(-u*30.)*(1.2-far*.5);
         const gl = G.gl, m = Coming.film, b = a.S.seal, shut = a.S.night > 0.5; if (m) m.k = a.k; if (this.gone) return; let e = 0;   /* (the film goes on by that k when the flash has long gone) */
         if (m) {
           /* a slow machine is still making the new sheet: the flash waits for it, so that it is seen, and does not go before the new sheet has the old one on it */
-          const f = U.clamp(Math.min(a.k / 0.13, V.hold ? 1 : (a.n + 1) / 10)); if (f >= 1) { m.open = true; if (m.seen) { this.gone = true; V.veil.cv.style.display = 'none'; return; } } e = f * f * (3 - 2 * f);
+          const f = U.clamp(Math.min(a.k / 0.13, V.hold ? 1 : (a.n + 1) / 10)); if (f >= 1) { m.open = true; if (m.seen) { this.gone = true; V.veil.cv.style.display = 'none'; Coming.words(); return; } } e = f * f * (3 - 2 * f);
         }
         const u = p.use().u; G.bind(u.I, 0, a.old); gl.uniform2f(u.R, a.w, a.h); gl.uniform4f(u.AT, b.x + b.s / 2, b.y + b.s * 0.46, U.lerp(b.s * 0.62, Math.hypot(a.w, a.h) * 1.05, e), m ? U.lerp(0.55, 1, e) : 0);
         /* through a closed lid it is warm. Nothing flashes for whoever asked for stillness */
@@ -57,5 +57,7 @@ f.light+=mix(vec3(1.),vec3(.80,1.,.62),sat(u*14.))*3.4*exp(-u*30.)*(1.2-far*.5);
     const m = this.film; m.seen = true; m.u = U.clamp((m.k - 0.13) / 0.87); const t = [(S.ptr.seen ? (S.ptr.x - m.at[0]) * 0.30 : 0) + 26 * m.u, (S.ptr.seen ? (S.ptr.y - m.at[1]) * 0.30 : 0) - 15 * m.u]; m.go = m.go.map((v, i) => U.lerp(v, t[i], 1 - Math.pow(0.5, f)));
     this.sheet.G.bind(u.OLD, 7, m.tex); this.sheet.G.bind(u.DRIFT, 8, drift); gl.uniform4f(u.OA, m.u, m.go[0], m.go[1], 1); gl.uniform2f(u.OB, S.seal.x + S.seal.s / 2, S.seal.y + S.seal.s * 0.46);
   },
+  /* and what is written is not there before the light has gone: dark letters would stand on it */
+  words() { ['aph-host', 'aph-ring', 'aph-np', 'aph-passage', 'aph-controls'].forEach((id) => { const e = document.getElementById(id); if (e) e.animate([{ opacity: 0 }, { opacity: 1 }], { id: 'v-own', duration: 340, easing: 'cubic-bezier(.6,0,.8,.6)' }); }); },
   end() { if (this.film && this.sheet && !this.sheet.gl.isContextLost()) this.sheet.gl.deleteTexture(this.film.tex); this.film = null; this.on = false; },
 };

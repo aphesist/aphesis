@@ -124,10 +124,12 @@ function* World(V, box) {
   }
   /* where the foot of the cloth is in the dark, and the site's own signs with it: at home, in the chambers, and under the head at the gate where it takes the whole breadth of the page */
   const dusk = () => !S.route || (at === 'shown' && !!S.chamber) || (S.route === 'gate' && at !== 'desk' && (TALL(S) || V.gate.step() === 'two'));
+  /* (words that are being left take their calm with them: nobody reads them any more, and while the sheet is thrown they would stand in it as pale holes) */
+  const host = document.getElementById('aph-host'), NONE = [], leaves = () => !!(host && host.inert);
   function calmUnder(S, now, dt, calm) {
-    const w = V.words(), of = ROOMS[at].calm || CALM, o = [], add = (left, top, width, height, c, k) => { if (width > 1 && height > 1 && top < S.h + c[1] && top + height > -c[1]) o.push({ left, top, width, height, near: c[0], far: c[1], k }); }, tall = TALL(S) && ROOMS[at].follow;
+    const gone = leaves(), w = gone ? NONE : V.words(), of = ROOMS[at].calm || CALM, o = [], add = (left, top, width, height, c, k) => { if (width > 1 && height > 1 && top < S.h + c[1] && top + height > -c[1]) o.push({ left, top, width, height, near: c[0], far: c[1], k }); }, tall = TALL(S) && ROOMS[at].follow;
     if (w !== wordsWas) { wordsWas = w; slidAt = S.scroll || 0; for (const r of w) if (r.el) { const b = r.el.getBoundingClientRect(), p = !tall && S.scrolls && ROLL[S.route] && r.el.closest(ROLL[S.route]), q = p && p.getBoundingClientRect(); r.X = b.left; r.Y = b.top + S.oy; r.pane = q ? [q.top + S.oy, q.height] : null; } }
-    const shut = !!(chamber && chamber.shut); let ids = shut ? 'shut' : at; const d = dusk(); for (const r of w) {
+    const shut = !!(chamber && chamber.shut); let ids = (shut ? 'shut' : at) + (gone ? ' left' : ''); const d = dusk(); for (const r of w) {
       const c = of(r, d, S.night); if (!c) continue; const l = r.el ? linesOf(r.el, r) : null; ids += '|' + (l ? l.n : r.k);
       /* (on a tall page all that is below the picture is calm, and goes away upwards with the words: see below. Only the other name of the room stands above that, and the way to the contents of the book, which stays where it is when the cloth goes by under it) */
       if (tall && r.k === 'foot') { for (const q of l) add(r.X + q.x, r.Y + q.y, q.w, q.h, [6, 44]); continue; }
@@ -140,11 +142,11 @@ function* World(V, box) {
     /* and the name of the book lies across the upper edge of a cloth that is lit: the lamp does not reach into that corner, or each of its letters would be light at the head and black at the foot */
     if (S.night > 0.01 && at === 'book' && names.at) { const n = names.at, a = n.width * 0.92 + 40, b = n.height + 26; o.push({ left: n.left + n.width * 0.33 - a, top: n.top - 16 - b, width: 2 * a, height: 2 * b, near: 14 - 100 * (1 - S.night), far: 84 * S.night, oval: true }); }
     /* on a tall page the words begin where the picture ends, and the lamp does not reach down to them */
-    if (TALL(S) && ROOMS[at].follow) { const [up, far] = ROOMS[at].ends || [0, 110]; add(-60, LEAD.top - LEAD.y - up, S.w + 120, S.h * 1.4, [0, far]); }
+    if (!gone && TALL(S) && ROOMS[at].follow) { const [up, far] = ROOMS[at].ends || [0, 110]; add(-60, LEAD.top - LEAD.y - up, S.w + 120, S.h * 1.4, [0, far]); }
     /* the φ and the signs have no places of their own: they stand in the corners of the page, and it is the corners into which the cloth fades by day, and which the light does not reach by night */
     const n = S.night, X1 = S.w + 120, Y1 = S.h + 120;
     for (const r of V.marks()) {
-      const c = of(r, d); if (!c || (shut && n < 0.01 && r.name === 'seal')) continue; if (!S.route || c[1] < 20) { add(r.left, r.top, r.width, r.height, c); continue; }
+      const c = of(r, d); if (!c || (r.name === 'seal' && (!S.route || (shut && n < 0.01)))) continue;   /* (at home the φ is not in its corner, and on its way there it has left it) */ if (!S.route || c[1] < 20) { add(r.left, r.top, r.width, r.height, c); continue; }
       const [x0, y0, x1, y1] = r.name === 'seal' ? [-120, -120, r.left + r.width * 0.6, r.top + r.height * 0.6] : r.name === 'senses' ? [-120, r.top + r.height * 0.5, r.left + r.width, Y1] : r.name === 'passage' ? [r.left, r.top + r.height * 0.3, X1, Y1] : [r.left, r.top, r.left + r.width, r.top + r.height];
       add(x0, y0, x1 - x0, y1 - y0, [0, c[1] * 2.1 * (1 - n) + (r.name === 'seal' ? 150 : 118) * n]);
     }
@@ -211,7 +213,7 @@ function* World(V, box) {
     if (night !== !!was.lamp) { was.lamp = night; tone = true; } if (S.night !== was.night || foot.v !== was.foot) { was.night = S.night; was.foot = foot.v; all = true; }
     const pk = pr.map((q) => [q.p.id, q.v, q.k.toFixed(3), q.lo.toFixed(3), q.high.toFixed(1), q.box.x.toFixed(1), q.box.y.toFixed(1), q.box.w.toFixed(1), q.clip ? q.clip.y.toFixed(1) : ''].join()).join('|'); if (pk !== was.pk) { was.pk = pk; all = tone = true; } pics = pr; { const s = !!(chamber && chamber.shut); if (s !== was.shut) { was.shut = s; root.toggleAttribute('data-shut', s); } } if (chamber) { const f = chamber.field, n = (l) => (l || []).map((v) => v.toFixed(2)).join(), a = n(f.at) + n(f.dent) + f.flat.toFixed(2), b = n(f.stain) + n(f.pool) + n(f.glow); if (a !== was.ua) { was.ua = a; tone = true; } if (b !== was.ub) { was.ub = b; all = true; } if (chamber.drawn !== was.un) { was.un = chamber.drawn; if (chamber.where) part = chamber.where; } } const nm = names.now(now, dt, whole, (!!fl && !fl.over) || opened()); if (names.other(nm)) { if (nm && names.small) only.push(names.small); else all = true; } { const s = (S.scroll || 0) > 5; if (s !== was.slid) { was.slid = s; root.toggleAttribute('data-slid', s); } } const sm = at === 'gate' && !fl ? seam.now(dt, whole) : null; if (seam.other(sm)) all = true;
     const slide = lead(S, dt, calm); if (slide !== was.slide) { was.slide = slide; tone = true; }
-    if (S.route || at !== 'home') { const c = calmUnder(S, now, dt, whole); if (E.quiet(c, calmUnder.of, dt, whole ? 0 : 700, slide)) all = true; }
+    if (S.route || at !== 'home') { const c = calmUnder(S, now, dt, whole); if (E.quiet(c, calmUnder.of, dt, whole ? 0 : leaves() ? 360 : 700, slide)) all = true; }
     /* (the dark at the foot is as high as what is written there: two lines, on a phone three. For a passage that is longer it rises, and in the chambers it does when there is a word to be said) */
     const dim = fl && fl.hole ? U.smooth(0.35, 0.95, fl.k) : 1, low = lower.at(at === 'shown' && V.hint.said ? 1 : 0, dt), said = foot.v > 0 && V.marks().find((q) => q.name === 'passage'), higher = taller.at(said ? Math.max(0, said.height - (S.phone ? 66 : 44)) : 0, dt), calmK = S.route ? S.secK : at === 'home' ? 0 : S.secK; if (calmK !== was.calmK || low !== was.low || higher !== was.higher) { was.calmK = calmK; was.low = low; was.higher = higher; all = true; }
     ds.forEach((q) => { const b = q.box; if (!b || Math.abs(b[0] - (q.x - q.s * 0.62)) + Math.abs(b[1] - (q.y - q.s * 0.62)) > 0.34 || q.f !== q.near || q.on !== ringed.v || q.p0 !== q.pool) { const n = boxOf(q), o = q.was || n; only.push([Math.min(n[0], o[0]) - 2, Math.min(n[1], o[1]) - 2, Math.max(n[2], o[2]) + 2, Math.max(n[3], o[3]) + 2]); q.box = [q.x - q.s * 0.62, q.y - q.s * 0.62]; q.was = n; q.f = q.near; q.on = ringed.v; q.p0 = q.pool; } });

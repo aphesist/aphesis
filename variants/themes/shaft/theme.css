@@ -4,7 +4,7 @@
 @font-face{font-family:"v-text";src:url(asset:../../fonts/shaft-text.woff2) format("woff2");font-weight:400;font-display:swap}
 &{
   --bg:#d6d5d0;--ink:#0d0c0e;--ink-soft:#3c3a38;--line:#0d0c0e;--fog:#0d0c0e;--mark:#3a97dc;--accent:#1f7cc2;--accent-text:#064270;--seal:#0d0c0e;--rubedo:#1f7cc2;--rubedo-text:#064270;
-  --font-text:"v-text","B612 Mono",monospace;--font-gloss:"Aphesis Script";--v-ico:74px;--v-ico-s:45px;--v-gap:12px;--v-dim:.4;color-scheme:light}
+  --font-text:"v-text","B612 Mono",monospace;--font-gloss:"Aphesis Script";--v-ico:74px;--v-ico-s:45px;--v-gap:12px;--v-dim:.4;--v-foot:22px;color-scheme:light}
 &.is-dark{--bg:#0b0b0c;--ink:#e6e3d9;--ink-soft:#a9a69d;--line:#e6e3d9;--fog:#e6e3d9;--mark:#6fbdec;--accent:#8ccdf4;--accent-text:#a5d9f8;--seal:#e6e3d9;--rubedo:#8ccdf4;--rubedo-text:#a5d9f8;color-scheme:dark}
 #aph-seal{--pc:#2f8fd6;.plan{fill:none;stroke:var(--pc);stroke-width:2.6;opacity:.86}.w{fill:#d8d6d0;opacity:.62}.b{fill:none;stroke:var(--pc);stroke-width:2;opacity:.8}.r{fill:var(--pc)}.p{fill:#e9e8e3}.reg{fill:none;stroke:var(--pc);stroke-width:3}}
 &.is-dark #aph-seal{--pc:#8ccdf4;.w{fill:#0b0b0c}.p{fill:#0b0b0c}}

@@ -29,7 +29,11 @@
 #v-hands{.nm{font:400 25px/1 "orbit",Georgia,serif;letter-spacing:.01em}.nm,.gl{color:var(--at,var(--ink))}.tx{--v-rim-c:var(--rim,var(--bg))}}
 #aph-controls{color:var(--mark);svg{color:var(--mark)}}
 #aph-passage{color:var(--mark);font-size:16px;line-height:1.35;letter-spacing:.02em}
-#aph-np{color:var(--mark);text-shadow:none}
+/* what is playing is on a slip of paper, like every word here that has no place of its own on the sheet: it lies over the sky, a painting and the black disc, and may lie over two of them
+   at once. By night all of them are dark, and it is written on them */
+#aph-np{color:var(--mark);text-shadow:0 0 5px var(--bg),0 0 12px var(--bg)}
+&:not(.is-dark) #aph-np{--ink:var(--slip-ink);--ink-soft:#35393a;--line:var(--slip-ink);--fog:#3f6aa0;color:var(--slip-ink);text-shadow:none;background:var(--slip);border:1px solid var(--slip-ink);box-shadow:3px 4px 0 -1px rgba(17,19,20,.38);padding:3px 11px 8px;margin:-4px -12px 0 0}
+@media (max-width:899px),(pointer:coarse){&:not(.is-dark) #aph-np{padding:0 0 7px;margin:0 2px 0 0}}
 /* what is said to help: on the sheet, where the line has made room (e-line.js) */
 #v-say{--v-rim:2px;text-wrap:balance;.q{font-size:18px;line-height:1.4}.q i{font-size:26px;line-height:1.25;letter-spacing:.01em}.do{margin-top:6px;font-size:17px;font-style:italic;letter-spacing:.02em}}
 @media (max-width:600px){#v-say{bottom:calc(134px + env(safe-area-inset-bottom,0px))}}

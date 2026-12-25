@@ -49,7 +49,7 @@ f.light=l+f.light*.9;f.ghost=vec3(0.);f.base*=.3;f.wear=.45;f.grain=.7;
     const tr = (i) => (rnd(q + i * 7) - 0.5) * 1.6 * un, R1 = (ph ? 330 : 600) * un; this.near(S, st);
     return {
       unit: un, things, masks: true, keep: 0.72, soft: st.closed ? 40 : 38, unseen: !st.closed, live: goes && 'light', dust: 0.7, titleTrail: 0, letter: [0, 0, 0], streak: 0, trail: 0.8,
-      words: V.words().concat(this.list.filter((r) => r.line && r.width > 2 && r.height > 2 && seen(r)).map((r) => ({ left: r.left - 14, top: r.top - 6, width: r.width + 28, height: r.height + 12 }))).slice(0, 14),
+      words: said('wall').concat(this.list.filter((r) => r.line && r.width > 2 && r.height > 2 && seen(r)).map((r) => ({ left: r.left - 14, top: r.top - 6, width: r.width + 28, height: r.height + 12 }))).slice(0, 14),
       lanterns: ph ? [[X(0.20), Y(0.36), R1], [X(0.86), Y(0.42), R1], [X(0.48), Y(0.74), R1 * 1.05]] : [[X(0.375) + m[0] * 90 + tr(0), Y(0.42) + tr(1), R1], [X(0.635) + m[0] * 60 + tr(2), Y(0.38) + tr(3), R1 * 0.95], [X(0.50) + m[0] * 30 + tr(4), Y(0.68) + tr(5), R1 * 0.97]],
       ray0: [0.30, 0.30, 0.33], ray1: [1.0, 1.0, 1.0],
     };

@@ -136,7 +136,8 @@ const ROOMS = {
     /* how far the sky's first ring is from the pole */
     far: (S) => (S.tall ? S.vh * 0.50 : Math.max(S.w * 0.43, S.vh * 0.62)),
     /* two mountains, one the other's image, and the valley between them open under the line that is being written */
-    plan(S) { const tall = S.tall, e = one('#composer .baseline'), r = e && e.getBoundingClientRect(), hz = r && r.width > 10 ? r.top + S.oy + 5 : S.oy + S.vh - (tall ? 108 : 98), w = tall ? S.h * 1.6 : S.w * 1.08, to = r ? r.right : S.w * 0.7, u = (to + 14 - S.w / 2) / w; return { hz, x: S.w / 2, y: S.oy + S.vh * (tall ? 0.42 : 0.46), R: this.far(S), land: [S.w / 2, tall ? hz + 60 - skyline(0.02) * w * LAND : hz + 34 - skyline(u) * w * LAND, w, w * LAND], from: r ? r.left : S.w * 0.3, to }; },
+    plan(S) { const tall = S.tall, e = one('#composer .baseline'), r = e && e.getBoundingClientRect(), rises = r ? new DOMMatrixReadOnly(getComputedStyle(one('#composer')).transform).m42 : 0,   /* (it is still rising when it is first asked for) */
+      hz = r && r.width > 10 ? r.top - rises + S.oy + 5 : S.oy + S.vh - (tall ? 108 : 98), w = tall ? S.h * 1.6 : S.w * 1.08, to = r ? r.right : S.w * 0.7, u = (to + 14 - S.w / 2) / w; return { hz, x: S.w / 2, y: S.oy + S.vh * (tall ? 0.42 : 0.46), R: this.far(S), land: [S.w / 2, tall ? hz + 60 - skyline(0.02) * w * LAND : hz + 34 - skyline(u) * w * LAND, w, w * LAND], from: r ? r.left : S.w * 0.3, to }; },
     u(P, S, m) { return { u: { LA: P.land, WH: [P.x, P.y, P.R], TU: +m.wheel.toFixed(5), HZ: P.hz } }; },
     field: (S, P) => landField(S, P.land, INK.land),
     lines(L, S, P, q, m) {

@@ -49,6 +49,7 @@
 #v-hands .nm{font:500 19px/1 "v-title",serif;font-variation-settings:normal;letter-spacing:.01em}
 #v-hands .gl{color:var(--accent-text)}
 #aph-np{font-family:var(--font-text);.np-play{color:var(--accent)}.np-fill{color:var(--accent)}.np-name{font-weight:500}}
+@media (max-width:899px),(pointer:coarse){&:not(.is-dark):not([data-sec]) #aph-np{--ink-soft:#ead4a2}}   /* (the sky is lighter there) */
 
 /* what is chosen is not told by its colour alone: the pen is set down three times under it */
 #aph-host :where(.place[aria-selected="true"],.opt[aria-checked="true"]:not(.switch) .aph-gloss,.m-modes button[aria-pressed="true"],#index [aria-current] .no){position:relative;

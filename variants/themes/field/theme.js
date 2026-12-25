@@ -85,8 +85,10 @@ function* World(V, box) {
     const k = m.PR, out = [], h = 1 - Math.max(...list.map((p) => p.k), 0), add = (r, o) => out.push(Object.assign({ x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k, k: 0.8, r: 46 * k, wash: 0.5, dark: false }, o));
     if (S.ring && h > 0.05) S.doors.forEach((d) => { const r = S.phone ? 13 : 22; add({ left: d.x - r, top: d.y - r, width: r * 2, height: r * 2 }, { k: (0.5 + (d.on ? 0.3 : 0)) * h, r: (S.phone ? 30 : 52) * k, wash: 0.36 }); });
     const marks = V.marks(); for (const q of marks) if (q.name === 'door') add(q, S.night > 0.5 ? { k: 0.9 * q.k, r: 66 * k, rx: 210 * k, wash: 0.44, dark: true } : { k: 0.9 * q.k, r: 96 * k, wash: 0.6 });   /* by night a level bank of cloud: as round as the mist of the day it would be a dark block in the sky */
-    for (const p of list) if (p.k > 0.02 && p.veil) for (const q of p.veil(S, V.words(), marks)) { q.k *= p.k; add(q, q.o ? Object.assign({ k: q.k }, q.o) : { k: q.k }); }
-    for (const q of marks) if (q.name !== 'door' && h > 0.05) add(q, { k: 0.72 * h, r: 120 * k, wash: 0.34, dark: true });
+    /* what is playing is written dark by day, where the other signs of the site are light: there it has mist behind it, and not shade (S.night: until its words have changed) */
+    const own = (q, o) => (q.name === 'player' && S.night < 0.71 && at.id !== 'descent' ? Object.assign(o, { dark: false, wash: 0.62 }) : o);
+    for (const p of list) if (p.k > 0.02 && p.veil) for (const q of p.veil(S, V.words(), marks)) { q.k *= p.k; add(q, own(q, q.o ? Object.assign({ k: q.k }, q.o) : { k: q.k })); }
+    for (const q of marks) if (q.name !== 'door' && h > 0.05) add(q, own(q, { k: 0.72 * h, r: 120 * k, wash: 0.34, dark: true }));
     if (V.chooser && V.chooser.on) add({ left: S.w * 0.24, top: S.oy + S.vh * 0.14, width: S.w * 0.52, height: S.vh * 0.58 }, { k: 0.78, r: 0.3 * S.vh * k, rx: 0.36 * S.w * k, wash: 0.5 });   /* the φs of the worlds stand in a mist that has no sides */
     m.veiled(out);
   }

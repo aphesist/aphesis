@@ -28,7 +28,7 @@ vec2 s=(p-Q2.xy)/Q2.zw;if(s.x>-.01&&s.x<1.01&&s.y>-.25&&s.y<1.25&&Q2.z>1.){float
     const ph = S.w < 900, np = document.getElementById('aph-np');
     this.page = {
       on: !!np && np.classList.contains('playing'), cv: places('.m-cover')[0], sk: places('.m-seek .s-track')[0], pos: this.where(V.find('.m-seek .s-fill')[0]),
-      words: (ph ? column('.m-views', '.m-list').concat(written('.m-gloss,.m-title,.m-lede,.m-stats,.m-now,.m-ctl,.m-modes,.m-vol .c-lossless,.q-head')) : V.words().filter((q) => q.k !== 'deck').concat(V.find('.m-caption,.m-now,.s-times,.m-ctl,.m-modes,.m-vol,.m-queue').map(rectOf))).filter((r) => r.width > 2 && r.top < S.h && r.top + r.height > 0).slice(0, 14).map((r) => (r.soft ? r : { left: r.left - 10, top: r.top - 6, width: r.width + 20, height: r.height + 12 })),
+      words: (ph ? column('.m-views', '.m-list').concat(written('.m-gloss,.m-title,.m-lede,.m-stats,.m-now,.m-ctl,.m-modes,.m-vol .c-lossless,.q-head')) : said('music').filter((q) => q.k !== 'deck').concat(V.find('.m-caption,.m-now,.s-times,.m-ctl,.m-modes,.m-vol,.m-queue').map(rectOf))).filter((r) => r.width > 2 && r.top < S.h && r.top + r.height > 0).slice(0, 14).map((r) => (r.soft ? r : { left: r.left - 10, top: r.top - 6, width: r.width + 20, height: r.height + 12 })),
     };
   },
   cue(S, st, f) {

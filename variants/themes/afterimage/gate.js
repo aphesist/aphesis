@@ -151,7 +151,7 @@ f.light=f.light*mix(1.,gap,.8)+k;f.base*=.5;f.ghost*=.35;f.ghost+=N*vec3(.9)*op*
     if (!n && was) this.marks.forEach((m) => { m[2] -= 4.2; }); this.marks = this.marks.slice(-12); this.n = n; this.who = r.id; return n ? { left: r.left - 8, top: r.top - 4, width: r.width + 26, height: r.height + 8 } : null;
   },
   cue(S, st, f) {
-    const ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), w = V.words(), eye = w.find((q) => q.k === 'eye'), desk = w.filter((q) => q.k === 'column'), line = w.find((q) => q.k === 'line'), quick = stands(), blow = V.gate.wrong(), far = desk.length && !eye;
+    const ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), w = said('gate'), eye = w.find((q) => q.k === 'eye'), desk = w.filter((q) => q.k === 'column'), line = w.find((q) => q.k === 'line'), quick = stands(), blow = V.gate.wrong(), far = desk.length && !eye;
     if (eye) this.at = [eye.left + eye.width / 2, eye.top + eye.height / 2]; const at = far || !this.at ? [S.w / 2, S.oy + S.vh * 0.46] : this.at;
     /* the site's eye says what the lids do and where they look; when it has gone they stay shut */
     const say = V.q.get('lid') || (!eye || (CALM && blow) ? 'closed' : quick ? 'open' : V.gate.blink()), gz = V.q.get('gaze') || (eye && V.gate.wide()) || 'centre', dir = this.gazes[gz] || [0, 0], pt = eye ? V.gate.gaze() : [0, 0, 0, 0]; if (!eye) this.woke = 0; else if (!this.woke) this.woke = S.t;

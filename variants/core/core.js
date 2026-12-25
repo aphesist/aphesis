@@ -702,12 +702,12 @@
     return there;
   }
   /* Behind its cover the next page gets ready to be seen, and comes in with nothing of its own: whatever would still be fading or sliding into its
-     place is there already. It is uncovered when its section stands, with its letters and its pictures, or after nine tenths of a second */
+     place is there already (all but what the world itself has set going for its arrival: an animation with the id 'v-own'). It is uncovered when its section stands, with its letters and its pictures, or after nine tenths of a second */
   /* What a section has come to and its address does not say (a chamber, the lines on the wall) goes with it: it leaves word of it here, as a function, and is
      given what the one it takes the place of has said; null on any other way in */
   const keepers = new Map(); let told = null;
   V.keep = (name, f) => { const was = V.fresh && told && told.name === name ? told.what : null; keepers.set(name, f); return was; };
-  let turned = 0; const finish = () => { if (D.getAnimations) for (const a of D.getAnimations()) try { const t = a.effect && a.effect.getComputedTiming(); if (t && isFinite(t.endTime) && a.playState !== 'finished') a.finish(); } catch (_) { /* it has no end */ } };
+  let turned = 0; const finish = () => { if (D.getAnimations) for (const a of D.getAnimations()) try { if (a.id === 'v-own') continue; const t = a.effect && a.effect.getComputedTiming(); if (t && isFinite(t.endTime) && a.playState !== 'finished') a.finish(); } catch (_) { /* it has no end */ } };
   function* whole(back) {
     const sh = V.shell, t = performance.now(), within = !!told && told.name === 'experimental' && told.what; let calm = 0;
     yield () => {
