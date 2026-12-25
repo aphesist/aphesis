@@ -215,9 +215,11 @@ function Quay(R, st, r) {
   const lanes = () => boats.filter((b) => b.b - (page.on ? from : S.scroll) > -70 && b.t - (page.on ? from : S.scroll) < S.h + 90).slice(0, 12);
   function plan(dt) {
     if (!page) read(st.now || 0); const { on, ph } = page, now = V.hold || STILL || st.since < 0.3, cv = Math.max(S.w / 1440, S.h / 900), Y = S.scroll, H = S.h; step = now ? on : step + Math.sign(on - step) * Math.min(Math.abs(on - step), dt * 0.9); const ab = A.MJ(step), low = ab * H * 0.92;
-    if (!home) home = board(); if (!on) { from = Y; if (page.top !== undefined) home = page.top; } if (Number.isNaN(part)) part = rest(); y = part + Math.round((home - (on ? from + Y : Y) + S.oy - low - part) / px()) * px(); ro.fill(0); rl.fill(0); le.fill(0); lf.fill(0); ln.fill(0);
+    if (!home) home = board(); if (!on) { from = Y; if (page.top !== undefined) home = page.top; } if (Number.isNaN(part)) part = rest(); y = part + Math.round((home - (on ? from + Y : Y) + S.oy - low - part) / px()) * px(); ro.fill(0); rl.fill(0);
+    /* the letters come up with the deck they lie on, and go down with it as they last lay there: the page has none any more by then */
+    const sinks = !on && ab > 0.01 && !!v; if (!sinks) { le.fill(0); lf.fill(0); ln.fill(0); }
     lanes().forEach((b, i) => { b.q.h = now ? b.q.to : Math.abs(b.q.to - b.q.h) < 0.01 ? b.q.to : b.q.h + (b.q.to - b.q.h) * (1 - Math.exp(-dt * 7)); ro.set([b.x, b.y - home + y, b.k, b.q.kind], i * 4); rl.set([Math.min(b.q.n, 23), b.q.h, b.q.seed, b.sail], i * 4); });
-    let j = 0, k = 0; for (const q of page.letters) {
+    let j = 0, k = 0; for (const q of sinks || (on && ab <= 0.01) ? [] : page.letters) {
       const t = q.t - Y + S.oy; if (j < 10 && t + q.h > -80 && t < H + 80) { le.set([q.l - (ph ? 4 : 30), t, q.w + (ph ? 8 : 60), q.h], j * 4); if (q.seal) lf.set([q.seal[0], q.seal[1] - Y + S.oy, q.seal[2], q.seal[3]], j * 4); else lf[j * 4 + 2] = -1; j++; }
       if (q.lamp && k < 12 && t + q.h > -160 && t < H + 160) { const w = q.lamp[2]; ln.set([q.lamp[0], q.lamp[1] - Y + S.oy, 0.95 + 0.05 * Math.sin(st.T * 3.7 + w * 17) + 0.03 * Math.sin(st.T * 9 + w * 7), w], k * 4); k++; }
     }
