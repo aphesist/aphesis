@@ -27,7 +27,7 @@ o=vec4(vec3(.80,.86,1.)*(im*in1*1.25+h*1.1+.012+.05*pow(1.-c,3.))*b.y*(.55+.45*c
 in vec2 p; out vec4 o; uniform sampler2D X0; uniform vec4 W,D; uniform float UN,CLO;
 void main(){float iw=Q0.y-Q0.z,cy=W.y+W.w*.5,x=p.x-Q0.x,rr=rb(vec2(x,p.y-cy),vec2(iw,W.w*.5),9.*UN),lp=lamp(p),m=smoothstep(1.,-1.,rr);
  vec2 z=vec2(x,p.y-cy)/iw,iu=(vec2(mod(D.z,8.),mod(D.z,2.)>.5?0.:1.)+clamp(vec2(.5+z.x*.5,.5+z.y*.62),.03,.97))/vec2(8.,5.);float im=textureLod(X0,vec2(iu.x,1.-iu.y),2.).r,un1=.82+.36*fb(p*.006/UN+D.z*9.),vg=1.-.22*dot(z,z);
- vec3 den=D.x<.5?vec3(.030,.031,.036)+vec3(.10,.11,.13)*im*(.35+D.y):D.x<1.5?vec3(1.18,1.22,1.27)*(1.-(.10+.30*D.y)*im):D.x<2.5?flight(.92)*vec3(1.05,.98,1.5)*(1.-(.10+.30*D.y)*im):(CLO>.5?vec3(.135,.036,.060):vec3(.300,.082,.105))*(1.+(.3+.8*D.y)*im);
+ vec3 den=D.x<.5?vec3(.030,.031,.036)+vec3(.10,.11,.13)*im*(.35+D.y):D.x<1.5?vec3(1.18,1.22,1.27)*(1.-(.10+.30*D.y)*im):D.x<2.5?flight(.92)*vec3(1.05,.98,1.5)*(1.-(.10+.30*D.y)*im):(CLO>.5?vec3(.082,.022,.036):vec3(.300,.082,.105))*(1.+(.3+.8*D.y)*im);
  o=vec4((den*un1*vg*(D.x<.5?1.:(.62+.42*lp))*(1.+.16*D.y)*m+vec3(.5,.55,.65)*lp*.10*exp(-abs(rr)/(3.*UN))*step(0.,rr))*ends(p),m);}`],
   }),
   /* where the lamp is, and how the film goes into the dark at both ends of a narrow page */
@@ -83,7 +83,7 @@ if(in0>0.){f.light=mix(f.light,LAY1.rgb+li*post,in0);f.base*=1.-in0;f.wear=mix(1
     });
     const figs = V.pictures.filter((q) => q.kind === 'figure'), goes = Math.abs(this.pull) > 0.5;
     return {
-      unit: un, things: [], keep: 0.8, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), dust: 0.8, streak: 0.5, post, titleTrail: 0.9, flows: goes, live: goes && (figs.length ? 'light' : true),
+      unit: un, things: [], keep: 0.8, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), dust: 0.8, streak: 0.5, post, titleTrail: 0.76, words: [{ left: x - H + pb, top: S.oy - 40, width: 2 * (H - pb), height: S.vh + 90, soft: 40 }], flows: goes, live: goes && (figs.length ? 'light' : true),
       frames: fr.map((r) => (post ? { left: r.left, top: r.top - 26 * un, width: r.width, height: r.height + 60 * un, data: [r.stage, 0, 3] } : { left: r.left, top: r.top, width: r.width, height: r.height, data: [r.stage, r.el.matches(':hover,:focus-within') ? 1 : 0, r.i] })), strip: [x, H, pb, st.since < 0.4 && !HOLD ? 40 : this.pull],
       draw: figs.length > 0 && ((api) => figs.forEach((q) => api.picture(q, [q.box.x + q.box.w / 2, q.box.y + q.box.h / 2, q.box.w, q.box.h], { edge: 0.09, amount: 1.1 }))),
     };

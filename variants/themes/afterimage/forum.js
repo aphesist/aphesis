@@ -41,15 +41,14 @@ if(abs(p.y-Q0.y)<26.*UN&&abs(p.x-Q0.x)>Rd-70.*UN){float sx=p.x<Q0.x?-1.:1.;vec3 
 vec2 v=(p-vec2(R.x*.5,Q3.y))/vec2(R.x*.34,Q3.x*.40);float dd=dot(v,v);if(dd<9.){float l=clamp(hi(lightAt(p-vec2(0.,Q3.x)))*2.6,0.,1.),g3=exp(-dd)*(.72+.5*fb(p*.02/UN));f.light+=mix(flight(min(Q2.y+.2,7.))*.40,vec3(.36,.50,.09),smoothstep(-.55,.55,v.x+(air.r-.5)*.6))*g3*(1.-l)*Q3.z;}
 vec2 c=vec2(p.x-(R.x*.5-Q3.w),p.y-Q2.w-9.*sin(3.14159*clamp((p.x-R.x*.5+Q3.w)/(2.*Q3.w),0.,1.)));if(c.x>0.&&c.x<2.*Q3.w&&abs(c.y)<26.*UN){vec3 cd=cord(vec2(c.x+60.*UN,c.y),Q1.y);f.light=mix(f.light,cd,step(.02,hi(cd))*Q3.z);}
 #endif
-f.light=mix(f.light,Q1.x>.1?f.light/(1.+dot(f.light,vec3(.25,.65,.10))/Q1.x)*.92:f.light/(1.+hi(f.light)/Q1.x)*.9,q);f.ghost*=1.-.94*q;f.wear=mix(1.,.75,in0);}`,
+f.light=mix(f.light,Q1.x>.1?calm(f.light,Q1.x):f.light/(1.+hi(f.light)/Q1.x)*.9,q);f.ghost*=1.-.94*q;f.wear=mix(1.,.75,in0);}`,
   spin(t, n, len) { this.go = { t, n, len, s: this.side }; },
-  look(S) {
-    this.page = { posts: V.find('.posts .post').length, words: S.tall && S.w <= 820 ? written('h1 .gloss,h1 .w,.lede,.tools button,.board-top>.act,.row .txt,.empty,.board-end,.crumbs .act,.post .pm,.post .body').concat(places('.row .thumb,.post .pic,.composer').filter(seen)).slice(0, 14).map((r) => ({ left: r.left - 7, top: r.top - 4, width: r.width + 14, height: r.height + 8 })) : null };
-  },
+  look(S) { this.page = { posts: V.find('.posts .post').length, words: S.tall && S.w <= 820 ? written('h1 .gloss,h1 .w').map((r) => ({ left: r.left - 9, top: r.top - 6, width: r.width + 18, height: r.height + 12 })).concat(column('.lede,.tools button')) : null }; },
   cue(S, st, f, api) {
-    const ph = S.tall && S.w <= 820, un = ph ? S.vh / 844 * 0.62 : Math.min(S.h / 900, S.w / 1360), t = st.time, T = CALM ? t : S.t, col = V.words()[0] || { left: S.w / 2 - 320 * un, width: 640 * un, top: 0, height: S.h }, thread = document.documentElement.classList.contains('is-thread'), pw = Math.min(S.w / 390, S.vh / 760), L = col.left, Rr = L + col.width, hd = [], quiet = HOLD;
+    const ph = S.tall && S.w <= 820, un = ph ? S.vh / 844 * 0.62 : Math.min(S.h / 900, S.w / 1360), t = st.time, T = CALM ? t : S.t, col = V.words()[0] || { left: S.w / 2 - 320 * un, width: 640 * un, top: 0, height: S.h }, thread = document.documentElement.classList.contains('is-thread'), pw = Math.min(S.w / 390, S.vh / 760), L = col.left, Rr = L + col.width, hd = [], quiet = stands();
     const y = S.oy + S.vh * (ph ? 0.475 : 0.5), Y = (v) => S.oy + v * pw, silver = [1, 1.02, 1.07], posts = this.page.posts;
-    /* it is spun when one comes in, when a thread is opened, and now and then */
+    /* it is spun when one comes in, when a thread is opened, and now and then, but not beside somebody who is just going through the page */
+    if (S.scroll !== this.at) { this.at = S.scroll; this.next = Math.max(this.next, T + 8); }
     if (thread !== this.was) { if (this.was !== undefined && !quiet) this.spin(T, 2, 1.1); this.was = thread; }
     if (!quiet && T > this.next) { this.spin(T, 3, 2.1); this.next = T + 38; clock.flash(S.t, 0.5); }
     let a = 0; if (this.go) { const k = U.clamp((T - this.go.t) / this.go.len); a = (1 - Math.pow(1 - k, 2.1)) * this.go.n * Math.PI; this.side = (this.go.s + Math.floor(a / Math.PI + 0.5)) % 2; if (k >= 1) { this.go = null; a = 0; } }
@@ -60,8 +59,9 @@ f.light=mix(f.light,Q1.x>.1?f.light/(1.+dot(f.light,vec3(.25,.65,.10))/Q1.x)*.92
     if (open !== !!this.open) { this.open = open; if (!quiet) { api.burnIn(1.0, 2.6); this.spin(T, open ? 3 : 2, open ? 1.7 : 1.1); }   /* never more than three half turns in a second: each of them is a flash */ st.clear = 1; }
     if (pic) { const w0 = 1.93 * R1 / Math.hypot(b.w, b.h); this.pic = [px, py, b.w * w0, b.h * w0]; }
     if (open && !ph) {
+      /* they stand so near that the iron in them would be bars across the corners of the page, the letter's as well: here a ray hardly finds it */
       const s = 80 * un, n = Math.max(2, Math.min(4, posts));
-      for (let i = 0; i < n; i++) { const old = n - 1 - i, d = i % 2 ? 1 : -1, k = old >> 1, c = old ? lightOf(0.5 + old * 0.95) : silver; hd.push({ of: 'head', yaw: (d < 0 ? 315 : 135) - d * k * 3, pitch: -4, roll: -d * (18 - k * 8), x: px + d * (R1 + 78 * un + 3.9 * s + k * 18 * un), y: py - 1.55 * s + k * 14 * un, s, col: c.map((v) => v * (old ? 0.8 : 0.9)), side: d }); }
+      for (let i = 0; i < n; i++) { const old = n - 1 - i, d = i % 2 ? 1 : -1, k = old >> 1, c = old ? lightOf(0.5 + old * 0.95) : silver; hd.push({ of: 'head', yaw: (d < 0 ? 315 : 135) - d * k * 3, pitch: -4, roll: -d * (18 - k * 8), x: px + d * (R1 + 78 * un + 3.9 * s + k * 18 * un), y: py - 1.55 * s + k * 14 * un, s, iron: 0.2, col: c.map((v) => v * (old ? 0.8 : 0.9)), side: d }); }
     } else if (open) { /* on a narrow page there is only the card */ } else if (ph) {
       /* a narrow page has no room beside the words, so the two stand at its head, nose to nose across the title, and the dark
          between them is a vase as much as they are faces. Further down the eye still has them, turned over: the vase is light
@@ -78,7 +78,7 @@ f.light=mix(f.light,Q1.x>.1?f.light/(1.+dot(f.light,vec3(.25,.65,.10))/Q1.x)*.92
       for (let i = 0; i < n; i++) { const old = n - 1 - i, d = i % 2 ? 1 : -1, c = old ? lightOf(0.5 + old * 0.95) : silver, k = (n - 1 - i) >> 1; hd.push({ of: 'head', yaw: (d < 0 ? 315 : 135) - d * k * 3 + still1(i) * 4, pitch: -4 + still1(i + 9) * 4, roll: -d * (19 - k * 9 + still1(i + 5) * 4), x: d < 0 ? L - gap - 5.0 * s - k * 20 * un : Rr + gap + 5.0 * s + k * 20 * un, y: y + (46 + k * 16) * un, s: s * (1 - k * 0.012), col: c.map((v) => v * (old ? 0.92 / (1 + k * 0.18) : 1)), side: d }); }
     }
     return {
-      unit: un, words: open ? V.words().filter((q) => q.k === 'note') : ph ? this.page.words || [] : [{ left: L - 26 * un, top: S.oy - 40, width: col.width + 52 * un, height: S.vh + 90 }], soft: open ? 44 : ph ? 26 : 78, things: hd, double: true, keep: 0.86, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), titleTrail: open ? 0 : 0.9,
+      unit: un, words: open ? V.words().filter((q) => q.k === 'note').map((q) => ({ left: q.left - 34, top: q.top - 18, width: q.width + 68, height: q.height + 36 })) : ph ? this.page.words || [] : [{ left: L - 38 * un, top: S.oy - 40, width: col.width + 76 * un, height: S.vh + 90 }], soft: open ? 44 : ph ? 26 : 78, things: hd, double: true, keep: 0.86, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), titleTrail: open ? 0 : 0.9,
       card: open ? [px, py, R1, spun ? Math.cos(a) : 1] : [cx, y, Rd, Math.cos(a + sway)], cord: [this.turns, 0, open ? 1 : this.wound, ph || open ? 1 : 0], air: open ? [pic.k, quiet ? 0.4 : st.frame * 0.37 % 1, ph ? 1e5 : R1 + 66 * un, 0] : [0, clock.p, 1e5, ph ? Y(276) : 0], lim: ph ? (S.dark ? 0.17 : 0.135) : 0.045, foot: ph && !open && !thread ? [S.vh * 0.545, Y(230) + S.vh * 0.545, 1 - this.wound, 72 * pw] : [0, 0, 0, 0],
       live: spun > 0 || Math.abs(this.near - by) > 0.002 || this.wound > 0.01, draw: open && ((api) => api.picture(pic, FORUM.pic, { edge: 0.075, amount: 1.15 })),
       lamp: { rim: [0, 0, 1], rimC: [0, 0, 0], fill: [0, 0.4, 1], fillC: [0, 0, 0], at: [S.w / 2, S.h / 2, 300], atC: [0, 0, 0], reach: 100 },
@@ -87,7 +87,7 @@ f.light=mix(f.light,Q1.x>.1?f.light/(1.+dot(f.light,vec3(.25,.65,.10))/Q1.x)*.92
     };
   },
   uniforms(gl, u, S, st, api, cue) { gl.uniform4f(u.Q0, ...cue.card); gl.uniform4f(u.Q1, cue.lim, cue.cord[0], cue.cord[2], cue.cord[3]); gl.uniform4f(u.Q2, ...cue.air); gl.uniform4f(u.Q3, ...cue.foot); },
-  enter(api, st, S) { this.was = undefined; this.near = undefined; this.side = 0; const t = CALM ? st.time : S.t; this.next = t + 38; if (!HOLD) this.spin(t, 3, 1.9); },
+  enter(api, st, S) { this.was = undefined; this.near = undefined; this.side = 0; const t = CALM ? st.time : S.t; this.next = t + 38; if (!stands()) this.spin(t, 3, 1.9); },
   /* under a post that answers, the ghost of what it answers; and everything said has the colour of its age */
   after(S, st) {
     if (st.frame % 5 !== 1) return;

@@ -21,7 +21,7 @@ FILM.show = (code, shut, kind, was) => `
 #define KIND ${kind || 0}
 in vec2 uv; out vec4 o;
 uniform sampler2D KEPT,SOFT,COAT,DARK,TRAIL,BURNT,GRAIN,NEG,M0,M1,M2,M3,M4,X0,X1,X2;
-uniform vec2 R,ZK,SEE; uniform ivec2 SEED; uniform vec3 BOX,NOW; uniform vec4 AT0,AT1,AT2,Q0,Q1,Q2,Q3,LP[5]; uniform float T,LID,GLARE,UN,DPX,LEV,DUST,DK;
+uniform vec2 R,ZK; uniform ivec2 SEED; uniform vec3 BOX,NOW,SEE; uniform vec4 AT0,AT1,AT2,Q0,Q1,Q2,Q3,LP[5]; uniform float T,LID,GLARE,UN,DPX,LEV,DUST,DK;
 /* what a set keeps in layers of its own, those it has made: at this very point, where a layer is as fine as the canvas; and one that is not, at q. Outside it there
    is nothing. LP: how large it would be if it covered the stage, and where its corner is */
 vec4 lay(sampler2D m,vec4 l){ivec2 q=HERE-ivec2(l.zw),s=textureSize(m,0);return q.x<0||q.y<0||q.x>=s.x||q.y>=s.y?vec4(0.):texelFetch(m,q,0);}
@@ -31,13 +31,17 @@ vec4 laySoft(sampler2D m,vec4 l,vec2 q){return textureLod(m,(q*l.xy-l.zw)/vec2(t
 #define IN(b) (gl_FragCoord.x>b.x&&gl_FragCoord.y>b.y&&gl_FragCoord.x<b.z&&gl_FragCoord.y<b.w)
 vec2 un(vec2 p){return vec2(p.x/R.x,1.-p.y/R.y);}
 /* what is seen: the light the sheet has kept, what has spread of it, and the stroke of the lamp in the hand (how faint that has become says how
-   old it is); and in a what the eye misses there. SEE: whether what is kept is seen at all, and whether the sheet is as fine as the canvas */
-vec4 seen(vec4 e,vec4 s){vec3 c=(e.rgb+s.rgb)*SEE.x;float a=min(e.a,1.5);if(a>5e-4)c+=flight(6.6*pow(1.-min(a/.72,1.),.9))*pow(a,.75)*.95;return vec4(c,max(s.a-hi(c)*1.05,0.));}
+   old it is); and in a what the eye misses there. SEE: whether what is kept is seen at all, whether the sheet is as fine as the canvas, and
+   how far that stroke stays behind what is there, instead of lying on it */
+vec4 seen(vec4 e,vec4 s){vec3 c=(e.rgb+s.rgb)*SEE.x;float a=min(e.a,1.5);if(a>5e-4)c+=flight(6.6*pow(1.-min(a/.72,1.),.9))*pow(a,.75)*.95*(1.-SEE.z*smoothstep(.05,.45,hi(e.rgb)+5.*hi(s.rgb)));return vec4(c,max(s.a-hi(c)*1.05,0.));}
 vec4 seenAt(vec2 z){return seen(textureLod(KEPT,z,0.),textureLod(SOFT,z,0.));}
 vec3 lightAt(vec2 p){return seenAt(un(p)).rgb;}
-/* how much it has to stay dark here: r for the words of a screen, g for the site's own signs */
-vec2 dim;
+/* how much it has to stay dark here: r for the words of a screen, g for the site's own signs, b for both, going over wide */
+vec3 dim;
 float quiet(){return dim.r;}
+/* where words lie over what is there, a light behind them is no brighter than m, and what was silver has gone as far as a light on the eye goes, to its
+   deep blue-violet: it can be seen, and is dark */
+vec3 calm(vec3 c,float m){float l=dot(c,vec3(.25,.65,.10));vec3 d=c/(1.+l/m)*.92;return SHUT==0?mix(d,vec3(.15,.09,1.02)*.5*sat(l*1.2),.6):d;}
 ${FILM.band}float lids(vec2 p){vec2 q=p/R;float x=q.x*2.-1.,s=.03+.05*(1.-LID),a=mix(-.35,.60-.07*x*x,LID),b=mix(1.3,.58-.02*x*x,LID);return max(smoothstep(a+s,a-s,q.y),smoothstep(b-s,b+s,q.y));}
 struct Film{vec2 p;vec3 seen;vec3 base;vec3 light;vec3 ghost;float wear;float grain;float lid;};
 ${/vec2 bend\(/.test(code || '') ? '' : 'vec2 bend(vec2 p){return p;}'}
@@ -45,18 +49,21 @@ ${/void set\(/.test(code || '') ? '' : 'void set(inout Film f){}'}
 ${code || ''}
 ${was ? Coming.was : ''}
 void main(){
-vec2 p=vec2(uv.x,1.-uv.y)*R,z=un(bend(p));vec4 ct=texelFetch(COAT,HERE,0),n=SEE.y>0.?seen(texelFetch(KEPT,HERE,0),textureLod(SOFT,uv,0.)):seenAt(z);float m=ct.r,m2=ct.g;Film f;f.p=p;dim=IN(AT2)?textureLod(DARK,uv,0.).rg:vec2(0.);
+vec2 p=vec2(uv.x,1.-uv.y)*R,z=un(bend(p));vec4 ct=texelFetch(COAT,HERE,0),n=SEE.y>0.?seen(texelFetch(KEPT,HERE,0),textureLod(SOFT,uv,0.)):seenAt(z);float m=ct.r,m2=ct.g;Film f;f.p=p;dim=IN(AT2)?textureLod(DARK,uv,0.).rgb:vec3(0.);
 /* the coating is uneven */
 f.lid=LID>0.?lids(p):0.;f.base=mix(vec3(.004,.004,.006),vec3(.022,.022,.027),smoothstep(.25,.75,m))*(.7+.6*m2);
 /* what is there, and what was there a moment ago */
 f.light=f.seen=n.rgb;f.wear=1.;f.grain=1.;f.ghost=n.a>0.?flight(2.7+3.2*(1.-sat(n.a*1.5)))*n.a:vec3(0.);
 /* and what a flash has left: the weaker the light was, the sooner its colour is over */
 if(ZK.y>0.){float zi=textureLod(BURNT,z,0.).r;f.light+=flight(ZK.x+(1.-zi)*1.9)*zi*zi*(.35+.65*zi)*ZK.y*1.15;}
-/* the past places of the letter; those of a title come after the matter of a screen */
-bool title=IN(AT1);if(!title&&IN(AT0))f.light+=texelFetch(TRAIL,HERE,0).rgb;
+/* the past places of the letter; those of a title come after the matter of a screen. In the corner, where the letter is small, they lie so close on one another that on
+   the negative they would be as dark as itself: there they are no more than its brown shadow, and all that is left behind it where it has a bed as the signs have */
+bool title=IN(AT1);vec3 own=vec3(0.);if(!title&&IN(AT0)){vec3 tr=texelFetch(TRAIL,HERE,0).rgb;float cn=SHUT==0?0.:smoothstep(166.,90.,BOX.z);own=tr*mix(1.,min(1.,.34/max(hi(tr),.01)),cn);f.light+=own;own*=cn;}
 set(f);
-f.light*=1.-.95*dim.g;f.ghost*=1.-.9*dim.g;
-if(title)f.light+=texelFetch(TRAIL,HERE,0).rgb;
+/* so it is behind the site's own signs, and the name of a door that is reached for: from bright to dark in even steps for the eye, so that no edge is seen */
+float sg=smoothstep(.04,.76,dim.g);if(sg>0.){vec3 k=SHUT==0?calm(f.light,.13):min(f.light,.8)*.05;f.light=k*pow(max(f.light,1e-4)/max(k,1e-4),vec3(1.-sg))+own*sg;f.ghost*=1.-.9*sg;}
+/* (between the letters of a title many of its traces lie on one another: together they stay so far behind the ink that the word is read) */
+if(title){vec3 tr=texelFetch(TRAIL,HERE,0).rgb;f.light+=tr*min(1.,SHUT==0?.40/max(dot(tr,vec3(.25,.70,.05)),.01):.27/max(hi(tr),.01));}
 ${was ? 'was(f);' : ''}
 vec4 g=texelFetch(GRAIN,(HERE+SEED)&511,0);float gr=(g.r-.5)*4.4;
 /* wear: dust on the coating, and lines where it is gone */
@@ -72,7 +79,8 @@ float dirt=ct.b*1.3*DUST*f.wear,cuts=ct.a*1.22*DUST*f.wear;vec3 c;
 #else
  /* the negative: where there was light it is dense, where there was none the mask is clear */
  vec3 q=mix(vec3(hi(f.light)),f.light,.42);float dn=1.-exp(-(q.r+q.g+q.b)*.5*(1.+GLARE*.9));dn=sat(dn+gr*.10*f.grain*(.25+dn)*(1.4-dn));vec3 t=exp(-q*(1.1+GLARE*.8));
- vec3 a=textureLod(NEG,uv,0.).rgb*(1.-hi(f.base)*1.6);c=mix(a*mix(vec3(1.),t,.55),vec3(.0065,.0105,.017),dn*dn*(3.-2.*dn)*.97+.03*dn);
+ /* the mask is not as thick everywhere: where something is written on it, it is thinner than anywhere else */
+ vec3 a=textureLod(NEG,uv,0.).rgb;a*=(1.+dim.b*max(1.22-a.r/.715,0.))*(1.-hi(f.base)*1.6);c=mix(a*mix(vec3(1.),t,.55),vec3(.0065,.0105,.017),dn*dn*(3.-2.*dn)*.97+.03*dn);
  c+=a*hi(f.ghost)*(.10+.22*GLARE)*(1.-dn);
  c*=1.+gr*.075*f.grain;c*=1.-.62*dirt;c+=cuts*vec3(.20,.17,.10)*(.5+dn);
 #endif
@@ -134,7 +142,7 @@ function* Sheet(box) {
   /* sizes are taken over when the next frame is drawn: a window that is being dragged changes them more often than that */
   function fit(S) {
     if (!sized) return w1 > 0; sized = false; W = S.w; H = S.h; const phone = S.phone, D2 = Math.min(phone ? 2 : 1.5, S.dpr) * (+V.q.get('scale') || 1), c = [Math.max(2, Math.round(W * D2)), Math.max(2, Math.round(H * D2))]; d1 = Math.min(D2, phone ? 1.4 : 1); const a = Math.max(2, Math.round(W * d1)), b = Math.max(2, Math.round(H * d1));
-    if (c[0] !== cw || c[1] !== ch || D !== D2) { D = D2; [cw, ch] = c; cv.width = cw; cv.height = ch; Object.values(slots).forEach(drop); slots = {}; drop(t.C); drop(t.TR); t.C = mk(cw, ch, 'flat'); t.TR = mk(cw, ch, 'lean'); gl.bindFramebuffer(gl.FRAMEBUFFER, t.TR.fb); t.TR.rb = [rb(cw, ch, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT, 1)]; [t.K, t.NEG].forEach(drop); t.K = mk(Math.ceil(W / 4), Math.ceil(H / 4), 'pair'); t.NEG = mk(Math.ceil(W / 4), Math.ceil(H / 4)); coated = marks = ''; lined = titled = null; grind(); shows(0.1); }
+    if (c[0] !== cw || c[1] !== ch || D !== D2) { D = D2; [cw, ch] = c; cv.width = cw; cv.height = ch; Object.values(slots).forEach(drop); slots = {}; drop(t.C); drop(t.TR); t.C = mk(cw, ch, 'flat'); t.TR = mk(cw, ch, 'lean'); gl.bindFramebuffer(gl.FRAMEBUFFER, t.TR.fb); t.TR.rb = [rb(cw, ch, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT, 1)]; [t.K, t.NEG].forEach(drop); t.K = mk(Math.ceil(W / 4), Math.ceil(H / 4), 'flat'); t.NEG = mk(Math.ceil(W / 4), Math.ceil(H / 4)); coated = marks = ''; lined = titled = null; grind(); shows(0.1); }
     follow();
     if (a === w1 && b === h1) return true; w1 = a; h1 = b; ['P', 'W', 'L', 'E0', 'E1', 'Z', 'A0', 'A1', 'S'].forEach((k) => { drop(t[k]); t[k] = 'A0A1S'.includes(k) ? mk(w1 >> 1, h1 >> 1) : mk(w1, h1, k === 'W' || k === 'Z' ? 'one' : 'deep'); }); gl.bindFramebuffer(gl.FRAMEBUFFER, t.W.fb); t.W.rb = [rb(w1, h1, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT, 1)];
     for (let i = 0, w = w1, h = h1; i < 6; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); drop(t['D' + i]); t['D' + i] = mk(w, h); if (i > 0 && i < 5) { drop(t['U' + i]); t['U' + i] = mk(w, h); } }
@@ -145,6 +153,8 @@ function* Sheet(box) {
   const to = (x) => { gl.bindFramebuffer(gl.FRAMEBUFFER, x ? x.fb : null); gl.viewport(0, 0, x ? x.w : cw, x ? x.h : ch); };
   const clear = () => { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
   const adding = (f) => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); f(); gl.disable(gl.BLEND); };
+  /* laid over what is there: light that is added, and as much taken from what lies behind it as its a says */
+  const over = (f) => { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); f(); gl.disable(gl.BLEND); };
   /* only in this part of the sheet: [x0, y0, x1, y1], in its own pixels, y going up */
   const within = (r, f) => { gl.enable(gl.SCISSOR_TEST); gl.scissor(r[0], r[1], Math.max(0, r[2] - r[0]), Math.max(0, r[3] - r[1])); f(); gl.disable(gl.SCISSOR_TEST); };
   const strip = (k, n) => { gl.bindVertexArray(nothing); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, k, n); gl.bindVertexArray(null); }, quad = (n) => strip(4, n || 1);
@@ -217,9 +227,9 @@ function* Sheet(box) {
     took.forEach((o) => { if (!all.some((g) => g.key === o.key)) { to(t.P); within(o.r, clear); news = true; } }); took = all;
     all.forEach((g) => { if (g.n && !(tick && g.n < 4)) return; shoot(t.P, g.l, g.r, cue, how, 1 / (g.n + 1), !g.n); if (!g.n) news = true; g.n++; }); return news;
   }
-  /* the lamp in the hand, where it falls on them: twelve times a second is enough, what it leaves builds up slowly */
+  /* the lamp in the hand, where it falls on them: twelve times a second is enough, what it leaves builds up slowly. `unlit`: it does not fall on them at all */
   function glow(cue) {
-    if (st.closed || cue.masks || cue.double || !st.lampOn || !took.length) { st.glow = 0; glowed = ''; return; }
+    if (st.closed || cue.masks || cue.double || cue.unlit || !st.lampOn || !took.length) { st.glow = 0; glowed = ''; return; }
     const z = st.lamp[2] * 4.3, r = part(st.lamp[0] - z, st.lamp[1] - z, st.lamp[0] + z, st.lamp[1] + z, w1, h1), l = took.filter((g) => meet(g.r, r)), key = [st.lamp[0], st.lamp[1], ...l.map((g) => g.key)].join('|'); if (!l.length) { st.glow = 0; glowed = ''; return; }
     if (key === glowed) return; glowed = key; st.glow = 1; to(t.W); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); within(r, () => deepest(() => l.forEach((g) => g.l.forEach((q) => plaster(q.b, q.o, null, 'glow')))));
   }
@@ -233,7 +243,7 @@ function* Sheet(box) {
   function shedding(u, cue, src, x) {
     G.bind(u.I, 0, x.t); if (!src) return; const s = st.shake; if (s && x === t.P) { gl.uniform4f(u.TB, s.r[0] - 2, s.r[1] - 2, s.r[2] + 2, s.r[3] + 2); gl.uniform2f(u.TS, s.by[0] * w1 / W, -s.by[1] * h1 / H); } else gl.uniform2f(u.TS, 0, 0);
     const c = cue.lamp && cue.lamp.atC && !st.closed ? cue.lamp.atC : [0, 0, 0]; gl.uniform4f(u.C, c[0], c[1], c[2], S.t < st.dark ? 0 : 1);
-    if (src === 2) { gl.uniform3fv(u.C0, cue.ray0 || [0.40, 0.40, 0.44]); gl.uniform3fv(u.C1, cue.ray1 || [1.5, 1.5, 1.5]); gl.uniform2f(u.R, W, H); gl.uniform2f(u.Q, w1, h1); gl.uniform4f(u.PTR, st.lamp[0], st.lamp[1], st.lamp[2], st.lampOn); }
+    if (src === 2) { gl.uniform3fv(u.C0, cue.ray0 || [0.40, 0.40, 0.44]); gl.uniform3fv(u.C1, cue.ray1 || [1.5, 1.5, 1.5]); gl.uniform2f(u.R, W, H); gl.uniform2f(u.Q, w1, h1); gl.uniform4f(u.PTR, st.lamp[0], st.lamp[1], st.lamp[2], cue.unlit ? 0 : st.lampOn); }
   }
   /* a texture of a set's own, X0 to X2 */
   const own = (u, i, x) => G.bind(u['X' + i], 15 - i, x);
@@ -254,11 +264,15 @@ function* Sheet(box) {
   }
   /* asked for before it is there, it is made then and there */
   const reel = () => { if (!reelT && mesh.head && mesh.hand && HORSE().ready) for (const g = winding(); !g.next().done;); return reelT; };
-  /* a picture of the site as light that is still arriving (see picF). `at` its middle and size, `o` { rot, col, round, edge, amount } */
+  /* a picture of the site as light that is still arriving (see picF). `at` its middle and size, `o` { rot, round, edge, amount; top: its edge
+     above, where that is another; bite: how far its edges are eaten; corners: how much of them is held back; tones: it keeps its own, down
+     to this one; even: how much of it is not left to chance; hush: how much it covers of what is behind it; part: from where to where across
+     it there is a picture; by: a place on it that is seen better } */
   function picture(q, at, o) {
-    const tx = G.picture(q, 0, { mono: true }); if (!tx) return; const u = use('pic'); G.bind(u.I, 0, tx); gl.uniform4fv(u.AT, at); gl.uniform2f(u.R, W, H); gl.uniform1f(u.ROT, o.rot || 0); gl.uniform2f(u.SZ, at[2], at[3]);
-    gl.uniform4f(u.PA, q.gain, q.erosion, q.scatter, q.ceiling); gl.uniform4f(u.PB, q.k, q.key % 97 * 0.137, st.frame % 911, q.accent); gl.uniform4f(u.PC, o.round ? 1 : 0, q.legible ? 1 : 0, o.edge === undefined ? 0.16 : o.edge, o.amount === undefined ? 1 : o.amount);
-    gl.uniform3f(u.COL, 0.94, 0.97, 1.02); gl.uniform3fv(u.NOW, lightOf(clock.p)); const c = q.clip, f = () => adding(() => quad()); if (c) within(part(c.x, c.y, c.x + c.w, c.y + c.h, w1, h1), f); else f();
+    const tx = G.picture(q, 0, { mono: true }); if (!tx) return; const u = use('pic'), z = o.amount === 0 ? 1.3 : 1; G.bind(u.I, 0, tx); gl.uniform4f(u.AT, at[0], at[1], at[2] * z, at[3] * z); gl.uniform2f(u.R, W, H); gl.uniform1f(u.ROT, o.rot || 0); gl.uniform2f(u.SZ, at[2], at[3]);
+    gl.uniform4f(u.PA, q.gain, q.erosion, q.scatter, q.ceiling); gl.uniform4f(u.PB, q.k, q.key % 97 * 0.137, st.frame % 911, q.accent); gl.uniform4f(u.PC, o.round ? 1 : 0, Math.max(q.legible ? 1 : 0, o.even || 0), o.edge === undefined ? 0.16 : o.edge, o.amount === undefined ? 1 : o.amount);
+    gl.uniform4f(u.PD, o.hush || 0, o.bite === undefined ? 0.34 : o.bite, o.tones || 0, o.top || o.edge || 0.16); gl.uniform4f(u.PE, ...(o.part || [0, 1]), o.by ? o.by[4] : 1, o.corners || 0); gl.uniform4fv(u.BY, o.by ? o.by.slice(0, 4) : [0, 0, 1, 0]); gl.uniform3f(u.COL, 0.94, 0.97, 1.02); gl.uniform3fv(u.NOW, lightOf(clock.p));
+    const c = q.clip, f = () => over(() => quad()); if (c) within(part(c.x, c.y, c.x + c.w, c.y + c.h, w1, h1), f); else f();
   }
   /* the same as a skin that floats: `fold` 0 flat, 1 crumpled, `stir` where the water is stirred and how much, `T` the time of the water. What the
      picture is in itself (reliefF) is worked out once, as large as it is seen */
@@ -306,8 +320,8 @@ function* Sheet(box) {
   /* what travels is laid on the sheet on every frame, more often than the sheet forgets: so much of it as has shone since it was last done. What the
      sheet will yet forget of the time before, all at once, is added to it */
   function lay(S, cue) {
-    const k = cue.keep || 0.88, f = clamp(st.laid, 0.001, 9), b = S.seal, c = cue.letter.map((v) => v * st.lit * (st.fresh ? 1 : 1 - Math.pow(k, f)) * Math.pow(k, -st.run)); let u; st.laid = 0; to(t.E0);
-    /* the letter, as light */
+    const k = cue.keep || 0.88, f = clamp(st.laid, 0.001, 9), b = S.seal, small = st.closed ? 1 - 0.7 * S.u : 1, c = cue.letter.map((v) => v * small * st.lit * (st.fresh ? 1 : 1 - Math.pow(k, f)) * Math.pow(k, -st.run)); let u; st.laid = 0; to(t.E0);
+    /* the letter, as light; on the negative, in the corner, hardly any: it would close the letter's own eyes */
     if (hiOf(c) > 0) { u = use('phi'); G.bind(u.PHI, 0, phi); gl.uniform4f(u.AT, b.x + b.s / 2, b.y + b.s / 2, b.s * 1.4, b.s * 1.4); gl.uniform1f(u.ROT, 0); gl.uniform2f(u.R, W, H); gl.uniform3fv(u.COL, c); gl.uniform1f(u.MIXU, S.u); adding(() => quad()); }
     /* the lamp in the hand draws a line from where it was to where it is */
     const far = Math.hypot(st.lamp[0] - st.px, st.lamp[1] - st.py), way = far > 340 * cue.unit ? 0 : clamp(far / f / (26 * cue.unit)) * 0.85 * st.lampOn * (cue.streak === undefined ? 1 : cue.streak);
@@ -321,11 +335,12 @@ function* Sheet(box) {
     const a = [cue.unit.toFixed(4), wear.ready].join() + '|', b = a + st.shift; if (coated === b) return; const all = !coated.startsWith(a), u = use(all ? 'coat' : 'scar'); coated = b;
     to(t.C); gl.colorMask(all, all, all, true); G.bind(u.WEAR, 0, wear); gl.uniform2f(u.R, W, H); gl.uniform1f(u.UN, cue.unit); gl.uniform2f(u.SH, st.shift[0], st.shift[1]); G.full(); gl.colorMask(true, true, true, true);
   }
-  /* where it has to stay dark: soft enough to be small, and drawn again only when something has moved */
+  /* where it has to stay dark: soft enough to be small, and drawn again only when something has moved. The letter in the corner shines by day and needs no bed; by
+     night it is ink, and what lies behind it would be of its own colour */
   function hush(cue) {
-    const g = 16 * cue.unit, l = (cue.words || []).slice(0, 14).map((r) => [r.left, r.top, r.width, r.height, (cue.soft || 30) * cue.unit, 1, 0]).concat(V.marks().filter((q) => q.k > 0.02 && q.name !== 'seal').slice(0, 5).map((q) => [q.left - g, q.top - g, q.width + 2 * g, q.height + 2 * g, 30 * cue.unit, 0, 1])), key = l.map((r) => r.map((v) => v.toFixed(1))).join('|') + '.'; if (key === marks) return; marks = key;
+    const g = 30 * cue.unit, l = (cue.words || []).slice(0, 14).map((r) => [r.left, r.top, r.width, r.height, (r.soft || cue.soft || 30) * cue.unit, 1, 0]).concat([...V.marks(), ...worlds.values()].filter((q) => q.k > 0.02 && (st.closed || q.name !== 'seal')).slice(0, 8).map((q) => [q.left - g, q.top - g, q.width + 2 * g, q.height + 2 * g, 42 * cue.unit, 0, q.k])), key = l.map((r) => r.map((v) => v.toFixed(2))).join('|') + '.'; if (key === marks) return; marks = key;
     /* and it is asked for only where there is any: a little wider, because it is coarse */
-    dim = l.length ? part(...l.reduce((a, r) => { const s = r[4] + 8; return [Math.min(a[0], r[0] - s), Math.min(a[1], r[1] - s), Math.max(a[2], r[0] + r[2] + s), Math.max(a[3], r[1] + r[3] + s)]; }, [1e9, 1e9, -1e9, -1e9]), cw, ch) : [0, 0, 0, 0];
+    dim = l.length ? part(...l.reduce((a, r) => { const s = Math.max(r[4] * 2.6, 70) + 8; return [Math.min(a[0], r[0] - s), Math.min(a[1], r[1] - s), Math.max(a[2], r[0] + r[2] + s), Math.max(a[3], r[1] + r[3] + s)]; }, [1e9, 1e9, -1e9, -1e9]), cw, ch) : [0, 0, 0, 0];
     to(t.K); clear(); const u = use('box'); gl.uniform2f(u.R, W, H); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); l.forEach((r) => { gl.uniform4f(u.B, r[0], r[1], r[2], r[3]); gl.uniform1f(u.S, r[4]); gl.uniform2f(u.COL, r[5], r[6]); quad(); }); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND);
   }
   /* what a set has worked out once: a texture each, made again when what it says of itself has changed. `at` its fineness: 1 as fine as
@@ -354,7 +369,7 @@ function* Sheet(box) {
   }
   /* the past places of the letter and of a title, in one sheet: where they can be is all that is cleared and drawn */
   function outlines(S, cue, f) {
-    const k = (cue.trail === undefined ? 1 : cue.trail) * st.lit, b = S.seal, un = cue.unit, line = Math.max(0.95 / D, 0.85 * un), tx = st.trail[0] * 1.14, ty = st.trail[1] * 1.14, m = 6 * un + line + 2, tt = title.at(S, f, st.since), tk = tt ? (cue.titleTrail === undefined ? 0.95 : cue.titleTrail) : 0;
+    const k = (cue.trail === undefined ? 1 : cue.trail) * st.lit, b = S.seal, un = cue.unit, line = Math.max(0.95 / D, 0.85 * un), tx = st.trail[0] * 1.14, ty = st.trail[1] * 1.14, m = 6 * un + line + 2, tt = title.at(S, f, st.since), tk = tt ? (cue.titleTrail === undefined ? 0.80 : cue.titleTrail) : 0;
     const colours = []; for (let i = 1; i <= 19; i++) colours.push(lightOf(clock.then(S.t, 1.2 + 15 * i / 19)).map((v) => v * 0.72));
     const a0 = k > 0 ? part(b.x + Math.min(0, tx) - m, b.y + Math.min(0, ty) - m, b.x + b.s + Math.max(0, tx) + m, b.y + b.s + Math.max(0, ty) + m, cw, ch) : null, q = tt && tt.at, a1 = tk > 0 ? part(q.left - Math.abs(tt.tr[0]), q.top - Math.abs(tt.tr[1]), q.left + q.width + Math.abs(tt.tr[0]), q.top + q.height + Math.abs(tt.tr[1]), cw, ch) : null;
     to(t.TR); const was = join(lined, titled); if (!empty(was)) within(was, () => { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }); lined = empty(a0) ? null : a0; titled = empty(a1) ? null : a1; if (tt && tt.going) shows(0.05);
@@ -373,7 +388,7 @@ function* Sheet(box) {
     let is = whole(set) ? set : PLAIN, p = showOf(is, st.closed, is === set ? kind : 0, is === set && cm); if (kind && is === set && !there(p) && !HOLD) p = showOf(set, st.closed, 0, cm);
     coat(cue); hush(cue); outlines(S, cue, f); if (st.closed || st.lid > 0) { const u = use('neg'); to(t.NEG); gl.uniform2f(u.R, W, H); gl.uniform1f(u.UN, cue.unit); gl.uniform1f(u.T, st.time); G.full(); } if (cm) { st.came = true; for (const g = drifting(cue.unit); !g.next().done;); } else if (st.came && !Coming.on) { st.came = false; drop(slots.drift); delete slots.drift; } const l = is === set ? layers(S, set, cue) : [];
     const u = p.use().u, none = [0, 0, 0, 0]; to(null); G.bind(u.KEPT, 0, t.E0.t); G.bind(u.SOFT, 9 + l.length, t.S.t); G.bind(u.COAT, 1, t.C.t); G.bind(u.DARK, 2, t.K.t); G.bind(u.TRAIL, 3, t.TR.t); G.bind(u.BURNT, 4, t.Z.t); G.bind(u.GRAIN, 5, grain); G.bind(u.NEG, 6, t.NEG.t); l.forEach((x, i) => G.bind(u['M' + i], 9 + i, x ? x.t : black)); if (l.length) gl.uniform4fv(u.LP, l.map((x) => (x ? x.at : [1, 1, 0, 0])).flat());
-    gl.uniform2f(u.R, W, H); gl.uniform1f(u.DPX, D); gl.uniform2f(u.SEE, cue.unseen ? 0 : 1, w1 === cw && h1 === ch && p.flat ? 1 : 0); gl.uniform1f(u.UN, cue.unit); gl.uniform1f(u.T, cue.runs && !still ? S.t : st.time); gl.uniform1f(u.LID, st.lid); gl.uniform1f(u.GLARE, st.glare); gl.uniform1f(u.LEV, st.lev); gl.uniform1f(u.DK, cue.dk === undefined ? st.fk : cue.dk); gl.uniform3fv(u.NOW, lightOf(clock.p));
+    gl.uniform2f(u.R, W, H); gl.uniform1f(u.DPX, D); gl.uniform3f(u.SEE, cue.unseen ? 0 : 1, w1 === cw && h1 === ch && p.flat ? 1 : 0, cue.under || 0); gl.uniform1f(u.UN, cue.unit); gl.uniform1f(u.T, cue.runs && !still ? S.t : st.time); gl.uniform1f(u.LID, st.lid); gl.uniform1f(u.GLARE, st.glare); gl.uniform1f(u.LEV, st.lev); gl.uniform1f(u.DK, cue.dk === undefined ? st.fk : cue.dk); gl.uniform3fv(u.NOW, lightOf(clock.p));
     /* a burnt picture is over sooner than the letter: the flight is run through while it lasts */
     gl.uniform2f(u.ZK, ...burnt()); gl.uniform4fv(u.AT0, lined || none); gl.uniform4fv(u.AT1, titled || none); gl.uniform4fv(u.AT2, dim);
     gl.uniform3f(u.BOX, S.seal.x, S.seal.y, S.seal.s); gl.uniform2i(u.SEED, st.seed[0], st.seed[1]); gl.uniform1f(u.DUST, cue.dust === undefined ? 1 : cue.dust);
@@ -385,9 +400,16 @@ function* Sheet(box) {
 
   /* ---------- time ---------- */
   const due = U.held(+(V.q.get('fps') || 0) || FPS); let asked = -1e9, askedOf = null, scrolled = 0, track = '';
+  /* the names in the ring of worlds are signs as well while one sees them, and the ring turns: where they are is asked on every frame, as long as it is open */
+  const worlds = new Map(); let turned = 0;
+  function chosen(S, now) {
+    const open = V.chooser && V.chooser.on, d = Math.min(0.1, (now - turned) / 1000); turned = now; if (!open && !worlds.size) return; shows(0.1);
+    if (open) document.querySelectorAll('#v-hands button:is(:hover,:focus-visible,[aria-pressed="true"]) .tx').forEach((e) => worlds.set(e, { ...worlds.get(e), at: now }));
+    worlds.forEach((q, e) => { const on = q.at === now, r = e.getBoundingClientRect(); Object.assign(q, { left: r.left, top: r.top + S.oy, width: r.width, height: r.height, k: r.width ? clamp((q.k || 0) + (on ? 1 : -1) * (HOLD ? 1 : d * 4)) : 0 }); if (!on && !q.k) worlds.delete(e); });
+  }
   /* asked of the page before anything is written: often while something on it moves, and now and then when it stands */
   function read(S, now) {
-    const r = V.shell.route || '', set = SETS[SETS[r] ? r : ''], busy = r !== askedOf || S.scroll !== scrolled || st.since < 2.5 || V.pictures.some((q) => q.going); if (!busy && now - asked < (set.every === undefined ? 240 : set.every)) return; asked = now; askedOf = r; scrolled = S.scroll;
+    chosen(S, now); const r = V.shell.route || '', set = SETS[SETS[r] ? r : ''], busy = r !== askedOf || S.scroll !== scrolled || st.since < 2.5 || V.fresh || V.pictures.some((q) => q.going); if (!busy && now - asked < (set.every === undefined ? 240 : set.every)) return; asked = now; askedOf = r; scrolled = S.scroll;
     const np = document.getElementById('aph-np'); track = np && np.classList.contains('playing') ? np.querySelector('.np-name').textContent : ''; title.read(r); if (set.look) set.look(S, st);
   }
   function frame(S, dt, now) {
@@ -396,7 +418,7 @@ function* Sheet(box) {
     if (st.born === null) { st.born = S.t; st.blink = S.t + 50; }
     if (Coming.on && !Coming.lit) { Coming.lit = true; clock.flash(S.t); }   /* the letter is white before the light has spread */
     if (!st.lit && (V.moving && V.veil.G ? Coming.film && Coming.film.open : S.t - st.born > 0.45)) { st.lit = 1; clock.flash(S.t); if (!key && !Coming.on) st.burst = 1; st.blink = S.t + 52; moves(0.8); }
-    if (key !== name) { if (!first) { if (HOLD) wake = 60; else { burnIn(1.4, key ? 4 : 6); st.dark = S.t + 2 / FPS; clock.flash(S.t); st.blink = S.t + 52; moves(1.5); } st.clear = 1; st.glare = still ? 0 : Math.max(st.glare, 0.4); } name = key; st.since = 0; st.live = false; if (set.enter) set.enter(api, st, S); }
+    if (key !== name) { if (!first) { if (HOLD) wake = 60; else { burnIn(1.4, key ? 4 : 6); st.dark = S.t + 2 / FPS; clock.flash(S.t); st.blink = S.t + 52; moves(1.5); } st.clear = 1; st.glare = still ? 0 : Math.max(st.glare, 0.4); } name = key; st.since = V.fresh ? 60 : 0; st.live = false; if (set.enter) set.enter(api, st, S); }
     /* the eye: lids come down, and what was seen is still there in its opposite; opened, it is dazzled */
     const n = S.night, shut = S.dark ? n > 0.24 : n > 0.80; st.lid = still || V.hold || shut ? 0 : S.dark ? U.smooth(0, 0.2, n) : U.smooth(0.42, 0.80, n); if (n > 0.001 && n < 0.999) shows(0.1);
     if (shut !== st.closed) { if (HOLD) wake = 60; else { burnIn(1.2, shut ? 7 : 3); if (!shut) { clock.flash(S.t); if (!key) st.burst = 1; } st.blink = S.t + 52; moves(1.5); } st.closed = shut; st.clear = 1; st.glare = still ? 0 : shut ? 1.7 : 0.8; }
@@ -404,8 +426,8 @@ function* Sheet(box) {
     /* at rest the eye blinks now and then, and what it had stopped seeing is there again for a while */
     if (!V.hold && !still && S.t > st.blink) { st.blink = S.t + 44 + 20 * rnd(st.frame); clock.flash(S.t, 1.6); if (!key) { st.dark = S.t + 2 / FPS; st.burst = 0.6; moves(1); } }
     if (clock.tick(S.t, shut)) ember.dress(clock.p, shut); ember.frame(S, now);
-    /* the lamp in the hand follows the pointer, and goes out when it rests */
-    const p = S.ptr, age = now - (p.at || -1e9), un = Math.min(H / 900, W / 1100) || 1; st.lampOn = p.seen && age < 2600 ? 1 - U.smooth(1600, 2600, age) : 0; if (!st.lampSeen && p.seen) { st.px = p.x; st.py = p.y; st.lampSeen = 1; }
+    /* the lamp in the hand follows the pointer, and goes out when it rests; while the hint traces a gesture (S.ghost), it is in that hand */
+    const g = S.ghost, p = g ? { x: g.x, y: g.y, at: now, seen: true } : S.ptr; if (!g !== !st.lent) { st.lent = g; st.px = p.x; st.py = p.y; } const age = now - (p.at || -1e9), un = Math.min(H / 900, W / 1100) || 1; st.lampOn = p.seen && age < 2600 ? 1 - U.smooth(1600, 2600, age) : 0; if (!st.lampSeen && p.seen) { st.px = p.x; st.py = p.y; st.lampSeen = 1; }
     if (p.seen && (p.x !== st.lamp[0] || p.y !== st.lamp[1])) moves(0.12); st.lamp = [p.x, p.y, 92 * Math.max(un, 0.7), st.lampOn * 1.5];
     /* the letter's outlines: behind it when it travels, and at rest where the eye looks */
     const c = S.seal, cx = c.x + c.s / 2, cy = c.y + c.s * 0.46, per = Math.max(f, 0.02), vx = (cx - (st.sx === undefined ? cx : st.sx)) / per, vy = (cy - (st.sy === undefined ? cy : st.sy)) / per, v = Math.hypot(vx, vy); st.sx = cx; st.sy = cy; if (v > 0.1) moves(0.4);
@@ -435,7 +457,7 @@ function* Sheet(box) {
     show(S, set, cue); st.cue = cue; st.set = set; first = false;
   }
   const api = {
-    G, gl, st, frame, read, use, own, to, quad, strip, adding, within, cast, part, pic, horse, HORSE, picture, skin, reel, burnIn, prog, mk, shop, phi, FORM, resize() { sized = true; },
+    G, gl, st, frame, read, use, own, to, quad, strip, adding, over, within, cast, part, pic, horse, HORSE, picture, skin, reel, burnIn, prog, mk, shop, phi, FORM, resize() { sized = true; },
     get size() { return { w1, h1, d1, D, cw, ch }; }, get stage() { return [W, H]; }, sheet: (k) => t[k],
     /* before it is put on: the programs of the place one stands in, and one drawing that nobody sees */
     *ready(S) {

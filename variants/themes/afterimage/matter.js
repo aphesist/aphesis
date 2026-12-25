@@ -3,17 +3,32 @@
 Object.assign(FILM, {
   /* a picture as light that is still arriving. In each held frame a place is hit or not, by chance, and more often where the
      picture is bright; the sheet adds the hits up. When there are few of them each is a bright grain; when there are many the
-     picture is smooth. PA: gain, erosion, scatter, ceiling. PB: how far it has come, seed, frame, accent. PC: round, legible, edge, seen */
+     picture is smooth. PA: gain, erosion, scatter, ceiling. PB: how far it has come, seed, frame, accent. PC: round, how much of
+     it is even light and not chance, edge, amount.
+     PD: how much it covers of what is behind it (its a), how far its edge is bitten into, the darkest tone that it still shows if
+     it is to keep its own tones (at 0 it keeps only its lights), its edge above. PE: from where to where across there is a picture
+     on it, how bright a place may become that is seen better, how much of its four corners is held back. BY: that place, where (in
+     parts of the picture), how wide, how much.
+     Of an amount of 0 there is only the ground the picture stands on: dark a good way round what is bright in it, and less dark
+     wherever else it is */
   picF: `
-in vec2 q; out vec4 o; uniform sampler2D I; uniform vec4 PA,PB,PC; uniform vec2 SZ; uniform vec3 COL,NOW;
-void main(){float ms=min(SZ.x,SZ.y),k=PB.x;vec2 c=floor(gl_FragCoord.xy/1.34+vec2(PB.y*37.,PB.y*91.));
-float a=h1(c*.731+PB.y),b=h1(c.yx*.517+PB.y+3.);vec2 j=vec2(cos(a*6.283),sin(a*6.283))*b*b*PA.z*(.005+.26*(1.-k))*ms/SZ;
-float v=texture(I,q+j).r*PA.x,m=texture(I,q+j,2.5).r*PA.x,rl=v-textureLod(I,q+j,3.2).r*PA.x;v=clamp(v+.5*rl,0.,1.2)*(.50+.50*clamp(.62+2.6*rl,0.,1.6))*(1.-.18*m*m);
+in vec2 q; out vec4 o; uniform sampler2D I; uniform vec4 PA,PB,PC,PD,PE,BY; uniform vec2 SZ; uniform vec3 COL,NOW;
+/* three numbers for this point, by chance, and for the same s always the same. Where hits are added up any order in them shows, as a weave: here there is none */
+vec3 chance(uint s){uvec3 v=uvec3(uvec2(gl_FragCoord.xy),s)*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return vec3(v>>8u)/16777216.;}
+void main(){float ms=min(SZ.x,SZ.y),k=PB.x;vec2 h=(q-BY.xy)*SZ;float by=BY.w*exp(-dot(h,h)/(BY.z*BY.z));vec3 c=chance(uint(PB.z)+9000u);
+if(PC.w<=0.){vec2 z=(q-.5)*1.3+.5,l=max(abs(z-.5)*2.-.35,0.)/.65,x=max(max(-z,z-1.),0.)*SZ;o=vec4(0.,0.,0.,PD.x*k*max(smoothstep(.02,.26,textureLod(I,z+(c.xy-.5)*52./SZ,4.4).r)*smoothstep(.15*ms,0.,length(x)),.72*smoothstep(1.,.25,length(l))));return;}
+vec2 a=chance(uint(PB.y*73.)).xy,j=vec2(cos(a.x*6.283),sin(a.x*6.283))*a.y*a.y*PA.z*((PD.z>0.?.002:.005)+.26*(1.-k))*ms/SZ;
+float ga=PD.z>0.?1.15*tanh(PA.x/1.15):PA.x,v=texture(I,q+j).r*ga,m=texture(I,q+j,2.5).r*ga,rl=v-textureLod(I,q+j,3.2).r*ga,up=min(1.+by,max(1.,PE.z/max(v,.001)));v*=up;m*=up;rl*=min(up,3.);
 /* it has no edge: the light simply did not fall further than this */
-vec2 e=min(q,1.-q)*SZ;float w=(fb(q*SZ*.011+PB.y*3.)-.5)*.34*ms,fe=PC.x>.5?smoothstep(.5,.475,length(q-.5)):smoothstep(0.,PC.z*ms,min(e.x,e.y)+w-.02*ms);
-float n=fb(q*SZ*.017+PB.y*7.),er=max(0.,PA.y-.3)*(.30+.85*n)+PA.y*.05+(1.-k)*.55*n;v=max(0.,mix(v,m,.06)-er)/max(1.-er*.72,.2);v=min(v,PA.w)*fe;
-float up=k*sqrt(k),amp=mix(9.,1.45,smoothstep(0.,.92,k)),p=clamp(v*up/amp*1.12,0.,.94),t=step(h1(c+vec2(PB.z*17.13,PB.z*5.77)),p);
-vec3 col=mix(COL,NOW*1.25,PB.w*smoothstep(.55,.95,m));o=vec4(col*(t*amp*(1.-.42*PC.y)+v*up*(.16+.5*PC.y))*PC.w,0.);}`,
+vec2 e=min(q-vec2(PE.x,0.),vec2(PE.y,1.)-q)*SZ,g=abs(q-.5)*2.;float w=(fb(q*SZ*.011+PB.y*3.)-.5)*PD.y*ms,fe=PC.x>.5?smoothstep(.5,.475,length(q-.5)):smoothstep(0.,PC.z*ms,min(e.x,e.y)+w-PC.z*.2*ms);
+/* what stands on the sheet for itself has its corners rounded */
+if(PD.z>0.){float c4=1.-PE.w*smoothstep(.24,.46,g.x*g.y);g*=g;fe=c4*smoothstep(0.,1.,min((q.y*SZ.y+w*step(.03,PD.w))/(PD.w*ms),(min(e.x,(1.-q.y)*SZ.y)+w)/(PC.z*ms)-.2))*smoothstep(1.55,1.02,dot(g,g)+w/ms*4.);}
+float n=fb(q*SZ*.017+PB.y*7.),er=(max(0.,PA.y-.3)*(.30+.85*n)+PA.y*.05)*(1.-min(by,1.))+(1.-k)*.55*n;
+/* its own tones: as bright on the sheet as they are in the picture, so what the film will do to them is undone before */
+if(PD.z>0.){er*=.55;v=max(v+.5*rl-er,0.)/(1.-er);v=min(1.08*tanh(1.02*v*smoothstep(-.02,PD.z,v))*PA.w*1.25,.95);v=-.62*log(1.-pow(v,1.35))*fe;}
+else{v=clamp(v+.5*rl,0.,1.2)*(.50+.50*clamp(.62+2.6*rl,0.,1.6))*(1.-.18*m*m);v=max(0.,mix(v,m,.06)-er)/max(1.-er*.72,.2);v=min(v,PA.w)*fe;}
+float on=k*sqrt(k),amp=mix(9.,1.45,smoothstep(0.,.92,k)),p=clamp(v*on/amp*1.12,0.,.94),t=c.z<p?1.:0.;
+vec3 col=mix(COL,NOW*1.25,PB.w*smoothstep(.55,.95,m));o=vec4(col*(t*amp*(1.-.42*PC.y)+v*on*(.16+.5*PC.y))*PC.w,PD.x*k*smoothstep(0.,.30,v));}`,
 
   /* the skin: a net of points thrown over the place of the picture. At rest it lies almost flat, with one slow wave going
      through it and its edges turning over; crumpled, or where the water is stirred, the folds are so steep that they overlap */
@@ -54,8 +69,12 @@ const places = (sel) => V.find(sel).map(rectOf).filter((r) => r.width > 2 && r.h
 /* the same, but only as wide as what is written in them */
 const written = (sel) => V.find(sel).map((el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return { el, left: r.left, top: r.top + S.oy, width: r.width, height: r.height }; }).filter((r) => r.width > 2 && r.height > 2 && seen(r));
 const seen = (r) => r.top < S.h && r.top + r.height > 0 && r.left < S.w && r.left + r.width > 0;
+/* on a narrow page words go over what is there. From the first of these down to the end of the last, or to the foot of the page, it is calm, all of
+   it as one: then nothing comes and goes behind the lines while they are scrolled, and only its edges go along with them. The light above it goes
+   down into it slowly */
+const column = (first, last) => { const a = places(first), z = last ? places(last) : []; if (!a.length) return []; const top = Math.max(Math.min(...a.map((q) => q.top)) - 56, -160), end = z.length ? Math.max(...z.map((q) => q.top + q.height)) + 34 : S.h + 160; return end > top ? [{ left: -160, top, width: S.w + 320, height: end - top, soft: 100 }] : []; };
 /* a value that goes on by a part `k` of what is left with every held frame, for `f` of them (a part of one, or several) */
-const toward = (v, w, k, f) => (HOLD ? w : v + (w - v) * (1 - Math.pow(1 - k, f)));
+const toward = (v, w, k, f) => (stands() ? w : v + (w - v) * (1 - Math.pow(1 - k, f)));
 
 /* the title of a screen, for the outlines it leaves: the same letters once more, as a field of distances. `read` asks the page where
    it stands and what it says (before anything is written), `at` says where it is and which way it leaves its traces */

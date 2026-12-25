@@ -54,7 +54,7 @@ f.light+=mix(vec3(1.),vec3(.80,1.,.62),sat(u*14.))*3.4*exp(-u*30.)*(1.2-far*.5);
   },
   /* the film's part: what `was` asks for */
   put(gl, u, S, f, drift) {
-    const m = this.film; m.seen = true; m.u = U.clamp((m.k - 0.13) / 0.87); const t = [(S.ptr.seen ? (S.ptr.x - m.at[0]) * 0.30 : 0) + 26 * m.u, (S.ptr.seen ? (S.ptr.y - m.at[1]) * 0.30 : 0) - 15 * m.u]; m.go = m.go.map((v, i) => toward(v, t[i], 0.5, f));
+    const m = this.film; m.seen = true; m.u = U.clamp((m.k - 0.13) / 0.87); const t = [(S.ptr.seen ? (S.ptr.x - m.at[0]) * 0.30 : 0) + 26 * m.u, (S.ptr.seen ? (S.ptr.y - m.at[1]) * 0.30 : 0) - 15 * m.u]; m.go = m.go.map((v, i) => U.lerp(v, t[i], 1 - Math.pow(0.5, f)));
     this.sheet.G.bind(u.OLD, 7, m.tex); this.sheet.G.bind(u.DRIFT, 8, drift); gl.uniform4f(u.OA, m.u, m.go[0], m.go[1], 1); gl.uniform2f(u.OB, S.seal.x + S.seal.s / 2, S.seal.y + S.seal.s * 0.46);
   },
   end() { if (this.film && this.sheet && !this.sheet.gl.isContextLost()) this.sheet.gl.deleteTexture(this.film.tex); this.film = null; this.on = false; },

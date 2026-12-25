@@ -45,6 +45,9 @@ in the head and the bones in the arm (`INSIDE` in `sets.js`) are this world's ow
 
 - `icons/*.svg`: cut as if from sheets of film. The heads and the hand on them are outlines of the two plasters above, the horse
   is the one above; the rest is drawn.
+- In the descent (`signs.js`): the serpent, on the ring the site draws for it, and the inscription on the tablet of Hermes. Its letters are
+  too small in the site's picture to be read, so they are written once more in their places, as they stand in the pavement of Siena
+  cathedral (1488), after Lactantius, *Divinae institutiones* IV 6.
 - Everything else on the screens (the wheel, the shutter, the cords, the vessels of the eye, the plaster of the wall, the water)
   is made by the shaders in the files beside this one. The pictures in the book, in the descent and in the archive are the site's own.
 
