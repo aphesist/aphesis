@@ -5,7 +5,7 @@
    leave the colours of the last few behind them. The marks are as bright as chance has it, in ten steps, so that all of a kind are
    one path. Where the name of a door stands there are none */
 function ring(x) {
-  const gap = S.phone ? 25 : 43, shut = S.night > 0.5, plain = shut ? '#1c0d06' : '#e9ecf2', n = CALM ? 0 : Math.floor(S.t * 6), hue = [0, 1, 2, 3, 4].map((k) => U.css(colourOf(clock.p + k * 0.7, 1, shut))), dots = Array.from({ length: 10 }, () => []), long = [], lit = [[], [], [], [], []], name = V.marks().find((q) => q.name === 'door'); let i = 0;
+  const gap = S.phone ? 25 : 43, shut = S.page, plain = shut ? '#1c0d06' : '#e9ecf2', n = CALM ? 0 : Math.floor(S.t * 6), hue = [0, 1, 2, 3, 4].map((k) => U.css(colourOf(clock.p + k * 0.7, 1, shut))), dots = Array.from({ length: 10 }, () => []), long = [], lit = [[], [], [], [], []], name = V.marks().find((q) => q.name === 'door'); let i = 0;
   V.stretches(gap).forEach((s) => {
     if (s.a1 <= s.a0) return; const m = Math.max(2, Math.round(s.len / (S.phone ? 5.2 : 7.6)));
     for (let k = 0; k <= m; k++, i++) {

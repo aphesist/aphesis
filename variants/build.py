@@ -91,7 +91,7 @@ HOOKS = [
 APHV.attach({
   links, ring, host, centerBox, cornerBox, newPassage,
   get route() { return route === null ? '' : ROUTE[route] || route; }, get u() { return u; }, get sealBox() { return sealBox; },
-  get spin() { return spin; }, set spin(v) { spin = v; }, get mounted() { return cur && cur.name; },
+  get spin() { return spin; }, set spin(v) { spin = v; }, get mounted() { return cur && (ROUTE[cur.name] || cur.name); },
   get gl() { return GL.some((g) => !g.c.isContextLost()); },
   phi: (k) => caminho(geometria(estadoT(k))),
   measure() { measured = false; },
@@ -101,8 +101,14 @@ APHV.attach({
      leaves and comes back as itself, at the same address, drawn by the world that is there now. `unseen`: the page is
      covered, and that happens at once */
   remount(unseen) {
-    const let_go = (d) => { giveBack(d); (d.tips || []).forEach((n) => n.remove()); delete DORMANT[d.name]; for (let i = GL.length - 1; i >= 0; i--) if (GL[i].owner === d) GL.splice(i, 1); };
+    const let_go = (d) => {
+      /* (the music's view hangs on the player, which plays on: it would be kept, and written anew with every note, as often as the world has changed) */
+      const m = d.name === 'music' && window.AphesisMusic; if (m && m.view) try { m.view.unmount(); } catch (_) { /* gone */ }
+      d.sims.forEach((st) => { try { st.s.destroy(); } catch (_) { /* gone */ } }); giveBack(d); (d.tips || []).forEach((n) => n.remove()); if (DORMANT[d.name] === d) delete DORMANT[d.name];
+      for (let i = GL.length - 1; i >= 0; i--) if (GL[i].owner === d) GL.splice(i, 1);
+    };
     Object.values(DORMANT).forEach((d) => { if (d !== cur && d !== leaving && d.dormant) let_go(d); });
+    if (leaving) { const d = leaving; delete DORMANT[d.name]; setTimeout(() => let_go(d), 1100); }   /* one that is on its way out does not come back in its old clothes */
     const c = cur; if (!c) return;
     if (!unseen) { leave(); delete DORMANT[c.name]; setTimeout(() => let_go(c), 1100); requestMount(c.name, 0); return; }
     cur = null; c.active = false; c.leftAt = location.hash; c.pieces = []; c.sims.forEach((st) => { st.wasShown = st.want; st.wasRunning = st.running; try { st.s.hide(); } catch (_) { /* gone */ } });
@@ -180,6 +186,9 @@ MENDED = [
         ("const de = { ...sealBox }, para = centerBox(), u0 = u;\n    tween(first ? 1 : 1600, (k) => { const e = MJ(k); placeSeal(", "const de = { ...sealBox }, u0 = u; goal = centerBox(); flying = true;\n    tween(first ? 1 : 1600, (k) => { const e = MJ(k), para = goal; flying = k < 1; placeSeal("),
         ("const de = { ...sealBox }, para = cornerBox(), u0 = u;\n      tween(first ? 1 : 1800, (k) => { const e = MJ(k); placeSeal(", "const de = { ...sealBox }, u0 = u; goal = cornerBox(); flying = true;\n      tween(first ? 1 : 1800, (k) => { const e = MJ(k), para = goal; flying = k < 1; placeSeal("),
         ("addEventListener('resize', () => { if (route === '') placeSeal(centerBox()); else placeSeal(cornerBox()); });", "addEventListener('resize', () => { goal = route === '' ? centerBox() : cornerBox(); if (!flying) placeSeal(goal); });")]),
+    ('the eye in the fog is a wave of five seconds, in which the words are white and take the opposite of the ground they lie on: a world that is chosen meanwhile waits for its end, and the wave hurries there', [
+        ("t += Math.min(100, Math.max(0, now - last)); last = now;\n      var k = clamp(t / dur); SHIFT.p = MJ(k);",
+         "t += Math.min(100, Math.max(0, now - last)) * (window.APHV && APHV.going ? 6 : 1); last = now;\n      var k = clamp(t / dur); SHIFT.p = MJ(k);")]),
 ]
 
 

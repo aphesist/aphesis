@@ -102,12 +102,12 @@
 /* what is playing folds to its sign and its line where its words would lie on others: beside the names of the book and of the wall on a narrow page, and
    on a low one beside the doors as well (shade keeps that line free on a tall page: its theme.css) */
 @media (max-width:899px),(max-height:520px){
-  :where(:root:is([data-sec="book"],[data-sec="wall"]):not([data-variant="shade"])) #aph-np.on{width:56px;grid-template-columns:1fr;column-gap:0;animation:v-fold .46s ease-out}
+  :where(:root:is([data-sec="book"],[data-sec="wall"]):not([data-variant="shade"])) #aph-np.on{width:56px;grid-template-columns:1fr;column-gap:0;--v-fold:v-fold .46s ease-out;animation:var(--v-fold)}
   :root:is([data-sec="book"],[data-sec="wall"]):not([data-variant="shade"]) #aph-np :is(.np-name,.np-time){display:none}
   :where(:root:is([data-sec="book"],[data-sec="wall"])) #aph-np .np-play{justify-self:end}
 }
 @media (max-height:520px){
-  :where(:root:is(:not([data-sec]),[data-sec="book"],[data-sec="wall"])) #aph-np.on{width:56px;grid-template-columns:1fr;column-gap:0;animation:v-fold .46s ease-out}
+  :where(:root:is(:not([data-sec]),[data-sec="book"],[data-sec="wall"])) #aph-np.on{width:56px;grid-template-columns:1fr;column-gap:0;--v-fold:v-fold .46s ease-out;animation:var(--v-fold)}
   :root:is(:not([data-sec]),[data-sec="book"],[data-sec="wall"]) #aph-np :is(.np-name,.np-time){display:none}
   :where(:root:not([data-sec])) #aph-np .np-play{justify-self:end}
 }
@@ -117,8 +117,11 @@
 .v-chosen #v-hands button{transition-duration:.24s}
 :root.v-chosen #aph-ring a,.v-chosen #aph-host{transition-duration:.28s!important}
 /* the eye opens or shuts: what is written goes out with the light it was written for, and comes back in the other (core.js, themeShift) */
-.v-wink :is(#aph-host,#aph-ring,#aph-passage,#aph-controls,#aph-np,#v-hands,#v-say,#v-trace){animation:v-wink .23s ease-in both}
-.v-wake :is(#aph-host,#aph-ring,#aph-passage,#aph-controls,#aph-np,#v-hands,#v-say,#v-trace){animation:v-wake .46s ease-out both}
+.v-wink :is(#aph-host,#aph-ring,#aph-passage,#aph-controls,#v-hands,#v-say,#v-trace){animation:v-wink .23s ease-in both}
+.v-wake :is(#aph-host,#aph-ring,#aph-passage,#aph-controls,#v-hands,#v-say,#v-trace){animation:v-wake .46s ease-out both}
+/* (with the bar's own at its place before it: taken off and put on again it would begin once more) */
+.v-wink #aph-np{animation:var(--v-fold,none),v-wink .23s ease-in both}
+.v-wake #aph-np{animation:var(--v-fold,none),v-wake .46s ease-out both}
 @keyframes v-wink{to{opacity:0}}
 @keyframes v-wake{from{opacity:0}}
 /* what is on the page steps back before its world goes, where it cannot be on that world's picture (core.js, still) */

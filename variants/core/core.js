@@ -173,13 +173,18 @@
   };
   A.ICONS = Object.create(ICONS0, { threshold: { get() { return (st) => (V.T && V.T.door ? V.T.door(st || 0) : ICONS0.threshold(st)); } } });
   A.Simulacrum = Object.assign(function (cv, o) { return V.takes(cv) ? V.taken(cv, o || {}) : V.T && V.T.plate ? V.plate(cv, o || {}, V.T.plate) : B.Simulacrum(cv, o); }, B.Simulacrum);
+  /* The fog rests while a world is on show. A browser that has given out as many contexts as it will (Safari: sixteen, and it counts for a long time those that were given back) takes one away from whoever has not
+     drawn for the longest, and never gives it back: that is the fog. So it is made anew when it is wanted again and its context is gone */
   let fog0 = null;
   A.Fog = function (cv, o) {
-    const f = B.Fog(cv, o); if (!fog0) fog0 = f;
-    if (V.T) f.stop();
-    return {
-      zones(z) { S.zones = z; if (!V.T) f.zones(z); }, set(k) { f.set(k); }, stop: f.stop, start() { if (!V.T) f.start(); }, destroy: f.destroy,
+    let f = B.Fog(cv, o); const said = Object.assign({}, o);
+    const start = () => {
+      const g = getContext0.call(cv, 'webgl');
+      if (g && g.isContextLost()) { const c = cv.cloneNode(false); cv.replaceWith(c); cv = c; f.destroy(); f = B.Fog(cv, said); if (S.zones) f.zones(S.zones); }
+      f.start();
     };
+    if (!fog0) fog0 = { start, stop() { f.stop(); } }; if (V.T) f.stop();
+    return { zones(z) { S.zones = z; if (!V.T) f.zones(z); }, set(k) { Object.assign(said, k); f.set(k); }, stop() { f.stop(); }, start() { if (!V.T) start(); }, destroy() { f.destroy(); } };
   };
   /* The eye. The ground of a world takes its time to turn (S.night), and the words on it cannot go along: their colours are the stylesheet's and change at one stroke. Changed at the
      click they would lie for one or two seconds light on light or dark on dark. So they stay as they are until the ground under them has come far enough (a world says at what S.night
@@ -188,8 +193,8 @@
   let shifting = false, aim = null, lid = null; const OUT = 230, BACK = 460;
   const lids = (d) => [['aph-iopen', !d, 'scaleY(.08)'], ['aph-iris', !d, 'scaleY(.05)'], ['aph-iclosed', d, 'scaleY(.2) translateY(-6px)']].forEach(([id, on, t]) => { const e = $(id); if (e) { e.style.opacity = on ? 1 : 0; e.style.transform = on ? 'none' : t; } });
   A.themeShift = function (apply, o) {
-    if (!V.T) return B.themeShift(apply, o);
     if (shifting || V.moving) return false;
+    if (!V.T) return B.themeShift(apply, o);
     shifting = V.turning = true; o = o || {};
     const T = V.T, ms = T.nightMs || 2200, to = !isDark(), q = lid = { t: 0, ms, at: 0, out: false }, f = typeof T.turn === 'function' ? T.turn(S) : T.turn, n = f === undefined ? 0.5 : Array.isArray(f) ? f[to ? 0 : 1] : f, way = to ? n : 1 - n, slow = !V.calm && !ROOT.classList.contains('v-flat');
     q.turn = () => { if (aim === null) return; aim = null; apply(); S.dark = isDark(); if (q.out) { ROOT.classList.remove('v-wink'); ROOT.classList.add('v-wake'); } };
@@ -197,7 +202,7 @@
     ROOT.classList.add('v-turning'); aim = S.dark = to; lids(to);
     if (slow) { let a = 0, b = 1; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (MJ(m) < way) a = m; else b = m; } q.at = Math.max(1, a * ms); } else { q.turn(); S.night = to ? 1 : 0; night.set(S.night); }
     if (A.Sound) try { A.Sound.event('shift'); } catch (_) { /* silent */ }
-    if (V.world && V.world.eye) V.world.eye(S.dark, o.origin);
+    if (V.world && V.world.eye) try { V.world.eye(S.dark, o.origin); } catch (err) { failed(err); }
     const late = () => { if (!slow || performance.now() - came > 1500) q.end(); else q.late = setTimeout(late, 1500); }; q.late = setTimeout(late, slow ? ms + 1500 : 60);   /* (a page that nobody sees has no frames to go by) */
     return true;
   };
@@ -381,7 +386,7 @@
   /* one that nobody put on after all */
   function unmake(id) { const e = shelf[id]; if (!e) return; delete shelf[id]; e.job.stop(); if (e.press) e.press.end(); if (e.looks && e.looks.sheet) e.looks.sheet.remove(); as(e, () => fell(e.world, e.box)); if (!e.world) e.gls.forEach((g) => g.end()); }
   /* a world is made ready as soon as one reaches for it; no more than one is kept that is not on show */
-  V.prepare = function (id) { if (id === 'fog' || id === V.id || V.moving || V.going || !V.defs[id]) return; Object.keys(shelf).forEach((k) => { if (k !== id) unmake(k); }); make(id); };
+  V.prepare = function (id) { if (id === 'fog' || id === V.id || V.moving || V.going || !standing || !V.defs[id]) return; Object.keys(shelf).forEach((k) => { if (k !== id && k !== V.id) unmake(k); }); make(id); };
 
   function dress(l) {
     const T = V.T;
@@ -439,7 +444,7 @@
   const tell = () => { try { dispatchEvent(new CustomEvent('aph:world', { detail: { id: V.id } })); } catch (_) { /* nobody listens */ } };
   /* the world of an opening page (or one that is made again): the page is there at once, and the world comes when it can stand */
   function raise(soft) {
-    if (!V.T) { if (fog0) fog0.start(); return; }
+    if (!V.T) { if (fog0) fog0.start(); standing = true; heard(); return; }
     if (fog0) fog0.stop(); standing = false; const id = V.id, e = make(id, true, true);
     e.job.done.then(() => { if (shelf[id] !== e || V.id !== id) return; stand(e); if (soft && !V.hold) { e.box.classList.add('v-come'); setTimeout(() => e.box.classList.remove('v-come'), 1300); } },
       (err) => { console.error(err); if (shelf[id] === e) { e.world = null; stand(e); } });
@@ -450,7 +455,12 @@
   V.late = (f) => { if (standing) return false; early.push(f); if (!patience) patience = setTimeout(() => { standing = true; heard(); }, 6000); return true; };
 
   /* a world whose context was taken by the browser and given back is raised again */
-  V.restart = function (e) { if (e && e.world !== V.world) { if (shelf[e.id] === e) unmake(e.id); return; } if (!V.world || V.moving) return; fell(V.world, shown); shown = V.world = null; V.front.replaceChildren(); clearLine(); raise(true); };
+  let anew = false;   /* (while one world goes and the other comes nothing is touched: it is seen to afterwards) */
+  V.restart = function (e) { if (e && e.world !== V.world) { if (shelf[e.id] === e) unmake(e.id); return; } if (V.moving) { anew = true; return; } if (!V.world) return; off(); raise(true); };
+  function off() { fell(V.world, shown); shown = V.world = null; V.front.replaceChildren(); clearLine(); }
+  /* A world that fails does not take the page along: what is wrong is said once, and one that fails frame after frame is taken off. The page stands on its plain ground then, as where there are no graphics */
+  let faults = 0;
+  function failed(err) { if (faults < 1) console.error(err); if (++faults < 40 || !V.world) return; faults = 0; off(); shown = D.createElement('div'); ROOT.classList.add('v-flat'); }
 
   /* ---------- the shell hands itself over (build.py puts the call at its end) ---------- */
   let wordsAt = -1e9, words = [], wordsOf = '', marksAt = -1e9, marks = [], ellAt = -1e9, ell = null, ellOf = -1;
@@ -509,7 +519,7 @@
     if (now - asked.marks < 1000) { if (now - marksAt > 240) readMarks(now); readDoor(now); }
     V.gate.read(now);
     if (now - ellAt > 1000 || !V.ellipse.w) { ellAt = now; V.ellipse.w = Math.min(...S.doors.map((d) => { d.box = [d.a.offsetWidth, d.a.offsetHeight]; return d.box[0] || 64; })); }
-    if (V.world && V.world.read) V.world.read(S, now);   /* what a world has to ask the page itself */
+    if (V.world && V.world.read) try { V.world.read(S, now); } catch (err) { failed(err); }   /* what a world has to ask the page itself */
   };
 
   /* the ring turns once in nine minutes: its doors go three or four pixels a second, and are placed to a tenth of one. Thirty times a
@@ -541,7 +551,7 @@
     /* the pictures the world makes itself (plate.js), and the chamber they belong to */
     S.chamber = S.route === 'descent' ? D.documentElement.dataset.chamber || '' : ''; const cr = S.chamber && host$('.chamber-root')[0]; S.gesture = cr ? +(cr.dataset.shown || cr.dataset.progress || 0) || 0 : 0; V.hint.step(dt);
     for (const q of V.pictures.slice()) q.step(dt);
-    if (V.perf) V.perf.before(); if (V.T && V.world && V.world.frame) V.world.frame(S, dt, now); if (V.perf) V.perf.after();
+    if (V.perf) V.perf.before(); if (V.T && V.world && V.world.frame) try { V.world.frame(S, dt, now); if (faults > 0) faults -= 0.5; } catch (err) { failed(err); } if (V.perf) V.perf.after();
     for (const q of V.pictures.slice()) q.drawn(); if (V.pictures.some((q) => q.gone)) V.pictures = V.pictures.filter((q) => !q.gone);
     if (V.moving) { V.moving(now, dt); if (turned) sh.spin = turned; }   /* (the ring stands still for that long: its doors are on the picture too) */
     if (V.turnHand) V.turnHand(S, dt);
@@ -660,6 +670,14 @@
   /* One world at a time. What is wished for while another is on its way is seen to as soon as that one is made, or has come: the last wish holds, and the world one is
      in, wished for again, calls off the one that is being made */
   let wish = null;
+  /* What has to be over before a world goes: an eye that is opening or closing (in the fog that is a wave of five seconds: it hurries when somebody waits for a world, build.py), and the ring
+     of φs. One that has been opened once more meanwhile may be there for another wish: it is left open as long as a hand moves in it */
+  const clear = () => {
+    const c = V.chooser, now = performance.now(); if (c && c.on && now - Math.max(c.since, S.ptr.at) > 2500) c.close();
+    return !shifting && !ROOT.classList.contains('aph-shifting') && !ROOT.classList.contains('aph-still') && !(c && (c.on || now - c.shut < 330));
+  };
+  /* the page is in the clothes of a world that nobody makes any more: it was given up for one that did not come after all */
+  const again = () => { if (V.T && !shown && !shelf[V.id] && !V.going && !V.moving) raise(true); };
   V.go = function (id, o) {
     o = o || {};
     if (!(id === 'fog' || V.list.some((v) => v.id === id))) return Promise.resolve(false);
@@ -668,22 +686,23 @@
     V.going = id; ROOT.classList.add('v-wait'); Object.keys(shelf).forEach((k) => { if (k !== id) unmake(k); });
     /* the world on show goes on as if nothing were the matter until the next one can stand */
     return V.load(id).then(() => (V.defs[id] && V.defs[id].ready ? V.defs[id].ready() : null)).then(() => (id === 'fog' ? null : make(id, true).job.done))
-      .then(() => { if (!wish) return V.work(change(id, o), { now: true }).done; V.going = ''; ROOT.classList.remove('v-wait'); return false; })
-      .catch((err) => { console.error(err); unmake(id); V.going = ''; V.moving = null; V.fresh = false; V.curtain.style.display = 'none'; ROOT.classList.remove('v-wait', 'v-moving', 'v-chosen', 'v-bare'); return false; })
-      .then((went) => { const w = wish; wish = null; if (w) V.go(...w); return went; });
+      .then(() => V.work(change(id, o), { now: true }).done)
+      .catch((err) => { console.error(err); unmake(id); V.going = ''; V.moving = null; V.fresh = false; V.curtain.style.display = 'none'; ROOT.classList.remove('v-wait', 'v-moving', 'v-chosen', 'v-bare'); if (!V.T && fog0) fog0.start(); return false; })
+      .then((went) => { const w = wish; wish = null; if (w) V.go(...w); again(); return went; });
   };
   function* change(id, o) {
-    yield () => !shifting && !(V.chooser && performance.now() - V.chooser.shut < 330);   /* an eye that is opening or closing finishes first, and the ring of φs has gone */
+    yield clear; if (wish) { V.going = ''; ROOT.classList.remove('v-wait'); return false; }
+    if (id !== 'fog' && !shelf[id]) yield make(id, true).job.done;   /* (it waited, and the browser has taken its context) */
     const T = V.defs[id] || {}, x = yield* still(T), old = V.world, from = V.T, e = shelf[id], sh = V.shell, back = sh.route ? kept() : null;
     ROOT.classList.remove('v-wait', 'v-chosen'); ROOT.classList.add('v-moving'); V.going = ''; V.moving = () => {}; { const n = sh.route && ROOT.dataset.sec, f = keepers.get(n); told = f ? { name: n, what: f() } : null; } V.fresh = true; turned = sh.spin;
     V.curtain.style.display = 'block'; yield 0;
     /* behind its picture the old world goes, and the next one is dressed and stands: each in a frame of its own */
-    fell(old, shown); set(id); shown = V.world = null; V.front.replaceChildren(); clearLine(); ROOT.classList.remove('v-bare');
+    fell(old, shown); set(id); shown = V.world = null; V.front.replaceChildren(); clearLine(); ROOT.classList.remove('v-bare'); Object.keys(shelf).forEach((k) => { if (k !== id) unmake(k); });
     S.ease = pace.of[id] || 1; pace.bad = 0; pace.from = performance.now() + 4000; size();
-    dress(e && e.looks); remember(id);
+    dress(e && shelf[id] === e ? e.looks : null); remember(id);
     try { history.replaceState(history.state, '', address(id)); } catch (_) { /* a sandbox may refuse */ }
     yield 0;
-    if (V.T) stand(e); else { S.night = isDark() ? 1 : 0; night.set(S.night); ownColours(); if (fog0) fog0.start(); } tell();
+    if (!V.T) { S.night = isDark() ? 1 : 0; night.set(S.night); ownColours(); raise(); } else if (shelf[id] === e) stand(e); else raise(true); tell();
     lineK = sh.route ? 0 : 1; sh.remount(true); if (!sh.route) sh.newPassage(); yield* whole(back);
     const c = S.center, a = { k: 0, t: 0, n: 0, box: c, dpr: S.px, w: S.w, h: S.h, W: x.canvas.width, H: x.canvas.height, holes: PH.holes(), dark: S.dark, S, from, still: x.canvas, old: null };
     const run = T.veil ? yield* V.veil.start(id, T.veil, a) : null;
@@ -697,14 +716,16 @@
     const dur = o.dur || (run ? T.veil.ms : T.arriveMs) || 2600; let t0 = 0, last = -1, ok; const there = new Promise((r) => { ok = r; });
     V.moving = (now) => {
       if (!t0) t0 = now; finish(); if (back) back();
-      const k = o.hold === undefined ? clamp((now - t0) / dur) : o.hold;
-      if (run) { if (k < 1) run.draw(k, k * dur); else run.end(); }
-      else {
-        const step = T.arriveFps ? Math.floor((now - t0) / 1000 * T.arriveFps) : last + 1; if (step === last && k < 1) return; last = a.n = step; a.k = k;
-        x.globalCompositeOperation = 'destination-out'; (T.arrive || arrive)(x, a); x.globalCompositeOperation = 'source-over';
-        if (k >= 1) { V.curtain.style.display = 'none'; V.curtain.width = V.curtain.height = a.old.width = a.old.height = 1; }
-      }
-      if (k >= 1) { ROOT.classList.remove('v-moving'); V.moving = null; V.fresh = false; stirred = now + 600; pace.from = now + 3000; ok(true); }
+      let k = o.hold === undefined ? clamp((now - t0) / dur) : o.hold;
+      try {
+        if (run) { if (k < 1) run.draw(k, k * dur); else run.end(); }
+        else {
+          const step = T.arriveFps ? Math.floor((now - t0) / 1000 * T.arriveFps) : last + 1; if (step === last && k < 1) return; last = a.n = step; a.k = k;
+          x.globalCompositeOperation = 'destination-out'; (T.arrive || arrive)(x, a); x.globalCompositeOperation = 'source-over';
+        }
+      } catch (err) { console.error(err); if (run && k < 1) try { run.end(); } catch (_) { /* it had not begun */ } k = 1; }   /* an arrival that fails is over */
+      if (k < 1) return; if (!run) { V.curtain.style.display = 'none'; V.curtain.width = V.curtain.height = a.old.width = a.old.height = 1; }
+      ROOT.classList.remove('v-moving'); V.moving = null; V.fresh = false; stirred = now + 600; pace.from = now + 3000; ok(true); if (anew) { anew = false; V.restart(); }
     };
     return there;
   }
@@ -810,7 +831,7 @@
     const df = D.createElementNS(NS, 'svg'); df.setAttribute('width', 0); df.setAttribute('height', 0); df.style.position = 'absolute'; df.innerHTML = '<defs><path id="v-phi-open" d="' + PH.open + '"/></defs>'; D.body.appendChild(df);
     ringEl.parentNode.insertBefore(nav, ringEl.nextSibling);
     let on = false, turn = 0; const items = [...nav.children];
-    function open() { on = true; nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); fetchAll(); if (V.portrait) V.portrait.make(); }
+    function open() { on = true; V.chooser.since = performance.now(); nav.removeAttribute('inert'); nav.classList.add('on'); ROOT.classList.add('v-choosing'); b.setAttribute('aria-expanded', 'true'); items.forEach((a) => a.setAttribute('aria-pressed', String(a.dataset.v === V.id))); fetchAll(); if (V.portrait) V.portrait.make(); }
     /* the worlds are fetched while one chooses, one after the other, unless the visitor saves data: then only the one that is chosen.
        The one a pointer rests on, or that has the focus, is made ready */
     let got = false, near = 0; function fetchAll() { if (got || thrift()) return; got = true; all.reduce((p, v) => p.then(() => (V.defs[v.id] ? 0 : quiet())).then(() => V.load(v.id)).catch(() => {}), Promise.resolve()); }
@@ -819,7 +840,7 @@
     nav.addEventListener('pointerover', reach); nav.addEventListener('focusin', reach); b.addEventListener('pointerenter', () => { if (matchMedia('(hover: hover)').matches) setTimeout(() => { if (b.matches(':hover')) fetchAll(); }, 120); });
     function thrift() { const c = navigator.connection; return !!c && (c.saveData === true || /2g/.test(c.effectiveType || '')); }
     function close() { if (on) V.chooser.shut = performance.now(); on = false; nav.setAttribute('inert', ''); nav.classList.remove('on'); ROOT.classList.remove('v-choosing'); b.setAttribute('aria-expanded', 'false'); }
-    V.chooser = { open, close, shut: -1e9, get on() { return on; }, get turn() { return turn; }, set turn(v) { turn = v; } };
+    V.chooser = { open, close, since: 0, shut: -1e9, get on() { return on; }, get turn() { return turn; }, set turn(v) { turn = v; } };
     /* opened with a key, the φ one stands in has the focus, and the arrows go round */
     b.addEventListener('click', (e) => { if (on) return close(); open(); if (!e.detail) (items.find((a) => a.dataset.v === V.id) || items[0]).focus(); });
     nav.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], i = items.indexOf(D.activeElement); if (d && i >= 0) { e.preventDefault(); e.stopPropagation(); items[(i + d + items.length) % items.length].focus(); } });

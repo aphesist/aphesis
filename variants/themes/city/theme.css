@@ -106,7 +106,7 @@
   .title{font-size:clamp(72px,10vw,142px);padding:.02em .1em .06em}
   .line-text{background:var(--bg);color:var(--ink);text-shadow:none;opacity:max(var(--alpha),.92);filter:none;padding:.34em .7em .4em;line-height:1.36;clip-path:polygon(0 5%,1.4% 0,24% 2.5%,61% 0,98.6% 3%,100% 9%,99.2% 52%,100% 95%,97.5% 100%,70% 97.4%,36% 100%,2% 97.6%,.6% 60%)}
   .line:nth-child(4n+2) .line-text{background:var(--ink);color:var(--bg)}
-  .line.mine .line-text{background:var(--sign);color:#fffdf4}
+  .line.mine .line-text{background:var(--sign);color:#fffdf4;opacity:1}   /* (white on the green reads as long as no tunnel shines through it) */
   .line.fwd .line-text{outline:0}
   .line-owner{width:max-content;background:var(--ink);padding:.3em .7em;margin:0;.owner-name{font-size:calc(var(--size)*1.1)}}
   #composer{background:var(--bg);border:2.6px solid var(--ink);padding:13px 20px 12px;box-shadow:7px 7px 0 -1px var(--ink);width:min(600px,calc(100vw - 40px));

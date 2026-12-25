@@ -47,8 +47,8 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
   };
   const LIVE = [];   /* the plates now on the page, to know which lies over which */
   V.plate = function (cv, o, spec) {
-    const P = V.press; if (!P) return V.base.Simulacrum(cv, o);
-    const { gl, L, src: sheet } = P, x = U.ctx(cv), tex = P.blank(), tex2 = P.blank(); let iw = 1, ih = 1, dead = false, raf = 0, cancel = null, k = 0, cur = {}, waiting = [], ptr = [-1e5, -1e5], eye = [0.5, 0.5], box = null, asked = 0;
+    let P = V.press; if (!P) return V.base.Simulacrum(cv, o);
+    let { gl, L, src: sheet } = P, tex = P.blank(), tex2 = P.blank(), from = null; const x = U.ctx(cv), born = V.id; let iw = 1, ih = 1, dead = false, raf = 0, cancel = null, k = 0, cur = {}, waiting = [], ptr = [-1e5, -1e5], eye = [0.5, 0.5], box = null, asked = 0;
     const held = U.held(spec.fps || 12), T0 = Math.random() * 40;
     function upload(im) {
       iw = im.naturalWidth || im.width; ih = im.naturalHeight || im.height; eye = V.focus(im); if (dead || gl.isContextLost()) return;
@@ -65,8 +65,10 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
     const opt = (n, d) => (cur[n] !== undefined ? cur[n] : o[n] !== undefined ? o[n] : d);
     let colours = null, seen = '';
     function palette() { const key = (document.documentElement.dataset.theme || '') + V.id + V.S.dark; if (key !== seen || !colours) { seen = key; colours = {}; [['BG', '--bg'], ['INK', '--ink'], ['SOFT', '--ink-soft'], ['FOG', '--fog'], ['ACC', '--accent']].forEach(([n, c]) => { colours[n] = A.cssColor(c, cv.isConnected ? cv : undefined); }); } return colours; }
+    /* its world has been made again (the browser had taken its context), and so is the plate */
+    function renew() { P = V.press; ({ gl, L, src: sheet } = P); tex = P.blank(); tex2 = P.blank(); if (typeof from === 'string') U.bitmap(from).then((im) => { if (!dead) upload(im); }, () => {}); else if (from) upload(from); }
     function draw(now) {
-      if (dead || gl.isContextLost()) return false;
+      if (!dead && V.press && V.press !== P && V.id === born) renew(); if (dead || gl.isContextLost()) return false;
       const r = box || (box = cv.getBoundingClientRect()); if (!r.width) return true;
       const d = Math.min(spec.dpr || 2, window.devicePixelRatio || 1) * (spec.scale || 1) * V.S.ease, w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -82,7 +84,7 @@ float ign(vec2 c){return fract(52.9829189*fract(dot(c,vec2(.06711056,.00583715))
     }
     function loop(now) { raf = requestAnimationFrame(loop); if (!held(now)) return; if (draw(now) && waiting.length) { const w = waiting; waiting = []; w.forEach((f) => f()); } }
     function load(src, cb) {
-      if (src && src.src) { cur = src; src = src.src; } else cur = {};
+      if (src && src.src) { cur = src; src = src.src; } else cur = {}; from = src;
       if (typeof src !== 'string') { asked++; upload(src); if (cb) cb(); return; }
       const n = ++asked; V.asking++; U.bitmap(src).then((im) => { V.asking--; if (n !== asked || dead) return; upload(im); if (cb) cb(); }, () => { V.asking--; });
     }

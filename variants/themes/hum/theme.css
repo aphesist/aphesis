@@ -210,6 +210,7 @@
 /* ---------- forum: every thread is a line strung between two poles. the words stand on it, what is known of it hangs under it ---------- */
 /* (in a thread the line under the name is not there, and what follows it keeps out from under the cable the same way) */
 &.is-thread[data-sec="forum"] #aph-host .tools{margin-top:18px}
+&.is-dark[data-sec="forum"]{--ink-soft:#b2d2cc}   /* (the shelf is lighter than the night round it) */
 &[data-sec="forum"] #aph-host{
   #scroller{text-shadow:none}
   .gloss{color:var(--ink-soft);margin:0;padding:0}

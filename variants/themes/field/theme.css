@@ -54,6 +54,9 @@
 &[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
 ::selection{background:#d9e58f;color:#152e1c}
 
+/* what is playing has no sheet under it: it stands on the meadow itself, in every room */
+&:not(.is-dark):not([data-sec="experimental"]) #aph-np{--ink-soft:#21351c;--line:#2c4424}
+
 /* ---------- book: a sheet of a herbarium among ferns ---------- */
 &[data-sec="book"]{--ink:#1a2716;--ink-soft:#3a492b;--line:#6a7050}
 &.is-dark[data-sec="book"]{--ink:#eaf2f4;--ink-soft:#b3cbd8;--line:#9dbccb;--accent-text:#cfe7f2}
