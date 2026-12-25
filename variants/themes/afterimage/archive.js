@@ -73,8 +73,10 @@ if(in0>0.){f.light=mix(f.light,LAY1.rgb+li*post,in0);f.base*=1.-in0;f.wear=mix(1
     this.page = { post, fr, x: col ? col.left + col.width / 2 : S.w / 2, w: col ? col.width : 0, by: V.marks().filter((q) => q.k > 0.02 && q.left < S.w / 2 && q.top > S.vh / 2).reduce((m, q) => Math.max(m, q.left + q.width), 0) };
   },
   cue(S, st, f) {
-    const { post, fr, x, w, by } = this.page, ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), pb = ph ? 41 : 92 * un, H = ph ? S.w / 2 + 31 : Math.min((w || 528 * un) / 2 + 46 * un + pb, S.w / 2 + 6), low = S.oy + S.vh - 84;   /* on a narrow page the film is wider than the page, and its holes run along the edges */
+    const { post, fr, x, w, by } = this.page, ph = S.tall, un = ph ? S.w / 430 : Math.min(S.h / 900, S.w / 1360), pb = ph ? 41 : 92 * un, H = ph ? S.w / 2 + 31 : Math.min((w || 495) / 2 + 46 * un + pb, S.w / 2 + 6), low = S.oy + S.vh - 84;   /* on a narrow page the film is wider than the page, and its holes run along the edges. The strip is there before the column it carries, and as wide as for that one: 495 on every wide page */
     this.pull = this.at === undefined ? 0 : toward(this.pull || 0, (S.scroll - this.at) / Math.max(f, 0.05), 0.75, f); this.at = S.scroll;
+    /* it comes at such a speed that its holes are one line of light, and runs down until each of them stands */
+    const run = HOLD ? 0 : 40 * (1 - U.smooth(0.4, 0.95, st.since));
     /* what is printed on the edge beside each frame: its number, its day, and the half number where there is room for it. It
        stops above the signs in the corner */
     if (!post) fr.forEach((r) => {
@@ -84,7 +86,7 @@ if(in0>0.){f.light=mix(f.light,LAY1.rgb+li*post,in0);f.base*=1.-in0;f.wear=mix(1
     const figs = V.pictures.filter((q) => q.kind === 'figure'), goes = Math.abs(this.pull) > 0.5;
     return {
       unit: un, things: [], keep: 0.8, letter: lightOf(clock.p).map((v) => v * 0.5 * st.lit), dust: 0.8, streak: 0.5, post, titleTrail: 0.76, words: [{ left: x - H + pb, top: S.oy - 40, width: 2 * (H - pb), height: S.vh + 90, soft: 40 }], flows: goes, live: goes && (figs.length ? 'light' : true),
-      frames: fr.map((r) => (post ? { left: r.left, top: r.top - 26 * un, width: r.width, height: r.height + 60 * un, data: [r.stage, 0, 3] } : { left: r.left, top: r.top, width: r.width, height: r.height, data: [r.stage, r.el.matches(':hover,:focus-within') ? 1 : 0, r.i] })), strip: [x, H, pb, st.since < 0.4 && !HOLD ? 40 : this.pull],
+      frames: fr.map((r) => (post ? { left: r.left, top: r.top - 26 * un, width: r.width, height: r.height + 60 * un, data: [r.stage, 0, 3] } : { left: r.left, top: r.top, width: r.width, height: r.height, data: [r.stage, r.el.matches(':hover,:focus-within') ? 1 : 0, r.i] })), strip: [x, H, pb, Math.abs(this.pull) > run ? this.pull : run],
       draw: figs.length > 0 && ((api) => figs.forEach((q) => api.picture(q, [q.box.x + q.box.w / 2, q.box.y + q.box.h / 2, q.box.w, q.box.h], { edge: 0.09, amount: 1.1 }))),
     };
   },

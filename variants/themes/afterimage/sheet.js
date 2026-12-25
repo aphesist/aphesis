@@ -54,8 +54,8 @@ vec2 p=vec2(uv.x,1.-uv.y)*R,z=un(bend(p));vec4 ct=texelFetch(COAT,HERE,0),n=SEE.
 f.lid=LID>0.?lids(p):0.;f.base=mix(vec3(.004,.004,.006),vec3(.022,.022,.027),smoothstep(.25,.75,m))*(.7+.6*m2);
 /* what is there, and what was there a moment ago */
 f.light=f.seen=n.rgb;f.wear=1.;f.grain=1.;f.ghost=n.a>0.?flight(2.7+3.2*(1.-sat(n.a*1.5)))*n.a:vec3(0.);
-/* and what a flash has left: the weaker the light was, the sooner its colour is over */
-if(ZK.y>0.){float zi=textureLod(BURNT,z,0.).r;f.light+=flight(ZK.x+(1.-zi)*1.9)*zi*zi*(.35+.65*zi)*ZK.y*1.15;}
+/* and what a flash has left: the weaker the light was, the sooner its colour is over. Beyond the sheet, where it is turned, there is none of it: its outermost row would stand there as bars */
+if(ZK.y>0.){float zi=textureLod(BURNT,z,0.).r*smoothstep(.06,.02,abs(z.y-.5)-.5);f.light+=flight(ZK.x+(1.-zi)*1.9)*zi*zi*(.35+.65*zi)*ZK.y*1.15;}
 /* the past places of the letter; those of a title come after the matter of a screen. In the corner, where the letter is small, they lie so close on one another that on
    the negative they would be as dark as itself: there they are no more than its brown shadow, and all that is left behind it where it has a bed as the signs have */
 bool title=IN(AT1);vec3 own=vec3(0.);if(!title&&IN(AT0)){vec3 tr=texelFetch(TRAIL,HERE,0).rgb;float cn=SHUT==0?0.:smoothstep(166.,90.,BOX.z);own=tr*mix(1.,min(1.,.34/max(hi(tr),.01)),cn);f.light+=own;own*=cn;}

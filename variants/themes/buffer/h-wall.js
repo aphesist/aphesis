@@ -49,7 +49,8 @@ function wall(E) {
       if (!due(now)) return; const L = V.find('#lines li.line .line-text'), box = V.find('#line')[0], over = V.find('#lines li.line').find((e) => e.classList.contains('fwd') || e.matches(':hover')); store(L);
       /* what stands in the nearest rows */
       typed = box && box.value ? box.value : ''; want = typed || (over ? over.textContent.trim() : said); tell = !!(typed || over);
-      lines = L.slice(0, 14).map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top + S.oy, width: r.width, height: r.height, k: r.width > 4 && r.bottom > 0 && r.top < S.h ? U.clamp(+getComputedStyle(e).opacity * 3) : 0 }; }).filter((r) => r.k > 0);
+      /* (how far a line has come out of the fog is said by the item it stands in: its place is cleared as it comes, and given back as it goes) */
+      lines = L.slice(0, 14).map((e) => { const r = e.getBoundingClientRect(), o = e.parentNode.style.opacity; return { left: r.left, top: r.top + S.oy, width: r.width, height: r.height, k: r.width > 4 && r.bottom > 0 && r.top < S.h ? U.clamp(+getComputedStyle(e).opacity * (o === '' ? 1 : +o) * 3) : 0 }; }).filter((r) => r.k > 0);
     },
     quiet(add) { lines.forEach((r) => add(r, r.k * U.clamp(S.secK * 1.6), 5, 46, 7)); },
     draw() {

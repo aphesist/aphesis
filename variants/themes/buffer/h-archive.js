@@ -48,7 +48,7 @@ function archive(E) {
   const on = (q, r, a) => { const X = r * Math.cos(a), Y = r * Math.sin(a), s = q.D / (q.D - Y * q.sa), x = X * s, y = Y * q.ca * s; return [q.x + x * q.cb - y * q.sb, q.y + x * q.sb + y * q.cb]; };
   const figures = () => V.pictures.filter((p) => p.kind === 'figure'), tilt = () => 0.07 * Math.sin(Math.floor(E.t) * 0.5);
   return {
-    often: 5200, near: 2, get words() { return S.phone ? 0 : 26; }, get close() { return S.phone ? 13 : 34; }, quiet(add) { if (S.phone) heads(add, 22); else if (post > 0.5) add({ left: S.w - 62, top: S.h * 0.5 - 350, width: 62, height: 700 }, 1, 0, 20, 0); },
+    often: 5200, near: 2, get words() { return S.phone ? 0 : 26; }, get close() { return S.phone ? 13 : 34; }, quiet(add) { if (S.phone) heads(add, 22); else if (post > 0.5) add({ left: S.w - 62, top: S.h * 0.5 - 350, width: 62, height: 700 }, U.clamp(S.secK * 1.6), 0, 20, 0); },
     progs: [prog],
     read(now) {
       if (S.phone) heads.read(now); const lit = (q) => q.el.isConnected && (q.el.matches(':hover') || q.el.matches(':focus-visible')); if (!open) over = list.findIndex(lit); if (!due(now)) return;
@@ -69,7 +69,7 @@ function archive(E) {
       if (L.length) { if (L.some((p) => p.going)) put(); else E.keep(['archive', yaw, E.slip, E.sun, L.map((p) => E.relief.key(p))].join(), put, true); }
     },
     marks(m) {
-      const c = E.cell; if (arm && S.route === 'archive') {
+      const c = E.cell; if (arm) {
         /* the arm */
         /* on a phone it is put aside as soon as the page is read on */
         const { q, r, at } = arm, [x, y] = on(q, r, at), ph = S.phone, off = ph ? 150 * U.smooth(0, 110, S.scroll + 110 * post) : 0, px = ph ? S.w - 24 : S.w - 34, py = ph ? S.w * 0.826 : S.h * 0.70, X = (x + off) / c, Y = y / c, P = (px + off) / c, Q = py / c, l = Math.hypot(P - X, Q - Y), nx = (Q - Y) / l, ny = -(P - X) / l, th = ph ? 0.62 : 1, R = ph ? 8 : 11;
@@ -78,7 +78,7 @@ function archive(E) {
           for (let j = -R; j <= R; j++) { const w = Math.round(Math.sqrt(R * R + 4 - j * j)); rod.push(['paper', P - w - 2, Q + j, 2 * w + 4, 1], ['black', P - w, Q + j, 2 * w, 1]); } rod.push(['paper', P - 3, Q - 3, 6, 6], ['paper', X - 7, Y - 6, 14, 12], ['black', X - 5, Y - 4, 10, 8]);
         } } rod.forEach((q) => m.r(...q)); if (rod.length) m.lit(X, Y, 4);
       }
-      if (S.route === 'archive' && post > 0.5) {
+      if (post > 0.5) {
         /* the open text as a map of its blocks, and where in it the eye is */
         const t = list[pointed]; if (t && !S.phone) { const cols = 8, z = 2, rows = Math.min(170, Math.ceil(t.text.length / 16)), x0 = E.cw - Math.round(22 / c) - cols * z, y0 = Math.round(S.h * 0.5 / c) - rows, n = rows * cols, seen = Math.floor(S.scrollK * (rows - 1)); for (let i = 0; i < n; i++) { const o = Math.floor(i / n * t.bits.length); if (t.bits[o]) m.r(Math.floor(i / cols) <= seen ? 'blue' : 'black', x0 + (i % cols) * z, y0 + Math.floor(i / cols) * z, z, z); } m.r('blue', x0 - 3, y0 + seen * z - 1, cols * z + 5, z + 2); m.r('lit', x0 - 2, y0 + seen * z, cols * z + 3, z); }
       }

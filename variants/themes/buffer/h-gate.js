@@ -108,7 +108,7 @@ function gate(E) {
     /* a line to write on: the corners of a frame, and between them a row of bits that is noise like the page. Each
        letter that is written settles eight of them, from the middle outwards */
     marks(m) {
-      if (S.route !== 'gate' || desk > 0.5) return; const c = E.cell;
+      if (desk > 0.5) return; const c = E.cell;
       lines.forEach((r) => {
         if (r.width < 20 || r.height < 10) return; const x0 = Math.round(r.left / c) - 5, x1 = Math.round((r.left + r.width) / c) + 5, y0 = Math.round(r.top / c), y1 = Math.round((r.top + r.height) / c), k = r.on ? 'blue' : 'black', q = r.on ? 6 : 4;
         [[x0, 1], [x1, -1]].forEach(([x, s]) => { [[y0, 1], [y1, -1]].forEach(([y, t]) => { m.r(k, s > 0 ? x : x - q, t > 0 ? y : y - 1, q, 1); m.r(k, s > 0 ? x : x - 1, t > 0 ? y : y - q, 1, q); }); });
