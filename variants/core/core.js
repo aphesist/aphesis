@@ -534,11 +534,27 @@
     if (litAt < 0) litAt = now; const l = (now - litAt) % 1060 < 530; if (l !== lit) { lit = l; caret.style.opacity = l ? '' : '0'; }
   }
 
+  /* What a frame is worth. The shell gives at most 0.05 s to one, so that a late frame is a pause and never a leap. But where every frame is as
+     late as that, a world would go on in slow motion, and the words, which come by the page's own clock, would stand on a place that is not there
+     yet. So a frame counts for as much as the last ones have taken, up to 0.25 s, and what has been lost is made good little by little */
+  const pulse = { at: 0, usual: 0.017, owed: 0 }; D.addEventListener('visibilitychange', () => { pulse.at = 0; });
+  function worth(now, dt) {
+    const d = pulse.at ? (now - pulse.at) / 1000 : 0; pulse.at = now; if (!(d > 0) || d > 4 || V.hold) { pulse.owed = 0; return clamp(dt, 0, 0.05); }   /* a first frame may carry a time before the last */
+    pulse.usual += (Math.min(d, 0.25) - pulse.usual) * 0.2; const due = Math.min(d, Math.max(0.05, pulse.usual * 1.5), 0.25);
+    pulse.owed = Math.min(1.5, pulse.owed + d - due); const more = Math.min(pulse.owed, due * 0.4, 0.25 - due); pulse.owed -= more; return due + more;
+  }
+  /* and the words of a section that are ready before the world has set out for it wait until it has: `t`, how long it has been under way by its own clock */
+  const trek = { to: '', t: 1e9, from: 0, late: false };
+  function wait(now, dt) {
+    if (S.route !== trek.to) { trek.to = S.route; trek.from = now; trek.t = V.T && V.world && !V.going && !V.moving && !V.fresh ? 0 : 1e9; } else trek.t += dt;
+    const late = trek.t < 0.7 && now - trek.from > trek.t * 1000 + 200 && now - trek.from < 6000; if (late !== trek.late) { trek.late = late; V.shell.host.style.animationPlayState = late ? 'paused' : ''; }
+  }
+
   /* once a frame, after the shell has placed the doors */
   V.frame = function (now, dt) {
-    const sh = V.shell; if (!sh) return; keepUp(now); dt = clamp(dt, 0, 0.25);   /* a first frame may carry a time before the last */
+    const sh = V.shell; if (!sh) return; keepUp(now); dt = worth(now, dt);
     S.dt = dt; S.t += dt; S.n++; S.now = now;
-    S.route = sh.route || ''; S.sec = S.route || S.sec; S.u = sh.u; S.seal = down(sh.sealBox); S.spin = sh.spin;
+    S.route = sh.route || ''; S.sec = S.route || S.sec; S.u = sh.u; S.seal = down(sh.sealBox); S.spin = sh.spin; wait(now, dt);
     S.secK = secM.at(S.route ? 1 : 0, dt); if (!S.route && S.secK < 1e-3) S.sec = '';
     winks(dt); { const d = isDark(); if (d !== S.dark && !lid && V.T) night.set(d ? 1 : 0); S.dark = d; S.page = aim === null ? d : !d; }   /* (what the system decides changes at one stroke) */
     S.night = night.at(S.dark ? 1 : 0, dt, V.T && V.T.nightMs);

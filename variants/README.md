@@ -220,6 +220,7 @@ words asks for that first.
 The next section comes in as a whole: `--v-enter` is how long that takes, how, and after how long (0.6 s after 0.15 s unless the world
 says otherwise), `--v-enters` which keyframes do it, where a fade is not its way (the buffer writes the page in, every fourth line first).
 Without it whatever the site does not bring in by itself would stand there from one frame to the next, often on the room one is leaving.
+On a machine so slow that the world has not set out yet when the words are ready, they wait until it has (six seconds at most).
 
 What `S` says is where one is going, from the very click: `S.route`, `S.sec`, `S.scroll`, `S.chamber` and `S.gesture` are the next room's,
 or nothing at all, while the last one is still to be seen. Which section stands on the page is `document.documentElement.dataset.sec`. So
@@ -256,7 +257,8 @@ after another, the afterimage keeps the old one in the eye, and what was bright 
 ### the state, `S`
 
 `w h` the stage in pixels, `oy` how far it runs above the screen (iPhone), `vh`, `dpr` the density to draw at (it falls below the
-screen's own, `px`, when the machine cannot keep up: read it in `resize`), `t` seconds, `dt`, `now`. `center` and
+screen's own, `px`, when the machine cannot keep up: read it in `resize`), `t` seconds, `dt` (what this frame is worth, never more than 0.25:
+one late frame is a pause, but where all of them are slow a world keeps the time of the clock all the same), `now`. `center` and
 `corner` are the boxes of the φ at home and in a section, `seal` where it is now, `u` 0–1 between them (each `{x, y, s}`).
 `route` is the section on show (`''` at home; `book descent archive wall forum music gate`), `sec` the same but kept until it has
 faded, `secK` 0–1 how much a section is there. `doors[]` with `{id, a, x, y, on}`, `focus` and `focusK` the door reached
