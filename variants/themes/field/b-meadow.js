@@ -146,7 +146,7 @@ function* Meadow(box) {
     for (const [k, w, h, o] of [['A', W, H, PLAIN], ['S', W, H, PLAIN], ['D', W, H, PLAIN], ['T', W, H, PLAIN], ['U', W, H, PLAIN], ['G', GW, GH, PLAIN], ['E', GW, GH, HALF], ['H', HW, HH, HALF], ['B', W, H, HALF], ['C', W, H, HALF], ['P', W, H, DEEP], ['Q', W, H, DEEP], ['R', W, H, PLAIN], ['N', W, H, { internal: gl.RG8, format: gl.RG }]]) { T[k] = made(w, h, o); FBO[k] = G.fbo(T[k]); }
     for (let i = 0; i <= COLS; i++) XS[i] = Math.round(i * W / COLS); for (let j = 0; j <= ROWS; j++) YS[j] = Math.round(j * H / ROWS);
     fbo = 0; prints = 0; stamp++; whole2 = 2; far.pal = null;
-    for (let j = 0, o = 0; j < VH; j++) for (let i = 0; i < VW; i++, o++) { const X = (i + 0.5) * W / VW, Y = (j + 0.5) * H / VH; wisp[o] = 0.55 + 0.45 * vn(X * 0.021 + 3, Y * 0.021); wisps[o] = 0.34 + 0.66 * vn(X * 0.0072 + 3, Y * 0.050); }
+    for (let j = 0, o = 0; j < VH; j++) for (let i = 0; i < VW; i++, o++) { const X = (i + 0.5) * W / VW, Y = (j + 0.5) * H / VH; wisp[o] = 0.55 + 0.45 * vn(X * 0.021 + 3, Y * 0.021); wisps[o] = 0.5 + 0.5 * vn(X * 0.0072 + 3, Y * 0.024); }
   }
   T.none = made(1, 1, { data: new Uint8Array(4) });
   const VW = 96, VH = 60, veil = new Uint8Array(VW * VH * 4), wisp = new Float32Array(VW * VH), wisps = new Float32Array(VW * VH); T.veil = made(VW, VH, { data: veil });
@@ -407,7 +407,7 @@ function* Meadow(box) {
   }
   /* fields: the ones that have grown here, home first; later: how much later than now it is in this picture */
   function open(fields, later = 0) {
-    basis(cam); ahead = later; ops.length = 0; detail.fill(0); wet.fill(1); for (const k in L) L[k].n = 0; HZ = 1 - horizon().y / H; for (let i = 0; i < NB; i++) own[i].length = clocks[i].length = 0;
+    basis(cam); ahead = later; sheet = null; ops.length = 0; detail.fill(0); wet.fill(1); for (const k in L) L[k].n = 0; HZ = 1 - horizon().y / H; for (let i = 0; i < NB; i++) own[i].length = clocks[i].length = 0;
     fields.forEach((f, i) => { grown[i] = f.k; }); sort(fields); farther();
     for (const fd of fields) if (fd.clocks && fd.k > 0.01) for (const u of fd.clocks) { if (!project(u.x, u.y, u.z) || P.x < -20 || P.x > W + 20) continue; const z = P.z, sx = P.x, sy = P.y; if (project(u.x + wind(u.x, u.z, tau) * 0.012, u.y + u.h * fd.k, u.z)) clocks[slice(z)].push(sx, sy, P.x, P.y, u.r * P.s); }
   }
@@ -446,9 +446,11 @@ function* Meadow(box) {
     ops.push({ kind: 'far', z0: SLICES[i], z1: SLICES[i + 1], w: Math.max(1, Math.min(3, H / 280)), tone });
   }
   function clocksG(l, zm) { const fog = fogAt(zm), t = lerp3([150, 170, 110], pal.haze, fog), h = lerp3([250, 250, 244], pal.haze, fog * 0.5); for (let i = 0; i < l.length; i += 5) pen.seg(l[i], l[i + 1], l[i + 2], l[i + 3], 1, t[0], t[1], t[2], 0.8); for (let i = 0; i < l.length; i += 5) pen.disc(l[i + 2], l[i + 3], Math.max(0.7, l[i + 4]), h[0], h[1], h[2], 0.75); }
+  /* a sheet that is read stands at depth z, in the box [x0, y0, x1, y1] of the picture: the grass before it is left as it was painted, for on what is that light a second brush makes crumbs of a thin blade */
+  let sheet = null; const before = (z, box) => { sheet = { z, box }; };
   /* the grass of a slice: the shorter a blade is on the picture, the fewer pieces it takes */
   function grassG(b, zm) { const o = b * 4; ops.push({ kind: 'blade', first: bins.first[b], n: bins.n[b], lw: Math.max(0.7, 0.0036 * bins.s[b] / bins.tufts[b]), fog: fogAt(zm), tip: zm < 4 ? 1 : 0, parts: zm > 5 ? 1 : zm > 2.5 ? 2 : 3 });
-    at.x0 = Math.min(at.x0, bins.box[o]); at.y0 = Math.min(at.y0, bins.box[o + 1]); at.x1 = Math.max(at.x1, bins.box[o + 2]); at.y1 = Math.max(at.y1, bins.box[o + 3]); for (let c = 0; c < COLS; c++) { const y = bins.tops[b * COLS + c]; if (y > H + at.g) continue; if (at.on) squares(at.on, c * W / COLS, y, (c + 1) * W / COLS, bins.box[o + 3], at.g); if (b < BACK || b === NB) top[c] = Math.min(top[c], y - at.g); } }
+    at.x0 = Math.min(at.x0, bins.box[o]); at.y0 = Math.min(at.y0, bins.box[o + 1]); at.x1 = Math.max(at.x1, bins.box[o + 2]); at.y1 = Math.max(at.y1, bins.box[o + 3]); for (let c = 0; c < COLS; c++) { const y = bins.tops[b * COLS + c]; if (y > H + at.g) continue; if (at.on) squares(at.on, c * W / COLS, y, (c + 1) * W / COLS, bins.box[o + 3], at.g); if (at.fine) { const [x0, y0, x1, y1] = sheet.box, l = Math.max(x0, c * W / COLS), r = Math.min(x1, (c + 1) * W / COLS); if (l < r && y < y1) squares(detail, l, Math.max(y, y0), r, Math.min(bins.box[o + 3], y1), at.g + 2); } if (b < BACK || b === NB) top[c] = Math.min(top[c], y - at.g); } }
 
   function paint() {
     const st = steepOf(), mist = slice(34), look = corners(), lo = Math.min(...look.map((v) => v[1])), hi = Math.max(...look.map((v) => v[1])), dst = (o, i) => (i >= BACK && o.dst === 'S' ? 'A' : o.dst); sunlight();
@@ -456,10 +458,10 @@ function* Meadow(box) {
       const zm = zmid(i), blur = coc(zm), to = i >= BACK ? 'A' : 'S', l = own[i].sort((p, q) => q.z - p.z), draw = (o) => soft(dst(o, i), o.blur === undefined ? coc(o.z) : o.blur, o.fn, o);
       /* a place's plants stand among the grass of their slice: the ones in its further half before it, the others after */
       for (const o of l) if (!o.last && o.z >= zm) draw(o);
-      if (bins.n[i] || clocks[i].length) soft(to, blur, () => { if (clocks[i].length) clocksG(clocks[i], zm); if (bins.n[i]) grassG(i, zm); });
+      if (bins.n[i] || clocks[i].length) soft(to, blur, () => { if (clocks[i].length) clocksG(clocks[i], zm); if (bins.n[i]) grassG(i, zm); }, { fine: sheet && zm < sheet.z });
       if (sealIn && slice(sealIn.z) === i) { const s = sealIn; ops.push({ kind: 'seal', s }); squares(detail, s.x, s.y, s.x + s.s, s.y + s.s, 2); touch(s.x, s.y, s.x + s.s); }
       for (const o of l) if (!o.last && o.z < zm) draw(o);
-      if (early && bins.n[NB]) soft(to, blur, () => grassG(NB, zm));
+      if (early && bins.n[NB]) soft(to, blur, () => grassG(NB, zm), { fine: sheet && zm < sheet.z });
       for (const o of l) if (o.last) draw(o);
     };
     if (far.due) {
@@ -571,9 +573,11 @@ function* Meadow(box) {
         num1(u.uFogA, fogAt(s.z)); num1(u.uK, s.k); num1(u.uFoot, s.foot); holes(); quad(); over(); break; }
       case 'sheet': { const u = use('sheet'); if (!u) break; num4(u.uBox, o.x, o.y, o.w, o.h); num2(u.uTurn, Math.cos(o.turn || 0), Math.sin(o.turn || 0)); num1(u.uGrow, o.grow || 40 * PR); num1(u.uA, o.a === undefined ? 1 : o.a); num1(u.uSeedP, o.seed || 1); num1(u.uInk, o.ink || 0); c3(u.uPaper, o.paper); c3(u.uPaper2, o.paper2); c3(u.uShade, o.blue || [20, 40, 70]); num2(u.uDrop, o.dx || 0, o.dy === undefined ? 8 * PR : o.dy); quad(); break; }
       case 'earth': { const u = use('earth'); if (!u) break; num2(u.uC, o.x, o.y); num2(u.uRot, Math.cos(o.turn), Math.sin(o.turn)); num1(u.uF, F); num1(u.uR, o.r); num1(u.uH, o.h); num1(u.uEnd, o.end); num1(u.uA, o.a); num1(u.uLight, o.light); c3(u.uEarth, o.earth); c3(u.uPale, o.pale); quad(); break; }
-      case 'bank': { const u = o.tex && use('bank'), w = o.two; if (!u) break; G.bind(u.uI, 5, o.tex); G.bind(u.uJ, 6, w ? w.tex : T.none); num4(u.uAt, o.x, o.y, o.w, o.h); num4(u.uFit, o.fx, o.fy, o.fw, o.fh); if (w) num4(u.uFit2, w.fx, w.fy, w.fw, w.fh); num3(u.uTwo, w ? w.gain : 1, w ? w.down : 0, w ? w.k : 0);
-        num3(u.uGrow, o.up, o.k, o.a); num1(u.uTime, o.t); num1(u.uBlade, o.blade); num1(u.uCols, o.cols); num1(u.uGain, o.gain); num1(u.uCeil, o.ceil); num1(u.uLoose, o.loose); num1(u.uDown, o.down || 0); num1(u.uFlow, o.flow); num1(u.uSharp, o.sharp); num1(u.uGam, o.gam || 1); gl.uniform3fv(u.uRamp, flat(o.ramp));
-        bareHands(); holes(); for (const q of [0, 1]) { num1(u.uPass, q); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 12, o.cols * o.rows); } rest(); break; }
+      /* a picture sown in grass: page the size of it all, at where the pale grass is sown (no wider than the picture), fit the picture; blade, cols, rows of the dark grass and of the pale;
+         tone [black, white, how the half-lights lie, how much of what is small]; lamp [x, y, how far, how bright], dim: how much light there is beyond it; blow [x, y, how far it has run, how strong]; two: a second picture */
+      case 'bank': { const u = o.tex && use('bank'), w = o.two, l = o.lamp, b = o.blow; if (!u) break; G.bind(u.uI, 5, o.tex); G.bind(u.uJ, 6, w ? w.tex : T.none); num4(u.uFit, ...o.fit); if (w) num4(u.uFit2, ...w.fit); num1(u.uTwo, w ? w.k : 0);
+        num3(u.uGrow, o.up, o.k, o.a); num1(u.uTime, o.t); num1(u.uSpan, o.dark.blade); num4(u.uTone, ...o.tone); num1(u.uLod, o.lod); num4(u.uEdge, o.edge[0], o.edge[1], o.edge[2] || 0, o.edge[3] || 0); num1(u.uFray, o.fray); num1(u.uRough, o.rough); num1(u.uLoose, o.loose); num1(u.uFlow, o.flow); num1(u.uDim, o.dim); num4(u.uLamp, l[0], l[1], l[2], l[3]); num4(u.uBlow, b[0], b[1], b[2], b[3]); num4(u.uHand, ...o.hand); gl.uniform3fv(u.uRamp, flat(o.ramp));
+        bareHands(); holes(); [o.dark, o.pale].forEach((q, i) => { num1(u.uPass, i); num1(u.uBlade, q.blade); num1(u.uCols, q.cols); num4(u.uAt, q.x, q.y, q.w, q.h); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 12, q.cols * q.rows); }); rest(); break; }
       /* a picture in a leaf (shape 0), a petal (1), a long leaf (2) or a drop (3): x, y its middle, a, b half its size, axis how
          it leans, pin [x, y, turn] where it hangs and how it swings, fit [x, y, w, h] the picture from its middle; fall [from, to, how
          much]: how it darkens on the way to its foot (0) from its tip (1); back [x, y, r, how much]: a light
@@ -680,7 +684,7 @@ function* Meadow(box) {
     let key = ''; for (const r of rects) key += Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(r.w) + ',' + Math.round(r.h) + ',' + Math.round(r.k * 50) + ',' + Math.round(r.r) + ',' + Math.round(r.rx || 0) + ',' + Math.round(r.wash * 50) + (r.dark ? 'd;' : ';'); if (key === veilKey) return; veilKey = key; veil.fill(0);
     const cw = W / VW, ch = H / VH;
     for (const r of rects) { const rx = r.rx || r.r, q = r.r / rx, x0 = Math.max(0, Math.floor((r.x - rx) / cw)), x1 = Math.min(VW - 1, Math.ceil((r.x + r.w + rx) / cw)), y0 = Math.max(0, Math.floor((r.y - r.r) / ch)), y1 = Math.min(VH - 1, Math.ceil((r.y + r.h + r.r) / ch)), c = r.dark ? 1 : 0, torn = r.rx ? wisps : wisp, v0 = 255 * r.k, lo = r.r * 0.06;
-      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const X = (i + 0.5) * cw, Y = (j + 0.5) * ch, dx = Math.max(r.x - X, 0, X - r.x - r.w) * q, dy = Math.max(r.y - Y, 0, Y - r.y - r.h), d = Math.sqrt(dx * dx + dy * dy); if (d >= r.r) continue; const v = v0 * smooth(r.r * torn[j * VW + i], lo, d), o = ((VH - 1 - j) * VW + i) * 4; if (v > veil[o + c]) { if (v >= veil[o + 1 - c]) veil[o + 2] = v * r.wash; veil[o + c] = v; } } }
+      for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const X = (i + 0.5) * cw, Y = (j + 0.5) * ch, dx = Math.max(r.x - X, 0, X - r.x - r.w) * q, dy = Math.max(r.y - Y, 0, Y - r.y - r.h), d = Math.sqrt(dx * dx + dy * dy); if (d >= r.r) continue; const v = v0 * smooth(r.r * torn[j * VW + i], lo, d), o = ((VH - 1 - j) * VW + i) * 4; veil[o + c] = Math.max(veil[o + c], v); veil[o + 2] = Math.max(veil[o + 2], v * r.wash); } }   // where two of them meet, neither of the two ends in a line
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.veil); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, VW, VH, gl.RGBA, gl.UNSIGNED_BYTE, veil); whole2 = 2;
   }
 
@@ -695,7 +699,7 @@ function* Meadow(box) {
   function* warm(names) { ask(names); yield G.compiled; if (!V.rush) for (const n of names) { if (!there(n) || kit[n].warm) continue; target(FBO.T, 1, 1); if (use(n) && n !== 'grow' && n !== 'stir') strip(4); yield; } }
   gl.clearColor(0, 0, 0, 0); gl.disable(gl.DITHER);
   return {
-    G, gl, cv, cam, P, B, pics, picture, project, unproject, basis, from, coc, resize, open, stand, develop, show, still, veiled, pen, soft, clock, headAt, stemPts, sowHead, facing, gone, head, bare, travel, sowHome, lay, tuft, clearing, LAYOUTS, gusts, hand, SUN, horizon, slice, fogAt, ask, warm, first: () => warm(always),
+    G, gl, cv, cam, P, B, pics, picture, project, unproject, basis, from, coc, resize, open, stand, before, develop, show, still, veiled, pen, soft, clock, headAt, stemPts, sowHead, facing, gone, head, bare, travel, sowHome, lay, tuft, clearing, LAYOUTS, gusts, hand, SUN, horizon, slice, fogAt, ask, warm, first: () => warm(always),
     get W() { return W; }, get H() { return H; }, get F() { return F; }, get PR() { return PR; }, get tau() { return tau; }, set tau(v) { tau = v; }, get pal() { return pal; }, get night() { return night; }, get wake() { return wake; }, set wake(v) { wake = v; }, get prints() { return prints; },
     get SUNP() { return SUNP; },
     tone(p, n) { if (p === pal && n === night) return; pal = p; night = n; tint(); stamp++; }, light(k, m) { sunK = k; moonK = m; }, seal(s) { sealIn = s; }, part(p) { partAt = p; }, fires(l) { fires = l; }, soften(v) { if (v !== blur) whole2 = 2; blur = v; },

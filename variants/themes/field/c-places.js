@@ -12,6 +12,8 @@ const PLACES = {};
 /* the sections turn from columns into one column each at a width of its own; a place follows its section */
 const STACKED = { book: matchMedia('(max-aspect-ratio: 1/1)'), archive: matchMedia('(max-width: 640px)'), forum: matchMedia('(max-width: 820px), (max-height: 520px)'), music: matchMedia('(max-width: 899px)') };
 const two = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+/* While a page comes in whole, with a change of worlds, nothing in it has a way to go: what moves is at its end already */
+const atOnce = () => V.hold || V.fresh;
 
 function Stand(m, poseOf) {
   /* fn, with the camera where the place is looked at from */
@@ -29,8 +31,13 @@ function Stand(m, poseOf) {
 const boxOf = (e) => { const r = e && e.getBoundingClientRect(); return r && r.width > 2 && r.height > 2 ? { left: r.left, top: r.top + S.oy, width: r.width, height: r.height } : null; };
 const wider = (b, by) => b && { left: b.left - by, top: b.top - by, width: b.width + by * 2, height: b.height + by * 2 };
 function Page(of, more) { const at = {}; let t = -1e9; return { at, read(now, moving) { if (!moving && now - t < 78) return; t = now; for (const k in of) at[k] = boxOf(V.find(of[k])[0]); if (more) more(now); } }; }
-/* the corners of the screen speak in every place: what is behind the marks there. how(q): what one of them needs */
-const atCorners = (how) => V.marks().filter((q) => q.name !== 'seal').map((q) => Object.assign({}, q, how(q)));
+/* the corners of the screen speak in every place: what is behind the marks there. how(q): what one of them needs. On a phone the signs and the
+   passage stand side by side across the foot of the page: there it is one shade from edge to edge, or each would have a side that is seen */
+const atCorners = (how) => {
+  const all = V.marks().filter((q) => q.name !== 'seal'), foot = S.phone ? all.filter((q) => q.name === 'senses' || q.name === 'passage') : [], l = all.filter((q) => !foot.includes(q));
+  if (foot.length) { const top = Math.min(...foot.map((q) => q.top)); l.push({ name: 'passage', left: -60, top, width: S.w + 120, height: Math.max(...foot.map((q) => q.top + q.height)) - top }); }
+  return l.map((q) => Object.assign({}, q, how(q)));
+};
 /* grass sown for a camera of its own: fine where it is near, wider and sparser away from it. o: { near, far, cell, grow,
    h: [least, more], wide, seed } */
 function* sow(m, pose, o) {
@@ -52,11 +59,15 @@ function drawPlant(m, p, q, clk, gust, how = {}) {
   const lean = q.lean + Math.sin(clk * 0.9 + q.ph) * 0.022 + Math.sin(clk * 2.3 + q.ph * 2.1) * 0.007 + gust * 0.09;
   p.flora(x + (how.dx || 0), y + (how.dy || 0), ux, uy, L * q.r * 0.5 * (how.wide || 1), lean, q.uv, { flip: q.flip, lit: how.shadow ? -1 : q.lit, fog: q.fog, shade: q.shade, a: (how.a === undefined ? 1 : how.a) * q.a });
 }
-/* a moth, or a white butterfly: four wings, open or shut (o), and a body */
+/* a moth, or a white butterfly, s its wing: four wings, open or shut (o), each a fan of strokes out of the shoulder; the fore ones have a dark tip and a spot */
 function moth(p, x, y, s, turn, o, n, a) {
-  const w = 0.18 + 0.82 * o, c = two([250, 250, 236], [226, 238, 236], n), e = two([214, 220, 176], [150, 184, 188], n), r = (dx, dy) => [x + dx * Math.cos(turn) - dy * Math.sin(turn), y + dx * Math.sin(turn) + dy * Math.cos(turn)];
-  for (const q of [-1, 1]) { const f = r(q * s * 1.15 * w, -s * 0.62), fm = r(q * s * 0.5 * w, -s * 0.62), h = r(q * s * 0.78 * w, s * 0.62), hm = r(q * s * 0.5 * w, s * 0.1), b = r(0, 0); p.ribbon(b[0], b[1], hm[0], hm[1], h[0], h[1], s * 0.72 * (0.4 + 0.6 * w), 1, e, c, a * 0.95, 0.62, q, 0, 0.5); p.ribbon(b[0], b[1], fm[0], fm[1], f[0], f[1], s * 0.86 * (0.4 + 0.6 * w), 1, e, c, a, 0.60, q, 0, 0.5); }
-  const u = r(0, -s * 0.42), d = r(0, s * 0.45); p.seg(u[0], u[1], d[0], d[1], Math.max(1, s * 0.16), 74, 66, 50, a);
+  const w = 0.16 + 0.84 * o, C = Math.cos(turn) * s, N = Math.sin(turn) * s, at = (u, v) => [x + u * C - v * N, y + u * N + v * C], c = two([252, 252, 240], [226, 240, 238], n), e = two([232, 234, 200], [150, 184, 190], n), d = two([72, 76, 58], [54, 84, 94], n), u = [74, 66, 50];
+  /* each wing is a fan: the hind ones round and turned down, the fore ones broad, and nearly level at their front edge */
+  for (const q of [-1, 1]) {
+    for (const [v, g0, g1, r0, r1, w1, h] of [[0.10, -1.22, -0.38, 0.86, 1.02, 0.36, e], [-0.22, 0.50, -0.20, 1.62, 1.02, 0.42, c]]) for (let i = 0; i < 4; i++) { const b = at(0, v), j = i / 3, g = M.mix(g0, g1, j), r = M.mix(r0, r1, j), t = at(q * w * Math.cos(g) * r, v - Math.sin(g) * r), k = at(q * w * Math.cos(g) * r * 0.5, v - Math.sin(g) * r * 0.5); p.ribbon(b[0], b[1], k[0], k[1], t[0], t[1], s * 0.12, s * w1 * (0.5 + 0.5 * w), h, h, a, 0, q, 0); }
+    const f = at(q * w * 1.30, -0.92), l = at(q * w * 0.80, -0.40); p.disc(f[0], f[1], s * 0.17, ...d, 0.8 * a, 0.8 * a, 0.7); p.disc(l[0], l[1], s * 0.08, ...d, 0.7 * a, 0.7 * a, 0.8);
+  }
+  const t0 = at(0, -0.52), t1 = at(0, 0.62); p.seg(t0[0], t0[1], t1[0], t1[1], Math.max(1.1, s * 0.17), ...u, a); for (const q of [-1, 1]) { const f = at(q * 0.34, -1.05); p.seg(t0[0], t0[1], f[0], f[1], Math.max(0.6, s * 0.04), ...u, 0.85 * a); }
 }
 /* a ladybird, looking along (ux, uy), with as many spots as are asked for: in pairs, and the odd one behind the neck */
 const SPOTS_AT = [[0.105, 0.455], [0.135, 0.585], [0.075, 0.70], [0.055, 0.565], [0.165, 0.515], [0.125, 0.675], [0.05, 0.455], [0.045, 0.755], [0.095, 0.53], [0.17, 0.62], [0.09, 0.63]];

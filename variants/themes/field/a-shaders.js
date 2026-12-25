@@ -282,46 +282,66 @@ void main(){
   o = vec4(c * a + vec3(0.), a + (1. - a) * sh * (1. - uInk * .3)) * uA;
 }`;
 
-  /* a picture sown in grass. Two sowings on one bank: the dark grass that is everywhere (uPass 0), and over it, only where
-     the light of the picture fell, the pale blades that make the figure (1): long, pointed, each with a light side and a
-     dark one, so that at the edge of a figure one sees them one by one. The wind goes through both */
-  const VS_BANK = V3 + HASH + `
-uniform sampler2D uI, uJ; uniform vec4 uAt, uFit, uFit2; uniform vec3 uGrow, uTwo, uRamp[5]; uniform float uTime, uBlade, uCols, uGain, uCeil, uLoose, uDown, uFlow, uPass, uSharp, uGam;
-out vec3 vC; out vec2 vD; out float vK; out float vAl;
+  /* a picture sown in grass. Two sowings on one bank: the dark grass that is everywhere (uPass 0), and over it, only where the light of
+     the picture fell, the pale blades that make the figure (1): long, pointed, each with a light side and a dark one. How much light a
+     blade had is told at every point of it, so that the picture is as fine as if it had been laid on the bank, and the blades are what it
+     is laid on; only at the edge of a figure some of them keep the tone of their foot and stand out into the dark, one by one. The wind goes
+     through both */
+  const SOWN = `uniform sampler2D uI, uJ; uniform vec4 uFit, uFit2, uTone; uniform vec4 uEdge; uniform vec3 uGrow; uniform float uBlade, uTwo, uLod, uPass, uRough; float own, torn;   // own: a blade's own mind, -.5 to .5; torn: how far the grass is trodden down hereabouts, 0 to 1
+// the picture at p, between its own black and white, the half-lights lying as uTone.z says, with more of what is small in it (uTone.w): what it differs by from
+// blurred copies of itself, added back. What is brightest is held back a little, so that a face or a shoulder keeps its own shading. The picture has no border:
+// towards it (uEdge: at the top and the sides, at the foot; in its heights) one blade after the other is left out, each where it likes. r: what the picture
+// cuts through at its two sides, or at the right one alone, ends in patches there, so much deeper, and not along a line
+float one(sampler2D t, vec4 f, vec2 p, vec2 r){
+  vec2 u = (p - f.xy) / f.zw, e = min(u, 1. - u), c = clamp(u, 0., 1.); vec2 s = vec2(e.x, 1. - u.x) * max(1., f.z / f.w) / uEdge.x - r * torn; float ed = min(min(s.x, s.y), min(u.y / uEdge.x, (1. - u.y) / uEdge.y)), a = textureLod(t, c, uLod).r, b = textureLod(t, c, uLod + 3.4).r, d = textureLod(t, c, uLod + 5.).r;
+  a += ((a - b) * 1.1 + (a - d) * .7) * uTone.w * smoothstep(.015, .22, d); a = max((a - uTone.x) / (uTone.y - uTone.x), 0.); if (a > .6) a = 1. - .4 * exp((.6 - a) / .4);
+  return pow(a, uTone.z) * smoothstep(0., 1., ed + own);
+}
+float pic(vec2 p){ float a = one(uI, uFit, p, vec2(uEdge.z, 0.)); return uTwo > 0. ? max(a, one(uJ, uFit2, p, vec2(0., uEdge.w)) * uTwo) : a; }
+`;
+  const VS_BANK = V3 + HASH + `precision highp sampler2D;
 float hf(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hf(i), hf(i+vec2(1,0)), f.x), mix(hf(i+vec2(0,1)), hf(i+vec2(1,1)), f.x), f.y); }
-// the picture, and more of what is small in it: what it differs by from blurred copies of itself, added back; what is brightest is
-// held back a little, so that a face or a shoulder keeps its own shading
-float one(sampler2D t, vec4 f, float gain, float down, vec2 p){ vec2 u = (p - f.xy) / f.zw, e = min(u, 1. - u), c = clamp(u, 0., 1.); float ed = min(e.x * max(1., f.z / f.w), e.y), a = textureLod(t, c, .4).r, b = textureLod(t, c, 3.6).r, d = textureLod(t, c, 5.2).r;
-  a += ((a - b) * 1.1 + (a - d) * .7) * uSharp * smoothstep(.015, .22, d); a = max((a * gain - down) / (1. - down), 0.); if (a > .56) a = .56 + .44 * (1. - exp((.56 - a) / .5)); return a * smoothstep(.0, .09, ed - .10 * nz(p * .84 / uBlade) + .012); }
-float pic(vec2 p){ float a = one(uI, uFit, uGain, uDown, p); if (uTwo.z > 0.) { float b = one(uJ, uFit2, uTwo.x, uTwo.y, p) * uTwo.z; a = mix(a, b, smoothstep(.06, .2, b)); } return a; }
-float mass(vec2 p){ vec2 u = (p - uFit.xy) / uFit.zw, v = (p - uFit2.xy) / uFit2.zw; float a = textureLod(uI, clamp(u, 0., 1.), 5.).r * step(0., min(min(u.x, u.y), min(1. - u.x, 1. - u.y))); if (uTwo.z > 0.) a = max(a, textureLod(uJ, clamp(v, 0., 1.), 5.).r * step(0., min(min(v.x, v.y), min(1. - v.x, 1. - v.y)))); return a; }
+float rag(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hf(i), hf(i+vec2(1,0)), f.x), mix(hf(i+vec2(0,1)), hf(i+vec2(1,1)), f.x), f.y); }
+` + SOWN + `
+uniform vec4 uAt, uLamp, uBlow, uHand; uniform vec3 uRamp[5]; uniform float uTime, uCols, uLoose, uFlow, uDim, uFray, uSpan;   // uSpan: how long the dark grass is, for what goes through both
+out vec4 vC; out vec2 vD; out vec2 vP; out vec2 vAl;
+// how much light there is about p, roughly: l says how far about it, b how broadly that ends at the border of the picture (far about, every blade asks at a place of its own, or the few numbers there are would show as squares)
+float mass(sampler2D t, vec4 f, vec2 p, float l, float b){ vec2 u = (p - f.xy) / f.zw, e = min(u, 1. - u); return textureLod(t, clamp(u, 0., 1.), uLod + l).r * smoothstep(-.03, b, min(e.x, e.y)); }
+float about(vec2 p, float l, float b){ float a = mass(uI, uFit, p, l, b); return uTwo > 0. ? max(a, mass(uJ, uFit2, p, l, b) * uTwo) : a; }
 void main(){
   int col = int(uCols), id = gl_InstanceID, j = gl_VertexID, i = j >> 1; uint s = ih(uint(id) * 31u + 7u + uint(uPass) * 1013u);
-  float cx = float(id % col), cy = float(id / col), cell = uAt.z / uCols, t = float(i) / 5.;
-  vec2 B = uAt.xy + (vec2(cx, cy * .5) + vec2(rn(s, 1u), rn(s, 2u) * .8) * 1.5 - .25) * cell;
-  float gr = nz(B * .16 / uBlade + 4.) * .30 + nz(B.yx * .43 / uBlade) * .22 + rn(s, 3u) * .2, up = clamp(uGrow.x * 1.75 - gr, 0., 1.); up = up * up * (3. - 2. * up);
-  float big = mass(B), near = mix(.84, 1.24, clamp((B.y - uAt.y) / uAt.w, 0., 1.)) * (uPass < .5 ? 1.25 : mix(1.3, .82, smoothstep(.06, .36, big))), hp = uBlade * near * (.62 + .75 * rn(s, 4u));
-  float w = nz(vec2(B.x * .029 / uBlade - uTime * .42, B.y * .024 / uBlade + uTime * .06)), w2 = nz(vec2(B.x * .11 / uBlade - uTime * .9, B.y * .09 / uBlade));
+  float cell = uAt.z / uCols, t = float(i) / 5.; vec2 B = uAt.xy + (vec2(float(id % col), float(id / col) * .5) + vec2(rn(s, 1u), rn(s, 2u) * .8) * 1.5 - .25) * cell;
+  float some = about(B, 1.8, uPass < .5 ? .16 : .01), big = about(B + (vec2(rn(s, 15u), rn(s, 16u)) - .5) * 36., 5., .18), on = uPass < .5 ? 1. : smoothstep(.02, .09, some - uTone.x * .55 + (rn(s, 13u) - .5) * .04) * uGrow.y;
+  float gr = rag(B * .16 / uBlade + 4.) * .30 + rag(B.yx * .43 / uBlade) * .22 + rn(s, 3u) * .2, up = clamp(uGrow.x * 1.75 - gr, 0., 1.); up = up * up * (3. - 2. * up);
+  if (on * up < .02) { gl_Position = vec4(2., 2., 2., 1.); vC = vec4(0.); vD = vP = vAl = vec2(0.); return; }
+  float near = mix(.84, 1.24, clamp(B.y / uView.y, 0., 1.)) * (uPass < .5 ? 1.25 : mix(1.3, .82, smoothstep(.06, .36, big))), hp = uBlade * near * (.62 + .75 * rn(s, 4u));
+  float w = rag(vec2(B.x * .029 / uSpan - uTime * .42, B.y * .024 / uSpan + uTime * .06)), w2 = rag(vec2(B.x * .11 / uSpan - uTime * .9, B.y * .09 / uSpan));
   float a = .06 + (rn(s, 5u) - .5) * .80 + (w - .42) * 1.25 * uFlow + (w2 - .5) * .4 + (rn(s, 9u) - .5) * uLoose * 2.;
-  vec2 dir = vec2(sin(a), -cos(a)), T = B + dir * hp, kb2 = vec2(pic(mix(B, T, .3)), pic(mix(B, T, .72))); float kb = (kb2.x + kb2.y) * .5, on = uPass < .5 ? 1. : smoothstep(.08, .2, max(kb, kb2.y * .8) * uGrow.y + (rn(s, 13u) - .5) * .06);
-  if (on * up < .02) { gl_Position = vec4(2., 2., 2., 1.); vC = vec3(0.); vD = vec2(0.); vK = 0.; vAl = 0.; return; }
-  up *= mix(.4, 1., on); T = B + dir * hp * up; vec2 C = B + vec2(sin(a) * .28, -.62) * hp * up, P = mix(mix(B, C, t), mix(C, T, t), t), g = mix(C - B, T - C, t) + vec2(1e-5, 0.), nr = normalize(vec2(-g.y, g.x));
-  float hw = uBlade * near * mix(.075, .105, uPass) * (.7 + .6 * rn(s, 6u)) * uSc * .5 * (uPass < .5 ? 1. - .62 * t * t : (.55 + 1.25 * t) * (1. - t * t * t * .97)), ew = max(hw, .5) + .6, sd = (j & 1) == 0 ? -1. : 1.;
+  // a blow: a ring that runs outward through the grass from where it fell, and throws the blades away from there as it passes
+  vec2 q = B - uBlow.xy; float bd = length(q) + 1e-3, ring = uBlow.w * exp(-pow((bd - uBlow.z) / (uSpan * 1.9), 2.));
+  vec2 h = B - uHand.xy; float hd = length(h) + 1e-3; vec2 dir = normalize(vec2(sin(a), -cos(a)) + q / bd * ring * 2.2 + h / hd * uHand.w * exp(-hd * hd / (uHand.z * uHand.z)) * 1.5);   // (and a hand parts it)
+  up *= mix(.4, 1., on); vec2 T = B + dir * hp * up, C = B + vec2(dir.x * .28, dir.y * .62) * hp * up, P = mix(mix(B, C, t), mix(C, T, t), t), g = mix(C - B, T - C, t) + vec2(1e-5, 0.), nr = normalize(vec2(-g.y, g.x));
+  float hw = max(uBlade, cell * 5.) * near * mix(.075, .105, uPass) * (.7 + .6 * rn(s, 6u)) * uSc * .5 * (uPass < .5 ? 1. - .62 * t * t : (.55 + 1.25 * t) * (1. - t * t * t * .97)), ew = max(hw, .5) + .6, sd = (j & 1) == 0 ? -1. : 1.;
   P += (vec2(rn(s, 11u), rn(s, 12u)) - .5) * uLoose * uBlade * 1.3;
-  gl_Position = clip(P * uSc + nr * sd * ew); vD = vec2(sd * ew, hw); vK = t;
-  float jit = rn(s, 7u) - .5, pt = nz(B * .15 / uBlade) - .5, k; vec3 c;
-  if (uPass < .5) { c = mix(uRamp[0], uRamp[1], clamp(.42 + pt * .8 + jit * .9, 0., 1.)) * (1. - .45 * smoothstep(.05, .3, kb * uGrow.y)); k = 0.; }
-  else {
-    // inside the figure the light lies on every part of a blade; at its outer edge a blade is all of one or all of the other
-    k = pic(P); k = mix(k, kb, smoothstep(.34, .12, big) * .85) * uGrow.y; k = min(k, uCeil + .25 * k); k = pow(clamp(k, 0., 1.), uGam); k = clamp(k + jit * .24 * (.3 + k), 0., 1.);
-    c = k < .28 ? mix(uRamp[1] * 1.1, uRamp[2] * .86, k / .28) : k < .55 ? mix(uRamp[2] * .86, uRamp[2] * 1.12, (k - .28) / .27) : k < .78 ? mix(uRamp[2] * 1.12, uRamp[3], (k - .55) / .23) : mix(uRamp[3], uRamp[4], (k - .78) / .22);
-  }
-  c *= mix(uPass < .5 ? .55 : .70, 1.12, t); c *= 1. + (w - .47) * .62 * uFlow * (.6 + .3 * k) + jit * .2;   // a wave of wind is a wave of light
-  vC = c; vAl = smoothstep(0., .1, up) * uGrow.z;
+  gl_Position = clip(P * uSc + nr * sd * ew); vD = vec2(sd * ew, hw); vP = P;
+  // the light that stands on the picture: full about uLamp and uDim elsewhere
+  float jit = own = rn(s, 7u) - .5; torn = uEdge.z + uEdge.w > 0. ? clamp(rag(B * .34 / uSpan + 7.) * 1.2 + rag(B * .95 / uSpan) * .5 - .35, 0., 1.) : 0.; float pt = rag(B * .15 / uBlade) - .5, lamp = uLamp.w * exp(-dot(P - uLamp.xy, P - uLamp.xy) / (uLamp.z * uLamp.z)), wave = (w - .47) * uFlow;
+  float lum = min(1., uDim + (1. - uDim) * lamp + ring * .5) * uGrow.y, most = 0.;
+  if (uPass < .5 && some > .3) most = smoothstep(.34, .7, min(some, about(B + dir * hp * .9, 1.8, .01))) * lum;   // most: the dark blades that lie wholly under what is bright are paler too, or they would show between the others
+  if (uPass < .5) vC = vec4(mix(mix(uRamp[0], uRamp[1], clamp(.30 + pt * .6 + jit * .8, 0., 1.)) * (1. - .42 * smoothstep(.03, .30, some * uGrow.y)), uRamp[2], most * .8) * (1. - .22 * smoothstep(.0, .12, big) * uGrow.y * (1. - most)) * mix(.55 + .3 * most, 1.12, t) * (1. + wave * .30 + jit * .2 + ring * .5 + lamp * .18), 0.);
+  else vC = vec4(rn(s, 14u) < uFray ? pic(B) * smoothstep(.34, .12, big) : -1., jit, lum, mix(1., mix(.78, 1.10, t) * (1. + jit * .14), uRough) * (1. + wave * .24 + ring * .3 + lamp * .10));
+  vAl = vec2(smoothstep(0., .1, up) * uGrow.z, torn);
 }`;
-  const FS_BANK = F3 + `in vec3 vC; in vec2 vD; in float vK; in float vAl; uniform float uPass;
-void main(){ float a = clamp(min(vD.y + .5 - abs(vD.x), 2. * vD.y), 0., 1.) * vAl, u = clamp(vD.x / max(vD.y, .4), -1., 1.); o = vec4(vC * (1. - uPass * .34 * smoothstep(-.1, .7, u) + uPass * .06 * smoothstep(-.2, -.9, u)) * a, a); }`;
+  const FS_BANK = F3 + SOWN + `in vec4 vC; in vec2 vD; in vec2 vP; in vec2 vAl; uniform vec3 uRamp[5];
+void main(){
+  float a = clamp(min(vD.y + .5 - abs(vD.x), 2. * vD.y), 0., 1.) * vAl.x, u = clamp(vD.x / max(vD.y, .4), -1., 1.); vec3 c = vC.rgb;
+  if (uPass > .5) {
+    own = vC.y; torn = vAl.y; float k = max(pic(vP), vC.x) * vC.z; a *= smoothstep(.01, .10, k); k = clamp(k + own * uRough * (.065 + k * .195), 0., 1.);
+    c = k < .22 ? mix(uRamp[0], uRamp[1], k / .22) : k < .5 ? mix(uRamp[1], uRamp[2], (k - .22) / .28) : k < .76 ? mix(uRamp[2], uRamp[3], (k - .5) / .26) : mix(uRamp[3], uRamp[4], (k - .76) / .24);
+    c *= vC.w * (1. + uRough * (.06 * smoothstep(-.2, -.9, u) - .26 * smoothstep(-.1, .7, u)));
+  }
+  o = vec4(c * a, a);
+}`;
 
   /* the burrow, as it is: a round shaft uR metres wide at each side and uEnd deep, seen from uH above its rim (less than
      nothing once one is in it). Its wall goes by, with roots and stones in it, and at its end is bare earth */
@@ -607,7 +627,7 @@ void main(){
   {
     vec2 p = q / uBoil.y, wb = vec2(n2(vec2(p.x * .55, 3. + uBoil.x)), n2(vec2(p.x * .55 + 9., 5. + uBoil.x))) - .5; float ax = abs(p.x), mid = 1. - p.x * p.x / 60.8, past = max(0., ax - 7.8), out_ = .47 * past + .5 * (1. - exp(-past / 1.2)), up = ax < 7.8 ? uEye.x * mid : out_, lo = ax < 7.8 ? uEye.y * mid : -out_, gone = 1. - uEye.z; up += wb.x * .34 - gone * 6. + .05 * p.x; lo += wb.y * .34 + gone * 6. + .05 * p.x;
     float turn = smoothstep(6.2, 9.6, ax), slope = mix(abs(uEye.x) * ax / 30.4, .47, turn), sl2 = mix(abs(uEye.y) * ax / 30.4, .47, turn), dU = (p.y - up) / sqrt(1. + slope * slope), dL = (lo - p.y) / sqrt(1. + sl2 * sl2), pu = px * uBoil.y;
-    if (dU > -.2 && dL > -.2 && ax < 8.2) {
+    if (dU > -.2 && dL > -.2 && ax < 12.) {   // as far as the two cross: that is farther out the more they are drawn apart
       vec2 e = p - uGaze.xy; float er = length(e), ea = atan(e.y, e.x), R = 3.35; float kn = ea / TAU * 19. + .3 * sin(ea * 3.), kf = fract(kn) - .5, kf2 = fract(kn + .5) - .5, len = smoothstep(R * .9, R * 1.6, er);
       float s1 = 1. - smoothstep(.36, .50, abs(kf)), s2 = 1. - smoothstep(.36, .5, abs(kf2)), wv = .90 + .10 * cos(kf * 19.) - .07 * (1. - s1); vec3 w = uK[2] * wv * mix(.66, .92, len) * (.93 + .10 * h(vec2(floor(kn), 4.))); w = mix(w, w * vec3(.90, .96, .80), .5 * (1. - s1) * s2);
       if (er < R * 1.06) {
@@ -617,7 +637,7 @@ void main(){
         w *= 1. - .34 * exp(-max(er - R, 0.) / .30); w = mix(w, f, clamp((R - er + .12 * sin(ea * 26.)) * pu / 1.2, 0., 1.));
       } else w *= 1. - .34 * exp(-(er - R) / .30);
       w += uFlyC * uBoil.z * .34 * exp(-max(0., er - R) / 1.6) * step(R, er);
-      w *= 1. - .62 * exp(-max(dU, 0.) / .62) - .30 * exp(-max(dL, 0.) / .40); w *= 1. - .22 * smoothstep(5., 8., ax); c = mix(c, w, uEye.z * smoothstep(-.2, 0., min(dU, dL))); al = max(al, uEye.z);
+      w *= 1. - .62 * exp(-max(dU, 0.) / .62) - .30 * exp(-max(dL, 0.) / .40); w *= 1. - .22 * smoothstep(5., 8., ax); c = mix(c, w, uEye.z * smoothstep(-.2, 0., min(dU, dL)) * smoothstep(12., 9., ax)); al = max(al, uEye.z); lid = max(lid, uEye.z);   // the light in here falls on the eye as it does on the rays, also where none is behind it
     }
     // the lids are rays like the others: the lower one first
     for (int i = 0; i < 2; i++) {
@@ -625,7 +645,7 @@ void main(){
       c *= 1. - uEye.z * .26 * exp(-max(dd, 0.) / .55) * step(T * .5, d0); float k = clamp(.5 - dd * pu / 1.3, 0., 1.) * uEye.z; if (k <= 0.) continue;
       float v = clamp(d0 / T, 0., 1.) * 2. - 1., al2 = p.x * (i == 0 ? -1. : 1.) + 12.6, fib = n2(vec2(v * 19. + seed, al2 * .30)) - .5, vf = abs(fract(v * 3.1 + .5 + .1 * n2(vec2(al2 * .4, seed))) - .5), vein = (1. - smoothstep(.015, .10, vf)) * (1. - .8 * v * v), curl = smoothstep(-.55, -1., v);
       vec3 t = mix(uK[2], uK[3], smoothstep(15., 0., al2) * .55); t = mix(t, uK[4], smoothstep(17., 25., al2) * .55 * (.4 + .6 * v * v)); float own = li * .93 + .06 * cos(v * 5.2) + fib * .055 - vein * .06 + curl * .07 - (i == 0 ? .05 : 0.);
-      vec3 b = mix(c * t * .94, t * own, .88); b += (uK[0] - b) * .42 * smoothstep(.15, .02, abs(dd + .11)) * (1. - .5 * uNight); b += uFlyC * uBoil.z * .30 * smoothstep(1.6, 0., d0) * max(mid, 0.); c = mix(c, b, k); al = max(al, k);
+      vec3 b = mix(c * t * .94, t * own, .88); b += (uK[0] - b) * .42 * smoothstep(.15, .02, abs(dd + .11)) * (1. - .5 * uNight); b += uFlyC * uBoil.z * .30 * smoothstep(1.6, 0., d0) * max(mid, 0.); c = mix(c, b, k); al = max(al, k); lid = max(lid, k);
     }
   }
 #endif
@@ -633,8 +653,6 @@ void main(){
   if (uFly.w > 0.) { float f = length(g - uFly.xy) / uFly.z; c += uFlyC * uFly.w * exp(-f * f * 1.5) * min(1., lid) * (.45 + .75 * dot(c, vec3(1.))); }
   o = vec4(c * al, al) * uA;
 }`;
-  /* the sky: the gradient up from the horizon, broad level clouds, the sun lost in the mist, a band of mist on the
-     horizon. The colours: uK the gradient, uCc the clouds, uS the sun's four stops, uM the mist */
   /* the sky: the gradient up from the horizon, broad level clouds, the sun lost in the mist, a band of mist on the
      horizon. The colours: uK the gradient, uCc the clouds, uS the sun's four stops, uM the mist. The gradient goes up in
      straight pieces, and so does the mist: the corners of ten lines along the horizon carry both (vC). Whatever is up there
@@ -666,7 +684,7 @@ vec3 through(vec3 c, vec2 p, float m){
   vec4 a = s < .05 ? mix(uS[0], uS[1], s / .05) : s < .16 ? mix(uS[1], uS[2], (s - .05) / .11) : s < .45 ? mix(uS[2], uS[3], (s - .16) / .29) : mix(uS[3], vec4(uS[3].rgb, 0.), clamp((s - .45) / .55, 0., 1.));
   return mix(mix(c, a.rgb, a.a), uM.rgb, m);
 }
-float cloud(vec2 p, vec4 k){ vec2 d = p - k.xy, r = vec2(cos(uRoll), sin(uRoll)); return uCc.a * max(0., 1. - length(vec2(d.x * r.x + d.y * r.y, (-d.x * r.y + d.y * r.x) * k.z / k.w)) / k.z); }
+float cloud(vec2 p, vec4 k){ vec2 d = p - k.xy, r = vec2(cos(uRoll), sin(uRoll)); return uCc.a * smoothstep(1., 0., length(vec2(d.x * r.x + d.y * r.y, (-d.x * r.y + d.y * r.x) * k.z / k.w)) / k.z); }   // round on top: a ridge along the middle of a flat one is a scratch in a night's sky
 #ifdef CLOUD
 flat in vec4 vK; void main(){ vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y); o = vec4(through(uCc.rgb, p, mist(dot(p - uHz, uN) / uF)), 1.) * cloud(p, vK); }
 #else

@@ -45,11 +45,11 @@ function Air(m, count, daily) {
     F, step,
     /* the light they throw on the grass, `later` seconds from now */
     lit(few, later) { const l = []; for (const p of F) { if (!p.seen || p.fly < 0.01 || p.i >= count * few) continue; const b = beat(p, p.ph + p.f * later) * p.fade; if (b > 0.06) l.push({ x: p.x, y: p.y, z: p.z, b }); } return l; },
-    /* sky: how dark a seed is against what is behind it (without it: as the horizon says) */
-    draw(p, few, sky) {
+    /* sky: how dark a seed is against what is behind it (without it: as the horizon says); free(x, y): how much of what drifts by may be seen there */
+    draw(p, few, sky, free = () => 1) {
       const hz = m.horizon().y, k = m.PR / 0.62, day = 1 - m.night;
-      m.soft('D', 0, () => { for (const q of F) { if (!q.seen || q.i >= daily * few) continue; const a = (1 - q.fly) * q.fade; if (a < 0.02) continue; p.seed(q.X, q.Y, clamp(q.s * q.S * 1.35, 2.4, 13 * k), q.rot, a * 0.95, sky === undefined ? smooth(-6, 26, hz - q.Y) * day : sky); } });
-      for (const q of F) { if (!q.seen || q.fly < 0.01 || q.i >= count * few) continue; p.spark(q.X, q.Y, clamp(1.5 * k * (0.5 + 0.55 * q.S / m.F), 0.8, 2.6), lamp, 0.05 * q.fly + beat(q, q.ph) * q.fade * 0.95); }
+      m.soft('D', 0, () => { for (const q of F) { if (!q.seen || q.i >= daily * few) continue; const a = (1 - q.fly) * q.fade * free(q.X, q.Y); if (a < 0.02) continue; p.seed(q.X, q.Y, clamp(q.s * q.S * 1.35, 2.4, 13 * k), q.rot, a * 0.95, sky === undefined ? smooth(-6, 26, hz - q.Y) * day : sky); } });
+      for (const q of F) { if (!q.seen || q.fly < 0.01 || q.i >= count * few) continue; p.spark(q.X, q.Y, clamp(1.5 * k * (0.5 + 0.55 * q.S / m.F), 0.8, 2.6), lamp, (0.05 * q.fly + beat(q, q.ph) * q.fade * 0.95) * free(q.X, q.Y)); }
     },
   };
 }

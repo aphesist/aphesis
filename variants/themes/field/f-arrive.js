@@ -16,10 +16,10 @@ float edge(float d){ return d / max(length(vec2(dFdx(d), dFdy(d))), 1e-4); }   /
 `;
   const PAGE = V.VS, OLD = F3 + `in vec2 uv; uniform sampler2D uOld; void main(){ o = textureLod(uOld, vec2(uv.x, 1. - uv.y), 0.); }`;
   const CUT = F3 + `in vec2 uv; uniform sampler2D uTorn; uniform float uGone; void main(){ o = vec4(1. - (1. - textureLod(uTorn, uv, 0.).r) * (1. - uGone)); }`;
-  /* the φ: a dark shape at first, then it is overgrown (uWhen: when it has come to each place) */
+  /* the φ of the old world: the dark goes up in it from its foot, as damp does in a wall (uG.z), and close behind comes what grows there (uG.x), at each place in its own time (uWhen); uG.y: by night */
   const VS_PHI = V3 + `uniform vec3 uBox; out vec2 q; void main(){ q = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = at(uBox.xy + q * uBox.z); }`;
-  const FS_PHI = F3 + `in vec2 q; uniform sampler2D uMask, uPhi, uWhen; uniform vec3 uDeep; uniform vec2 uG; uniform mat3 uDim;
-void main(){ float w = texture(uWhen, q).r; vec3 c = texture(uPhi, q).rgb; c = mix(c, clamp(uDim * c, 0., 1.), uG.y); o = vec4(mix(uDeep, c, clamp((uG.x - w) / max(fwidth(w), 1e-4) + .5, 0., 1.)), 1.) * texture(uMask, q).a; }`;
+  const FS_PHI = F3 + `in vec2 q; uniform sampler2D uMask, uPhi, uWhen; uniform vec3 uDeep, uG; uniform mat3 uDim;
+void main(){ float w = texture(uWhen, q).r, damp = smoothstep(0., .34, uG.z * 1.44 - min(w, 1.1)); vec3 c = texture(uPhi, q).rgb; c = mix(c, clamp(uDim * c, 0., 1.), uG.y); o = vec4(mix(uDeep, c, clamp((uG.x - w) / max(fwidth(w), 1e-4) + .5, 0., 1.)), 1.) * texture(uMask, q).a * damp; }`;
   /* strokes with round ends: q along it and across, uC its colour */
   const FS_STROKE = F3 + `in vec2 q; flat in vec2 vL; uniform vec4 uC; void main(){ float a = clamp(vL.y + .5 - length(vec2(q.x - clamp(q.x, 0., vL.x), q.y)), 0., 1.) * uC.a; o = vec4(uC.rgb * a, a); }`;
   /* the moss: uL which tone it is, how many strokes each tuft has of it, and how wide they are */
@@ -148,7 +148,7 @@ function* Overgrown(G) {
     const r = run; if (!r) return; const { W, H, k } = a, { u, n } = r, on = (q) => { q.use(); gl.uniform4f(q.u.P, W, H, u, k); return q.u; }, over = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA), strips = (v, corners, many) => { gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, corners, many); }, quad = () => { gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     const blades = (name, lip, paint) => { const s = on(kit[name]); G.bind(s.uRag, 0, r.rag); gl.uniform2f(s.uLip, lip, paint); if (name === 'lip' || name === 'paint') { G.bind(s.uBrush, 1, T.brush); gl.uniform3fv(s.uTone, r.tones); } if (name === 'air' || name === 'paint') { gl.uniform3fv(s.uRim, r.rim); if (name === 'air') gl.uniform3fv(s.uLight, r.light); else gl.uniform3fv(s.uDeep, r.deep); } strips(VA.blade, 34, r.blades); };
     { const s = on(kit.old); G.bind(s.uOld, 0, a.old); G.full(); } gl.enable(gl.BLEND); over();
-    if (r.home) { const s = on(kit.phi); G.bind(s.uMask, 0, r.mask); G.bind(s.uPhi, 1, T.phi); G.bind(s.uWhen, 2, T.when); gl.uniform3fv(s.uBox, r.box); gl.uniform3fv(s.uDeep, r.deep); gl.uniform2f(s.uG, smooth(0, 0.16, k), n > 0.5 ? 1 : 0); gl.uniformMatrix3fv(s.uDim, false, dim); quad(); }
+    if (r.home) { const s = on(kit.phi); G.bind(s.uMask, 0, r.mask); G.bind(s.uPhi, 1, T.phi); G.bind(s.uWhen, 2, T.when); gl.uniform3fv(s.uBox, r.box); gl.uniform3fv(s.uDeep, r.deep); gl.uniform3f(s.uG, smooth(0.02, 0.20, k), n > 0.5 ? 1 : 0, smooth(0, 0.14, k)); gl.uniformMatrix3fv(s.uDim, false, dim); quad(); }
     if (r.moss) { const s = on(kit.moss); gl.bindVertexArray(VA.moss); [[r.deep, 5, 3.2], [r.mid, 5, 2.4], [r.light, 3, 1.5]].forEach(([c, nb, w], i) => { gl.uniform3f(s.uL, i, nb, w); gl.uniform4f(s.uC, c[0], c[1], c[2], 1); gl.vertexAttribDivisor(0, nb); gl.vertexAttribDivisor(1, nb); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, r.moss * nb); }); }
     /* the tears: what stands has opened the picture, and it opens further; along each side of a tear the blade is still there */
     blades('lip', 1, 0); blades('lip', 0.5, 2);

@@ -54,7 +54,8 @@ PLACES.forum = (m, env) => {
     }, { blur: 0, fine: true });
     /* its tip is still rolled up, and it looks for something to hold */
     m.stand(0.168, (p) => { let x = stem(x0, top), y = top, a = -1.57 + 0.1 * Math.sin(clk * 0.7), w = 6.6; for (let i = 0; i < 34; i++) { const s = 6.6 - i * 0.12, x1 = x + Math.cos(a) * s, y1 = y + Math.sin(a) * s; p.seg(x * K, y * K, x1 * K, y1 * K, w * K, 88, 126, 52, k); p.seg((x - w * 0.2) * K, (y - w * 0.12) * K, (x1 - w * 0.2) * K, (y1 - w * 0.12) * K, w * 0.36 * K, 176, 200, 108, 0.8 * k); x = x1; y = y1; a += 0.012 + i * 0.0135; w = mix(6.6, 2.4, i / 34); } }, { blur: 0, fine: true });
-    if (act) m.stand(0.166, (p) => leaf(p, stem(x0, act.top + act.height / 2 + 12), act.top + act.height / 2 + 2, act.left + act.width + (ph ? 40 : 58) - x0, act.height / 2 + 13, 0.010 + Math.sin(clk * 1.1) * 0.004, { rest: mix(0.72, 0.44, n), seed: 3, a: k, rise: 11, droop: 7, shade: 0.8, form: [2.1, 4.6, 0, 19] }, n), { blur: 0 });
+    /* the leaf of whoever begins a thread: its rib runs under the words, not through them */
+    if (act) m.stand(0.166, (p) => leaf(p, stem(x0, act.top + act.height / 2 + 21), act.top + act.height / 2 + 11, act.left + act.width + (ph ? 40 : 58) - x0, act.height / 2 + 13, 0.010 + Math.sin(clk * 1.1) * 0.004, { rest: mix(0.72, 0.44, n), seed: 3, a: k, rise: 11, droop: 7, shade: 0.8, form: [2.1, 4.6, 0, 19] }, n), { blur: 0 });
     /* from below up, so that each lies a little over the next and throws its shadow on it */
     vis.reverse().forEach((v, j) => {
       const z = 0.165 - j * 0.0006, fire = hash(v.i, 12) > 0.42, b = Math.pow(0.5 + 0.5 * Math.sin(clk * 2.33 - v.i * 0.7), 3), fu = 0.30 + 0.5 * hash(v.i, 13);
@@ -69,7 +70,7 @@ PLACES.forum = (m, env) => {
     /* whoever wants to say something first is given a leaf that is still quite new: it unrolls over the others */
     if (fold > 0.004 && sheet.h) { const e = fold, W = sheet.h / 2 + 30, L = right - x0 + (ph ? 26 : 44); m.stand(0.12, (p) => leaf(p, stem(x0, sheet.y), sheet.y, L * (0.10 + 0.90 * e), W * Math.pow(e, 1.5), -0.05 * (1 - e) + Math.sin(clk * 0.8) * 0.0012, { rest: mix(0.735, 0.43, n), seed: 5, a: Math.min(1, e * 4) * k, rise: 24, droop: 30, form: [4.2, 6.4, 0.6, 52] }, n), { blur: 0 }); }
   }
-  const face0 = () => { const c = thread.r; return { left: c.left, x: c.left - (ph ? 9 : 44), top: c.top + S.oy - (ph ? -4 : 9) }; };
+  const face0 = () => { const c = thread.r; return { left: c.left, x: c.left - (ph ? 9 : 44), top: c.top + S.oy + 4 }; };
   function face(S, k, clk, n) {
     if (!thread.r || !sec) return; const { left, x, top } = face0(), long = Math.max(sec.bottom - thread.r.top + 230, S.h - thread.r.top + S.oy + 420), at = posts.map((q) => q.r).filter(Boolean), veins = [];
     at.forEach((r, i) => { const y = r.top + S.oy - (i ? 15 : 9); if (y > -80 && y < S.h + 80) veins.push([y - top, 1, i ? 1 : 0.7, 0]); }); const e = at[at.length - 1]; if (e && e.bottom + S.oy < S.h + 60) veins.push([e.bottom + S.oy + 6 - top, 1, 1, 0]);
@@ -122,7 +123,7 @@ PLACES.forum = (m, env) => {
     veil(S) {
       const out = [], n = S.night, h = page.at.word || wider(page.at.name, -6), big = opened(); for (const q of big ? [] : thread ? [h] : [h, page.at.lede, page.at.tools]) if (q) out.push(Object.assign({}, q, { width: Math.min(q.width, 330), k: thread ? 0.6 : 0.72, o: { wash: mix(thread ? 0.5 : 0.62, 0.42, n), r: (thread ? 62 : 110) * m.PR } }));
       { const q = thread || big ? null : page.at.end; if (q && q.height > 6) out.push(Object.assign({}, q, { width: Math.min(q.width, 140), k: 0.7, o: { wash: mix(0.6, 0.42, n), r: 54 * m.PR } })); }
-      return out.concat(atCorners(() => ({ k: 0.72, o: { dark: true, wash: 0.42, r: 84 * m.PR } })));
+      return out.concat(atCorners(() => ({ k: S.phone ? 0.95 : 0.72, o: { dark: true, wash: S.phone ? 0.78 : 0.42, r: 84 * m.PR } })));   /* on a phone the leaves go on behind the marks */
     },
     end() { for (const e of V.find('.threads a.row')) e.style.rotate = ''; for (const [, q] of stills) if (q.t) m.gl.deleteTexture(q.t); stills.clear(); },
   };

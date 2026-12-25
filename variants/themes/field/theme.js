@@ -57,7 +57,7 @@ function* World(V, box) {
     const want = PLACES[S.route] ? S.route : '';
     if (want !== at.id) { at.from = Object.assign({}, m0); at.go = 0; at.id = want; const p = place(want); at.ms = (p && p.ms) || 2300; if (p && p.enter) p.enter(S); if (p && p.key !== sizeKey(S)) work.push(V.work(build(p, S), { now: true })); }
     if (at.id && !m.pics.flora) m.picture('flora', asset('flora.webp'));   /* the plants of the places: fetched at once by who comes in elsewhere than at home, else when home has been seen */
-    at.go = V.hold || V.calm ? 1 : Math.min(1, at.go + dt * 1000 / at.ms); home.k = home.kk.at(at.id ? 0 : 1, dt);
+    at.go = atOnce() || V.calm ? 1 : Math.min(1, at.go + dt * 1000 / at.ms); home.k = home.kk.at(at.id ? 0 : 1, dt);
     for (const id in places) { const p = places[id]; p.k = p.key ? p.q.at(id === at.id ? 1 : 0, dt) : 0; if (p.step && p.k > 0) p.step(S, dt, clk, id === at.id); }
   }
   /* where the camera is at the time t. What one stands in is never quite still */
@@ -84,10 +84,10 @@ function* World(V, box) {
   function veils(S, list) {
     const k = m.PR, out = [], h = 1 - Math.max(...list.map((p) => p.k), 0), add = (r, o) => out.push(Object.assign({ x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k, k: 0.8, r: 46 * k, wash: 0.5, dark: false }, o));
     if (S.ring && h > 0.05) S.doors.forEach((d) => { const r = S.phone ? 13 : 22; add({ left: d.x - r, top: d.y - r, width: r * 2, height: r * 2 }, { k: (0.5 + (d.on ? 0.3 : 0)) * h, r: (S.phone ? 30 : 52) * k, wash: 0.36 }); });
-    const marks = V.marks(); for (const q of marks) if (q.name === 'door') add(q, { k: 0.9 * q.k, r: 96 * k, wash: 0.6 });
+    const marks = V.marks(); for (const q of marks) if (q.name === 'door') add(q, S.night > 0.5 ? { k: 0.9 * q.k, r: 66 * k, rx: 210 * k, wash: 0.44, dark: true } : { k: 0.9 * q.k, r: 96 * k, wash: 0.6 });   /* by night a level bank of cloud: as round as the mist of the day it would be a dark block in the sky */
     for (const p of list) if (p.k > 0.02 && p.veil) for (const q of p.veil(S, V.words(), marks)) { q.k *= p.k; add(q, q.o ? Object.assign({ k: q.k }, q.o) : { k: q.k }); }
     for (const q of marks) if (q.name !== 'door' && h > 0.05) add(q, { k: 0.72 * h, r: 120 * k, wash: 0.34, dark: true });
-    if (V.chooser && V.chooser.on) add({ left: S.w * 0.2, top: S.oy + S.vh * 0.12, width: S.w * 0.6, height: S.vh * 0.76 }, { k: 0.75, r: 140 * k, wash: 0.5 });
+    if (V.chooser && V.chooser.on) add({ left: S.w * 0.24, top: S.oy + S.vh * 0.14, width: S.w * 0.52, height: S.vh * 0.58 }, { k: 0.78, r: 0.3 * S.vh * k, rx: 0.36 * S.w * k, wash: 0.5 });   /* the φs of the worlds stand in a mist that has no sides */
     m.veiled(out);
   }
 
@@ -106,7 +106,9 @@ function* World(V, box) {
     m.tau = 3.7 + clk * 0.4; weather.look(0); aim(S, clk, reach);
   }
   const few = () => (list.length ? mix(1, list[0].few === undefined ? 0.6 : list[0].few, list[0].k) : 1);
-  function fly(p) { if (home.k > 0.05) flown(p); for (const q of list) if (q.fly) q.fly(p, S, q.k, clk); air.draw(p, few(), list.length && list[0].sky !== undefined && list[0].k > 0.5 ? list[0].sky : undefined); }
+  /* the fireflies gather about a door that is reached for; over its name they are dark, or it could not be read */
+  const named = () => { if (S.focus < 0) return; const q = V.marks().find((o) => o.name === 'door'), k = m.PR; return q && ((x, y) => 1 - q.k * (1 - smooth(8, 44, Math.hypot(Math.max(q.left - x / k, 0, x / k - q.left - q.width), Math.max(q.top - y / k, 0, y / k - q.top - q.height))))); };
+  function fly(p) { if (home.k > 0.05) flown(p); for (const q of list) if (q.fly) q.fly(p, S, q.k, clk); const o = list[0] || {}; air.draw(p, few(), o.sky !== undefined && o.k > 0.5 ? o.sky : undefined, (o.free && o.free(S)) || named()); }
 
   function frame(S, dt, now) {
     const calm = V.calm; clk += calm ? 0 : dt; walk(S, dt); weather.step(dt, calm); list = Object.values(places).filter((q) => q.k > 0.01);
@@ -115,8 +117,8 @@ function* World(V, box) {
     if (d) { d.show = reach; d.g = clamp(d.g + dt * (me ? 0.16 : -0.5), 0, 0.62); }
     const gust = weather.now, lively = gust > 0.01 || S.focusK > 0; doors.step(S, dt, now, lively, (o, i) => (calm ? 0 : Math.sin(clk * 1.25 + i * 1.7) * 0.035 + gust * 0.2 + (o.on ? Math.sin(clk * 2.6) * 0.05 + (o.x < S.w / 2 ? -0.09 : 0.09) : 0)));
     const away = smooth(0.01, 0.11, S.u).toFixed(3); if (away !== frame.away) { frame.away = away; V.sealSvg.parentNode.style.setProperty('--away', away); }
-    /* the pointer goes through the grass like a hand */
-    const p = S.ptr, h = m.hand, x = p.sx * k, y = p.sy * k; if (dt > 0) h.vx = mix(clamp((x - h.x) / dt / 720, -0.8, 0.8), h.vx, Math.exp(-dt * 24)); h.x = x; h.y = y; h.r = 64 * k; h.k = handK.at(p.seen && now - p.at <= 2600 && !S.phone && !calm ? 1 : 0, dt) * 0.8;
+    /* the pointer goes through the grass like a hand, and so does the hand of who was here before (the hint of the descent) */
+    const p = S.ptr, gh = S.ghost, h = m.hand, x = (gh ? gh.x : p.sx) * k, y = (gh ? gh.y : p.sy) * k; if (dt > 0) h.vx = mix(clamp((x - h.x) / dt / 720, -0.8, 0.8), h.vx, Math.exp(-dt * 24)); h.x = x; h.y = y; h.r = 64 * k; h.k = handK.at((gh ? gh.down : p.seen && now - p.at <= 2600 && !S.phone) && !calm ? 1 : 0, dt) * 0.8;
     air.step(dt, { wind: 0.05, gust, night: S.night, few: few(), heart: { x: (c.x + c.s / 2) * k, y: (c.y + c.s * 0.86) * k }, goal: on && !at.id ? { x: f.x * k, y: f.y * k, r: (S.phone ? 34 : 58) * k, k: S.focusK, share: S.night > 0.5 ? 0.3 : 0.52 } : null });
 
     /* How soon the next picture is wanted: on this frame while anything large is on its way or a hand goes through the grass; when a front
@@ -144,12 +146,13 @@ function* World(V, box) {
     },
     *later(S) { yield* m.first(); m.picture('flora', asset('flora.webp')); yield m.pics.flora.come; yield* rest(S); },
     read(S, now) { const on = shown.moving || S.scroll !== shown.scroll; shown.scroll = S.scroll; for (const id in places) { const q = places[id]; if (q.read && (q.k > 0.01 || id === S.route)) q.read(now, on); } },
+    spot: (p) => place('descent').spot(S, p),
     still(x, W, H, S) { m.still(); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(m.cv, 0, 0, W, H); if (line.on) { const p = line.put, a = W / S.w, b = H / S.h; line.still(); x.drawImage(line.cv, p.x * a, p.y * b, p.w * a, p.h * b); } x.restore(); },
     destroy() { V.sealSvg.parentNode.style.removeProperty('--away'); for (const id in places) if (places[id].end) places[id].end(); work.forEach((j) => j.stop()); line.end(); m.end(); },
   };
 }
 
 /* without WebGL2: the same day and the same night, as two gradients */
-function Plain(box) { box.classList.add('fd-plain'); return { frame() { V.lines(() => {}); }, resize() {}, destroy() {}, still(x, w, h) { const g = x.createLinearGradient(0, 0, 0, h); (S.dark ? [[0, '#0a1624'], [0.5, '#3a5a65'], [0.52, '#1f3a3c'], [1, '#040c10']] : [[0, '#b9c4c2'], [0.5, '#f4f5ee'], [0.52, '#a9c07e'], [1, '#3f6b2a']]).forEach(([a, c]) => g.addColorStop(a, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); } }; }
+function Plain(box) { box.classList.add('fd-plain'); return { frame() { V.lines(() => {}); }, resize() {}, destroy() {}, still(x, w, h) { const g = x.createLinearGradient(0, 0, 0, h); (S.dark ? [[0, '#0a1624'], [0.5, '#35545f'], [0.52, '#1f3a3c'], [1, '#040c10']] : [[0, '#c3cdc9'], [0.5, '#f4f5ee'], [0.52, '#e4ebcd'], [1, '#bfd096']]).forEach(([a, c]) => g.addColorStop(a, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); } }; }
 
-V.define('field', { css: CSS, icons: PLANTS, world: World, brush: blade, stipple: patch, seal: SKIN, sound: SOUND, nightMs: 2900, veil: { ms: 3100, make: Overgrown }, takes: (kind) => ['chamber', 'leaf', 'figure', 'cover', 'viewer'].includes(kind) && !!PLACES[S.route], pictureMs: { chamber: [3600, 1900], leaf: [3000, 1700], cover: [1500, 800] } });
+V.define('field', { css: CSS, icons: PLANTS, world: World, brush: blade, stipple: patch, seal: SKIN, hint: { ink: '--pollen', rim: '--sod', wide: 6.5 }, sound: SOUND, nightMs: 2900, veil: { ms: 3100, make: Overgrown }, takes: (kind) => ['chamber', 'leaf', 'figure', 'cover', 'viewer'].includes(kind) && !!PLACES[S.route], pictureMs: { chamber: [3600, 1900], leaf: [3000, 1700], cover: [1500, 800] } });

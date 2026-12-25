@@ -83,14 +83,15 @@ function Moss(m) {
 
 /* The line the doors turn on: seeds of the grass, one after another, and here and there a dandelion's that was caught. They are
    smaller than the meadow's own pixels, so they have a canvas of the screen's, as large as the ring. Each seed is a corner's worth of
-   numbers that never change: its place on the ring, its dice; the wind, the doors it keeps clear of and the light come with each drawing */
+   numbers that never change: its place on the ring, its dice; the wind, the light, the doors it keeps clear of and the name of the one
+   that is reached for (which it would strike through) come with each drawing */
 const LINE = {
   vs: `#version 300 es
 precision highp float; layout(location=0) in vec4 aP; layout(location=1) in vec4 aQ;
-uniform vec2 uView, uDoor[7]; uniform vec4 uHow, uInk[4]; uniform vec3 uAir; out vec2 vL; flat out vec4 vS; flat out vec4 vC;   // uHow: how large a pixel is, how near a door none is, where the horizon is, how much of the line is there; uAir: the time, the gust, how large the caught ones are
+uniform vec2 uView, uDoor[7]; uniform vec4 uHow, uInk[4], uName; uniform vec3 uAir; uniform float uNamed; out vec2 vL; flat out vec4 vS; flat out vec4 vC;   // uHow: how large a pixel is, how near a door none is, where the horizon is, how much of the line is there; uAir: the time, the gust, how large the caught ones are; uName: left, top, right, bottom
 float sm(float a, float b, float v){ float t = clamp((v - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
 void main(){
-  vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1., p = aP.xy; float free = 1., g = sm(uHow.z - 6., uHow.z + 22., p.y), a; for (int i = 0; i < 7; i++) free = min(free, sm(uHow.y - 8., uHow.y + 6., distance(p, uDoor[i])));
+  vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2. - 1., p = aP.xy; float free = 1., g = sm(uHow.z - 6., uHow.z + 22., p.y), a; for (int i = 0; i < 7; i++) free = min(free, sm(uHow.y - 8., uHow.y + 6., distance(p, uDoor[i]))); free *= 1. - uNamed * (1. - sm(4., 24., length(max(max(uName.xy - p, p - uName.zw), 0.))));
   if (aQ.x < .5) {   // a seed of the grass: how it lies, how large, its dice, how far along it is
     a = .62 + .35 * aP.w; float w = (.7 + .5 * aP.w) * uHow.x; vec2 r = vec2(1.75, .86) * w, e = r + 1., u = vec2(cos(aP.z), sin(aP.z)); p.y += sin(uAir.x * 1.6 + aQ.y * .13) * .7;
     vL = q * e; vS = vec4(r, 0., 0.); p = p * uHow.x + u * q.x * e.x + vec2(-u.y, u.x) * q.y * e.y;
@@ -122,15 +123,15 @@ function SeedLine(box) {
   }
   const ink = [[58, 80, 54], [250, 252, 238], [176, 208, 206], [196, 226, 214]].map((c) => c.map((v) => v / 255));
   function paint() {
-    const [S, t, gust, hz] = how, u = q.u; gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); q.use(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); S.doors.forEach((d, i) => { door[i * 2] = d.x - put.x; door[i * 2 + 1] = d.y - put.y; });
-    gl.uniform2f(u.uView, cv.width, cv.height); gl.uniform2fv(u.uDoor, door); gl.uniform4f(u.uHow, S.px, S.phone ? 31 : 52, hz - put.y, k); gl.uniform3f(u.uAir, t, gust, S.phone ? 0.8 : 1); gl.uniform4fv(u.uInk, ink.flatMap((c) => [...c, S.night])); gl.bindVertexArray(va); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    const [S, t, gust, hz] = how, u = q.u, w = V.marks().find((o) => o.name === 'door'); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); q.use(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); S.doors.forEach((d, i) => { door[i * 2] = d.x - put.x; door[i * 2 + 1] = d.y - put.y; });
+    gl.uniform2f(u.uView, cv.width, cv.height); gl.uniform2fv(u.uDoor, door); gl.uniform1f(u.uNamed, w ? w.k : 0); if (w) gl.uniform4f(u.uName, w.left - put.x, w.top - put.y, w.left + w.width - put.x, w.top + w.height - put.y); gl.uniform4f(u.uHow, S.px, S.phone ? 31 : 52, hz - put.y, k); gl.uniform3f(u.uAir, t, gust, S.phone ? 0.8 : 1); gl.uniform4fv(u.uInk, ink.flatMap((c) => [...c, S.night])); gl.bindVertexArray(va); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
   }
   return {
     cv, put, get on() { return on; }, still: () => { if (on) paint(); }, end: () => G.end(), *ready() { yield G.compiled; },
     /* the line comes and goes with the doors. hz: where the horizon is, on the page; it is drawn again when `due` says so */
     step(S, t, gust, hz, due) {
       const want = S.ring && !S.route && !(V.chooser && V.chooser.on) ? 1 : 0; if (!want && k < 0.004) { if (on) { on = false; cv.style.display = 'none'; } last = S.t; return; } if (!due && Math.abs(want - k) < 0.004) return;
-      const dt = Math.max(S.dt, Math.min(0.3, S.t - last)); last = S.t; k = V.hold ? want : k + (want - k) * (1 - Math.exp(-dt * 3.2)); const e = V.ellipse(), now = [e.cx, e.cy, e.Rx, e.Ry, S.oy, S.w, S.h, S.px, S.phone].join(); if (now !== key) { key = now; lay(e, S); }
+      const dt = Math.max(S.dt, Math.min(0.3, S.t - last)); last = S.t; k = atOnce() ? want : k + (want - k) * (1 - Math.exp(-dt * 3.2)); const e = V.ellipse(), now = [e.cx, e.cy, e.Rx, e.Ry, S.oy, S.w, S.h, S.px, S.phone].join(); if (now !== key) { key = now; lay(e, S); }
       if (!on) { on = true; cv.style.display = ''; } how = [S, t, gust, hz]; paint();
     },
   };

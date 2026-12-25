@@ -6,12 +6,10 @@
    is there where it grows, in a poppy, a ladybird and the wing of a maple's seed. */
 @font-face{font-family:"fd-text";src:url(asset:assets/text.woff2) format("woff2");font-weight:400;font-display:swap}
 &{
-  --bg:#eef1e6;--ink:#152e1c;--ink-soft:#334a2f;--line:#152e1c;--fog:#5c7a48;--accent:#4e7414;--accent-text:#36540c;--seal:#1d3a20;--rubedo:#4e7414;--rubedo-text:#36540c;--pollen:#f6d04c;--seed:#fbfdf0;
+  --bg:#eef1e6;--ink:#152e1c;--ink-soft:#334a2f;--line:#152e1c;--fog:#5c7a48;--accent:#4e7414;--accent-text:#36540c;--seal:#1d3a20;--rubedo:#4e7414;--rubedo-text:#36540c;--pollen:#f6d04c;--seed:#fbfdf0;--sod:#16300f;
   --font-text:"fd-text","Goudy Bookletter 1911",Georgia,serif;--font-gloss:"Aphesis Script";--v-ico:108px;--v-ico-s:66px;--v-gap:-4px;--v-dim:.5;color-scheme:light;
   background:#a9b8bc}
-&.is-dark{--bg:#0f2329;--ink:#e2eee4;--ink-soft:#a9c2ba;--line:#cfe3d8;--fog:#7fa39b;--accent:#c4f07a;--accent-text:#b9dcec;--seal:#cfe3d8;--rubedo:#c4f07a;--rubedo-text:#cfeea0;--pollen:#c4f07a;--seed:#e4f0ee;color-scheme:dark;background:#0a1624}
-.fd-plain{background:linear-gradient(#b9c4c2,#f4f5ee 50%,#a9c07e 52%,#3f6b2a)}
-&.is-dark .fd-plain{background:linear-gradient(#0a1624,#3a5a65 50%,#1f3a3c 52%,#040c10)}
+&.is-dark{--bg:#0f2329;--ink:#e2eee4;--ink-soft:#a9c2ba;--line:#cfe3d8;--fog:#7fa39b;--accent:#c4f07a;--accent-text:#b9dcec;--seal:#cfe3d8;--rubedo:#c4f07a;--rubedo-text:#cfeea0;--pollen:#c4f07a;--seed:#e4f0ee;--sod:#061820;color-scheme:dark;background:#0a1624}
 
 /* the plants */
 .fd{display:block;width:100%;height:100%;background:url(asset:assets/doors.webp) calc(var(--f,0)*14.2857%) calc(var(--r)*16.6667%)/800% 700% no-repeat;transform-origin:50% 96%;transition:filter 1.6s ease;will-change:transform}
@@ -24,12 +22,17 @@
   .nm{font:400 21px/1.05 var(--font-text);letter-spacing:.01em;text-transform:lowercase;color:var(--ink)}
   .gl{color:var(--accent-text);margin-top:3px}
 }
+#v-hands{.nm{font:400 21px/1.05 var(--font-text);letter-spacing:.01em}.gl{font-size:21px;color:var(--accent-text);margin-top:4px}}
+/* where words are light, the φ of the fog and the names in the ring are light too, and have the dark of the grass for a rim */
+&:is([data-sec="music"],[data-sec="experimental"]) #v-hands{.tx{--v-rim-c:var(--sod)}.ph svg{stroke:var(--sod)}}
 
 /* the φ in its corner: at home it stands in the meadow, and what is of the page is not to be seen (--away) */
 #aph-seal{>svg:not(.v-film),.v-film.on{opacity:var(--away,0)}}
-#aph-seal{color:var(--seal);.fd-rim{fill:none;stroke:#f6f8dc;stroke-width:26;stroke-linejoin:round;opacity:var(--rim,0);transition:opacity .9s ease,stroke 1.6s ease}.fd-paint{transition:filter 1.6s ease}}
-&.is-dark #aph-seal{.fd-paint{filter:saturate(.45) brightness(1.5) hue-rotate(38deg)}.fd-rim{stroke:#cfe6de}}
+#aph-seal{color:var(--seal);transition:color 1.2s ease;.fd-rim{fill:none;stroke:#f6f8dc;stroke-width:26;stroke-linejoin:round;opacity:var(--rim,0);transition:opacity .9s ease,stroke 1.2s ease}.fd-paint{opacity:var(--paint,1);transition:filter 1.6s ease,opacity 1.2s ease}}
+&.is-dark #aph-seal .fd-paint{filter:saturate(.45) brightness(1.5) hue-rotate(38deg)}
 &[data-sec]{--rim:.8}
+/* on mist and paper it stays the dark hedge it is at home; on grass, and wherever it is night, it is pale as a dandelion's seeds, with a breath of its paint left on it */
+&.is-dark[data-sec],&:is([data-sec="music"],[data-sec="book"],[data-sec="experimental"]){--seal:var(--seed);--paint:.24;#aph-seal .fd-rim{stroke:var(--sod)}}
 
 /* the marks in the corners stand on grass */
 #aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#fbfdf0}
@@ -49,6 +52,8 @@
   .col,.music,.prose,textarea,.title,p{text-shadow:none}
   .prose em,.note em{font-family:"Aphesis Script"}
 }
+/* what the meadow draws itself: the burrow for the door, the drops on the leaves of the forum, the cover of what plays, the eye of the gate */
+&:not(.v-flat) #aph-host{#doorway,.row .thumb svg,.pic .open svg,.gate-eye svg{opacity:0}.m-cover canvas{opacity:0!important}}
 .aph-gloss,.gloss-title,.m-gloss{color:var(--accent-text)}
 &[data-sec="forum"] #aph-host h1 .gloss{color:var(--accent-text)}
 ::selection{background:#d9e58f;color:#152e1c}
@@ -76,10 +81,11 @@
 &.is-dark:is([data-sec="forum"],[data-sec="archive"]){--ink-soft:#d3e6dd;--accent-text:#cfe8f2}   /* a leaf with a firefly on it is lighter than the night round it */
 &.is-dark[data-sec="experimental"]{--ink:#e4f0ee;--ink-soft:#cfe2dc;--accent-text:#b9dcec}
 &[data-sec="experimental"] #aph-host{
-  #doorway{opacity:0}
   #door:focus-visible{outline:1.5px solid #f6f8dc;outline-offset:10px;border-radius:50%}
   #caption{color:var(--ink)}
 }
+/* what helps whoever stands before a picture without finding its gesture: words as pale as the captions, with a rim of the dark between the blades */
+#v-say{--v-rim-c:var(--sod);text-wrap:balance;.q{font-size:18px;line-height:1.45}.q i{font-size:26px;line-height:1.3;color:var(--pollen)}.do{margin-top:7px;font-size:16px;letter-spacing:.02em}}
 
 /* ---------- archive: the list is a bunch of poppies ---------- */
 &[data-sec="archive"]{--ink:#17301b;--ink-soft:#3c5236}
@@ -116,7 +122,7 @@
   #line,.mirror,.caret,.ghost{font-size:21px}
   .baseline{color:#5f8a34}
 }
-&.is-dark[data-sec="wall"] #aph-host .baseline{color:#9fc0c4}
+&.is-dark[data-sec="wall"] #aph-host{.baseline{color:#9fc0c4}.line-text,.line-owner{text-shadow:0 0 2px rgba(11,30,56,.9),0 0 6px rgba(11,30,56,.85),0 0 13px rgba(11,30,56,.75)}}
 
 /* ---------- forum: a leaf for every thread, and every thread a leaf ---------- */
 &[data-sec="forum"]{--ink:#12290f;--ink-soft:#1f3b17;--line:#24401b;--accent:#2f5a0a;--accent-text:#264807}
@@ -126,7 +132,6 @@
   h1 .w{font-size:clamp(64px,7.4vw,110px)}
   .threads{margin-top:28px}
   .row{transform-origin:-62px 50%;padding:14px 0}
-  .row .thumb svg,.pic .open svg{opacity:0}
   .row .first{font-size:19px;line-height:1.36}
   .row .meta{margin-top:2px;font-size:14px}
   .act,.tools button,.tools #note{color:var(--ink);font-size:14.5px}
@@ -147,7 +152,6 @@
 &[data-sec="music"] #aph-host{
   .music,.m-away{text-shadow:none}
   .m-title{font-size:clamp(60px,7.4vw,112px);line-height:.95}
-  .m-cover canvas{opacity:0!important}
   .row{font-size:16px}
   .row .r-g{color:var(--ink-soft)}
   .row:hover .r-g,.row.on .r-g{color:var(--accent)}
@@ -158,7 +162,7 @@
 &.is-dark[data-sec="gate"]{--ink:#eef6f0;--ink-soft:#bcd3d8;--line:#a9c6cc;--accent:#c4f07a;--accent-text:#cfeea0}
 &[data-sec="gate"]:not(.is-dark){#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#14290f}}
 &:not(.is-dark)[data-sec="gate"] #aph-host{.place[aria-selected="true"] .aph-label,.opt[aria-checked="true"]:not(.switch) .aph-gloss{color:var(--ink);background:linear-gradient(transparent 56%,color-mix(in srgb,var(--pollen) 88%,transparent) 56% 94%,transparent 94%)}}   /* what is chosen: a stroke of pollen (by night its green is enough) */
-&[data-sec="gate"] #aph-host{.desk{text-shadow:none}.gate-eye svg{opacity:0}}
+&[data-sec="gate"] #aph-host .desk{text-shadow:none}
 
 /* ---------- what follows the hand: a drop of dew ---------- */
 .aph-cursor{mix-blend-mode:normal;background:
@@ -169,3 +173,15 @@
   radial-gradient(ellipse 17% 11% at 35% 25%,rgba(255,255,255,.98) 0 55%,rgba(255,255,255,0) 100%),
   radial-gradient(circle at 54% 100%,rgba(226,246,246,.9) 0,rgba(160,206,214,.4) 24%,rgba(160,206,214,0) 48%),
   radial-gradient(circle at 50% 50%,rgba(220,240,244,.06) 0 55%,rgba(130,176,190,.30) 82%,rgba(190,222,228,.62) 100%);box-shadow:0 3px 7px rgba(0,6,12,.4)}
+
+/* ---------- without WebGL2: the same day and the same night, as two gradients ----------
+   The φ is the page's own then. By day there is no shade for light words to stand in: the grass lies in the mist, and all that is written is as dark as at home */
+.fd-plain{background:linear-gradient(#c3cdc9,#f4f5ee 50%,#e4ebcd 52%,#bfd096)}
+&.is-dark .fd-plain{background:linear-gradient(#0a1624,#35545f 50%,#1f3a3c 52%,#040c10)}
+&.v-flat{--away:1;
+  &:not(.is-dark){
+    &[data-sec]{--ink:#152e1c;--ink-soft:#334a2f;--line:#334a2f;--fog:#5c7a48;--accent:#36540c;--accent-text:#36540c;--seal:#1d3a20;--paint:1;--sod:var(--bg)}
+    &[data-sec="experimental"]{--pollen:var(--accent-text)}
+    #aph-passage,#aph-controls,#aph-controls :is(svg,button.aph-mark),#aph-host :is(#head .title,#head .gloss-title,#caption,.edge,.aph-on-fog,#vbar){color:var(--ink);text-shadow:none}
+  }
+}
