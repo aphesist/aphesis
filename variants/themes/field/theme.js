@@ -9,7 +9,7 @@ function* World(V, box) {
   const { clamp, mix, smooth, rng, ground } = M, STEP = FPS >= 40 ? 0 : 1 / (FPS || 12);
   const weather = Weather(m), air = Air(m, 64, 30), moss = Moss(m), doors = Doors(), line = SeedLine(box), env = { m, air, weather };
   const places = {}, at = { id: '', go: 1, ms: 2300, from: null }, home = { tufts: [], clocks: [], k: 1, kk: U.mover(1, 1700), pose: m.LAYOUTS.wide.home, key: '' }; let clocks = [], clk = 0, last = -1, ready = false;
-  const near = U.mover(0, 900), handK = U.mover(0, 700), sizeKey = (S) => [S.w, S.vh, S.oy, S.phone].join(), m0 = Object.assign({}, home.pose);
+  const near = U.mover(0, 900), handK = U.mover(0, 700), ringK = U.mover(0, 500), html = document.documentElement, sizeKey = (S) => [S.w, S.vh, S.oy, S.phone].join(), m0 = Object.assign({}, home.pose);
   m.picture('phi', asset('phi.webp')); yield;
 
   /* ---------- home ---------- */
@@ -31,13 +31,15 @@ function* World(V, box) {
     }
     heads.forEach((d, i) => { d.head = m.sowHead(d.seeds, i); }); clocks = heads; Object.assign(home, { tufts: T, clocks: f.clocks, pose: f.pose, key }); m.lay(home);
   }
-  /* a ball of seeds on its stalk */
+  /* a ball of seeds on its stalk. When one comes home it comes up out of the grass, and it sinks into it again behind whoever goes. The way home may lead right
+     through it: so near to the lens it is no more than a haze, and whole again long before the half metre from which it is seen at home */
   function drawClocks() {
-    for (const d of clocks) {
-      const hc = m.headAt(d), st = m.stemPts(d, hc); if (!st) continue; const X = m.P.x, Y = m.P.y, z = m.P.z, R = d.r * m.P.s, soft = mix(d.soft, 0, d.show || 0), blur = m.coc(z) * soft;
-      if (z < 0.05 || X < -R * 2 || X > m.W + R * 2) continue; const w = Math.max(1.3, R * 0.10);
-      m.stand(z, (p) => { p.ribbon(st[0], st[1], st[2], st[3], st[4], st[5], w * 1.5, w, [176, 196, 138], [230, 234, 206], 0.96); p.ribbon(st[0] + w * 0.42, st[1], st[2] + w * 0.36, st[3], st[4] + w * 0.30, st[5], w * 0.5, w * 0.34, [120, 148, 84], [172, 190, 136], 0.6); m.head(p, X, Y, R, d.head, d.g); }, { blur, fine: true, last: true });
-    }
+    clocks.forEach((d, i) => {
+      const up = smooth(0.05 + i * 0.12, 0.70 + i * 0.12, home.k); if (up < 0.02) return; const hc = m.headAt(d); hc.x = mix(d.x, hc.x, up); hc.y = mix(d.y, hc.y, up); hc.z = mix(d.z, hc.z, up);
+      const st = m.stemPts(d, hc); if (!st) return; const a = Math.min(1, up * 6) * smooth(0.05, 0.42, st[6]), X = m.P.x, Y = m.P.y, z = m.P.z, R = d.r * m.P.s * mix(0.35, 1, up), soft = mix(d.soft, 0, d.show || 0), blur = m.coc(z) * soft;
+      if (a < 0.004 || X < -R * 2 || X > m.W + R * 2) return; const w = Math.max(1.3, R * 0.10);
+      m.stand(z, (p) => { p.ribbon(st[0], st[1], st[2], st[3], st[4], st[5], w * 1.5, w, [176, 196, 138], [230, 234, 206], 0.96 * a); p.ribbon(st[0] + w * 0.42, st[1], st[2] + w * 0.36, st[3], st[4] + w * 0.30, st[5], w * 0.5, w * 0.34, [120, 148, 84], [172, 190, 136], 0.6 * a); m.head(p, X, Y, R, d.head, d.g, false, a); }, { blur, fine: true, last: true });
+    });
   }
   /* the seeds that a gust, or a hand that reaches for the way out, has taken from them */
   function flown(p) {
@@ -47,7 +49,10 @@ function* World(V, box) {
   /* ---------- the way from one place to another ---------- */
   /* a place is there at once, as somewhere to walk to; what grows in it is sown while one is on the way, or before (later), and shows itself when its programs
      are ready too */
-  const place = (id) => places[id] || (PLACES[id] ? (places[id] = Object.assign(PLACES[id](m, env), { id, k: 0, turn: 0, key: '', q: U.mover(0, 1900) })) : null);
+  const place = (id) => places[id] || (PLACES[id] ? (places[id] = Object.assign(PLACES[id](m, env), { id, k: 0, turn: 0, key: '', q: U.mover(0, 1900), came: 0, up: U.mover(0, 700), words: [] })) : null);
+  /* whether the page that is there is the one of this place: it comes later than one sets out for it, and is taken away a second after it has been left, in the
+     middle of the way. So a place keeps what it knew of its page until it is out of sight itself, and what belongs to the page comes up after it (came) */
+  const paged = (id) => html.dataset.sec === (id === 'descent' ? 'experimental' : id);
   function* build(p, S) {
     const key = sizeKey(S), mine = ++p.turn; if (p.key === key) return; m.ask(p.kinds || []); const g = p.make(S); let r = g.next();
     while (!r.done) { const x = yield r.value; if (mine !== p.turn) return; r = g.next(x); } yield* m.warm(p.kinds || []); if (mine === p.turn) p.key = key;
@@ -58,7 +63,7 @@ function* World(V, box) {
     if (want !== at.id) { at.from = Object.assign({}, m0); at.go = 0; at.id = want; const p = place(want); at.ms = (p && p.ms) || 2300; if (p && p.enter) p.enter(S); if (p && p.key !== sizeKey(S)) work.push(V.work(build(p, S), { now: true })); }
     if (at.id && !m.pics.flora) m.picture('flora', asset('flora.webp'));   /* the plants of the places: fetched at once by who comes in elsewhere than at home, else when home has been seen */
     at.go = atOnce() || V.calm ? 1 : Math.min(1, at.go + dt * 1000 / at.ms); home.k = home.kk.at(at.id ? 0 : 1, dt);
-    for (const id in places) { const p = places[id]; p.k = p.key ? p.q.at(id === at.id ? 1 : 0, dt) : 0; if (p.step && p.k > 0) p.step(S, dt, clk, id === at.id); }
+    for (const id in places) { const p = places[id]; p.k = p.key ? p.q.at(id === at.id ? 1 : 0, dt) : 0; p.came = p.up.at(paged(id) || (p.k > 0 && p.came > 0) ? 1 : 0, dt); if (p.step && p.k > 0) p.step(S, dt, clk, id === at.id); }
   }
   /* where the camera is at the time t. What one stands in is never quite still */
   function aim(S, t, reach) {
@@ -83,12 +88,13 @@ function* World(V, box) {
   /* what the words and the marks need: mist under dark ones, shade under light ones */
   function veils(S, list) {
     const k = m.PR, out = [], h = 1 - Math.max(...list.map((p) => p.k), 0), add = (r, o) => out.push(Object.assign({ x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k, k: 0.8, r: 46 * k, wash: 0.5, dark: false }, o));
-    if (S.ring && h > 0.05) S.doors.forEach((d) => { const r = S.phone ? 13 : 22; add({ left: d.x - r, top: d.y - r, width: r * 2, height: r * 2 }, { k: (0.5 + (d.on ? 0.3 : 0)) * h, r: (S.phone ? 30 : 52) * k, wash: 0.36 }); });
+    if (ringK.v > 0.01 && h > 0.05) S.doors.forEach((d) => { const r = S.phone ? 13 : 22; add({ left: d.x - r, top: d.y - r, width: r * 2, height: r * 2 }, { k: (0.5 + (d.on ? 0.3 : 0)) * h * ringK.v, r: (S.phone ? 30 : 52) * k, wash: 0.36 }); });
     const marks = V.marks(); for (const q of marks) if (q.name === 'door') add(q, S.night > 0.5 ? { k: 0.9 * q.k, r: 66 * k, rx: 210 * k, wash: 0.44, dark: true } : { k: 0.9 * q.k, r: 96 * k, wash: 0.6 });   /* by night a level bank of cloud: as round as the mist of the day it would be a dark block in the sky */
     /* what is playing is written dark by day, where the other signs of the site are light: there it has mist behind it, and not shade (S.night: until its words have changed) */
     const own = (q, o) => (q.name === 'player' && S.night < 0.71 && at.id !== 'descent' ? Object.assign(o, { dark: false, wash: 0.62 }) : o);
-    for (const p of list) if (p.k > 0.02 && p.veil) for (const q of p.veil(S, V.words(), marks)) { q.k *= p.k; add(q, own(q, q.o ? Object.assign({ k: q.k }, q.o) : { k: q.k })); }
-    for (const q of marks) if (q.name !== 'door' && h > 0.05) add(q, own(q, { k: 0.72 * h, r: 120 * k, wash: 0.34, dark: true }));
+    /* the marks in the corners are always there, the words of a place come and go with its page. The φ needs nothing behind it: it has a rim of its own */
+    for (const p of list) { if (paged(p.id)) p.words = V.words(); if (p.k > 0.02 && p.veil) for (const q of p.veil(S, p.words, marks)) { q.k *= p.k * (q.name ? 1 : p.came); add(q, own(q, q.o ? Object.assign({ k: q.k }, q.o) : { k: q.k })); } }
+    for (const q of marks) if (q.name !== 'door' && q.name !== 'seal' && h > 0.05) add(q, own(q, { k: 0.72 * h, r: 120 * k, wash: 0.34, dark: true }));
     if (V.chooser && V.chooser.on) add({ left: S.w * 0.24, top: S.oy + S.vh * 0.14, width: S.w * 0.52, height: S.vh * 0.58 }, { k: 0.78, r: 0.3 * S.vh * k, rx: 0.36 * S.w * k, wash: 0.5 });   /* the φs of the worlds stand in a mist that has no sides */
     m.veiled(out);
   }
@@ -102,18 +108,20 @@ function* World(V, box) {
     /* the way out: the nearer dandelion comes to meet one, and lets some of its seeds go */
     m.part(d && reach > 0.001 && !at.id ? { x: d.x, z: d.z, k: reach } : null);
     /* the φ stands in the meadow until it sets out for its corner; there it is the page's own again */
-    m.seal(away < 1 ? { x: s.x * k, y: s.y * k, s: s.s * k, z: 1.0, k: 1 - away * away, foot: 1 } : null); m.fires(air.lit(few(), later));
+    m.seal(away < 1 ? { x: s.x * k, y: s.y * k, s: s.s * k, z: 1.0, k: 1 - away * away, foot: 1 } : null); m.fires(air.lit(later));
     for (const q of list) for (const f of q.fields) if (!f.own) f.k = q.k; m.open([home].concat(...list.map((q) => q.fields)), later); yield;
     if (home.k > 0.05) drawClocks(); if (away < 1) moss.draw(S, { x: s.x * k, y: s.y * k, s: s.s * k }, 1 - away * away, t, weather.now); for (const q of list) q.draw(S, q.k, t, later); yield* m.develop(t % 1000, V.calm ? 0 : 1);
     m.tau = 3.7 + clk * 0.4; weather.look(0); aim(S, clk, reach);
   }
-  const few = () => (list.length ? mix(1, list[0].few === undefined ? 0.6 : list[0].few, list[0].k) : 1);
+  const few = () => list.reduce((a, q) => a * mix(1, q.few === undefined ? 0.6 : q.few, q.k), 1);
+  /* how dark a seed is against what is behind it: v as the horizon says, or as the place has it that one is in */
+  const against = (v) => { for (const q of list) if (q.sky !== undefined) v = mix(v, q.sky, smooth(0.25, 0.75, q.k)); return v; };
   /* the fireflies gather about a door that is reached for; over its name they are dark, or it could not be read */
   const named = () => { if (S.focus < 0) return; const q = V.marks().find((o) => o.name === 'door'), k = m.PR; return q && ((x, y) => 1 - q.k * (1 - smooth(8, 44, Math.hypot(Math.max(q.left - x / k, 0, x / k - q.left - q.width), Math.max(q.top - y / k, 0, y / k - q.top - q.height))))); };
-  function fly(p) { if (home.k > 0.05) flown(p); for (const q of list) if (q.fly) q.fly(p, S, q.k, clk); const o = list[0] || {}; air.draw(p, few(), o.sky !== undefined && o.k > 0.5 ? o.sky : undefined, (o.free && o.free(S)) || named()); }
+  function fly(p) { if (home.k > 0.05) flown(p); for (const q of list) if (q.fly) q.fly(p, S, q.k, clk); const o = list.find((q) => q.free); air.draw(p, against, (o && o.free(S)) || named()); }
 
   function frame(S, dt, now) {
-    const calm = V.calm; clk += calm ? 0 : dt; walk(S, dt); weather.step(dt, calm); list = Object.values(places).filter((q) => q.k > 0.01);
+    const calm = V.calm; clk += calm ? 0 : dt; walk(S, dt); ringK.at(S.ring ? 1 : 0, dt); weather.step(dt, calm); list = Object.values(places).filter((q) => q.k > 0.01);
     const f = S.focus >= 0 ? S.doors[S.focus] : null, on = !!(f && f.on), me = on && f.id === 'me', k = m.PR, c = S.center, d = clocks[0], reach = near.at(me ? 1 : 0, dt); aim(S, clk, reach);
     if (on && last !== S.focus) { last = S.focus; if (!at.id) { const a = m.unproject((c.x + c.s * 0.5) * k, (c.y + c.s * 0.86) * k, 1.0), b = m.unproject(f.x * k, Math.max(f.y, S.h * 0.55) * k, 1.0); weather.breath(a.x, a.z, b.x, b.z, 1.15); } } if (!on) last = -1;
     if (d) { d.show = reach; d.g = clamp(d.g + dt * (me ? 0.16 : -0.5), 0, 0.62); }
@@ -125,7 +133,7 @@ function* World(V, box) {
 
     /* How soon the next picture is wanted: on this frame while anything large is on its way or a hand goes through the grass; when a front
        of wind crosses the field, before its fastest tip has gone a pixel; else twelve times a second */
-    const q = shown.hand, live = at.id && places[at.id], key = [at.go, S.u, S.night, home.k, reach, d && d.g, h.k, S.focusK, V.pictures.map((o) => o.id + ',' + o.k + ',' + o.version).join(), list.map((o) => o.k + (o.mark ? o.mark(S) : '')).join(), live && live.live ? S.scroll : 0, V.chooser && V.chooser.on].join(';');
+    const q = shown.hand, live = at.id && places[at.id], key = [at.go, S.u, S.night, home.k, ringK.v, reach, d && d.g, h.k, S.focusK, V.pictures.map((o) => o.id + ',' + o.k + ',' + o.version).join(), list.map((o) => o.k + ',' + o.came + (o.mark ? o.mark(S) : '')).join(), live && live.live ? S.scroll : 0, V.chooser && V.chooser.on].join(';');
     const moving = key !== shown.key || (h.k > 0.01 && Math.abs(h.x - q[0]) + Math.abs(h.y - q[1]) > 0.08) || V.hold; shown.key = key; shown.moving = moving; const v = list.reduce((a, o) => Math.max(a, o.pace ? o.pace() * o.k : 0), weather.pace()), step = moving || v > 48 ? 0 : v > 0 ? Math.min(STEP, 1.2 / v) : STEP; let later = -1;
     if (calm ? moving || m.wake || now - shown.made >= 240 : !step || !m.prints) later = 0; else if (!calm && clk >= shown.to) later = clk - shown.to < step ? shown.to + step - clk : step;
     if (moving || now - shown.veil > 480) { if (later >= 0) { shown.veil = now; veils(S, list); } }
@@ -147,7 +155,7 @@ function* World(V, box) {
       yield m.pics.phi.come; yield* line.ready(); yield* m.first(); Object.assign(m0, home.pose); ready = true; yield 0; yield* pictured(S, 0, 0);
     },
     *later(S) { yield* m.first(); m.picture('flora', asset('flora.webp')); yield m.pics.flora.come; yield* rest(S); },
-    read(S, now) { const on = shown.moving || S.scroll !== shown.scroll; shown.scroll = S.scroll; for (const id in places) { const q = places[id]; if (q.read && (q.k > 0.01 || id === S.route)) q.read(now, on); } },
+    read(S, now) { const on = shown.moving || S.scroll !== shown.scroll; shown.scroll = S.scroll; for (const id in places) { const q = places[id], there = paged(id); if (q.read && (there || (q.asked && q.k <= 0.01))) q.read(now, on || !there); if (there || q.k <= 0.01) q.asked = there; } },   /* asked once more when nothing of it is seen any longer: then it lets go of what was the page's */
     spot: (p) => place('descent').spot(S, p),
     still(x, W, H, S) { m.still(); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(m.cv, 0, 0, W, H); if (line.on) { const p = line.put, a = W / S.w, b = H / S.h; line.still(); x.drawImage(line.cv, p.x * a, p.y * b, p.w * a, p.h * b); } x.restore(); },
     destroy() { V.sealSvg.parentNode.style.removeProperty('--away'); for (const id in places) if (places[id].end) places[id].end(); work.forEach((j) => j.stop()); line.end(); m.end(); },

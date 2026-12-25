@@ -31,7 +31,7 @@
 &.is-dark[data-sec],&:is([data-sec="music"],[data-sec="book"],[data-sec="experimental"]){--seal:var(--seed);--paint:.24;#aph-seal .fd-rim{stroke:var(--sod)}}
 
 /* the marks in the corners stand on grass */
-#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#fbfdf0}
+#aph-controls svg,#aph-controls,#aph-controls button.aph-mark,#aph-passage{color:#fbfdf0;transition:color .8s ease,text-shadow .8s ease}   /* on the sky, on paper and in the daisy they are dark: they turn while one walks there */
 &:where(:not(.is-dark):not([data-sec="wall"]):not([data-sec="gate"])) #aph-passage{text-shadow:0 0 2px rgba(20,48,14,.5),0 0 7px rgba(20,48,14,.55)}
 &.is-dark #aph-controls svg,&.is-dark #aph-controls,&.is-dark #aph-controls button.aph-mark,&.is-dark #aph-passage{color:#dcebe2}
 

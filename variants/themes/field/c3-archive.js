@@ -18,24 +18,24 @@ PLACES.archive = (m, env) => {
     for (let i = 0; i < 9; i++) P1.push({ t: R(), T: 9 + R() * 8, a: (R() - 0.5) * 1.8, h: 0.2 + 0.6 * R(), z: 0.6 + R() * 0.9, p: R() * 6 });
     const p = pose(), [x, z] = at(1.4, 0), T = yield* sow(m, Object.assign(p, { x, z }), { near: 0.35, far: 15, wide: 1.15, cell: 0.05, grow: 0.045, h: [0.10, 0.20], seed: 9 }); row = R1; far = F1; petals = P1; field.tufts = T; m.lay(field);
   }
-  /* one poppy: the stem, thin and hairy and never straight, and what it carries */
+  /* one poppy: the stem, thin and hairy and never straight, and what it carries. grow: how far it has come up; its flower opens on the way */
   function draw1(p, q, grow, clk, gust) {
-    const h = q.h * grow, lean = wind(q.x, q.z, m.tau) * 0.030 + gust * 0.075 + q.c * 0.3 + Math.sin(clk * 1.1 + q.ph) * 0.006, hx = q.x + lean, hy = q.y + h - Math.abs(lean) * 0.2;
-    if (!m.project(q.x, q.y, q.z)) return; const x0 = m.P.x, y0 = m.P.y, s = m.P.s, z = m.P.z; if (!m.project(hx, hy, q.z)) return; const x1 = m.P.x, y1 = m.P.y, L = q.size * s; if (x1 < -L * 2 || x1 > m.W + L * 2) return;
-    const g = m.fogAt(z), c = two([70, 98, 48], m.pal.haze, g), e = two([152, 170, 92], m.pal.haze, g), mx = mix(x0, x1, 0.25) + q.c * h * s, my = mix(y0, y1, 0.62); p.ribbon(x0, y0, mx, my, x1, y1, Math.max(1, 0.0050 * s), Math.max(1, 0.0036 * s), c, e, 0.98);
+    if (grow < 0.02) return; const h = q.h * grow, a = Math.min(1, grow * 6), lean = wind(q.x, q.z, m.tau) * 0.030 + gust * 0.075 + q.c * 0.3 + Math.sin(clk * 1.1 + q.ph) * 0.006, hx = q.x + lean, hy = q.y + h - Math.abs(lean) * 0.2;
+    if (!m.project(q.x, q.y, q.z)) return; const x0 = m.P.x, y0 = m.P.y, s = m.P.s, z = m.P.z; if (!m.project(hx, hy, q.z)) return; const x1 = m.P.x, y1 = m.P.y, L = q.size * s * mix(0.3, 1, grow); if (x1 < -L * 2 || x1 > m.W + L * 2) return;
+    const g = m.fogAt(z), c = two([70, 98, 48], m.pal.haze, g), e = two([152, 170, 92], m.pal.haze, g), mx = mix(x0, x1, 0.25) + q.c * h * s, my = mix(y0, y1, 0.62); p.ribbon(x0, y0, mx, my, x1, y1, Math.max(1, 0.0050 * s), Math.max(1, 0.0036 * s), c, e, 0.98 * a);
     const f = FLORA[q.kind], tx = x1 - mx, ty = y1 - my, t = Math.atan2(tx, -ty) * 0.6 + q.t + Math.sin(clk * 1.7 + q.ph) * 0.05 + gust * 0.16, ux = Math.sin(t) * L, uy = -Math.cos(t) * L, H = q.kind === 'bud' || q.kind === 'capsule' ? 1.5 : 1, front = q.kind === 'redC' ? 0.5 : q.kind === 'bud' ? 0 : 0.10;
-    p.flora(x1 - ux * front * H, y1 - uy * front * H, ux * H, uy * H, L * H * f.r * 0.5, (Math.sin(clk * 2.1 + q.ph * 2) * 0.05 + gust * 0.2) * (q.flip ? -1 : 1), f.uv, { flip: q.flip, lit: 1.14, fog: g * 0.7, shade: 0.12 });
+    p.flora(x1 - ux * front * H, y1 - uy * front * H, ux * H, uy * H, L * H * f.r * 0.5, (Math.sin(clk * 2.1 + q.ph * 2) * 0.05 + gust * 0.2) * (q.flip ? -1 : 1), f.uv, { flip: q.flip, lit: 1.14, fog: g * 0.7, shade: 0.12, a });
   }
-  /* the stems of the list. The heads are the page's own icons; they lean in the same wind */
+  /* the stems of the list. The heads are the page's own icons; they lean in the same wind. The stems come up to them one after another (c), and sink again when one goes */
   const nod = (i, t, gust) => Math.sin(t * 1.05 + i * 1.9) * 0.035 + gust * 0.12 + ((i * 0.37) % 1 - 0.5) * 0.24;
   const page = Page({}, (now) => {
     if (now - found > 400) { found = now; stems = V.find('.view:not(.leaving) .entry .stage-icon'); rows = V.find('.view.list:not(.leaving) .entry').length; } heads = stems.map(boxOf);
     const h = V.find('.entry-link:hover')[0]; if (h !== hot) { hot = h; if (h) { const a = at(walk - 1.6, 1.3), b = at(walk + 1.6, 1.5); env.weather.breath(a[0], a[1], b[0], b[1], 1.1); } }
   });
-  function list(p, S, k, t, gust) {
+  function list(p, S, k, t, gust, c) {
     const K = m.PR, ph = STACKED.archive.matches, bot = S.oy + S.vh + 60; heads.forEach((r, i) => {
-      if (!r || r.top - S.oy > S.vh + 40) return; const lean = nod(i, t, gust), x = r.left + r.width / 2, y = r.top + r.height * 0.92, X = x - (ph ? 12 + i * 3.2 : 34 + (i % 6) * 13 + (i % 3) * 7), len = bot - y; if (len < 10) return;
-      p.ribbon(X * K, bot * K, (X - 4 + 16 * lean) * K, (y + len * 0.34) * K, x * K, y * K, (ph ? 3 : 3.8) * K, (ph ? 2.2 : 2.7) * K, [66, 96, 46], [150, 172, 92], k);
+      if (!r || r.top - S.oy > S.vh + 40) return; const lean = nod(i, t, gust), x = r.left + r.width / 2, X = x - (ph ? 12 + i * 3.2 : 34 + (i % 6) * 13 + (i % 3) * 7), up = smooth(0, 1, Math.min(c, k * 1.4) * 1.5 - Math.min(i, 8) * 0.06), len = (bot - r.top - r.height * 0.92) * up, y = bot - len; if (len < 10) return;
+      p.ribbon(X * K, bot * K, (X - 4 + 16 * lean) * K, (y + len * 0.34) * K, mix(X, x, up) * K, y * K, (ph ? 3 : 3.8) * K, (ph ? 2.2 : 2.7) * K, [66, 96, 46], [150, 172, 92], k);
     });
   }
   /* a picture of a post: one petal. The box of the picture lies in its wide end; its claw goes down into the text */
@@ -56,10 +56,11 @@ PLACES.archive = (m, env) => {
     day: { mid: [74, 122, 42], light: [140, 180, 74], haze: [232, 233, 218], mist: [246, 244, 232, 0.42], band: [244, 243, 230, 0.7], sunR: 0.95, s0: [255, 255, 246, 0.95], s1: [255, 252, 232, 0.75], s2: [255, 246, 214, 0.34], s3: [255, 242, 206, 0.1], gl: [0.82, 3.2, 1, 1], washC: [0.965, 0.965, 0.93] },
     night: { washC: [0.055, 0.125, 0.15], haze: [36, 62, 72], mistA: 0.26 },
     draw(S, k, t) {
-      const gust = env.weather.now, slot = {}; for (const q of row) { if (!m.project(q.x, q.y + q.h * 0.6, q.z) || m.P.x < -90 || m.P.x > m.W + 90) continue; const i = m.slice(m.P.z); (slot[i] || (slot[i] = [])).push([m.P.z, q]); }
-      for (const i in slot) { const l = slot[i].sort((a, b) => b[0] - a[0]), z = l.reduce((s, q) => s + q[0], 0) / l.length; m.stand(z, (p) => { for (const q of l) draw1(p, q[1], mix(0.25, 1, k), t, gust); }, { blur: m.coc(z) * (z < 1 ? 0.8 : 1) }); }
+      /* the poppies come up while one walks there, each at its own moment, and go down again behind one's back */
+      const gust = env.weather.now, up = (q) => smooth(0.4 * q.ph / 6.28, 0.6 + 0.4 * q.ph / 6.28, k), slot = {}; for (const q of row) { if (!m.project(q.x, q.y + q.h * 0.6, q.z) || m.P.x < -90 || m.P.x > m.W + 90) continue; const i = m.slice(m.P.z); (slot[i] || (slot[i] = [])).push([m.P.z, q]); }
+      for (const i in slot) { const l = slot[i].sort((a, b) => b[0] - a[0]), z = l.reduce((s, q) => s + q[0], 0) / l.length; m.stand(z, (p) => { for (const q of l) draw1(p, q[1], up(q[1]), t, gust); }, { blur: m.coc(z) * (z < 1 ? 0.8 : 1) }); }
       for (const [z0, z1] of [[14, 40], [4, 14]]) m.stand(z0 * 1.15, (p) => { for (const q of far) { if (q.b < z0 || q.b >= z1 || !m.project(q.x, q.y, q.z)) continue; const g = m.fogAt(q.b) * 0.85, c = two(q.d < 0.86 ? [206, 44, 26] : [248, 246, 232], m.pal.haze, g), r = Math.max(0.8, q.r * m.P.s); p.disc(m.P.x, m.P.y, r, c[0], c[1], c[2], 0.95 * k, 0.9 * k, 0.8); if (r > 2) p.disc(m.P.x - r * 0.3, m.P.y - r * 0.35, r * 0.55, Math.min(255, c[0] + 34), c[1] + 26, c[2] + 14, 0.5 * k, 0, 0.3); } }, { blur: m.coc(z0 * 1.4) * 0.6, fine: true });
-      m.stand(0.86, (p) => list(p, S, k, t, gust), { blur: 0 }); figures(S, k, t, gust);
+      m.stand(0.86, (p) => list(p, S, k, t, gust, this.came), { blur: 0 }); figures(S, k, t, gust);
     },
     /* petals the wind has taken. They pass behind the pictures of a post */
     fly(p, S, k, clk) {
@@ -71,7 +72,7 @@ PLACES.archive = (m, env) => {
     veil(S, words) {
       const out = [], n = S.night, ph = STACKED.archive.matches, w = mix(0.88, 0.56, n), c = words.find((q) => q.k === 'column'); if (!c) return out; const L = ph ? c.left + (rows ? 40 : 0) : c.left + (rows ? 84 : 40);
       /* mist behind what is read, and none over a petal */
-      const y0 = Math.max(c.top - 10, -80), y1 = Math.min(c.top + c.height + (ph ? 90 : 30), S.h + 80), cuts = V.pictures.filter((q) => q.kind === 'figure').map((q) => [q.frame.y + q.frame.h * 0.02, q.frame.y + q.frame.h * 0.93]).sort((a, b) => a[0] - b[0]), R = c.left + c.width + (ph ? 8 : -30);
+      const y0 = Math.max(c.top - 10, -80), y1 = Math.min(c.top + c.height + (ph ? 90 : 30), S.h + 80), cuts = V.pictures.filter((q) => q.kind === 'figure' && q.frame.h > 2).map((q) => [q.frame.y + q.frame.h * 0.02, q.frame.y + q.frame.h * 0.93]).sort((a, b) => a[0] - b[0]), R = c.left + c.width + (ph ? 8 : -30);
       const bar = (a, b) => { if (b - a > 24) out.push({ left: L, top: a, width: R - L, height: b - a, k: 0.95, o: { wash: w, r: (ph ? 90 : 130) * m.PR, rx: (ph ? 90 : 340) * m.PR } }); }; let y = y0; for (const [a, b] of cuts) { if (b < y0 || a > y1) continue; bar(y, a - (ph ? 24 : 80)); y = Math.max(y, b + (ph ? 14 : 44)); } bar(y, y1);
       return out.concat(atCorners(() => ({ k: 0.7, o: { dark: !ph || n > 0.5, wash: ph ? 0.75 : 0.42, r: 84 * m.PR } })));
     },

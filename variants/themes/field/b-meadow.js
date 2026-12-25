@@ -376,7 +376,8 @@ function* Meadow(box) {
   }
   const headAt = (d) => { const lean = 0.017 * (smooth(0.1, 0.32, d.g) - 0.38 * smooth(0.45, 1, d.g)) + 0.004 * Math.sin(tau * 1.3 + d.x * 3) + wind(d.x, d.z, tau) * 0.008; return { x: d.x + d.wx * lean, y: d.y + d.h - Math.abs(lean) * 0.25, z: d.z + d.wz * lean }; };
   const travel = (d, s) => clamp((d.g - s.off) / 0.78, 0, 1);
-  function stemPts(d, hc) { if (!project(d.x, d.y, d.z)) return null; const bx = P.x, by = P.y; if (!project(hc.x, hc.y, hc.z)) return null; return [bx, by, mix(bx, P.x, 0.1), mix(by, P.y, 0.62), P.x, P.y]; }
+  /* where its stalk goes, and how far off the nearer end of it is */
+  function stemPts(d, hc) { if (!project(d.x, d.y, d.z)) return null; const bx = P.x, by = P.y, bz = P.z; if (!project(hc.x, hc.y, hc.z)) return null; return [bx, by, mix(bx, P.x, 0.1), mix(by, P.y, 0.62), P.x, P.y, Math.min(bz, P.z)]; }
   /* the seeds of a head as they are seen from where the camera is: for one that is not in the meadow but on the picture */
   function facing(seeds) { return seeds.map((s) => { const x = s.x * B.rx + s.z * B.rz, y = -(s.x * B.ux + s.y * B.uy + s.z * B.uz); return Object.assign({}, s, { x: x * B.cr - y * B.sr, y: x * B.sr + y * B.cr, z: s.x * B.fx + s.y * B.fy + s.z * B.fz }); }); }
   /* a head of seeds is a ball: every seed on it stands the way it grows, its stalk from the middle outward and at its end a small

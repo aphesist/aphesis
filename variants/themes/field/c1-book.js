@@ -28,27 +28,27 @@ PLACES.book = (m, env) => {
     night: { k0: [46, 76, 86], k1: [32, 58, 70], k2: [20, 40, 52], k3: [12, 26, 36], k4: [6, 16, 24], haze: [26, 48, 56], mistA: 0.2 },
     draw(S, k, t) {
       /* the ferns come up while one walks there, one after another, and go down again behind one's back */
-      const K = m.PR, gust = env.weather.now, n = S.night, up = (q) => M.smooth(0.4 * q.ph / 6.28, 0.6 + 0.4 * q.ph / 6.28, k), row = (l, z) => { if (l.length) m.stand(z, (p) => { for (const q of l) drawPlant(m, p, q, t, gust, { grow: up(q) }); }, { blur: m.coc(z), fine: true }); };
+      const K = m.PR, gust = env.weather.now, n = S.night, c1 = k * this.came, up = (q) => M.smooth(0.4 * q.ph / 6.28, 0.6 + 0.4 * q.ph / 6.28, k), row = (l, z) => { if (l.length) m.stand(z, (p) => { for (const q of l) drawPlant(m, p, q, t, gust, { grow: up(q) }); }, { blur: m.coc(z), fine: true }); };
       for (const [z0, z1, z] of [[2.6, 9, 2.9], [1.7, 2.6, 2.0]]) row(back.filter((q) => q.z >= z0 && q.z < z1), z); row(mid, 1.24);
       /* the sheet, with the shadow of the ferns that hang over it */
       const paper = () => {
         sheet = under(S); if (!sheet) return;
         const c = st.hold((sheet.left + sheet.width / 2) * K, (sheet.top + sheet.height / 2) * K, 0.95); if (c && c.z > 0.1) {
-          const W = sheet.width * K * c.k, H = sheet.height * K * c.k; m.before(0.95, [c.x - W / 2, c.y - H / 2, c.x + W / 2, c.y + H / 2]); m.stand(0.95, (p) => {
-            p.own({ kind: 'sheet', x: c.x, y: c.y, w: W, h: H, turn: -0.006, grow: 46 * K, seed: 3, ink: n, paper: two([231, 224, 198], [176, 192, 196], n), paper2: two([200, 186, 146], [120, 142, 150], n), blue: [13, 45, 84], a: k, dy: 10 * K, dx: 5 * K });
+          const W = sheet.width * K * c.k, H = sheet.height * K * c.k; if (c1 > 0.02) m.before(0.95, [c.x - W / 2, c.y - H / 2, c.x + W / 2, c.y + H / 2]); m.stand(0.95, (p) => {
+            p.own({ kind: 'sheet', x: c.x, y: c.y, w: W, h: H, turn: -0.006, grow: 46 * K, seed: 3, ink: n, paper: two([231, 224, 198], [176, 192, 196], n), paper2: two([200, 186, 146], [120, 142, 150], n), blue: [13, 45, 84], a: c1, dy: 10 * K, dx: 5 * K });
             p.clip([c.x - W / 2 + 6 * K, c.y - H / 2 + 6 * K, W - 12 * K, H - 12 * K]);
           }, { blur: 0 });
-          m.stand(0.949, (p) => { for (const q of over) drawPlant(m, p, q, t, gust, { shadow: true, dx: 20 * K, dy: 26 * K, a: 0.5 * k, wide: 1.04, grow: up(q) }); p.clip(null); }, { blur: 3.2 * K / 0.62 });
+          m.stand(0.949, (p) => { for (const q of over) drawPlant(m, p, q, t, gust, { shadow: true, dx: 20 * K, dy: 26 * K, a: 0.5 * c1, wide: 1.04, grow: up(q) }); p.clip(null); }, { blur: 3.2 * K / 0.62 });
         }
       };
       if (!ph) paper();
-      /* the leaf, and what is in it */
-      const pic = V.pictures.filter((q) => q.kind === 'leaf').pop(), b = pic ? pic.frame : page.at.plate || leaf; if (b) {
+      /* the leaf, and what is in it. A picture whose page has been taken away has no place any more: then the leaf stays where it was */
+      const pic = V.pictures.filter((q) => q.kind === 'leaf' && q.frame.w > 2).pop(), b = pic ? pic.frame : page.at.plate || leaf; if (b) {
         const q = b.x === undefined ? { x: b.left, y: b.top, w: b.width, h: b.height } : { x: b.x, y: b.y, w: b.w, h: b.h }; if (pic) leaf = q; const X = (q.x + q.w / 2) * K, Y = (q.y + q.h / 2) * K, L = Math.min(q.h * 0.60, q.w * 0.80, S.vh * 0.475) * K, A = Math.min(L * (ph ? 0.96 : 0.80), q.w * (ph ? 0.55 : 0.49) * K), c = st.hold(X, Y, 0.92);
         if (c && c.z > 0.1) {
           const ax = ph ? 0.12 : 0.20, sw = 0.012 * Math.sin(t * 0.8) + 0.004 * Math.sin(t * 2.1) + gust * 0.03, bx = c.x - Math.sin(ax) * L * c.k, by = c.y + Math.cos(ax) * L * c.k, z = 0.92, f = pic && pic.box, tone = TONE[0].map((v, i) => two(v, TONE[1][i], n)), kk = c.k;
-          m.stand(z, (p) => { const g = [58, 98, 40], e = [140, 176, 84], foot = ph ? by + 24 * K : Math.max(by + 40 * K, (S.oy + S.vh * 1.05) * K), to = ph ? 11 : 40; p.ribbon(bx - to * K, foot, bx - to * 0.4 * K, (foot + by) / 2, bx, by, (ph ? 7 : 12) * K, 7 * K, g, e, k); }, { blur: 0 });   /* on a phone it is a leaf that was picked: its stalk ends before the words begin */
-          m.stand(z - 0.001, (p) => p.own({ kind: 'print', shape: 0, x: c.x, y: c.y, a: A * kk, b: L * kk, axis: ax, pin: [bx, by, sw], fit: f ? [(f.x + f.w / 2 - q.x - q.w / 2) * K * kk - f.w * K * kk / 2, (f.y + f.h / 2 - q.y - q.h / 2) * K * kk - f.h * K * kk / 2, f.w * K * kk, f.h * K * kk] : null, tex: pic ? m.G.picture(pic, 5, { mono: true }) : null, k: pic ? pic.k : 0, gain: pic ? pic.gain : 1, ceil: pic ? Math.min(1, pic.ceiling + 0.12) : 0.9, seed: 1, tone, vein: two([204, 218, 138], [150, 196, 214], n), side: two([26, 56, 22], [5, 20, 46], n), rest: 0.40, alpha: k }), { blur: 0 });
+          m.stand(z, (p) => { const g = [58, 98, 40], e = [140, 176, 84], foot = ph ? by + 24 * K : Math.max(by + 40 * K, (S.oy + S.vh * 1.05) * K), to = ph ? 11 : 40; p.ribbon(bx - to * K, foot, bx - to * 0.4 * K, (foot + by) / 2, bx, by, (ph ? 7 : 12) * K, 7 * K, g, e, c1); }, { blur: 0 });   /* on a phone it is a leaf that was picked: its stalk ends before the words begin */
+          m.stand(z - 0.001, (p) => p.own({ kind: 'print', shape: 0, x: c.x, y: c.y, a: A * kk, b: L * kk, axis: ax, pin: [bx, by, sw], fit: f ? [(f.x + f.w / 2 - q.x - q.w / 2) * K * kk - f.w * K * kk / 2, (f.y + f.h / 2 - q.y - q.h / 2) * K * kk - f.h * K * kk / 2, f.w * K * kk, f.h * K * kk] : null, tex: pic ? m.G.picture(pic, 5, { mono: true }) : null, k: pic ? pic.k : 0, gain: pic ? pic.gain : 1, ceil: pic ? Math.min(1, pic.ceiling + 0.12) : 0.9, seed: 1, tone, vein: two([204, 218, 138], [150, 196, 214], n), side: two([26, 56, 22], [5, 20, 46], n), rest: 0.40, alpha: c1 }), { blur: 0 });
         }
       }
       if (ph) paper(); row(over, 0.84);

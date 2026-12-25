@@ -1,11 +1,15 @@
 /* The places. Each is somewhere in the same meadow: where the camera stands (pose), the grass that grows there (fields),
    what else is there (draw), what is never still there (fly), and what the words need (veil). Things are given as they are seen
    from the place at rest, in parts of the screen, and are then really there: when the camera comes or goes they stay where they are.
+   Nothing stands there at once: a place is drawn from the moment k leaves 0, so with k near 0 there is nothing to be seen of it yet, and all of
+   it comes up, opens or is blown in by k, each thing at a time of its own. What belongs to the page waits for that too: this.came goes from 0 to 1
+   once the page is there.
 
      kinds    the programs of the card it needs                  make(S)   sows it for a page of this size: a generator, in small pieces
      draw(S, k, t)       a picture of it, as it is at the time t; k: how much of it has grown
      fly(p, S, k, clk)   what is laid over the picture on every frame of the screen, since it goes too fast to be seen twelve times a second
      step(S, dt, clk, here)   what goes on in it          read(now, moving)   what it has to ask the page, before anything is written
+     veil(S, words, marks)   the mist behind the words of its own page, and behind the marks in the corners
      mark(S)  says something else as long as something large is on its way: then there is a picture on every frame
      pace()   how fast the fastest thing goes that is in the picture, in its pixels a second */
 const PLACES = {};

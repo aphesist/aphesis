@@ -7,7 +7,7 @@ PLACES.forum = (m, env) => {
   const { mix, smooth, clamp, hash, rng } = M, base = { x: -0.5, y: 0.17, z: 0.9, yaw: -0.28, pitch: 0.15, roll: 0.012, zf: 0.16, ap: 1 }, st = Stand(m, () => base);
   const TONE = [[[34, 76, 26], [100, 150, 52], [174, 206, 102], [238, 246, 190]], [[4, 17, 23], [12, 42, 50], [36, 82, 88], [146, 192, 190]]], VEIN = [[232, 240, 168], [126, 176, 176]];
   const DROP = [[[36, 78, 26], [96, 146, 56], [186, 214, 134], [253, 254, 244]], [[5, 20, 26], [24, 60, 66], [126, 176, 180], [242, 250, 248]]], DRY = [[176, 150, 84], [120, 150, 140]];
-  let towers = [], ph = false, rows = [], posts = [], pics = [], found = -1e9, thread = null, sec = null, over = null, form = null, fold = 0; const bug = { y: null, dir: 1, walk: 0, of: null }, grown = U.mover(0, 1100), sheet = { y: 0, h: 0 }, stills = new Map();
+  let towers = [], ph = false, rows = [], posts = [], pics = [], found = -1e9, thread = null, sec = null, over = null, form = null, fold = 0, stands = 0, down = 0; const bug = { y: null, dir: 1, walk: 0, of: null }, grown = U.mover(0, 1100), grows = U.mover(0, 900), sheet = { y: 0, h: 0 }, stills = new Map();
   const opened = () => V.pictures.find((q) => q.kind === 'viewer' && q.k > 0.003), tones = (l, n) => l[0].map((t, i) => two(t, l[1][i], n));
   function* make(S) {
     ph = STACKED.forum.matches; const K = m.PR, R = rng(29), spot = (x, y, z) => st.spot(x * S.w * K, (S.oy + y * S.vh) * K, z), out = [];
@@ -24,6 +24,7 @@ PLACES.forum = (m, env) => {
   }
   /* the board, or the thread that is open: what there is, now and then, and where it stands */
   const page = Page({ word: '#head .w', name: '#head h1', lede: '#head .lede', tools: '#head .tools', end: '.board-end', act: '.act.start' }, (now) => {
+    if (S.route === 'forum') down = S.scroll;   /* how far one has read: the page forgets it as soon as it is left */
     if (now - found > 160) {
       found = now; const had = new Map(rows.map((q) => [q.el, q])); rows = V.find('.threads a.row').map((el) => Object.assign(had.get(el) || { el, li: el.parentElement, v: 0, dip: 0, turn: 0 }, { svg: el.querySelector('.thumb svg'), meta: el.querySelector('.meta'), n: parseInt((/(\d+)\s*repl/.exec(el.textContent) || [0, 0])[1], 10) }));
       posts = V.find('.posts .post').map((el) => ({ el })); pics = V.find('.posts .pic .open svg').map((el) => ({ el })); const c = V.find('.thread .crumbs')[0]; thread = c && c.getBoundingClientRect().width ? { el: c } : null; for (const [el, q] of stills) if (!el.isConnected) { if (q.t) m.gl.deleteTexture(q.t); stills.delete(el); }
@@ -32,7 +33,7 @@ PLACES.forum = (m, env) => {
     if (thread) { thread.r = thread.el.getBoundingClientRect(); const e = V.find('.thread')[0]; sec = e && e.getBoundingClientRect(); for (const q of posts) q.r = q.el.getBoundingClientRect(); for (const q of pics) q.r = q.el.getBoundingClientRect(); }
     form = V.find('form.composer').map((e) => e.getBoundingClientRect()).find((r) => r.height > 40) || null; if (form) { sheet.y = form.top + S.oy + form.height / 2; sheet.h = form.height; }
   });
-  const stem = (x0, y) => x0 + 9 * Math.sin((y + S.scroll) * 0.0062) + 4 * Math.sin((y + S.scroll) * 0.017);
+  const stem = (x0, y) => x0 + 9 * Math.sin((y + down) * 0.0062) + 4 * Math.sin((y + down) * 0.017);
   /* where the plant stands: its stem, how far its leaves reach, and from where to where it goes */
   function plant() { const first = rows[0] && rows[0].r, act = page.at.act; if (!first && !act) return null; return { act, x: (first ? first.left : act.left) - (ph ? 13 : 62), right: first ? first.right + (ph ? 86 : 112) : act.left + 300, foot: S.oy + S.vh + 60, top: act ? act.top - 22 : first.top + S.oy - 40 }; }
   const inSight = (r, y) => y >= -r.height - 40 && y <= S.h + r.height + 40, tilt = (q, i, t, gust) => (hash(i, 2) - 0.5) * 0.012 + (Math.sin(t * 0.85 + i * 1.7) * 0.0026 + gust * 0.010) * (1 - 0.85 * clamp(q.dip, 0, 1)) + q.dip * 0.015;
@@ -90,24 +91,26 @@ PLACES.forum = (m, env) => {
     goal -= top; if (bug.y === null || bug.of !== thread.el) { bug.y = goal; bug.of = thread.el; } const go = goal - bug.y, v = clamp(go * 0.9, -150, 150) * dt; if (Math.abs(go) > 3) { bug.y += Math.abs(v) > Math.abs(go) ? go : v; bug.dir += ((go > 0 ? 1 : -1) - bug.dir) * (1 - Math.exp(-dt * 4.28)); bug.walk += Math.abs(v); }
   }
   return {
-    kinds: ['flora', 'form', 'shade', 'thin', 'leaf', 'folio', 'print3'], pose: () => Object.assign({}, base, { y: base.y - 0.075 * (1 - Math.exp(-S.scroll * 0.0011)) }), ms: 2500, few: 0.35, sky: 0, fields: [], live: true, make, read: page.read,
+    kinds: ['flora', 'form', 'shade', 'thin', 'leaf', 'folio', 'print3'], pose: () => Object.assign({}, base, { y: base.y - 0.075 * (1 - Math.exp(-down * 0.0011)) }), ms: 2500, few: 0.35, sky: 0, fields: [], live: true, make, read: page.read,
     day: { k0: [128, 166, 84], k1: [158, 190, 110], k2: [194, 216, 150], k3: [222, 234, 190], k4: [240, 245, 222], cloud: [246, 250, 226, 0.4], haze: [186, 208, 140], mist: [206, 224, 160, 0.3], band: [186, 210, 138, 0.5], far: [110, 152, 74], mid: [70, 120, 42], light: [150, 190, 80], deep: [30, 64, 26], sunR: 0.9, s0: [255, 255, 236, 0.9], s1: [253, 254, 216, 0.7], s2: [240, 246, 186, 0.4], s3: [220, 236, 160, 0.15], washC: [0.90, 0.935, 0.80], mistC: [0.80, 0.88, 0.62], mistA: 0.2 },
     night: { k0: [14, 36, 42], k1: [18, 44, 52], k2: [26, 56, 66], k3: [36, 72, 84], k4: [50, 90, 104], haze: [24, 50, 58], far: [16, 40, 44], washC: [0.07, 0.15, 0.18], mistA: 0.2 },
     step(S, dt, clk, here) {
-      fold = grown.at(form && here ? 1 : 0, dt); follow(dt); if (!here || thread) return; const gust = env.weather.now;
+      fold = grown.at(form && here ? 1 : 0, dt); stands = grows.at(rows.length || thread || page.at.act ? 1 : 0, dt); follow(dt); if (!here || thread) return; const gust = env.weather.now;
       rows.forEach((q, i) => {
         const to = over === q.el ? 1 : 0; for (let h = Math.min(dt, 0.25); h > 0; h -= 0.02) { const s = Math.min(h, 0.02); q.v += ((to - q.dip) * 34 - q.v * 3.61) * s; q.dip += q.v * s; } if (!to && Math.abs(q.dip) + Math.abs(q.v) < 2e-4) q.dip = q.v = 0;
         if (V.calm || !q.r || !inSight(q.r, q.r.top + S.oy + q.r.height / 2)) return; const r = tilt(q, i, clk, gust); if (Math.abs(r - q.turn) >= 0.0004) { q.turn = r; q.el.style.rotate = r.toFixed(4) + 'rad'; }   /* a third of a pixel at the far end of a row: the words are set again each time */
       });
     },
-    mark() { let s = fold * 9 + (thread ? 1e4 : 0) + rows.length + posts.length * 100; for (const q of rows) s += q.dip; const a = page.at.act, r = rows[0] && rows[0].r; return s.toFixed(3) + (r ? r.top.toFixed(1) : '') + (a ? a.top.toFixed(1) : '') + (thread && thread.r ? thread.r.top.toFixed(1) : ''); },
+    mark() { let s = fold * 9 + stands * 7 + (thread ? 1e4 : 0) + rows.length + posts.length * 100; for (const q of rows) s += q.dip; const a = page.at.act, r = rows[0] && rows[0].r; return s.toFixed(3) + (r ? r.top.toFixed(1) : '') + (a ? a.top.toFixed(1) : '') + (thread && thread.r ? thread.r.top.toFixed(1) : ''); },
     draw(S, k, clk) {
       if (k < 0.02) return; const n = S.night, g = env.weather.now, u = m.PR / 0.62;
-      /* the grass round it: towers, too near and too far to be seen for what they are */
-      for (const [z0, z1, bl] of [[0.8, 9, 6.5], [0.3, 0.8, 9.5], [0.05, 0.3, 13]]) m.stand((z0 + Math.min(z1, 1.4)) / 2, (p) => { for (const q of towers) { if (q.z < z0 || q.z >= z1) continue; const a = (Math.sin(clk * 0.7 + q.ph) * 0.012 + g * 0.06) * q.z; if (!m.project(q.F.x, q.F.y, q.F.z)) continue; const x0 = m.P.x, y0 = m.P.y, s = m.P.s; if (!m.project(q.M.x + a * 0.4, q.M.y, q.M.z)) continue; const x1 = m.P.x, y1 = m.P.y; if (!m.project(q.T.x + a, q.T.y, q.T.z)) continue; const f = q.z > 0.8 ? 0.45 : q.z > 0.3 ? 0.18 : 0; p.ribbon(x0, y0, x1, y1, m.P.x, m.P.y, q.w * s, 1, two(two([24, 62, 22], [92, 140, 50], q.c), m.pal.haze, f), two(two([110, 160, 54], [206, 226, 120], q.c), m.pal.haze, f), 0.96 * k, 0.55, q.side, 0, 0.42); } }, { blur: bl * u, last: z0 < 0.1 });
+      /* the grass round it: towers, too near and too far to be seen for what they are. Whoever gets up from the wall turns past them: then one is seen only as far as all of it,
+         from its foot to its tip, is in front of the lens, or it would stand there at once when the last of it comes round. At rest all of it is as deep in the picture as q.z */
+      for (const [z0, z1, bl] of [[0.8, 9, 6.5], [0.3, 0.8, 9.5], [0.05, 0.3, 13]]) m.stand((z0 + Math.min(z1, 1.4)) / 2, (p) => { for (const q of towers) { if (q.z < z0 || q.z >= z1) continue; const a = (Math.sin(clk * 0.7 + q.ph) * 0.012 + g * 0.06) * q.z; if (!m.project(q.F.x, q.F.y, q.F.z)) continue; const x0 = m.P.x, y0 = m.P.y, s = m.P.s, d0 = m.P.z; if (!m.project(q.M.x + a * 0.4, q.M.y, q.M.z)) continue; const x1 = m.P.x, y1 = m.P.y, d1 = m.P.z; if (!m.project(q.T.x + a, q.T.y, q.T.z)) continue; const al = k * smooth(0.03, 0.8 * q.z, Math.min(d0, d1, m.P.z)); if (al < 0.004) continue; const f = q.z > 0.8 ? 0.45 : q.z > 0.3 ? 0.18 : 0; p.ribbon(x0, y0, x1, y1, m.P.x, m.P.y, q.w * s, 1, two(two([24, 62, 22], [92, 140, 50], q.c), m.pal.haze, f), two(two([110, 160, 54], [206, 226, 120], q.c), m.pal.haze, f), 0.96 * al, 0.55, q.side, 0, 0.42); } }, { blur: bl * u, last: z0 < 0.1 });
       /* light that has come through somewhere, out of focus */
       m.stand(0.5, (p) => { for (let i = 0; i < (ph ? 16 : 30); i++) { const x = hash(i, 31) * m.W, y = (0.02 + 0.8 * hash(i, 32)) * m.H + Math.sin(clk * 0.2 + i) * 5, r = (7 + 20 * hash(i, 33)) * u, a = (0.10 + 0.12 * hash(i, 34)) * (0.7 + 0.3 * Math.sin(clk * (0.4 + 0.5 * hash(i, 35)) + i)) * k; p.disc(x, y, r, 244, 250, 200, a * mix(1, 0.5, n), a * mix(1, 0.6, n), 0.8); } }, { blur: 1.2 });
-      if (thread) face(S, k, clk, n); else board(S, k, clk, g, n);
+      /* the plant is as old as the page: it comes up when there is something to stand on it, wherever one is on the way by then */
+      if (thread) face(S, k * stands, clk, n); else board(S, k * stands, clk, g, n);
       /* a picture that has been opened: one drop as large as the page allows, and all the rest goes dark behind it */
       const v = opened(); if (v) {
         const K = m.PR, b = v.box, X = b.x + b.w / 2, Y = b.y + b.h / 2, A = Math.min(b.w * 0.60 + 14, S.w * (ph ? 0.485 : 0.49)), B = Math.min(b.h * 0.60 + 14, S.vh * 0.47), e = smooth(0, 1, v.k), s = 0.2 + 0.8 * e, c = two([5, 24, 11], [1, 9, 14], n), rib = thread && thread.r ? face0().x : X;
@@ -116,7 +119,7 @@ PLACES.forum = (m, env) => {
     },
     /* what walks: the one that reads along, or somebody else on the stem. An opened picture covers it */
     fly(p, S, k, clk) {
-      const v = opened(), K = m.PR, n = S.night, a = k * (1 - (v ? smooth(0, 1, v.k) : 0)); if (a < 0.02) return;
+      const v = opened(), K = m.PR, n = S.night, a = k * stands * (1 - (v ? smooth(0, 1, v.k) : 0)); if (a < 0.02) return;
       if (thread) { if (!thread.r) return; const { x, top } = face0(), X = x - (5 * Math.sin(bug.y / 210 + 1) + 2 * Math.sin(bug.y / 71)) + Math.sin(bug.walk * 0.4) * 1.2, Y = bug.y + top, r = Math.atan2(bug.dir, 0.18 + 0.3 * (1 - Math.abs(bug.dir)) + Math.sin(bug.walk * 0.4) * 0.12); if (Y > -80 && Y < S.h + 80) m.soft('D', 0, () => beetle(m, p, X * K, Y * K, Math.cos(r), Math.sin(r), (ph ? 40 : 66) * K, Math.max(0, posts.length - 1), a, { lit: mix(1.1, 1.35, n), warm: 0.5 })); return; }
       const A = plant(), t = ((clk + 12) % 31) / 31; if (!A || t >= 0.6 || V.calm) return; const y = mix(A.foot, A.top - 30, t * 1.7), y1 = y - 4; m.soft('D', 0, () => ant(p, (stem(A.x, y) - 3) * K, y * K, stem(A.x, y1) - stem(A.x, y), -4, 8.5 * K, clk * 2.2, two([44, 24, 16], [120, 150, 150], n), 0.95 * a));
     },

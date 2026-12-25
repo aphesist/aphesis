@@ -6,7 +6,7 @@ function Air(m, count, daily) {
   const { smooth, clamp } = M, R = M.rng(9), F = [], TAU = Math.PI * 2, c = m.cam, B = m.B;
   const across = (z) => z * m.W / 2 / m.F * 1.16 + 0.05, up = (z) => z * m.H / 2 / m.F * 1.14 + 0.05;
   const put = (p, a, b, z) => { p.x = c.x + B.rx * a + B.ux * b + B.fx * z; p.y = c.y + B.uy * b + B.fy * z; p.z = c.z + B.rz * a + B.uz * b + B.fz * z; };
-  for (let i = 0; i < count; i++) F.push({ i, x: 0, y: 0, z: 0, u: 0, v: 0, s: 0.0085 + 0.008 * R(), rot: (R() - 0.5) * 1.6, ph: R() * TAU, f: TAU / 2.7 * (0.93 + 0.14 * R()), n: R(), d: R(), fly: 0, fade: 1, owed: 0, seen: false, X: 0, Y: 0, S: 1 });
+  for (let i = 0; i < count; i++) F.push({ i, x: 0, y: 0, z: 0, u: 0, v: 0, s: 0.0085 + 0.008 * R(), rot: (R() - 0.5) * 1.6, ph: R() * TAU, f: TAU / 2.7 * (0.93 + 0.14 * R()), n: R(), d: R(), fly: 0, fade: 1, owed: 0, day: 0, lit: 0, seen: false, X: 0, Y: 0, S: 1 });
   let sown = false, tieT = 0; const from = { x: 0, y: 0 };
   const sow = () => { for (const p of F) { const z = 0.42 / (1 - 0.86 * p.d); put(p, (R() * 2 - 1) * across(z), (R() * 2 - 1) * up(z), z); } sown = true; };
   /* how bright a firefly is, so far on in its beat */
@@ -14,13 +14,15 @@ function Air(m, count, daily) {
   /* st: { wind: metres a second to the right, gust: 0..1 (what crosses the field now), night, goal: null or { x, y, r, k, share } a place
      on the picture they are drawn to, heart: where the light begins, few: 0..1 how many are about } */
   function step(dt, st) {
-    if (!sown) sow(); const t = performance.now() / 1000, sm = Math.sqrt(m.W * m.H), g = st.goal, o = g || st.heart;
+    const by = !sown || atOnce() ? 1 : dt * 1.6; if (!sown) sow(); const t = performance.now() / 1000, sm = Math.sqrt(m.W * m.H), g = st.goal, o = g || st.heart;
     tieT += dt; let tie = smooth(5, 16, tieT % 46) * (1 - smooth(38, 45, tieT % 46)); if (g) tie = Math.max(tie, g.k * 0.9);
     from.x += (o.x - from.x) * Math.min(1, dt * 1.4); from.y += (o.y - from.y) * Math.min(1, dt * 1.4);
     for (const p of F) {
       const fly = p.fly = smooth(p.n * 0.7, p.n * 0.7 + 0.3, st.night);
+      /* where fewer are about, those that are too many fade out and come back where there are more (day: as a seed, lit: as a firefly) */
+      p.day = clamp(p.day + (p.i < daily * st.few ? by : -by), 0, 1); p.lit = clamp(p.lit + (p.i < count * st.few ? by : -by), 0, 1);
       /* one that is not to be seen now goes its way in longer steps */
-      p.owed += dt; if ((p.i >= daily * st.few ? fly < 0.01 : !p.seen) && p.owed < 0.1) continue; const e1 = p.owed; p.owed = 0;
+      p.owed += dt; if ((p.day <= 0 ? fly < 0.01 : !p.seen) && p.owed < 0.1) continue; const e1 = p.owed; p.owed = 0;
       const q = t * 0.35 + p.n * 40, rx = Math.sin(q * 1.7 + p.i) + Math.sin(q * 0.73 + p.i * 3.1), ry = Math.cos(q * 1.3 + p.i * 1.7) + Math.sin(q * 0.57 + p.i);
       let ax = st.wind * (1 - 0.86 * fly) * (1 + 2.6 * st.gust) + rx * 0.018 * (1 + fly * 1.3), ay = -0.010 * (1 - fly) + ry * 0.014 * (1 + fly) + st.gust * 0.05 * (1 - fly);
       if (g && p.seen && p.n > g.share) {                   /* toward the plant that is reached for, then round it */
@@ -44,12 +46,12 @@ function Air(m, count, daily) {
   return {
     F, step,
     /* the light they throw on the grass, `later` seconds from now */
-    lit(few, later) { const l = []; for (const p of F) { if (!p.seen || p.fly < 0.01 || p.i >= count * few) continue; const b = beat(p, p.ph + p.f * later) * p.fade; if (b > 0.06) l.push({ x: p.x, y: p.y, z: p.z, b }); } return l; },
-    /* sky: how dark a seed is against what is behind it (without it: as the horizon says); free(x, y): how much of what drifts by may be seen there */
-    draw(p, few, sky, free = () => 1) {
+    lit(later) { const l = []; for (const p of F) { if (!p.seen || p.fly < 0.01 || p.lit <= 0) continue; const b = beat(p, p.ph + p.f * later) * p.fade * p.lit; if (b > 0.06) l.push({ x: p.x, y: p.y, z: p.z, b }); } return l; },
+    /* sky(v): how dark a seed is against what is behind it, v: as the horizon says; free(x, y): how much of what drifts by may be seen there */
+    draw(p, sky, free = () => 1) {
       const hz = m.horizon().y, k = m.PR / 0.62, day = 1 - m.night;
-      m.soft('D', 0, () => { for (const q of F) { if (!q.seen || q.i >= daily * few) continue; const a = (1 - q.fly) * q.fade * free(q.X, q.Y); if (a < 0.02) continue; p.seed(q.X, q.Y, clamp(q.s * q.S * 1.35, 2.4, 13 * k), q.rot, a * 0.95, sky === undefined ? smooth(-6, 26, hz - q.Y) * day : sky); } });
-      for (const q of F) { if (!q.seen || q.fly < 0.01 || q.i >= count * few) continue; p.spark(q.X, q.Y, clamp(1.5 * k * (0.5 + 0.55 * q.S / m.F), 0.8, 2.6), lamp, (0.05 * q.fly + beat(q, q.ph) * q.fade * 0.95) * free(q.X, q.Y)); }
+      m.soft('D', 0, () => { for (const q of F) { if (!q.seen || q.day <= 0) continue; const a = (1 - q.fly) * q.fade * q.day * free(q.X, q.Y); if (a < 0.02) continue; p.seed(q.X, q.Y, clamp(q.s * q.S * 1.35, 2.4, 13 * k), q.rot, a * 0.95, sky(smooth(-6, 26, hz - q.Y) * day)); } });
+      for (const q of F) { if (!q.seen || q.fly < 0.01 || q.lit <= 0) continue; p.spark(q.X, q.Y, clamp(1.5 * k * (0.5 + 0.55 * q.S / m.F), 0.8, 2.6), lamp, (0.05 * q.fly + beat(q, q.ph) * q.fade * 0.95) * q.lit * free(q.X, q.Y)); }
     },
   };
 }
